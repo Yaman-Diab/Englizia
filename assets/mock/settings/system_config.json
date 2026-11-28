@@ -4,7 +4,7 @@
   "data": {
     "platform": "android",
     "minSupportedVersion": "0.1.0",
-    "latestVersion": "0.1.1",
+    "latestVersion": "0.2.1",
     "storeUrl": "https://play.google.com/store/apps/details?id=com.engleazia.app",
     "supportWhatsapp": null,
     "privacyUrl": null,
