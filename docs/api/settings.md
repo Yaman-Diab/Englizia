@@ -76,7 +76,7 @@ The common errors (`docs/api/README.md`).
 
 ## `GET /api/v1/app/system/config`
 
-Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** and for the platform the `X-Platform` header names. Real answer: `test/fixtures/api/app_system_config.json`; mock: `assets/mock/settings/system_config.json`.
+Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** and for the platform the `X-Platform` header names. Real answers: `test/fixtures/api/app_system_config.json` (before any track was published) and `app_system_config_with_tracks.json` (2026-11-28, with the templates' versions); mock: `assets/mock/settings/system_config.json`.
 
 | Field | Meaning | Used by the app today |
 |---|---|---|
@@ -88,6 +88,8 @@ Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** a
 | `supportWhatsapp` | Support's WhatsApp number; «أنا» and the settings open it, before the profile's own | yes |
 | `privacyUrl`, `termsUrl` | The legal pages, opened outside the app; an `https` one only, else the app's placeholder page | yes |
 | `aiEnabled` | The AI features' switches | not yet |
+| `templateMinVersions` | Each question template's least app version; a question of one the app is too old for is left out of a lesson ([README.md](README.md), the app's version) | not read: the app's own version decides what it is sent |
+| `typoMinLetters`, `speechAcceptPercent`, `speechToText {mode: device \| cloud, cloudFallbackToDevice, deleteRecording}`, `videoWatchPercent` | The numbers of v0.4's typed and spoken answers, and the share of a video to watch | not yet (STATUS D-134) |
 
 A version that isn't a release number (a build `+12` or a tag `-beta` is ignored) or a link that isn't `https` is left out alone, so it decides nothing. The phone keeps the three, so an open without a connection still stops a version too old to run (ADR 19).
 

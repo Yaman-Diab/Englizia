@@ -2306,6 +2306,156 @@
         ]
       }
     },
+    "/api/v1/app/lessons/{lessonId}/resume": {
+      "get": {
+        "tags": [
+          "LessonContent"
+        ],
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfLessonResumeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/lessons/{lessonId}/video": {
+      "get": {
+        "tags": [
+          "LessonContent"
+        ],
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfLessonVideoLinkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/app/preview/lessons/{externalId}": {
       "get": {
         "tags": [
@@ -3378,6 +3528,134 @@
         ]
       }
     },
+    "/api/v1/app/review/today": {
+      "get": {
+        "tags": [
+          "ReviewToday"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfReviewTodayDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/shadowing": {
+      "get": {
+        "tags": [
+          "Shadowing"
+        ],
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListDataOfShadowingBestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/app/sync": {
       "post": {
         "tags": [
@@ -3823,6 +4101,339 @@
           }
         ]
       }
+    },
+    "/api/v1/app/word-bank": {
+      "get": {
+        "tags": [
+          "WordBank"
+        ],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfWordBankDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/lessons/{lessonId}/words": {
+      "post": {
+        "tags": [
+          "WordBank"
+        ],
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfSavedWordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`lesson.not_found` (hidden, never published, or another track's), `word_bank.item_not_found`, `user.not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/word-bank/words/{wordId}": {
+      "delete": {
+        "tags": [
+          "WordBank"
+        ],
+        "parameters": [
+          {
+            "name": "wordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/word-bank/reviews": {
+      "post": {
+        "tags": [
+          "WordBank"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WordReviewsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WordReviewsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/WordReviewsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfWordReviewsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`word_bank.batch_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4016,6 +4627,98 @@
           }
         }
       },
+      "ApiResponseOfLessonResumeDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LessonResumeDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfLessonVideoLinkDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LessonVideoLinkDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
       "ApiResponseOfLevelMapDto": {
         "required": [
           "statusCode",
@@ -4090,6 +4793,52 @@
               },
               {
                 "$ref": "#/components/schemas/ListDataOfEnrollmentDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfListDataOfShadowingBestDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ListDataOfShadowingBestDto"
               }
             ]
           },
@@ -4467,6 +5216,98 @@
           }
         }
       },
+      "ApiResponseOfReviewTodayDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewTodayDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfSavedWordDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SavedWordDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
       "ApiResponseOfSyncResponseDto": {
         "required": [
           "statusCode",
@@ -4743,6 +5584,98 @@
           }
         }
       },
+      "ApiResponseOfWordBankDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WordBankDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfWordReviewsResponseDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WordReviewsResponseDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
       "AppleSignInRequest": {
         "required": [
           "identityToken",
@@ -4840,6 +5773,44 @@
               ],
               "format": "int32"
             }
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentences": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "heard": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "format": "int32"
+              }
+            }
+          },
+          "skipped": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -4874,6 +5845,7 @@
           "status",
           "attemptId",
           "isCorrect",
+          "typo",
           "error"
         ],
         "type": "object",
@@ -4896,6 +5868,16 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "typo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TypoNoteDto"
+              }
             ]
           },
           "error": {
@@ -5046,6 +6028,18 @@
             "format": "int16"
           }
         }
+      },
+      "ChoiceKey": {
+        "required": [
+          "optionId"
+        ],
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string"
+          }
+        },
+        "description": "answerKey when `template` is multiple_choice, picture_choice, listen_choose."
       },
       "ChooseLevelCheckRequest": {
         "required": [
@@ -5216,6 +6210,7 @@
             ]
           },
           "joinedAt": {
+            "type": "string",
             "format": "date-time"
           },
           "available": {
@@ -5411,6 +6406,68 @@
           }
         }
       },
+      "GapChoiceBody": {
+        "required": [
+          "sentence",
+          "gapCount",
+          "chips"
+        ],
+        "type": "object",
+        "properties": {
+          "sentence": {
+            "type": "string"
+          },
+          "gapCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "chips": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "body when `template` is gap_choice."
+      },
+      "GapsKey": {
+        "required": [
+          "gaps"
+        ],
+        "type": "object",
+        "properties": {
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "answerKey when `template` is gap_choice."
+      },
+      "GapTypingBody": {
+        "required": [
+          "sentence",
+          "baseWord"
+        ],
+        "type": "object",
+        "properties": {
+          "sentence": {
+            "type": "string"
+          },
+          "baseWord": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "body when `template` is gap_typing."
+      },
       "GoogleSignInRequest": {
         "required": [
           "idToken",
@@ -5502,6 +6559,39 @@
           }
         }
       },
+      "GrammarVideoLessonDto": {
+        "required": [
+          "type",
+          "withVideo",
+          "video",
+          "ruleCard"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "grammar_video"
+            ]
+          },
+          "withVideo": {
+            "type": "boolean"
+          },
+          "video": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LearnerVideoDto"
+              }
+            ]
+          },
+          "ruleCard": {
+            "$ref": "#/components/schemas/RuleCardDto"
+          }
+        },
+        "description": "content when `type` is grammar_video."
+      },
       "JoinTrackRequest": {
         "required": [
           "trackId",
@@ -5547,6 +6637,21 @@
           }
         }
       },
+      "LearnerCaptionsDto": {
+        "required": [
+          "language",
+          "vtt"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "vtt": {
+            "type": "string"
+          }
+        }
+      },
       "LearnerKind": {
         "enum": [
           "adult",
@@ -5554,6 +6659,40 @@
           "school_student",
           null
         ]
+      },
+      "LearnerOption": {
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "LearnerPicture": {
+        "required": [
+          "id",
+          "imageMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "imageMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
       },
       "LearnerQuestionDto": {
         "required": [
@@ -5612,8 +6751,104 @@
               }
             ]
           },
-          "body": { },
-          "answerKey": { }
+          "body": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MultipleChoiceBody"
+              },
+              {
+                "$ref": "#/components/schemas/PictureChoiceBody"
+              },
+              {
+                "$ref": "#/components/schemas/ListenChooseBody"
+              },
+              {
+                "$ref": "#/components/schemas/GapChoiceBody"
+              },
+              {
+                "$ref": "#/components/schemas/WordOrderBody"
+              },
+              {
+                "$ref": "#/components/schemas/MatchingBody"
+              },
+              {
+                "$ref": "#/components/schemas/ListenWriteBody"
+              },
+              {
+                "$ref": "#/components/schemas/GapTypingBody"
+              },
+              {
+                "$ref": "#/components/schemas/SentenceOrderBody"
+              },
+              {
+                "$ref": "#/components/schemas/ShadowingBody"
+              },
+              {
+                "$ref": "#/components/schemas/RepeatSentenceBody"
+              },
+              {
+                "$ref": "#/components/schemas/SpellingBody"
+              }
+            ],
+            "description": "Its shape follows `template`; each shape says when it comes."
+          },
+          "answerKey": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChoiceKey"
+              },
+              {
+                "$ref": "#/components/schemas/GapsKey"
+              },
+              {
+                "$ref": "#/components/schemas/WordOrderKey"
+              },
+              {
+                "$ref": "#/components/schemas/MatchingKey"
+              },
+              {
+                "$ref": "#/components/schemas/TextKey"
+              },
+              {
+                "$ref": "#/components/schemas/SentenceOrderKey"
+              },
+              {
+                "$ref": "#/components/schemas/SpeechKey"
+              }
+            ],
+            "description": "Its shape follows `template`; each shape says when it comes."
+          }
+        }
+      },
+      "LearnerVideoDto": {
+        "required": [
+          "mediaId",
+          "posterMediaId",
+          "captions"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "posterMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "captions": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LearnerCaptionsDto"
+              }
+            ]
+          }
         }
       },
       "LearningReason": {
@@ -5640,9 +6875,11 @@
           "minutes",
           "bookPages",
           "publishedAt",
+          "presenter",
           "content",
           "questions",
-          "media"
+          "media",
+          "hiddenQuestionCount"
         ],
         "type": "object",
         "properties": {
@@ -5710,9 +6947,36 @@
             ]
           },
           "publishedAt": {
+            "type": "string",
             "format": "date-time"
           },
-          "content": { },
+          "presenter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LessonPresenterDto"
+              }
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GrammarVideoLessonDto"
+              },
+              {
+                "$ref": "#/components/schemas/ReaderLessonDto"
+              },
+              {
+                "$ref": "#/components/schemas/VocabularyLessonDto"
+              }
+            ],
+            "description": "Its shape follows `type`; each shape says when it comes. null when the lesson has no content (conversation)."
+          },
           "questions": {
             "type": "array",
             "items": {
@@ -5724,6 +6988,14 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/LessonMediaItemDto"
             }
+          },
+          "hiddenQuestionCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5739,7 +7011,10 @@
             "$ref": "#/components/schemas/MediaKind"
           },
           "url": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "sizeBytes": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -5748,6 +7023,78 @@
               "string"
             ],
             "format": "int64"
+          },
+          "video": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LessonMediaVideoDto"
+              }
+            ]
+          }
+        }
+      },
+      "LessonMediaVideoDto": {
+        "required": [
+          "durationMs",
+          "width",
+          "height",
+          "qualities"
+        ],
+        "type": "object",
+        "properties": {
+          "durationMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "width": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "height": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "qualities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoQualityDto"
+            }
+          }
+        }
+      },
+      "LessonPart": {
+        "enum": [
+          "content",
+          "questions"
+        ]
+      },
+      "LessonPresenterDto": {
+        "required": [
+          "displayName",
+          "initial"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string"
           }
         }
       },
@@ -5765,9 +7112,11 @@
           "minutes",
           "bookPages",
           "publishedAt",
+          "presenter",
           "content",
           "questions",
           "media",
+          "hiddenQuestionCount",
           "preview"
         ],
         "type": "object",
@@ -5840,9 +7189,39 @@
             ]
           },
           "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
-          "content": { },
+          "presenter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LessonPresenterDto"
+              }
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GrammarVideoLessonDto"
+              },
+              {
+                "$ref": "#/components/schemas/ReaderLessonDto"
+              },
+              {
+                "$ref": "#/components/schemas/VocabularyLessonDto"
+              }
+            ],
+            "description": "Its shape follows `type`; each shape says when it comes. null when the lesson has no content (conversation)."
+          },
           "questions": {
             "type": "array",
             "items": {
@@ -5855,8 +7234,49 @@
               "$ref": "#/components/schemas/LessonMediaItemDto"
             }
           },
+          "hiddenQuestionCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "preview": {
             "$ref": "#/components/schemas/PreviewInfoDto"
+          }
+        }
+      },
+      "LessonResumeDto": {
+        "required": [
+          "run",
+          "position",
+          "watch"
+        ],
+        "type": "object",
+        "properties": {
+          "run": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResumeRunDto"
+              }
+            ]
+          },
+          "position": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResumePositionDto"
+              }
+            ]
+          },
+          "watch": {
+            "$ref": "#/components/schemas/LessonWatchDto"
           }
         }
       },
@@ -5908,6 +7328,47 @@
           "all_open"
         ]
       },
+      "LessonVideoLinkDto": {
+        "required": [
+          "mediaId",
+          "url",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LessonWatchDto": {
+        "required": [
+          "percent",
+          "reached"
+        ],
+        "type": "object",
+        "properties": {
+          "percent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "reached": {
+            "type": "boolean"
+          }
+        }
+      },
       "LevelCheckDirection": {
         "enum": [
           "up",
@@ -5948,6 +7409,7 @@
             "$ref": "#/components/schemas/MapLevelDto"
           },
           "checkedAt": {
+            "type": "string",
             "format": "date-time"
           }
         }
@@ -6079,6 +7541,20 @@
           }
         }
       },
+      "ListDataOfShadowingBestDto": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShadowingBestDto"
+            }
+          }
+        }
+      },
       "ListDataOfTrackCatalogItemDto": {
         "required": [
           "items"
@@ -6092,6 +7568,59 @@
             }
           }
         }
+      },
+      "ListenChooseBody": {
+        "required": [
+          "audioMediaId",
+          "transcript",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "transcript": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerOption"
+            }
+          }
+        },
+        "description": "body when `template` is listen_choose."
+      },
+      "ListenWriteBody": {
+        "required": [
+          "audioMediaId",
+          "transcript"
+        ],
+        "type": "object",
+        "properties": {
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "transcript": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "body when `template` is listen_write."
       },
       "LocalizedText": {
         "required": [
@@ -6475,15 +8004,113 @@
             "format": "int32"
           },
           "retryAvailableAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }
       },
+      "MatchingBody": {
+        "required": [
+          "rightKind",
+          "left",
+          "right"
+        ],
+        "type": "object",
+        "properties": {
+          "rightKind": {
+            "$ref": "#/components/schemas/MatchingRightKind"
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "right": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchingRight"
+            }
+          }
+        },
+        "description": "body when `template` is matching."
+      },
+      "MatchingKey": {
+        "required": [
+          "pairs"
+        ],
+        "type": "object",
+        "properties": {
+          "pairs": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        },
+        "description": "answerKey when `template` is matching."
+      },
+      "MatchingRight": {
+        "required": [
+          "text",
+          "imageMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "MatchingRightKind": {
+        "enum": [
+          "text",
+          "image"
+        ]
+      },
       "MediaKind": {
         "enum": [
           "image",
-          "audio"
+          "audio",
+          "video"
         ]
+      },
+      "MultipleChoiceBody": {
+        "required": [
+          "prompt",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerOption"
+            }
+          }
+        },
+        "description": "body when `template` is multiple_choice."
       },
       "OnboardingAudience": {
         "enum": [
@@ -6615,6 +8242,10 @@
             "examples": [
               "20:00:00"
             ],
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "time"
           }
         }
@@ -6683,6 +8314,46 @@
           }
         }
       },
+      "PartOfSpeech": {
+        "enum": [
+          "noun",
+          "verb",
+          "adjective",
+          "adverb",
+          "preposition",
+          "pronoun",
+          "conjunction",
+          "phrase",
+          null
+        ]
+      },
+      "PictureChoiceBody": {
+        "required": [
+          "prompt",
+          "promptAudioMediaId",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "promptAudioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerPicture"
+            }
+          }
+        },
+        "description": "body when `template` is picture_choice."
+      },
       "PingResponse": {
         "required": [
           "status",
@@ -6694,6 +8365,7 @@
             "type": "string"
           },
           "serverTime": {
+            "type": "string",
             "format": "date-time"
           }
         }
@@ -6874,6 +8546,7 @@
             "$ref": "#/components/schemas/CefrLevel"
           },
           "completedAt": {
+            "type": "string",
             "format": "date-time"
           },
           "versionNo": {
@@ -7108,6 +8781,7 @@
             "$ref": "#/components/schemas/CefrLevel"
           },
           "completedAt": {
+            "type": "string",
             "format": "date-time"
           },
           "skills": {
@@ -7253,6 +8927,10 @@
             ]
           },
           "retakeAvailableAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }
@@ -7297,6 +8975,47 @@
           null
         ]
       },
+      "PositionResultDto": {
+        "required": [
+          "lessonVersionId",
+          "status",
+          "watch",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "lessonVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttemptResultStatus"
+          },
+          "watch": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LessonWatchDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttemptErrorDto"
+              }
+            ]
+          }
+        }
+      },
       "PreviewInfoDto": {
         "required": [
           "savedAt",
@@ -7305,6 +9024,7 @@
         "type": "object",
         "properties": {
           "savedAt": {
+            "type": "string",
             "format": "date-time"
           },
           "skippedQuestions": {
@@ -7327,6 +9047,8 @@
           "tracks",
           "lessonsDone",
           "learningDays",
+          "wordsSaved",
+          "wordBank",
           "placement"
         ],
         "type": "object",
@@ -7344,6 +9066,7 @@
             "type": "boolean"
           },
           "learningSince": {
+            "type": "string",
             "format": "date-time"
           },
           "accountNumber": {
@@ -7380,6 +9103,17 @@
             ],
             "format": "int32"
           },
+          "wordsSaved": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "wordBank": {
+            "$ref": "#/components/schemas/ProfileWordBankDto"
+          },
           "placement": {
             "oneOf": [
               {
@@ -7405,9 +9139,11 @@
             "type": "string"
           },
           "takenAt": {
+            "type": "string",
             "format": "date-time"
           },
           "retestAt": {
+            "type": "string",
             "format": "date-time"
           },
           "waitDays": {
@@ -7496,6 +9232,31 @@
           }
         }
       },
+      "ProfileWordBankDto": {
+        "required": [
+          "words",
+          "due"
+        ],
+        "type": "object",
+        "properties": {
+          "words": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "due": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ProgressLessonDto": {
         "required": [
           "lessonId",
@@ -7546,8 +9307,218 @@
           "gap_choice",
           "word_order",
           "matching",
-          "listen_choose"
+          "listen_choose",
+          "listen_write",
+          "gap_typing",
+          "sentence_order",
+          "shadowing",
+          "repeat_sentence",
+          "spelling"
         ]
+      },
+      "ReaderLessonDto": {
+        "required": [
+          "type",
+          "media",
+          "sentences"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "interactive_video",
+              "interactive_text"
+            ]
+          },
+          "media": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReaderMediaDto"
+              }
+            ]
+          },
+          "sentences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReaderLessonSentenceDto"
+            }
+          }
+        },
+        "description": "content when `type` is interactive_video, interactive_text."
+      },
+      "ReaderLessonSentenceDto": {
+        "required": [
+          "id",
+          "speaker",
+          "textEn",
+          "textAr",
+          "startMs",
+          "endMs",
+          "imageMediaId",
+          "shadowing",
+          "tokens",
+          "spans"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "speaker": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textEn": {
+            "type": "string"
+          },
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "endMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "imageMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "shadowing": {
+            "type": "boolean"
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReaderTokenDto"
+            }
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReaderSpanDto"
+            }
+          }
+        }
+      },
+      "ReaderMediaDto": {
+        "required": [
+          "mediaId",
+          "durationMs"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "durationMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "posterMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ReaderSpanDto": {
+        "required": [
+          "id",
+          "tokenIds",
+          "kind",
+          "lemma",
+          "textAr",
+          "noteAr"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tokenIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SpanKind"
+          },
+          "lemma": {
+            "type": "string"
+          },
+          "textAr": {
+            "type": "string"
+          },
+          "noteAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReaderTokenDto": {
+        "required": [
+          "id",
+          "text",
+          "startMs",
+          "endMs"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "startMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "endMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "RefreshRequest": {
         "required": [
@@ -7600,6 +9571,25 @@
           }
         }
       },
+      "RepeatSentenceBody": {
+        "required": [
+          "sentence"
+        ],
+        "type": "object",
+        "properties": {
+          "sentence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpeechSentenceBody"
+              }
+            ]
+          }
+        },
+        "description": "body when `template` is repeat_sentence."
+      },
       "ResetPasswordRequest": {
         "required": [
           "token",
@@ -7644,6 +9634,618 @@
           }
         }
       },
+      "ResumePositionDto": {
+        "required": [
+          "lessonVersionId",
+          "part",
+          "itemId",
+          "positionMs",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "lessonVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "part": {
+            "$ref": "#/components/schemas/LessonPart"
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "positionMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResumeRunDto": {
+        "required": [
+          "runId",
+          "lessonVersionId",
+          "answeredQuestionVersionIds"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lessonVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answeredQuestionVersionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ReviewDueDto": {
+        "required": [
+          "due"
+        ],
+        "type": "object",
+        "properties": {
+          "due": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ReviewTodayDto": {
+        "required": [
+          "today",
+          "words",
+          "concepts",
+          "total",
+          "minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "words": {
+            "$ref": "#/components/schemas/ReviewDueDto"
+          },
+          "concepts": {
+            "$ref": "#/components/schemas/ReviewDueDto"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RuleCardDto": {
+        "required": [
+          "summaryAr",
+          "forms",
+          "examples"
+        ],
+        "type": "object",
+        "properties": {
+          "summaryAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "forms": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "examples": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleCardExampleDto"
+            }
+          }
+        }
+      },
+      "RuleCardExampleDto": {
+        "required": [
+          "textEn",
+          "highlight",
+          "translationAr",
+          "audioMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "highlight": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int16"
+            }
+          },
+          "translationAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "SavedWordDto": {
+        "required": [
+          "id",
+          "source",
+          "text",
+          "pos",
+          "spanKind",
+          "textAr",
+          "noteAr",
+          "imageUrl",
+          "audioUrl",
+          "sentence",
+          "box",
+          "dueOn",
+          "due",
+          "savedAt",
+          "lastReviewedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SavedWordSourceDto"
+          },
+          "text": {
+            "type": "string"
+          },
+          "pos": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PartOfSpeech"
+              }
+            ]
+          },
+          "spanKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpanKind"
+              }
+            ]
+          },
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "noteAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SavedWordSentenceDto"
+              }
+            ]
+          },
+          "box": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "due": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastReviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "SavedWordSentenceDto": {
+        "required": [
+          "textEn",
+          "highlight",
+          "textAr",
+          "audioUrl",
+          "startMs",
+          "endMs"
+        ],
+        "type": "object",
+        "properties": {
+          "textEn": {
+            "type": "string"
+          },
+          "highlight": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int16"
+            }
+          },
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "endMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SavedWordSourceDto": {
+        "required": [
+          "kind",
+          "lessonId",
+          "itemId",
+          "lessonTitleAr"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/WordSource"
+          },
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "lessonTitleAr": {
+            "type": "string"
+          }
+        }
+      },
+      "SaveWordRequest": {
+        "required": [
+          "itemId",
+          "saved"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "saved": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "SentenceOrderBody": {
+        "required": [
+          "sentences"
+        ],
+        "type": "object",
+        "properties": {
+          "sentences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "body when `template` is sentence_order."
+      },
+      "SentenceOrderKey": {
+        "required": [
+          "sentences"
+        ],
+        "type": "object",
+        "properties": {
+          "sentences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "answerKey when `template` is sentence_order."
+      },
+      "ShadowingBestDto": {
+        "required": [
+          "lessonId",
+          "sentenceId",
+          "wordCount",
+          "bestHeard",
+          "bestAt",
+          "lastHeard",
+          "lastAt"
+        ],
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sentenceId": {
+            "type": "string"
+          },
+          "wordCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "bestHeard": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "bestAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastHeard": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "lastAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ShadowingBody": {
+        "required": [
+          "sentences",
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "sentences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeechSentenceBody"
+            }
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ShadowingMode"
+          }
+        },
+        "description": "body when `template` is shadowing."
+      },
+      "ShadowingMode": {
+        "enum": [
+          "repeat_after_me",
+          "synced",
+          "no_text"
+        ]
+      },
+      "ShadowingPracticeRequest": {
+        "required": [
+          "practiceId",
+          "lessonVersionId",
+          "itemId",
+          "heard",
+          "practicedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "practiceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "lessonVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "heard": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "practicedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ShadowingResultDto": {
+        "required": [
+          "practiceId",
+          "status",
+          "best",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "practiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttemptResultStatus"
+          },
+          "best": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShadowingBestDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttemptErrorDto"
+              }
+            ]
+          }
+        }
+      },
       "SignInMethod": {
         "enum": [
           "email",
@@ -7672,6 +10274,212 @@
             "type": "string"
           }
         }
+      },
+      "SourceRef": {
+        "required": [
+          "lessonId",
+          "itemId"
+        ],
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SpanKind": {
+        "enum": [
+          "word",
+          "phrasal_verb",
+          "expression"
+        ]
+      },
+      "SpeechKey": {
+        "required": [
+          "wordCounts"
+        ],
+        "type": "object",
+        "properties": {
+          "wordCounts": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        },
+        "description": "answerKey when `template` is shadowing, repeat_sentence."
+      },
+      "SpeechSentenceBody": {
+        "required": [
+          "source",
+          "textEn",
+          "textAr",
+          "audioMediaId",
+          "startMs",
+          "endMs",
+          "words"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SourceRef"
+              }
+            ]
+          },
+          "textEn": {
+            "type": "string"
+          },
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "startMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "endMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeechWord"
+            }
+          }
+        }
+      },
+      "SpeechToTextMode": {
+        "enum": [
+          "device",
+          "cloud"
+        ]
+      },
+      "SpeechToTextSettings": {
+        "required": [
+          "mode",
+          "cloudFallbackToDevice",
+          "deleteRecording"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/SpeechToTextMode"
+          },
+          "cloudFallbackToDevice": {
+            "type": "boolean"
+          },
+          "deleteRecording": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SpeechWord": {
+        "required": [
+          "text",
+          "startMs",
+          "endMs"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "startMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "endMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SpellingBody": {
+        "required": [
+          "imageMediaId",
+          "audioMediaId",
+          "letterCount",
+          "letters"
+        ],
+        "type": "object",
+        "properties": {
+          "imageMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "letterCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "letters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "body when `template` is spelling."
       },
       "StartPlacementRequest": {
         "required": [
@@ -7798,6 +10606,67 @@
             "format": "int32"
           },
           "clientCreatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "SyncPositionRequest": {
+        "required": [
+          "lessonVersionId",
+          "part",
+          "itemId",
+          "positionMs",
+          "watchedPercent",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "lessonVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "part": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "positionMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "watchedPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "savedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }
@@ -7810,6 +10679,10 @@
         "type": "object",
         "properties": {
           "sentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "attempts": {
@@ -7820,6 +10693,24 @@
             "items": {
               "$ref": "#/components/schemas/SyncAttemptRequest"
             }
+          },
+          "shadowing": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ShadowingPracticeRequest"
+            }
+          },
+          "positions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SyncPositionRequest"
+            }
           }
         }
       },
@@ -7829,6 +10720,9 @@
           "lessons",
           "units",
           "levels",
+          "shadowing",
+          "shadowingBests",
+          "positions",
           "serverTime"
         ],
         "type": "object",
@@ -7857,7 +10751,26 @@
               "$ref": "#/components/schemas/LevelMoveDto"
             }
           },
+          "shadowing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShadowingResultDto"
+            }
+          },
+          "shadowingBests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShadowingBestDto"
+            }
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionResultDto"
+            }
+          },
           "serverTime": {
+            "type": "string",
             "format": "date-time"
           }
         }
@@ -7874,7 +10787,12 @@
           "dailyGoalOptions",
           "aiEnabled",
           "onboarding",
-          "placementTest"
+          "placementTest",
+          "typoMinLetters",
+          "templateMinVersions",
+          "speechAcceptPercent",
+          "speechToText",
+          "videoWatchPercent"
         ],
         "type": "object",
         "properties": {
@@ -7941,8 +10859,60 @@
                 "$ref": "#/components/schemas/PlacementTestDto"
               }
             ]
+          },
+          "typoMinLetters": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "templateMinVersions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "speechAcceptPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "speechToText": {
+            "$ref": "#/components/schemas/SpeechToTextSettings"
+          },
+          "videoWatchPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
+      },
+      "TextKey": {
+        "required": [
+          "answers",
+          "typoTolerance"
+        ],
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "typoTolerance": {
+            "type": "boolean"
+          }
+        },
+        "description": "answerKey when `template` is listen_write, gap_typing, spelling."
       },
       "TokenResponse": {
         "required": [
@@ -7978,6 +10948,7 @@
             ]
           },
           "refreshTokenExpiresAt": {
+            "type": "string",
             "format": "date-time"
           },
           "deviceId": {
@@ -8113,6 +11084,21 @@
           }
         }
       },
+      "TypoNoteDto": {
+        "required": [
+          "written",
+          "expected"
+        ],
+        "type": "object",
+        "properties": {
+          "written": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          }
+        }
+      },
       "UiLanguage": {
         "enum": [
           "ar",
@@ -8159,6 +11145,7 @@
           "versionId",
           "versionNo",
           "questionCount",
+          "hiddenQuestionCount",
           "passPercent",
           "state",
           "bestPercent",
@@ -8196,6 +11183,14 @@
             ],
             "format": "int32"
           },
+          "hiddenQuestionCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "passPercent": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -8217,6 +11212,10 @@
             "format": "int32"
           },
           "retryAvailableAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "questions": {
@@ -8268,7 +11267,47 @@
             ],
             "format": "uuid"
           },
-          "body": { }
+          "body": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MultipleChoiceBody"
+              },
+              {
+                "$ref": "#/components/schemas/PictureChoiceBody"
+              },
+              {
+                "$ref": "#/components/schemas/ListenChooseBody"
+              },
+              {
+                "$ref": "#/components/schemas/GapChoiceBody"
+              },
+              {
+                "$ref": "#/components/schemas/WordOrderBody"
+              },
+              {
+                "$ref": "#/components/schemas/MatchingBody"
+              },
+              {
+                "$ref": "#/components/schemas/ListenWriteBody"
+              },
+              {
+                "$ref": "#/components/schemas/GapTypingBody"
+              },
+              {
+                "$ref": "#/components/schemas/SentenceOrderBody"
+              },
+              {
+                "$ref": "#/components/schemas/ShadowingBody"
+              },
+              {
+                "$ref": "#/components/schemas/RepeatSentenceBody"
+              },
+              {
+                "$ref": "#/components/schemas/SpellingBody"
+              }
+            ],
+            "description": "Its shape follows `template`; each shape says when it comes."
+          }
         }
       },
       "UnitTestQuestionResultDto": {
@@ -8347,6 +11386,10 @@
             "type": "boolean"
           },
           "retryAvailableAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "bestPercent": {
@@ -8392,6 +11435,7 @@
             ]
           },
           "serverTime": {
+            "type": "string",
             "format": "date-time"
           }
         }
@@ -8423,6 +11467,10 @@
           "reminderTime": {
             "examples": [
               "20:00:00"
+            ],
+            "type": [
+              "null",
+              "string"
             ],
             "format": "time"
           }
@@ -8587,6 +11635,7 @@
             "type": "string"
           },
           "createdAt": {
+            "type": "string",
             "format": "date-time"
           },
           "learnerKind": {
@@ -8626,9 +11675,17 @@
             "examples": [
               "20:00:00"
             ],
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "time"
           },
           "onboardedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }
@@ -8641,6 +11698,407 @@
         "properties": {
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "VideoQualityDto": {
+        "required": [
+          "height",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "height": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "VocabularyItemDto": {
+        "required": [
+          "id",
+          "word",
+          "pos",
+          "textAr",
+          "imageMediaId",
+          "wordAudioMediaId",
+          "introAudioMediaId",
+          "example"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "word": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pos": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PartOfSpeech"
+              }
+            ]
+          },
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "wordAudioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "introAudioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "example": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RuleCardExampleDto"
+              }
+            ]
+          }
+        }
+      },
+      "VocabularyLessonDto": {
+        "required": [
+          "type",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "vocabulary"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VocabularyItemDto"
+            }
+          }
+        },
+        "description": "content when `type` is vocabulary."
+      },
+      "WordBankCountsDto": {
+        "required": [
+          "words",
+          "dueToday",
+          "learning",
+          "mastered",
+          "boxes"
+        ],
+        "type": "object",
+        "properties": {
+          "words": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "dueToday": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "learning": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mastered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "boxes": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "WordBankDto": {
+        "required": [
+          "today",
+          "counts",
+          "words"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/WordBankCountsDto"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedWordDto"
+            }
+          }
+        }
+      },
+      "WordOrderBody": {
+        "required": [
+          "meaningAr",
+          "chips"
+        ],
+        "type": "object",
+        "properties": {
+          "meaningAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "chips": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "body when `template` is word_order."
+      },
+      "WordOrderKey": {
+        "required": [
+          "chips",
+          "alternatives"
+        ],
+        "type": "object",
+        "properties": {
+          "chips": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "description": "answerKey when `template` is word_order."
+      },
+      "WordReviewRequest": {
+        "required": [
+          "reviewId",
+          "wordId",
+          "known",
+          "reviewedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "wordId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "known": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "WordReviewResultDto": {
+        "required": [
+          "reviewId",
+          "status",
+          "word",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WordReviewStatus"
+          },
+          "word": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WordStateDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttemptErrorDto"
+              }
+            ]
+          }
+        }
+      },
+      "WordReviewsRequest": {
+        "required": [
+          "sentAt",
+          "reviews"
+        ],
+        "type": "object",
+        "properties": {
+          "sentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reviews": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/WordReviewRequest"
+            }
+          }
+        }
+      },
+      "WordReviewsResponseDto": {
+        "required": [
+          "results",
+          "serverTime"
+        ],
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordReviewResultDto"
+            }
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WordReviewStatus": {
+        "enum": [
+          "accepted",
+          "duplicate",
+          "rejected"
+        ]
+      },
+      "WordSource": {
+        "enum": [
+          "vocabulary",
+          "span"
+        ]
+      },
+      "WordStateDto": {
+        "required": [
+          "wordId",
+          "box",
+          "dueOn"
+        ],
+        "type": "object",
+        "properties": {
+          "wordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "box": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
           }
         }
       }
@@ -8677,6 +12135,12 @@
       "name": "PlacementTest"
     },
     {
+      "name": "ReviewToday"
+    },
+    {
+      "name": "Shadowing"
+    },
+    {
       "name": "Sync"
     },
     {
@@ -8687,6 +12151,9 @@
     },
     {
       "name": "UnitTestApp"
+    },
+    {
+      "name": "WordBank"
     }
   ]
 }

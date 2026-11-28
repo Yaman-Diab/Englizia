@@ -116,6 +116,18 @@ void main() {
       );
     });
 
+    test('the dev server’s of 2026-11-28: a track for each audience', () {
+      final tracks = parseOnboarding(
+        ApiClient.unwrap(apiFixture('app_system_config_with_tracks')),
+      );
+
+      expect(tracks.map((t) => t.entity.audience), [
+        TrackAudience.self,
+        TrackAudience.child,
+        TrackAudience.schoolStudent,
+      ]);
+    });
+
     test('an audience the app does not know suggests nothing', () {
       final tracks = parseOnboarding({
         'onboarding': [

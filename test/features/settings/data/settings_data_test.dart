@@ -360,6 +360,52 @@ void main() {
       );
     });
 
+    test('the dev server’s of 2026-11-28: its latest is 0.2.0, and each '
+        'template has a least version the app’s own must reach', () {
+      final config = asJsonMap(
+        ApiClient.unwrap(apiFixture('app_system_config_with_tracks')),
+      );
+
+      expect(
+        VersionPolicyModel.fromJson(config).entity,
+        const VersionPolicy(
+          minimum: AppVersion(0, 1),
+          recommended: AppVersion(0, 2),
+        ),
+      );
+      // The six templates the app reads from the server need 0.2.0, the
+      // version in pubspec.yaml: below it a lesson comes with no questions.
+      final least = asJsonMap(config['templateMinVersions']);
+      final version = RegExp(
+        r'^version: (\d+\.\d+\.\d+)',
+        multiLine: true,
+      ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1)!;
+      final own = AppVersion.tryParse(version)!;
+      for (final template in const [
+        'multiple_choice',
+        'picture_choice',
+        'gap_choice',
+        'word_order',
+        'matching',
+        'listen_choose',
+      ]) {
+        final needed = AppVersion.tryParse(least.readString(template))!;
+        expect(own.compareTo(needed) >= 0, isTrue, reason: template);
+      }
+      // Those it doesn't read yet must stay hidden from it.
+      for (final template in const [
+        'listen_write',
+        'gap_typing',
+        'sentence_order',
+        'shadowing',
+        'repeat_sentence',
+        'spelling',
+      ]) {
+        final needed = AppVersion.tryParse(least.readString(template))!;
+        expect(own.compareTo(needed) < 0, isTrue, reason: template);
+      }
+    });
+
     test('the mock\'s, with a store page and a newer version', () {
       final config = asJsonMap(
         ApiClient.unwrap(
@@ -372,7 +418,7 @@ void main() {
         VersionPolicyModel.fromJson(config).entity,
         VersionPolicy(
           minimum: const AppVersion(0, 1),
-          recommended: const AppVersion(0, 1, 1),
+          recommended: const AppVersion(0, 2, 1),
           updateUrl: Uri.parse(
             'https://play.google.com/store/apps/details?id=com.engleazia.app',
           ),
