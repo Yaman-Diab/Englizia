@@ -180,6 +180,9 @@ class GrammarLessonCubit extends Cubit<GrammarLessonState>
   Timer? _celebrate;
   bool _opened = false;
 
+  /// The video's address was asked for anew since it last played.
+  bool _askedAnew = false;
+
   @override
   List<double> get speeds => _speeds;
 
@@ -236,18 +239,11 @@ class GrammarLessonCubit extends Cubit<GrammarLessonState>
   void _follow(VideoSnapshot snapshot) {
     if (isClosed) return;
     if (snapshot.failed) {
-      _slow?.cancel();
-      emit(
-        state.copyWith(
-          stage: VideoStage.failed,
-          playing: false,
-          buffering: false,
-          slowConnection: false,
-        ),
-      );
+      if (!_askAnew()) _fail();
       return;
     }
     if (!snapshot.ready) return;
+    if (snapshot.playing && !snapshot.buffering) _askedAnew = false;
     final watch = _watch;
     if (watch != null && snapshot.playing && !snapshot.buffering) {
       watch.played(state.position, snapshot.position, speed: state.speed);
@@ -288,10 +284,45 @@ class GrammarLessonCubit extends Cubit<GrammarLessonState>
     }
   }
 
+  void _fail() {
+    _slow?.cancel();
+    emit(
+      state.copyWith(
+        stage: VideoStage.failed,
+        playing: false,
+        buffering: false,
+        slowConnection: false,
+      ),
+    );
+  }
+
+  /// A video played by an address asked for stopped: the address may have run
+  /// out (a phone left asleep, docs/api/lessons.md), so it is asked for anew,
+  /// once, and the video carries on from the same second.
+  bool _askAnew() {
+    final video = state.video;
+    if (_askedAnew || !_opened || video == null || video.sources.isNotEmpty) {
+      return false;
+    }
+    _askedAnew = true;
+    unawaited(
+      _open(
+        from: state.position,
+        play: state.playing || state.buffering,
+        fresh: true,
+      ),
+    );
+    return true;
+  }
+
   Future<void> _keepWatch({bool send = false}) async =>
       _watch?.keep(state.position, send: send);
 
-  Future<void> _open({required Duration from, bool play = true}) async {
+  Future<void> _open({
+    required Duration from,
+    bool play = true,
+    bool fresh = false,
+  }) async {
     final video = state.video;
     if (video == null) return;
     _opened = true;
@@ -305,9 +336,14 @@ class GrammarLessonCubit extends Cubit<GrammarLessonState>
       ),
     );
     _watchForSlow();
-    final url = await _lessons.videoUrl(lessonId, video, state.quality);
+    final url = await _lessons.videoUrl(
+      lessonId,
+      video,
+      state.quality,
+      fresh: fresh,
+    );
     if (isClosed) return;
-    if (url == null) return _follow(const VideoSnapshot(failed: true));
+    if (url == null) return _fail();
     await engine.open(url, from: from, speed: state.speed, play: play);
   }
 
@@ -385,9 +421,9 @@ class GrammarLessonCubit extends Cubit<GrammarLessonState>
   @override
   Future<void> lowerQuality() => setQuality(VideoQuality.low);
 
-  /// «إعادة المحاولة».
+  /// «إعادة المحاولة», with the video's address asked for anew.
   @override
-  Future<void> retry() => _open(from: state.position);
+  Future<void> retry() => _open(from: state.position, fresh: true);
 
   /// An example of the rule said aloud, or stopped. The video waits meanwhile.
   Future<void> sayExample(int index) async {

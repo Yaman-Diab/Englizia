@@ -1,0 +1,73 @@
+{
+ "statusCode": 200,
+ "message": "Request completed successfully",
+ "data": {
+  "attempts": [
+   {
+    "clientAttemptId": "0df461ab-6f3f-406a-a499-66a2ccf4ac64",
+    "status": "accepted",
+    "attemptId": "01a228b3-b60e-711d-9762-78036f7453b7",
+    "isCorrect": true,
+    "typo": null,
+    "error": null
+   },
+   {
+    "clientAttemptId": "2a82e6cb-faa5-41ff-af90-394842215b19",
+    "status": "accepted",
+    "attemptId": "01a228b3-b60f-7661-ab7f-48f03ffdeb4b",
+    "isCorrect": true,
+    "typo": null,
+    "error": null
+   },
+   {
+    "clientAttemptId": "74c9d988-1130-494d-9b1b-dc0842b76448",
+    "status": "accepted",
+    "attemptId": "01a228b3-b60f-70fe-a5ba-e74ad65b70da",
+    "isCorrect": true,
+    "typo": null,
+    "error": null
+   },
+   {
+    "clientAttemptId": "11b725b9-8281-4c05-9c46-2bfeac037603",
+    "status": "accepted",
+    "attemptId": "01a228b3-b610-7d71-a525-d4ef02b3bcdc",
+    "isCorrect": true,
+    "typo": null,
+    "error": null
+   },
+   {
+    "clientAttemptId": "89ecb53c-b3fe-4323-ad7c-0b561a9875b2",
+    "status": "accepted",
+    "attemptId": "01a228b3-b612-7693-b5e7-bf4fe8508e32",
+    "isCorrect": true,
+    "typo": null,
+    "error": null
+   },
+   {
+    "clientAttemptId": "a18f0fde-a0ff-43ec-9881-0350f350a084",
+    "status": "accepted",
+    "attemptId": "01a228b3-b613-77ae-9c7e-c002e9e25160",
+    "isCorrect": true,
+    "typo": null,
+    "error": null
+   }
+  ],
+  "lessons": [
+   {
+    "lessonId": "01a22203-e47f-7112-964b-b673c418374c",
+    "state": "in_progress",
+    "best": null
+   }
+  ],
+  "units": [],
+  "levels": [],
+  "shadowing": [],
+  "shadowingBests": [],
+  "positions": [],
+  "reviews": [],
+  "concepts": [],
+  "serverTime": "2026-11-29T19:06:35.873Z"
+ },
+ "error": null,
+ "traceId": "fcbce0ee6746a9a343ca9e93c0d09760"
+}

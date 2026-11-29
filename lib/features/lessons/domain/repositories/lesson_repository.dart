@@ -59,13 +59,15 @@ abstract interface class LessonRepository {
 
   /// The address to play [video] from: a source downloaded to this phone
   /// before any other, else the one for [quality]. A video that names no
-  /// source has its address asked of the server, for a while; null when it
-  /// can't be had.
+  /// source has its address asked of the server, for a while, and plays
+  /// [quality] from it where the video has it; null when it can't be had.
+  /// [fresh] asks for that address anew: the one kept stopped playing.
   Future<String?> videoUrl(
     String lessonId,
     LessonVideo video,
-    VideoQuality quality,
-  );
+    VideoQuality quality, {
+    bool fresh = false,
+  });
 
   Future<void> setVideoQuality(VideoQuality quality);
 

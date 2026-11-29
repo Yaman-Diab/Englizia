@@ -31,6 +31,9 @@ class InteractiveVideoCubit extends ReaderCubit implements PlayerActions {
   bool _completionSent = false;
   bool _endSent = false;
 
+  /// The video's address was asked for anew since it last played.
+  bool _askedAnew = false;
+
   @override
   bool get stopsEachSentence => false;
 
@@ -85,19 +88,11 @@ class InteractiveVideoCubit extends ReaderCubit implements PlayerActions {
   void follow(VideoSnapshot snapshot) {
     if (isClosed) return;
     if (snapshot.failed) {
-      _slow?.cancel();
-      opened = false;
-      emit(
-        state.copyWith(
-          stage: VideoStage.failed,
-          playing: false,
-          buffering: false,
-          slowConnection: false,
-        ),
-      );
+      if (!_askAnew()) _fail();
       return;
     }
     if (!snapshot.ready) return;
+    if (snapshot.playing && !snapshot.buffering) _askedAnew = false;
     final watch = _watch;
     if (watch != null && snapshot.playing && !snapshot.buffering) {
       watch.played(_reported, snapshot.position, speed: state.speed);
@@ -140,10 +135,46 @@ class InteractiveVideoCubit extends ReaderCubit implements PlayerActions {
     });
   }
 
+  void _fail() {
+    _slow?.cancel();
+    opened = false;
+    emit(
+      state.copyWith(
+        stage: VideoStage.failed,
+        playing: false,
+        buffering: false,
+        slowConnection: false,
+      ),
+    );
+  }
+
+  /// A video played by an address asked for stopped: the address may have run
+  /// out (a phone left asleep, docs/api/lessons.md), so it is asked for anew,
+  /// once, and the video carries on from the same second.
+  bool _askAnew() {
+    final video = state.video;
+    if (_askedAnew || !opened || video == null || video.sources.isNotEmpty) {
+      return false;
+    }
+    _askedAnew = true;
+    unawaited(
+      _open(
+        from: state.position,
+        play: state.playing || state.buffering,
+        fresh: true,
+      ),
+    );
+    return true;
+  }
+
   @override
   Future<void> openMedia(Duration at) => _open(from: at);
 
-  Future<void> _open({required Duration from, bool play = true}) async {
+  Future<void> _open({
+    required Duration from,
+    bool play = true,
+    bool fresh = false,
+  }) async {
     final video = state.video;
     if (video == null) return;
     opened = true;
@@ -159,9 +190,14 @@ class InteractiveVideoCubit extends ReaderCubit implements PlayerActions {
       ),
     );
     _watchForSlow();
-    final url = await lessons.videoUrl(lessonId, video, state.quality);
+    final url = await lessons.videoUrl(
+      lessonId,
+      video,
+      state.quality,
+      fresh: fresh,
+    );
     if (isClosed) return;
-    if (url == null) return follow(const VideoSnapshot(failed: true));
+    if (url == null) return _fail();
     await engine.open(url, from: from, speed: state.speed, play: play);
   }
 
@@ -238,9 +274,9 @@ class InteractiveVideoCubit extends ReaderCubit implements PlayerActions {
   @override
   Future<void> lowerQuality() => setQuality(VideoQuality.low);
 
-  /// «إعادة المحاولة».
+  /// «إعادة المحاولة», with the video's address asked for anew.
   @override
-  Future<void> retry() => _open(from: state.position);
+  Future<void> retry() => _open(from: state.position, fresh: true);
 
   /// How the text shows, kept apart from an interactive text's.
   Future<void> setMode(ReaderMode mode) =>

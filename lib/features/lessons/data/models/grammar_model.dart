@@ -72,6 +72,16 @@ LessonVideo lessonVideoFromJson(Map<String, Object?> json) {
         : Duration(seconds: _requiredInt(json.readInt('durationSeconds'))),
     coverUrl: json.readString('cover'),
     sources: sources,
+    renditions: [
+      for (final rendition in json.readList('renditions') ?? const <Object?>[])
+        if (_qualities[asJsonMap(rendition).readString('quality')]
+            case final quality?)
+          VideoRendition(
+            quality: quality,
+            height: _requiredInt(asJsonMap(rendition).readInt('height')),
+            sizeMb: asJsonMap(rendition).readInt('sizeMb'),
+          ),
+    ],
     captions: [
       for (final caption in json.readList('captions') ?? const <Object?>[])
         VideoCaption(

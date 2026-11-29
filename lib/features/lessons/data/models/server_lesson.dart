@@ -86,12 +86,42 @@ Map<String, Object?>? _bookPage(Map<String, Object?>? pages) =>
       null => null,
     };
 
+/// The qualities of a lesson's video, from its entry's heights: the lowest,
+/// the highest, and the middle one of three or more. One height is no
+/// choice. A size under a megabyte isn't named.
+List<Map<String, Object?>> _renditions(Map<String, Object?> json) {
+  final id = serverVideoId(json);
+  final sizes = <int, int?>{};
+  final entry = id == null ? null : json.readMap('media')?.readMap(id);
+  for (final one
+      in entry?.readMap('video')?.readList('qualities') ?? const <Object?>[]) {
+    if (one is! Map) continue;
+    final height = one.cast<String, Object?>().readInt('height');
+    if (height == null || height <= 0) continue;
+    sizes[height] = one.cast<String, Object?>().readInt('sizeBytes');
+  }
+  final heights = sizes.keys.toList()..sort();
+  if (heights.length < 2) return const [];
+  Map<String, Object?> named(String quality, int height) {
+    final megabytes = (sizes[height] ?? 0) / 1000000;
+    return {
+      'quality': quality,
+      'height': height,
+      if (megabytes >= 1) 'sizeMb': megabytes.round(),
+    };
+  }
+
+  return [
+    named('low', heights.first),
+    if (heights.length > 2) named('medium', heights[heights.length ~/ 2]),
+    named('high', heights.last),
+  ];
+}
+
 /// A lesson's video in the app's shape. Its address isn't in the lesson: it
-/// is asked for when the video plays, and runs out (`byLink`). The server's
-/// one stream adapts by itself, so it names no source for a quality.
-// ASSUMPTION(api): a grammar lesson's `captions.vtt` is the WebVTT text
-// itself; no lesson with captions is published to see one
-// (docs/api/lessons.md).
+/// is asked for when the video plays, and runs out (`byLink`); that one
+/// address plays each of its qualities (`renditions`). A grammar lesson's
+/// `captions.vtt` is the WebVTT text itself.
 Map<String, Object?>? _video(
   Map<String, Object?> json,
   String? Function(String?) url,
@@ -105,6 +135,7 @@ Map<String, Object?>? _video(
     'id': id,
     'durationMs': length,
     'byLink': true,
+    'renditions': _renditions(json),
     'cover': ?url(own?.readString('posterMediaId')),
     'captions': vttCaptions(own?.readMap('captions')?.readString('vtt')),
   };

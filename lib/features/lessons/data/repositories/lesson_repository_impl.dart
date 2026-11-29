@@ -190,26 +190,47 @@ final class LessonRepositoryImpl implements LessonRepository {
   Future<String?> videoUrl(
     String lessonId,
     LessonVideo video,
-    VideoQuality quality,
-  ) async {
+    VideoQuality quality, {
+    bool fresh = false,
+  }) async {
     final kept = video.sources
         .where((source) => _vault.has(source.url))
         .firstOrNull
         ?.url;
     if (kept != null) return kept;
     if (video.sources.isNotEmpty) return video.urlFor(quality);
+    if (fresh) _links.remove(lessonId);
     final link = _links[lessonId];
     final until = link?.expiresAt;
     if (link != null &&
         (until == null || until.isAfter(_now().add(_linkMargin)))) {
-      return link.url;
+      return _rendition(link.url, video.heightFor(quality));
     }
     try {
-      return (_links[lessonId] = await _remote.videoLink(lessonId)).url;
+      final asked = _links[lessonId] = await _remote.videoLink(lessonId);
+      return _rendition(asked.url, video.heightFor(quality));
     } on Exception catch (error) {
       AppLogger.warning('A video\'s address wasn\'t given: $error');
       return null;
     }
+  }
+
+  /// The address's last part, the playlist that offers every quality.
+  static const _masterPlaylist = 'master.m3u8';
+
+  /// One quality of the address asked for: its own playlist, beside the one
+  /// that offers them all (docs/api/lessons.md). An address shaped another
+  /// way plays as it came.
+  String _rendition(String address, int? height) {
+    final uri = Uri.tryParse(address);
+    if (height == null || uri == null || !uri.path.endsWith(_masterPlaylist)) {
+      return address;
+    }
+    final folder = uri.path.substring(
+      0,
+      uri.path.length - _masterPlaylist.length,
+    );
+    return uri.replace(path: '$folder$height/index.m3u8').toString();
   }
 
   Lesson? _cachedLesson(String lessonId, String seed) {
