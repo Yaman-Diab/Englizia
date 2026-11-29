@@ -1,0 +1,342 @@
+{
+ "statusCode": 200,
+ "message": "Data retrieved successfully",
+ "data": {
+  "id": "01a22203-e47f-7112-964b-b673c418374c",
+  "versionId": "01a22203-f88d-7820-89e8-ef1d3ed2eb8b",
+  "versionNo": 1,
+  "unitId": "01a1f24f-eda5-7458-8d96-85170e60ccd1",
+  "type": "grammar_video",
+  "titleAr": "فيديو: ضمائر الفاعل",
+  "titleEn": "Video: subject pronouns",
+  "objectiveAr": "أن تعرف I وyou وhe وshe وwe وthey وفعل كل منها.",
+  "objectiveEn": null,
+  "minutes": 6,
+  "bookPages": null,
+  "publishedAt": "2026-11-28T11:56:55.298Z",
+  "presenter": {
+   "displayName": "Teacher 1",
+   "initial": "T"
+  },
+  "content": {
+   "type": "grammar_video",
+   "withVideo": true,
+   "video": {
+    "mediaId": "01a22203-e4fd-74bb-b1ed-6057d270a9a4",
+    "posterMediaId": "01a22203-f72e-74ee-8928-eb60514a1e88",
+    "captions": {
+     "language": "ar",
+     "vtt": "WEBVTT\n\n00:00:01.200 --> 00:00:02.740\nأنا طالب.\n\n00:00:03.140 --> 00:00:04.717\nأنت صديقي.\n\n00:00:05.117 --> 00:00:06.681\nهو طبيب.\n\n00:00:07.081 --> 00:00:08.750\nهي أختي.\n\n00:00:09.150 --> 00:00:10.750\nنحن في المدرسة.\n\n00:00:11.150 --> 00:00:12.534\nهم سعداء.\n"
+    }
+   },
+   "ruleCard": {
+    "summaryAr": "ضمير الفاعل يأتي أول الجملة، وبعده am أو is أو are.",
+    "forms": [
+     [
+      "[I]",
+      "أنا"
+     ],
+     [
+      "[you]",
+      "أنت"
+     ],
+     [
+      "[he] / [she]",
+      "هو / هي"
+     ],
+     [
+      "[we] / [they]",
+      "نحن / هم"
+     ]
+    ],
+    "examples": [
+     {
+      "textEn": "I am a student.",
+      "highlight": [
+       0
+      ],
+      "translationAr": "أنا طالب.",
+      "audioMediaId": "01a22203-e4ce-755d-a5ed-400d8da3c9c8"
+     },
+     {
+      "textEn": "You are my friend.",
+      "highlight": [
+       0
+      ],
+      "translationAr": "أنت صديقي.",
+      "audioMediaId": "01a22203-e4db-7b01-ae94-67986f1f9eba"
+     },
+     {
+      "textEn": "They are at school.",
+      "highlight": [
+       0
+      ],
+      "translationAr": "هم في المدرسة.",
+      "audioMediaId": "01a22203-e4ed-77ea-88d5-6dee934a2322"
+     }
+    ]
+   }
+  },
+  "questions": [
+   {
+    "versionId": "01a22203-f884-7197-af0f-6b070a7ef474",
+    "template": "multiple_choice",
+    "instructionAr": "اختر الكلمة المناسبة",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": "sister أنثى، فنقول She: She is my sister.",
+    "bookPages": null,
+    "body": {
+     "prompt": "___ is my sister.",
+     "options": [
+      {
+       "id": "a",
+       "text": "She"
+      },
+      {
+       "id": "b",
+       "text": "He"
+      },
+      {
+       "id": "c",
+       "text": "They"
+      }
+     ]
+    },
+    "answerKey": {
+     "optionId": "a"
+    }
+   },
+   {
+    "versionId": "01a22203-f884-7210-8347-c20dc9f9dcfc",
+    "template": "picture_choice",
+    "instructionAr": "اختر الصورة المناسبة",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": "He تعني «هو»، وdoctor تعني «طبيب».",
+    "bookPages": null,
+    "body": {
+     "prompt": "He is a doctor.",
+     "promptAudioMediaId": null,
+     "options": [
+      {
+       "id": "a",
+       "imageMediaId": "01a22203-f7b3-7de9-9228-cf91515e6cfa"
+      },
+      {
+       "id": "b",
+       "imageMediaId": "01a22203-f7bc-7b1a-b41a-9615fa18baf6"
+      },
+      {
+       "id": "c",
+       "imageMediaId": "01a22203-f7c4-7019-9212-505294b28c37"
+      }
+     ]
+    },
+    "answerKey": {
+     "optionId": "a"
+    }
+   },
+   {
+    "versionId": "01a22203-f884-76ef-96f4-57f7d85c99fd",
+    "template": "listen_choose",
+    "instructionAr": "استمع واختر ما سمعته",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": "سمعت She is my sister: she «هي» ومعها is.",
+    "bookPages": null,
+    "body": {
+     "audioMediaId": "01a22203-f7ed-761f-af48-bf9383acd2e9",
+     "transcript": "She is my sister.",
+     "options": [
+      {
+       "id": "a",
+       "text": "She is my sister."
+      },
+      {
+       "id": "b",
+       "text": "He is my sister."
+      },
+      {
+       "id": "c",
+       "text": "They is my sister."
+      }
+     ]
+    },
+    "answerKey": {
+     "optionId": "a"
+    }
+   },
+   {
+    "versionId": "01a22203-f884-752e-831f-0d3d6c24edeb",
+    "template": "gap_choice",
+    "instructionAr": "أكمل الجملة",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": "They «هم» ومعها are: They are at school.",
+    "bookPages": null,
+    "body": {
+     "sentence": "___ are at school.",
+     "gapCount": 1,
+     "chips": [
+      "They",
+      "He",
+      "I"
+     ]
+    },
+    "answerKey": {
+     "gaps": [
+      "They"
+     ]
+    }
+   },
+   {
+    "versionId": "01a22203-f884-7dec-902d-eeb0192b31a4",
+    "template": "word_order",
+    "instructionAr": "رتّب الجملة",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": "We «نحن» ومعها are: We are friends.",
+    "bookPages": null,
+    "body": {
+     "meaningAr": "نحن أصدقاء.",
+     "chips": [
+      "We",
+      "are",
+      "friends",
+      "is"
+     ]
+    },
+    "answerKey": {
+     "chips": [
+      "We",
+      "are",
+      "friends"
+     ],
+     "alternatives": []
+    }
+   },
+   {
+    "versionId": "01a22203-f885-745e-8621-b84aa9ba275b",
+    "template": "matching",
+    "instructionAr": "طابق كل كلمة بمعناها",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": "we نحن، وthey هم، وyou أنت.",
+    "bookPages": null,
+    "body": {
+     "rightKind": "text",
+     "left": [
+      "we",
+      "they",
+      "you"
+     ],
+     "right": [
+      {
+       "text": "نحن",
+       "imageMediaId": null
+      },
+      {
+       "text": "هم",
+       "imageMediaId": null
+      },
+      {
+       "text": "أنت",
+       "imageMediaId": null
+      }
+     ]
+    },
+    "answerKey": {
+     "pairs": [
+      0,
+      1,
+      2
+     ]
+    }
+   }
+  ],
+  "media": {
+   "01a22203-e4ce-755d-a5ed-400d8da3c9c8": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-e4ce-755d-a5ed-400d8da3c9c8.mp3",
+    "sizeBytes": 9161,
+    "video": null
+   },
+   "01a22203-e4db-7b01-ae94-67986f1f9eba": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-e4db-7b01-ae94-67986f1f9eba.mp3",
+    "sizeBytes": 9474,
+    "video": null
+   },
+   "01a22203-e4ed-77ea-88d5-6dee934a2322": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-e4ed-77ea-88d5-6dee934a2322.mp3",
+    "sizeBytes": 9788,
+    "video": null
+   },
+   "01a22203-e4fd-74bb-b1ed-6057d270a9a4": {
+    "kind": "video",
+    "url": null,
+    "sizeBytes": 639403,
+    "video": {
+     "durationMs": 13240,
+     "width": 1280,
+     "height": 720,
+     "qualities": [
+      {
+       "height": 240,
+       "sizeBytes": 259831
+      },
+      {
+       "height": 480,
+       "sizeBytes": 477723
+      },
+      {
+       "height": 720,
+       "sizeBytes": 639403
+      }
+     ]
+    }
+   },
+   "01a22203-f72e-74ee-8928-eb60514a1e88": {
+    "kind": "image",
+    "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22203-f72e-74ee-8928-eb60514a1e88.webp",
+    "sizeBytes": 3098,
+    "video": null
+   },
+   "01a22203-f7b3-7de9-9228-cf91515e6cfa": {
+    "kind": "image",
+    "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22203-f7b3-7de9-9228-cf91515e6cfa.webp",
+    "sizeBytes": 5724,
+    "video": null
+   },
+   "01a22203-f7bc-7b1a-b41a-9615fa18baf6": {
+    "kind": "image",
+    "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22203-f7bc-7b1a-b41a-9615fa18baf6.webp",
+    "sizeBytes": 6990,
+    "video": null
+   },
+   "01a22203-f7c4-7019-9212-505294b28c37": {
+    "kind": "image",
+    "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22203-f7c4-7019-9212-505294b28c37.webp",
+    "sizeBytes": 4794,
+    "video": null
+   },
+   "01a22203-f7ed-761f-af48-bf9383acd2e9": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-f7ed-761f-af48-bf9383acd2e9.mp3",
+    "sizeBytes": 9944,
+    "video": null
+   }
+  },
+  "hiddenQuestionCount": 0
+ },
+ "error": null,
+ "traceId": "fdd622c22b022010d6f7a3a35909aa9a"
+}

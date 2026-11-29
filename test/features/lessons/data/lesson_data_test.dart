@@ -1996,8 +1996,11 @@ void main() {
           await videos.videoUrl('song', video, VideoQuality.auto),
           'https://v.example/a/master.m3u8',
         );
-        await videos.videoUrl('song', video, VideoQuality.low);
-        expect(remote.linksAsked, ['song'], reason: 'one stream, any quality');
+        expect(
+          await videos.videoUrl('song', video, VideoQuality.low),
+          'https://v.example/a/240/index.m3u8',
+        );
+        expect(remote.linksAsked, ['song'], reason: 'one address, any quality');
 
         now = DateTime.utc(2026, 11, 29, 14, 50);
         remote.link = (
@@ -2009,6 +2012,31 @@ void main() {
           'https://v.example/b/master.m3u8',
         );
         expect(remote.linksAsked, ['song', 'song']);
+      });
+
+      test('an address that stopped playing is asked for anew', () async {
+        final video = (await open()).reader!.video!.video;
+        await videos.videoUrl('song', video, VideoQuality.auto);
+        remote.link = (
+          url: 'https://v.example/b/master.m3u8?key=1',
+          expiresAt: DateTime.utc(2026, 11, 29, 17),
+        );
+
+        expect(
+          await videos.videoUrl('song', video, VideoQuality.high, fresh: true),
+          'https://v.example/b/720/index.m3u8?key=1',
+        );
+        expect(remote.linksAsked, ['song', 'song']);
+      });
+
+      test('an address shaped another way plays as it came', () async {
+        final video = (await open()).reader!.video!.video;
+        remote.link = (url: 'https://v.example/a/video.mp4', expiresAt: null);
+
+        expect(
+          await videos.videoUrl('song', video, VideoQuality.low),
+          'https://v.example/a/video.mp4',
+        );
       });
 
       test('with no address to be had, it is none', () async {

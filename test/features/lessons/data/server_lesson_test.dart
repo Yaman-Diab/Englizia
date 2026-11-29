@@ -24,6 +24,9 @@ Map<String, Object?> _data(String name) =>
 
 Map<String, Object?> _lessonJson() => _data('app_lesson_grammar');
 
+/// The video of the dev server's grammar lesson that has one.
+const _grammarVideo = '01a22203-e4fd-74bb-b1ed-6057d270a9a4';
+
 /// The answer that is right, as the learner would give it.
 ExerciseDraft _rightDraft(Exercise exercise) => switch (exercise) {
   ChoiceExercise(:final answerId) => ChoiceDraft(answerId),
@@ -459,6 +462,7 @@ void main() {
       expect(video.duration, const Duration(milliseconds: 12444));
       expect(reader.duration, video.duration);
       expect(video.sources, isEmpty, reason: 'its address is asked for');
+      expect(video.renditions.map((r) => r.height), [240, 480, 720]);
       expect(video.coverUrl, endsWith('.webp'));
       expect(reader.sentences.map((s) => s.english), [
         'The sun is yellow.',
@@ -518,46 +522,72 @@ void main() {
       expect(video.savedWatch, isNull);
     });
 
-    test('a grammar lesson with its video, as the spec shapes it', () {
-      // No grammar lesson with a video is published: the dev server's
-      // lesson, given the song's video the way `LearnerVideoDto` says.
-      final json = _lessonJson();
-      const id = '01a22203-fe0f-7057-bdac-e9cd87979e4c';
-      asJsonMap(json['content'])
-        ..['withVideo'] = true
-        ..['video'] = {
-          'mediaId': id,
-          'posterMediaId': null,
-          'captions': {
-            'language': 'ar',
-            'vtt':
-                'WEBVTT\n\n1\n00:00:01.000 --> 00:00:03.500\nمرحبًا\n\n'
-                '00:01:02,250 --> 00:01:04,000\nسطر\nثانٍ\n',
-          },
-        };
-      asJsonMap(json['media'])[id] = asJsonMap(song()['media'])[id];
-
-      final grammar = LessonModel({
-        ...json,
+    test('a grammar lesson with its video (the dev server’s own)', () {
+      final lesson = LessonModel({
+        ..._data('app_lesson_grammar_video'),
         ServerLessonExtras.watchPercent: 80,
-      }).toEntity('seed').grammar!;
+      }).toEntity('seed');
+      final grammar = lesson.grammar!;
+      final video = grammar.video!;
 
-      expect(grammar.video?.id, id);
-      expect(grammar.video?.duration, const Duration(milliseconds: 12444));
+      expect(video.id, _grammarVideo);
+      expect(video.duration, const Duration(milliseconds: 13240));
+      expect(video.sources, isEmpty, reason: 'its address is asked for');
+      expect(video.coverUrl, isNotNull);
       expect(grammar.requiredPercent, 80);
       expect(grammar.exercisesOpen, isFalse);
-      expect(grammar.video?.captions, const [
-        VideoCaption(
-          from: Duration(seconds: 1),
-          to: Duration(milliseconds: 3500),
-          text: 'مرحبًا',
+      expect(video.captions, hasLength(6));
+      expect(
+        video.captions.first,
+        const VideoCaption(
+          from: Duration(milliseconds: 1200),
+          to: Duration(milliseconds: 2740),
+          text: 'أنا طالب.',
         ),
-        VideoCaption(
-          from: Duration(minutes: 1, seconds: 2, milliseconds: 250),
-          to: Duration(minutes: 1, seconds: 4),
-          text: 'سطر ثانٍ',
-        ),
+      );
+      expect(video.captionAt(const Duration(seconds: 4)), 'أنت صديقي.');
+      // One address plays each quality; a size under a megabyte isn't named.
+      expect(video.renditions, const [
+        VideoRendition(quality: VideoQuality.low, height: 240),
+        VideoRendition(quality: VideoQuality.medium, height: 480),
+        VideoRendition(quality: VideoQuality.high, height: 720),
       ]);
+      expect(video.choices.map((c) => c.quality), VideoQuality.values);
+      expect(video.heightFor(VideoQuality.auto), isNull);
+      expect(lesson.exercises, hasLength(6));
+    });
+
+    test('one height is no choice; of four, the lowest, a middle one and '
+        'the highest', () {
+      LessonVideo withHeights(List<int> heights) {
+        final json = _data('app_lesson_grammar_video');
+        final entry = asJsonMap(asJsonMap(json['media'])[_grammarVideo]);
+        asJsonMap(entry['video'])['qualities'] = [
+          for (final height in heights)
+            {'height': height, 'sizeBytes': height * 100000},
+        ];
+        return LessonModel(json).toEntity('seed').grammar!.video!;
+      }
+
+      expect(withHeights([720]).choices, isEmpty);
+      expect(withHeights([1080, 240, 480, 720]).renditions, const [
+        VideoRendition(quality: VideoQuality.low, height: 240, sizeMb: 24),
+        VideoRendition(quality: VideoQuality.medium, height: 720, sizeMb: 72),
+        VideoRendition(quality: VideoQuality.high, height: 1080, sizeMb: 108),
+      ]);
+    });
+
+    test('captions numbered, with commas, past a minute, over two lines', () {
+      expect(
+        vttCaptions(
+          'WEBVTT\n\n1\n00:00:01.000 --> 00:00:03.500\nمرحبًا\n\n'
+          '00:01:02,250 --> 00:01:04,000\nسطر\nثانٍ\n',
+        ),
+        [
+          {'fromMs': 1000, 'toMs': 3500, 'ar': 'مرحبًا'},
+          {'fromMs': 62250, 'toMs': 64000, 'ar': 'سطر ثانٍ'},
+        ],
+      );
     });
 
     test('captions that can’t be read are none', () {
@@ -593,6 +623,22 @@ void main() {
         _data('app_sync_position_rejected').readList('positions')!.single,
       );
       expect(asJsonMap(rejected['error'])['code'], 'position.invalid');
+    });
+
+    test('a grammar lesson with a video completes once enough is watched', () {
+      // All its questions answered with nothing watched: still in progress.
+      final answered = asJsonMap(
+        _data('app_sync_answers_before_watch').readList('lessons')!.single,
+      );
+      expect(answered['state'], 'in_progress');
+      expect(answered['best'], isNull);
+      // The position that reaches the share completes it, in its own reply.
+      final reaching = _data('app_sync_position_completes');
+      final position = asJsonMap(reaching.readList('positions')!.single);
+      expect(asJsonMap(position['watch']), {'percent': 80, 'reached': true});
+      final lesson = asJsonMap(reaching.readList('lessons')!.single);
+      expect(lesson['state'], 'completed');
+      expect(asJsonMap(lesson['best'])['questionCount'], 6);
     });
   });
 

@@ -319,6 +319,47 @@ void main() {
       expect(engine.opened.last.from, const Duration(seconds: 1));
     });
 
+    test('a video played by an address asked for: when it stops, the '
+        'address is asked for anew, once', () async {
+      lessons.grammar = const GrammarContent(
+        summary: _summary,
+        requiredPercent: 80,
+        video: LessonVideo(
+          id: 'v2',
+          duration: Duration(seconds: 100),
+          sources: [],
+        ),
+      );
+      final subject = cubit();
+      await subject.start();
+      await subject.play();
+      await report(engine, _at(0));
+      await report(engine, _at(2));
+
+      await report(engine, const VideoSnapshot(failed: true));
+
+      expect(lessons.freshLinksAsked, 1);
+      expect(subject.state.stage, VideoStage.playing, reason: 'none shown');
+      expect(engine.opened.last.from, const Duration(seconds: 2));
+
+      await report(engine, const VideoSnapshot(failed: true));
+
+      expect(subject.state.stage, VideoStage.failed);
+      expect(lessons.freshLinksAsked, 1);
+    });
+
+    test('a video with its own sources is not asked for anew', () async {
+      final subject = cubit();
+      await subject.start();
+      await subject.play();
+      await report(engine, _at(1));
+
+      await report(engine, const VideoSnapshot(failed: true));
+
+      expect(subject.state.stage, VideoStage.failed);
+      expect(lessons.freshLinksAsked, 0);
+    });
+
     test(
       'a quality is remembered, and carries on from the same place',
       () async {

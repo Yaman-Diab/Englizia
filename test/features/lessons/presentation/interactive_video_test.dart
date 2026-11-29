@@ -263,8 +263,35 @@ void main() {
       expect(subject.state.stage, VideoStage.playing);
     });
 
+    test('an address that stopped playing is asked for anew, once', () async {
+      final subject = cubit();
+      await subject.start();
+      await subject.play();
+      await report(at(const Duration(seconds: 3)));
+
+      await report(const VideoSnapshot(failed: true));
+
+      expect(lessons.freshLinksAsked, 1);
+      expect(subject.state.stage, VideoStage.playing, reason: 'none shown');
+      expect(engine.opened, hasLength(2));
+      expect(engine.opened.last.from, const Duration(seconds: 3));
+
+      await report(const VideoSnapshot(failed: true));
+
+      expect(subject.state.stage, VideoStage.failed);
+      expect(lessons.freshLinksAsked, 1);
+
+      // Playing again, a later stop is tried anew too.
+      await subject.retry();
+      await report(at(const Duration(seconds: 4)));
+      await report(const VideoSnapshot(failed: true));
+
+      expect(subject.state.stage, VideoStage.playing);
+      expect(lessons.freshLinksAsked, 3);
+    });
+
     testWidgets(
-      'its stream chooses its own quality: no button for one',
+      'its one address plays each quality: the button is there',
       (tester) async {
         final subject = cubit();
         await tester.pumpLocalized(
@@ -282,9 +309,15 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
 
+        expect(live.video!.video.choices.map((c) => c.quality), [
+          VideoQuality.auto,
+          VideoQuality.low,
+          VideoQuality.medium,
+          VideoQuality.high,
+        ]);
         expect(
           find.bySemanticsLabel('lesson_gv_quality_title'.tr()),
-          findsNothing,
+          findsOneWidget,
         );
         expect(
           find.bySemanticsLabel(

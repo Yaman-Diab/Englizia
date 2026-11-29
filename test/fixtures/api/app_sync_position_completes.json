@@ -1,0 +1,37 @@
+{
+ "statusCode": 200,
+ "message": "Request completed successfully",
+ "data": {
+  "attempts": [],
+  "lessons": [
+   {
+    "lessonId": "01a22203-e47f-7112-964b-b673c418374c",
+    "state": "completed",
+    "best": {
+     "firstTryCorrect": 6,
+     "questionCount": 6
+    }
+   }
+  ],
+  "units": [],
+  "levels": [],
+  "shadowing": [],
+  "shadowingBests": [],
+  "positions": [
+   {
+    "lessonVersionId": "01a22203-f88d-7820-89e8-ef1d3ed2eb8b",
+    "status": "accepted",
+    "watch": {
+     "percent": 80,
+     "reached": true
+    },
+    "error": null
+   }
+  ],
+  "reviews": [],
+  "concepts": [],
+  "serverTime": "2026-11-29T19:06:40.505Z"
+ },
+ "error": null,
+ "traceId": "3cb3dc316195eed58dbf668d57f0e433"
+}

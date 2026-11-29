@@ -195,8 +195,15 @@ class FakeLessonRepository implements LessonRepository {
   Future<String?> videoUrl(
     String lessonId,
     LessonVideo video,
-    VideoQuality quality,
-  ) async => video.sources.isEmpty ? videoLink : video.urlFor(quality);
+    VideoQuality quality, {
+    bool fresh = false,
+  }) async {
+    if (fresh) freshLinksAsked++;
+    return video.sources.isEmpty ? videoLink : video.urlFor(quality);
+  }
+
+  /// How often a video's address was asked for anew.
+  var freshLinksAsked = 0;
 
   @override
   Future<void> setVideoQuality(VideoQuality quality) async =>

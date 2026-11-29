@@ -146,27 +146,27 @@ class _LessonPlayerState extends State<LessonPlayer> {
 
   Future<void> _pickQuality() async {
     _hide?.cancel();
-    final sources = widget.state.video?.sources ?? const <VideoSource>[];
+    final choices = widget.state.video?.choices ?? const [];
     final quality = await showOptionSheet<VideoQuality>(
       context,
       title: 'lesson_gv_quality_title'.tr(),
       selected: widget.state.quality,
       options: [
-        for (final source in sources)
+        for (final choice in choices)
           SheetOption(
-            value: source.quality,
-            label: switch (source.quality) {
+            value: choice.quality,
+            label: switch (choice.quality) {
               VideoQuality.auto => 'lesson_gv_quality_auto'.tr(),
               VideoQuality.low => 'lesson_gv_quality_low'.tr(),
               VideoQuality.medium => 'lesson_gv_quality_medium'.tr(),
               VideoQuality.high => 'lesson_gv_quality_high'.tr(),
             },
-            detail: source.quality == VideoQuality.auto
+            detail: choice.quality == VideoQuality.auto
                 ? 'lesson_gv_quality_auto_detail'.tr()
-                : source.sizeMb == null
+                : choice.sizeMb == null
                 ? null
                 : 'lesson_gv_quality_size'.tr(
-                    namedArgs: {'size': '${source.sizeMb}'},
+                    namedArgs: {'size': '${choice.sizeMb}'},
                   ),
           ),
       ],
@@ -708,8 +708,8 @@ class _BottomRow extends StatelessWidget {
               style: texts.captionStrong.copyWith(color: on),
             ),
           ),
-          // A stream that chooses its own quality offers no choice of one.
-          if (state.video?.sources.isNotEmpty ?? false)
+          // A stream of one quality offers no choice of one.
+          if (state.video?.choices.isNotEmpty ?? false)
             button(
               label: 'lesson_gv_quality_title'.tr(),
               onTap: onQuality,
