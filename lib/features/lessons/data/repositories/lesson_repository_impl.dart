@@ -76,6 +76,7 @@ final class LessonRepositoryImpl implements LessonRepository {
   static const _reportKind = 'report';
   static const _completionKind = 'completion';
   static const _watchKind = 'watch';
+  static const _positionKind = 'position';
   static const _wordKind = 'word';
   static const _contentDoneKind = 'contentDone';
   static const _shadowingKind = 'shadowing';
@@ -113,7 +114,10 @@ final class LessonRepositoryImpl implements LessonRepository {
     // A lesson in progress carries on with the version it started on.
     if (cached != null && !progress(lessonId).isEmpty) return Ok(cached);
     final fetched = await guard(() async {
-      final model = await _remote.getLesson(lessonId);
+      final model = await _withVideoExtras(
+        lessonId,
+        await _remote.getLesson(lessonId),
+      );
       final lesson = _open(lessonId, model, seed);
       await _cacheLesson(lessonId, model.json);
       return lesson;
@@ -123,6 +127,34 @@ final class LessonRepositoryImpl implements LessonRepository {
       if (kept != null) return Ok(kept);
     }
     return fetched;
+  }
+
+  /// A lesson of the server's with a video doesn't say how much of it is to
+  /// be watched, nor what the learner watched on another phone: both are
+  /// asked for beside it, and kept with it. Either may fail and be left out:
+  /// the lesson still opens, with nothing required and from its start.
+  Future<LessonModel> _withVideoExtras(
+    String lessonId,
+    LessonModel model,
+  ) async {
+    final json = model.json;
+    if (!isServerLesson(json) || serverVideoId(json) == null) return model;
+    Future<T?> ask<T>(Future<T?> Function() call, String what) async {
+      try {
+        return await call();
+      } on Exception catch (error) {
+        AppLogger.warning('A video lesson opened without $what: $error');
+        return null;
+      }
+    }
+
+    final percent = await ask(_remote.videoWatchPercent, 'its watch share');
+    final resume = await ask(() => _remote.resume(lessonId), 'its resume');
+    return LessonModel({
+      ...json,
+      ServerLessonExtras.watchPercent: ?percent,
+      ServerLessonExtras.resume: ?resume,
+    });
   }
 
   /// Reads [model], and remembers it as the lesson the learner now sees.
@@ -147,13 +179,38 @@ final class LessonRepositoryImpl implements LessonRepository {
     }
   }
 
+  /// A link is asked for again this long before it runs out, so a video
+  /// started on it has time to play.
+  static const _linkMargin = Duration(minutes: 15);
+
+  /// Each video's address of the server's, until it runs out.
+  final _links = <String, VideoLink>{};
+
   @override
-  String videoUrl(LessonVideo video, VideoQuality quality) =>
-      video.sources
-          .where((source) => _vault.has(source.url))
-          .firstOrNull
-          ?.url ??
-      video.urlFor(quality);
+  Future<String?> videoUrl(
+    String lessonId,
+    LessonVideo video,
+    VideoQuality quality,
+  ) async {
+    final kept = video.sources
+        .where((source) => _vault.has(source.url))
+        .firstOrNull
+        ?.url;
+    if (kept != null) return kept;
+    if (video.sources.isNotEmpty) return video.urlFor(quality);
+    final link = _links[lessonId];
+    final until = link?.expiresAt;
+    if (link != null &&
+        (until == null || until.isAfter(_now().add(_linkMargin)))) {
+      return link.url;
+    }
+    try {
+      return (_links[lessonId] = await _remote.videoLink(lessonId)).url;
+    } on Exception catch (error) {
+      AppLogger.warning('A video\'s address wasn\'t given: $error');
+      return null;
+    }
+  }
 
   Lesson? _cachedLesson(String lessonId, String seed) {
     final json = _cache()[lessonId];
@@ -388,16 +445,28 @@ final class LessonRepositoryImpl implements LessonRepository {
     int lessonVersion,
     WatchState watch,
   ) async {
+    final server = _fromServer(lessonId);
+    final kind = server ? _positionKind : _watchKind;
     final store = _store();
     store.unsent.removeWhere(
-      (entry) => entry['kind'] == _watchKind && entry['lessonId'] == lessonId,
+      (entry) => entry['kind'] == kind && entry['lessonId'] == lessonId,
     );
     await _keep(store);
+    final opened = (_opened[lessonId] ?? _keptModel(lessonId))?.json;
     await _enqueue(
-      _watchKind,
+      kind,
       lessonId,
       SettingsStorageService.randomId(),
-      watchToJson(watch, lessonVersion: lessonVersion),
+      // The server keeps where a lesson stopped and the share of its video
+      // watched, through the sync.
+      server && opened != null
+          ? positionToJson(
+              watch,
+              lessonVersionId: opened.readString('versionId'),
+              videoMs: serverVideoMs(opened) ?? 0,
+              at: _now(),
+            )
+          : watchToJson(watch, lessonVersion: lessonVersion),
     );
   }
 
@@ -570,6 +639,7 @@ final class LessonRepositoryImpl implements LessonRepository {
           _reportKind => _remote.sendReport(lessonId, request),
           _completionKind => _remote.completeLesson(lessonId, request),
           _watchKind => _remote.sendWatch(lessonId, request),
+          _positionKind => _remote.sendPosition(request, sentAt: _now()),
           _wordKind => _remote.sendWord(lessonId, request),
           _contentDoneKind => _remote.sendContentDone(lessonId, request),
           _shadowingKind => _remote.sendShadowing(lessonId, request),

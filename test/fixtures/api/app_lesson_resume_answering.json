@@ -1,0 +1,20 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "run": {
+      "runId": "212565b3-e86b-42ef-a8a5-31a4623a9a88",
+      "lessonVersionId": "01a22204-1390-74d2-9d57-9bd2f8c22b7c",
+      "answeredQuestionVersionIds": [
+        "01a22204-138a-7423-8bf5-f880a8600f47"
+      ]
+    },
+    "position": null,
+    "watch": {
+      "percent": 0,
+      "reached": false
+    }
+  },
+  "error": null,
+  "traceId": "1e0b1b45b68c52feabd5039bacc35f75"
+}

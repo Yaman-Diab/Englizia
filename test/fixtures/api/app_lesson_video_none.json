@@ -1,0 +1,10 @@
+{
+  "statusCode": 404,
+  "message": "This lesson has no video.",
+  "data": null,
+  "error": {
+    "code": "lesson.no_video",
+    "details": null
+  },
+  "traceId": "849dfba1500bfb5638929a459dc2edad"
+}

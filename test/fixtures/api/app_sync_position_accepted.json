@@ -1,0 +1,28 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [
+      {
+        "lessonVersionId": "01a22204-1390-74d2-9d57-9bd2f8c22b7c",
+        "status": "accepted",
+        "watch": {
+          "percent": 85,
+          "reached": false
+        },
+        "error": null
+      }
+    ],
+    "reviews": [],
+    "concepts": [],
+    "serverTime": "2026-11-29T13:28:50.202Z"
+  },
+  "error": null,
+  "traceId": "8919fc5776a7702c2ebe266c26706655"
+}

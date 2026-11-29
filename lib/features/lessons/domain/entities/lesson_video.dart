@@ -42,6 +42,9 @@ final class LessonVideo extends Equatable {
   /// Changes when the video is replaced: the learner starts it over (S §8.1).
   final String id;
   final Duration duration;
+
+  /// Its addresses by quality; none when the address is asked for as it
+  /// plays, and the stream chooses its own quality.
   final List<VideoSource> sources;
   final String? coverUrl;
   final List<VideoCaption> captions;

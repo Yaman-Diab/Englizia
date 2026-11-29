@@ -305,12 +305,10 @@ class GrammarLessonCubit extends Cubit<GrammarLessonState>
       ),
     );
     _watchForSlow();
-    await engine.open(
-      _lessons.videoUrl(video, state.quality),
-      from: from,
-      speed: state.speed,
-      play: play,
-    );
+    final url = await _lessons.videoUrl(lessonId, video, state.quality);
+    if (isClosed) return;
+    if (url == null) return _follow(const VideoSnapshot(failed: true));
+    await engine.open(url, from: from, speed: state.speed, play: play);
   }
 
   void _watchForSlow() {

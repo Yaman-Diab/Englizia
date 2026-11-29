@@ -1,0 +1,11 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "mediaId": "01a22203-fe0f-7057-bdac-e9cd87979e4c",
+    "url": "https://api-dev.engleazia.com/video/SIGNATURE/1795966001/00000000000000000000000000000000/2026/11/01a22203-fe0f-7057-bdac-e9cd87979e4c/master.m3u8",
+    "expiresAt": "2026-11-29T15:26:41.000Z"
+  },
+  "error": null,
+  "traceId": "043ac9c89b693990c85158a592591344"
+}

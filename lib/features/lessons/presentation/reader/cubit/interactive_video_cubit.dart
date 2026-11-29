@@ -159,12 +159,10 @@ class InteractiveVideoCubit extends ReaderCubit implements PlayerActions {
       ),
     );
     _watchForSlow();
-    await engine.open(
-      lessons.videoUrl(video, state.quality),
-      from: from,
-      speed: state.speed,
-      play: play,
-    );
+    final url = await lessons.videoUrl(lessonId, video, state.quality);
+    if (isClosed) return;
+    if (url == null) return follow(const VideoSnapshot(failed: true));
+    await engine.open(url, from: from, speed: state.speed, play: play);
   }
 
   @override

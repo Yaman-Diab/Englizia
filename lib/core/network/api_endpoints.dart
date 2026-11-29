@@ -91,6 +91,15 @@ abstract final class ApiEndpoints {
   // Confirmed in docs/api/openapi.json.
   static String lesson(String lessonId) => '/api/v1/app/lessons/$lessonId';
 
+  /// The address a lesson's video plays from, for a while. Confirmed in
+  /// docs/api/openapi.json, as the next.
+  static String lessonVideo(String lessonId) =>
+      '/api/v1/app/lessons/$lessonId/video';
+
+  /// Where the learner stopped in a lesson, on any phone.
+  static String lessonResume(String lessonId) =>
+      '/api/v1/app/lessons/$lessonId/resume';
+
   /// A unit's test, its questions with no keys. Confirmed in
   /// docs/api/openapi.json, as the next two.
   static String unitTest(String testId) => '/api/v1/app/unit-tests/$testId';

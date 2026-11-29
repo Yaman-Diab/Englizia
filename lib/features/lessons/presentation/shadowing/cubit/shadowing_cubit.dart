@@ -238,13 +238,17 @@ class ShadowingCubit extends Cubit<ShadowingState> {
     if (!_opened) {
       _opened = true;
       final video = content.video;
-      await engine.open(
-        video == null
-            ? content.audioUrl
-            : _lessons.videoUrl(video.video, _lessons.videoQuality),
-        from: sentence.start,
-        speed: state.speed,
-      );
+      final url = video == null
+          ? content.audioUrl
+          : await _lessons.videoUrl(
+              lessonId,
+              video.video,
+              _lessons.videoQuality,
+            );
+      // With no address the model can't be heard; its time still passes.
+      if (url != null) {
+        await engine.open(url, from: sentence.start, speed: state.speed);
+      }
     } else {
       await engine.seekTo(sentence.start);
       await engine.play();

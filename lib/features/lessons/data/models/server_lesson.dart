@@ -18,18 +18,60 @@ const _templates = {
   'matching': 'matching',
 };
 
+/// The keys the app adds to a lesson of the server's before it is read and
+/// kept: what the lesson itself doesn't carry, asked for beside it.
+abstract final class ServerLessonExtras {
+  /// `system/config`'s `videoWatchPercent`.
+  static const watchPercent = 'appVideoWatchPercent';
+
+  /// `GET …/lessons/{id}/resume`, as it came.
+  static const resume = 'appResume';
+}
+
+/// The video a lesson of the server's has: a grammar lesson's own, or an
+/// interactive video's. Null with none, or with one not ready yet.
+String? serverVideoId(Map<String, Object?> json) {
+  final content = json.readMap('content');
+  final id = switch (content?.readString('type')) {
+    'interactive_video' => content?.readMap('media')?.readString('mediaId'),
+    _ => content?.readMap('video')?.readString('mediaId'),
+  };
+  final entry = id == null ? null : json.readMap('media')?.readMap(id);
+  return entry?.readString('kind') == 'video' ? id : null;
+}
+
+/// How long a lesson's video is, from its entry in `media`.
+int? serverVideoMs(Map<String, Object?> json) {
+  final id = serverVideoId(json);
+  return id == null
+      ? null
+      : json
+            .readMap('media')
+            ?.readMap(id)
+            ?.readMap('video')
+            ?.readInt('durationMs');
+}
+
 Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
   final media = json.readMap('media') ?? const <String, Object?>{};
   String? url(String? id) =>
       id == null ? null : media.readMap(id)?.readString('url');
+  final video = _video(json, url);
+  final watching = video == null
+      ? const <String, Object?>{}
+      : {
+          'requiredWatchPercent':
+              json.readInt(ServerLessonExtras.watchPercent) ?? 0,
+          'watch': ?_watch(json),
+        };
   return {
     'id': json.readString('id'),
     'version': json.readInt('versionNo'),
     'versionId': json.readString('versionId'),
     'title': json.readString('titleAr'),
     'bookRef': ?_bookPage(json.readMap('bookPages')),
-    'content': ?_content(json.readMap('content'), url),
-    'reader': ?_reader(json.readMap('content'), url),
+    'content': ?_content(json.readMap('content'), url, video, watching),
+    'reader': ?_reader(json.readMap('content'), url, video, watching),
     'exercises': [
       for (final question in json.readList('questions') ?? const <Object?>[])
         if (question is Map) _question(question.cast(), url),
@@ -44,16 +86,88 @@ Map<String, Object?>? _bookPage(Map<String, Object?>? pages) =>
       null => null,
     };
 
+/// A lesson's video in the app's shape. Its address isn't in the lesson: it
+/// is asked for when the video plays, and runs out (`byLink`). The server's
+/// one stream adapts by itself, so it names no source for a quality.
+// ASSUMPTION(api): a grammar lesson's `captions.vtt` is the WebVTT text
+// itself; no lesson with captions is published to see one
+// (docs/api/lessons.md).
+Map<String, Object?>? _video(
+  Map<String, Object?> json,
+  String? Function(String?) url,
+) {
+  final id = serverVideoId(json);
+  final length = serverVideoMs(json);
+  if (id == null || length == null) return null;
+  final content = json.readMap('content');
+  final own = content?.readMap('video') ?? content?.readMap('media');
+  return {
+    'id': id,
+    'durationMs': length,
+    'byLink': true,
+    'cover': ?url(own?.readString('posterMediaId')),
+    'captions': vttCaptions(own?.readMap('captions')?.readString('vtt')),
+  };
+}
+
+/// What the server kept of the learner's watching, on any phone: the share
+/// watched, as one stretch from the start, and where it stopped.
+Map<String, Object?>? _watch(Map<String, Object?> json) {
+  final resume = json.readMap(ServerLessonExtras.resume);
+  final percent = resume?.readMap('watch')?.readInt('percent') ?? 0;
+  final position = resume?.readMap('position');
+  final at = position?.readString('part') == 'content'
+      ? position?.readInt('positionMs') ?? 0
+      : 0;
+  final length = serverVideoMs(json) ?? 0;
+  if (percent <= 0 && at <= 0) return null;
+  return {
+    'videoId': serverVideoId(json),
+    'positionSeconds': at ~/ 1000,
+    'watched': [
+      if (percent > 0) [0, length * percent.clamp(0, 100) ~/ 100000],
+    ],
+  };
+}
+
+final _vttTime = RegExp(
+  r'(?:(\d+):)?(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(?:(\d+):)?(\d{2}):(\d{2})[.,](\d{3})',
+);
+
+/// A WebVTT text as the app's caption lines; one that can't be read gives
+/// none, and the video plays without them.
+List<Map<String, Object?>> vttCaptions(String? vtt) {
+  int ms(String? h, String m, String s, String f) =>
+      ((int.parse(h ?? '0') * 60 + int.parse(m)) * 60 + int.parse(s)) * 1000 +
+      int.parse(f);
+  final captions = <Map<String, Object?>>[];
+  for (final block in (vtt ?? '').replaceAll('\r', '').split('\n\n')) {
+    final lines = block.split('\n');
+    final at = lines.indexWhere(_vttTime.hasMatch);
+    if (at < 0) continue;
+    final time = _vttTime.firstMatch(lines[at])!;
+    final text = lines.skip(at + 1).join(' ').trim();
+    if (text.isEmpty) continue;
+    captions.add({
+      'fromMs': ms(time[1], time[2]!, time[3]!, time[4]!),
+      'toMs': ms(time[5], time[6]!, time[7]!, time[8]!),
+      'ar': text,
+    });
+  }
+  return captions;
+}
+
 Map<String, Object?>? _content(
   Map<String, Object?>? content,
   String? Function(String?) url,
+  Map<String, Object?>? video,
+  Map<String, Object?> watching,
 ) {
   final card = content?.readMap('ruleCard');
   if (content == null || card == null) return null;
-  // ASSUMPTION(api): no lesson with a video is published yet, so the shape of
-  // `video` isn't known (docs/api/lessons.md, question 1). One that has it
-  // comes with no watch share here, and the page says it can't be read.
-  final video = content.readBool('withVideo') ?? false;
+  // A lesson said to have a video whose video isn't there yet comes with no
+  // watch share, and the page says it can't be read.
+  final withVideo = content.readBool('withVideo') ?? false;
   return {
     'summary': {
       'ar': card.readString('summaryAr'),
@@ -70,7 +184,8 @@ Map<String, Object?>? _content(
           if (example is Map) _example(example.cast(), url),
       ],
     },
-    if (!video) ...{'requiredWatchPercent': 0, 'exercisesOpen': true},
+    if (!withVideo) ...{'requiredWatchPercent': 0, 'exercisesOpen': true},
+    if (withVideo && video != null) ...{'video': video, ...watching},
   };
 }
 
@@ -83,24 +198,35 @@ const _spanKinds = {
 
 /// An interactive text (the backend's note B-21): one sound for the lesson,
 /// each sentence and word with its time in it, and the spans a sentence
-/// marks. A sentence may come with no translation. Saving a span's word has
-/// no call yet (N-5), so the reader offers none. An interactive video has no
-/// media before the server takes videos (N-9), and can't be shown.
+/// marks. A sentence may come with no translation. An interactive video is
+/// the same over its video's time. Saving a span's word isn't connected yet,
+/// so the reader offers none.
 Map<String, Object?>? _reader(
   Map<String, Object?>? content,
   String? Function(String?) url,
+  Map<String, Object?>? video,
+  Map<String, Object?> watching,
 ) {
-  if (content?.readString('type') != 'interactive_text') return null;
+  final type = content?.readString('type');
+  // An interactive video with no video yet can't be shown.
+  if (type != 'interactive_text' &&
+      !(type == 'interactive_video' && video != null)) {
+    return null;
+  }
   final media = content?.readMap('media');
   final sentences = [
     for (final sentence in content?.readList('sentences') ?? const <Object?>[])
       if (sentence is Map) sentence.cast<String, Object?>(),
   ];
   return {
-    'audio': {
-      'url': url(media?.readString('mediaId')),
-      'durationMs': media?.readInt('durationMs'),
-    },
+    if (type == 'interactive_video') ...{
+      'video': video,
+      ...watching,
+    } else
+      'audio': {
+        'url': url(media?.readString('mediaId')),
+        'durationMs': media?.readInt('durationMs'),
+      },
     'savesWords': false,
     'sentences': [
       for (final sentence in sentences)

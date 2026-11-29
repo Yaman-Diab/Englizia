@@ -111,13 +111,13 @@ void main() {
     );
     final subject = repository();
     expect(
-      subject.videoUrl(video, VideoQuality.high),
+      await subject.videoUrl('les', video, VideoQuality.high),
       'https://c.example/h.m3u8',
     );
 
     await vault.finishVideo('https://c.example/l.m3u8', const ['#EXTM3U']);
     expect(
-      subject.videoUrl(video, VideoQuality.high),
+      await subject.videoUrl('les', video, VideoQuality.high),
       'https://c.example/l.m3u8',
     );
   });

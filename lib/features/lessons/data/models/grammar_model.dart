@@ -59,10 +59,17 @@ LessonVideo lessonVideoFromJson(Map<String, Object?> json) {
           sizeMb: asJsonMap(source).readInt('sizeMb'),
         ),
   ];
-  if (sources.isEmpty) throw const FormatException('Video: no source');
+  // A video of the server's names no address: it is asked for when it plays.
+  final byLink = json.readBool('byLink') ?? false;
+  if (sources.isEmpty && !byLink) {
+    throw const FormatException('Video: no source');
+  }
+  final length = json.readInt('durationMs');
   return LessonVideo(
     id: _required(json.readString('id')),
-    duration: Duration(seconds: _requiredInt(json.readInt('durationSeconds'))),
+    duration: length != null
+        ? Duration(milliseconds: length)
+        : Duration(seconds: _requiredInt(json.readInt('durationSeconds'))),
     coverUrl: json.readString('cover'),
     sources: sources,
     captions: [

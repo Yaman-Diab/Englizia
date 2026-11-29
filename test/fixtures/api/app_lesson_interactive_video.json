@@ -1,0 +1,431 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a22203-fdf8-7a22-8f89-dba9c91577f3",
+    "versionId": "01a22204-1390-74d2-9d57-9bd2f8c22b7c",
+    "versionNo": 1,
+    "unitId": "01a1f250-1717-7905-bfc7-b6a02bd7a47f",
+    "type": "interactive_video",
+    "titleAr": "أغنية الألوان",
+    "titleEn": "Colours song",
+    "objectiveAr": "أن تغني أسماء الألوان مع الفيديو.",
+    "objectiveEn": null,
+    "minutes": 4,
+    "bookPages": null,
+    "publishedAt": "2026-11-28T11:57:02.217Z",
+    "presenter": null,
+    "content": {
+      "type": "interactive_video",
+      "media": {
+        "mediaId": "01a22203-fe0f-7057-bdac-e9cd87979e4c",
+        "durationMs": 12444,
+        "posterMediaId": "01a22204-1214-7435-b7c0-71abd8827b6b"
+      },
+      "sentences": [
+        {
+          "id": "s1",
+          "speaker": null,
+          "textEn": "The sun is yellow.",
+          "textAr": "الشمس صفراء.",
+          "startMs": 300,
+          "endMs": 2661,
+          "imageMediaId": null,
+          "shadowing": true,
+          "tokens": [
+            {
+              "id": "s1t1",
+              "text": "The",
+              "startMs": 300,
+              "endMs": 711
+            },
+            {
+              "id": "s1t2",
+              "text": "sun",
+              "startMs": 801,
+              "endMs": 1374
+            },
+            {
+              "id": "s1t3",
+              "text": "is",
+              "startMs": 1464,
+              "endMs": 1949
+            },
+            {
+              "id": "s1t4",
+              "text": "yellow.",
+              "startMs": 2039,
+              "endMs": 2661
+            }
+          ],
+          "spans": [
+            {
+              "id": "sp1",
+              "tokenIds": [
+                "s1t4"
+              ],
+              "kind": "word",
+              "lemma": "yellow",
+              "textAr": "أصفر",
+              "noteAr": null
+            }
+          ]
+        },
+        {
+          "id": "s2",
+          "speaker": null,
+          "textEn": "The sky is blue.",
+          "textAr": "السماء زرقاء.",
+          "startMs": 3311,
+          "endMs": 5606,
+          "imageMediaId": null,
+          "shadowing": false,
+          "tokens": [
+            {
+              "id": "s2t1",
+              "text": "The",
+              "startMs": 3311,
+              "endMs": 3722
+            },
+            {
+              "id": "s2t2",
+              "text": "sky",
+              "startMs": 3812,
+              "endMs": 4434
+            },
+            {
+              "id": "s2t3",
+              "text": "is",
+              "startMs": 4524,
+              "endMs": 5009
+            },
+            {
+              "id": "s2t4",
+              "text": "blue.",
+              "startMs": 5099,
+              "endMs": 5606
+            }
+          ],
+          "spans": [
+            {
+              "id": "sp2",
+              "tokenIds": [
+                "s2t4"
+              ],
+              "kind": "word",
+              "lemma": "blue",
+              "textAr": "أزرق",
+              "noteAr": null
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "speaker": null,
+          "textEn": "The grass is green.",
+          "textAr": "العشب أخضر.",
+          "startMs": 6256,
+          "endMs": 8501,
+          "imageMediaId": null,
+          "shadowing": false,
+          "tokens": [
+            {
+              "id": "s3t1",
+              "text": "The",
+              "startMs": 6256,
+              "endMs": 6667
+            },
+            {
+              "id": "s3t2",
+              "text": "grass",
+              "startMs": 6757,
+              "endMs": 7290
+            },
+            {
+              "id": "s3t3",
+              "text": "is",
+              "startMs": 7380,
+              "endMs": 7865
+            },
+            {
+              "id": "s3t4",
+              "text": "green.",
+              "startMs": 7955,
+              "endMs": 8501
+            }
+          ],
+          "spans": [
+            {
+              "id": "sp3",
+              "tokenIds": [
+                "s3t4"
+              ],
+              "kind": "word",
+              "lemma": "green",
+              "textAr": "أخضر",
+              "noteAr": null
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "speaker": null,
+          "textEn": "The apple is red.",
+          "textAr": "التفاحة حمراء.",
+          "startMs": 9151,
+          "endMs": 11444,
+          "imageMediaId": null,
+          "shadowing": false,
+          "tokens": [
+            {
+              "id": "s4t1",
+              "text": "The",
+              "startMs": 9151,
+              "endMs": 9562
+            },
+            {
+              "id": "s4t2",
+              "text": "apple",
+              "startMs": 9652,
+              "endMs": 10188
+            },
+            {
+              "id": "s4t3",
+              "text": "is",
+              "startMs": 10278,
+              "endMs": 10763
+            },
+            {
+              "id": "s4t4",
+              "text": "red.",
+              "startMs": 10853,
+              "endMs": 11444
+            }
+          ],
+          "spans": [
+            {
+              "id": "sp4",
+              "tokenIds": [
+                "s4t4"
+              ],
+              "kind": "word",
+              "lemma": "red",
+              "textAr": "أحمر",
+              "noteAr": null
+            }
+          ]
+        }
+      ]
+    },
+    "questions": [
+      {
+        "versionId": "01a22204-138a-7423-8bf5-f880a8600f47",
+        "template": "picture_choice",
+        "instructionAr": "اختر الصورة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "الشمس صفراء: The sun is yellow.",
+        "bookPages": null,
+        "body": {
+          "prompt": "The sun is yellow.",
+          "promptAudioMediaId": "01a22204-12a7-7960-a23b-695a16a350de",
+          "options": [
+            {
+              "id": "a",
+              "imageMediaId": "01a22204-126a-72fe-a281-4925659005b3"
+            },
+            {
+              "id": "b",
+              "imageMediaId": "01a22204-1281-7026-9e76-17d29a4736a5"
+            },
+            {
+              "id": "c",
+              "imageMediaId": "01a22204-1292-7d9e-b9d4-75a9e6b14596"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a22204-138a-717f-b98a-ef8179a86b50",
+        "template": "listen_choose",
+        "instructionAr": "استمع واختر ما سمعته",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "سمعت red: أحمر.",
+        "bookPages": null,
+        "body": {
+          "audioMediaId": "01a22204-12e6-7219-bfe3-08cebad15231",
+          "transcript": "It is red.",
+          "options": [
+            {
+              "id": "a",
+              "text": "red"
+            },
+            {
+              "id": "b",
+              "text": "blue"
+            },
+            {
+              "id": "c",
+              "text": "green"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a22204-138a-77ed-b215-d891de1f9e44",
+        "template": "matching",
+        "instructionAr": "طابق كل كلمة بمعناها",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "blue أزرق، وgreen أخضر، وred أحمر.",
+        "bookPages": null,
+        "body": {
+          "rightKind": "image",
+          "left": [
+            "blue",
+            "green",
+            "red"
+          ],
+          "right": [
+            {
+              "text": null,
+              "imageMediaId": "01a22204-1292-7d9e-b9d4-75a9e6b14596"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a22204-1321-71c3-b2e0-5d922600f31b"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a22204-1336-7e0c-8aaf-f7337f51a86b"
+            }
+          ]
+        },
+        "answerKey": {
+          "pairs": [
+            0,
+            1,
+            2
+          ]
+        }
+      },
+      {
+        "versionId": "01a22204-138a-77af-add9-9c2b77da2693",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "العشب أخضر: green.",
+        "bookPages": null,
+        "body": {
+          "prompt": "The grass is ___.",
+          "options": [
+            {
+              "id": "a",
+              "text": "green"
+            },
+            {
+              "id": "b",
+              "text": "red"
+            },
+            {
+              "id": "c",
+              "text": "blue"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      }
+    ],
+    "media": {
+      "01a22203-fe0f-7057-bdac-e9cd87979e4c": {
+        "kind": "video",
+        "url": null,
+        "sizeBytes": 657451,
+        "video": {
+          "durationMs": 12444,
+          "width": 1280,
+          "height": 720,
+          "qualities": [
+            {
+              "height": 240,
+              "sizeBytes": 272051
+            },
+            {
+              "height": 480,
+              "sizeBytes": 492387
+            },
+            {
+              "height": 720,
+              "sizeBytes": 657451
+            }
+          ]
+        }
+      },
+      "01a22204-1214-7435-b7c0-71abd8827b6b": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22204-1214-7435-b7c0-71abd8827b6b.webp",
+        "sizeBytes": 2612,
+        "video": null
+      },
+      "01a22204-12a7-7960-a23b-695a16a350de": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22204-12a7-7960-a23b-695a16a350de.mp3",
+        "sizeBytes": 9944,
+        "video": null
+      },
+      "01a22204-126a-72fe-a281-4925659005b3": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22204-126a-72fe-a281-4925659005b3.webp",
+        "sizeBytes": 5408,
+        "video": null
+      },
+      "01a22204-1281-7026-9e76-17d29a4736a5": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22204-1281-7026-9e76-17d29a4736a5.webp",
+        "sizeBytes": 4586,
+        "video": null
+      },
+      "01a22204-1292-7d9e-b9d4-75a9e6b14596": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22204-1292-7d9e-b9d4-75a9e6b14596.webp",
+        "sizeBytes": 1368,
+        "video": null
+      },
+      "01a22204-12e6-7219-bfe3-08cebad15231": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22204-12e6-7219-bfe3-08cebad15231.mp3",
+        "sizeBytes": 7437,
+        "video": null
+      },
+      "01a22204-1321-71c3-b2e0-5d922600f31b": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22204-1321-71c3-b2e0-5d922600f31b.webp",
+        "sizeBytes": 1166,
+        "video": null
+      },
+      "01a22204-1336-7e0c-8aaf-f7337f51a86b": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a22204-1336-7e0c-8aaf-f7337f51a86b.webp",
+        "sizeBytes": 1382,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null,
+  "traceId": "0ddb1f47aea869fa41e875305c2ea33c"
+}
