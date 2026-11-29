@@ -75,6 +75,7 @@ const soundCatalog = <AppSound, SoundSpec>{
   AppSound.micOn: SoundSpec('mic_on.wav', volume: .32, preload: true),
   AppSound.micOff: SoundSpec('mic_off.wav', volume: .32),
   AppSound.saveWord: SoundSpec('save_word.wav', volume: .45),
+  AppSound.remove: SoundSpec('remove.wav', volume: .35),
   AppSound.freeze: SoundSpec('freeze.wav', volume: .95),
   AppSound.notification: SoundSpec('notification.wav', volume: .8),
   AppSound.xpTick: SoundSpec(

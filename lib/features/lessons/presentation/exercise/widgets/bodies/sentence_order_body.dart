@@ -1,4 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
@@ -50,6 +52,7 @@ class _SentenceOrderBodyState extends State<SentenceOrderBody> {
     if (at < 0) return;
     slots[at] = chip;
     AppHaptics.selectionClick();
+    playSound(AppSound.tap);
     _stage.currentState!.move([
       ChipMove(
         from: ChipStageState.bank(chip.id),
@@ -63,6 +66,7 @@ class _SentenceOrderBodyState extends State<SentenceOrderBody> {
     final slots = [..._slots];
     slots[index] = null;
     AppHaptics.selectionClick();
+    playSound(AppSound.tap);
     _stage.currentState!.move([
       ChipMove(
         from: ChipStageState.placed(chip.id),

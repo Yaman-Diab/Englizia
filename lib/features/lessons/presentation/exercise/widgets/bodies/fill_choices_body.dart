@@ -1,4 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
@@ -66,6 +68,7 @@ class _FillChoicesBodyState extends State<FillChoicesBody> {
     slots[active] = chip;
     final next = _nextEmpty(slots, active);
     AppHaptics.selectionClick();
+    playSound(AppSound.tap);
     _stage.currentState!.move(
       [
         ChipMove(
@@ -98,6 +101,7 @@ class _FillChoicesBodyState extends State<FillChoicesBody> {
     final slots = [..._slots];
     slots[index] = null;
     AppHaptics.selectionClick();
+    playSound(AppSound.tap);
     _stage.currentState!.move(
       [
         ChipMove(

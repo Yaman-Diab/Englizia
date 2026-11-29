@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/app/shell/tab_shell.dart';
+import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/streak_flame.dart';
 import 'package:englizia/core/notifications/notification_permission.dart';
@@ -140,10 +141,13 @@ void main() {
     testWidgets('a newer one replaces it and counts four seconds again', (
       tester,
     ) async {
+      final sounds = hearSounds();
       await pumpHost(tester);
       await arrive(tester, _reply);
+      expect(sounds.played, [AppSound.notification]);
       await tester.pump(const Duration(seconds: 3));
       await arrive(tester, _streak);
+      expect(sounds.played, [AppSound.notification, AppSound.notification]);
       expect(find.text('notification_teacher_title'.tr()), findsNothing);
       expect(find.text('notification_streak_title'.tr()), findsOneWidget);
 

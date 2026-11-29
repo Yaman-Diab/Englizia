@@ -36,10 +36,15 @@ enum AppSound {
   /// A word saved with its star.
   saveWord,
 
+  /// Something taken away for good, after the learner said so: a word out
+  /// of the bank, its star taken back, a download removed.
+  remove,
+
   /// A freeze kept the streak, on the card the next open shows.
   freeze,
 
-  /// The app's notifications, on the phone's own notification.
+  /// A notification: the banner that drops in while the app is open, and
+  /// the phone's own notification.
   notification,
 
   /// One step of the points counting up on a lesson's end.

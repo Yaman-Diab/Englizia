@@ -6,6 +6,7 @@ import 'package:englizia/core/audio/device_volume.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/audio/speech_listener.dart';
+import 'package:englizia/core/di/service_locator.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
 import 'package:englizia/core/network/token_refresh_service.dart';
 import 'package:englizia/core/notifications/notification_permission.dart';
@@ -13,6 +14,7 @@ import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/storage/token_storage.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 class FakeTokenStorage implements TokenStorage {
   FakeTokenStorage([this.tokens]);
@@ -175,6 +177,14 @@ class FakeClipPlayer implements ClipPlayer {
 
   @override
   Future<void> stop() async => stopped++;
+}
+
+/// Hears what widgets play through `playSound`, for one test.
+FakeSoundPlayer hearSounds() {
+  final sounds = FakeSoundPlayer();
+  sl.registerSingleton<SoundPlayer>(sounds);
+  addTearDown(() => sl.unregister<SoundPlayer>());
+  return sounds;
 }
 
 class FakeSoundPlayer implements SoundPlayer {

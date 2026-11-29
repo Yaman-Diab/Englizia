@@ -1,4 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -90,6 +92,7 @@ class LessonDownloadButton extends StatelessWidget {
         await cubit.remove(request.lessonId);
       case DownloadStatus.done:
         if (await confirmRemoveDownload(context)) {
+          playSound(AppSound.remove);
           await cubit.remove(request.lessonId);
         }
     }

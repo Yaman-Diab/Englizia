@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
@@ -327,6 +328,44 @@ void main() {
       });
       expect(find.text('1'), findsNWidgets(2));
       await leaveClean(tester, subject);
+    });
+
+    testWidgets('a pass is heard once as it shows; a fail is left quiet', (
+      tester,
+    ) async {
+      final sounds = hearSounds();
+      final subject = await pump(tester);
+      subject.begin();
+      await answerAll(subject);
+      await tester.settleEntrance(const Duration(seconds: 1));
+      // The page draws again, and the sound doesn't.
+      await subject.chooseLevel(move: false);
+      await tester.pump();
+
+      expect(sounds.played, [AppSound.lessonComplete]);
+      await leaveClean(tester, subject);
+
+      sounds.played.clear();
+      tests.results.add(
+        const Ok(
+          UnitTestResult(
+            correct: 1,
+            questionCount: 5,
+            percent: 20,
+            passed: false,
+            passPercent: 70,
+            marks: [true, false, false, false, false],
+          ),
+        ),
+      );
+      final failing = await pump(tester);
+      failing.begin();
+      await answerAll(failing);
+      await tester.settleEntrance(const Duration(seconds: 1));
+
+      expect(find.text('unit_test_failed'.tr()), findsOneWidget);
+      expect(sounds.played, isEmpty);
+      await leaveClean(tester, failing);
     });
 
     testLayouts('the result, and the level suggested', (tester, layout) async {

@@ -1,4 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -78,6 +80,12 @@ class UnitTestPage extends StatelessWidget {
                   state: state,
                   onExit: () => _askToLeave(context),
                 ),
+                // A pass is heard as it shows; a fail is left quiet.
+                UnitTestPhase.result when state.result?.passed ?? false =>
+                  SoundOnShow(
+                    sound: AppSound.lessonComplete,
+                    child: _Result(state: state, onDone: onDone),
+                  ),
                 UnitTestPhase.result => _Result(state: state, onDone: onDone),
               },
             ),

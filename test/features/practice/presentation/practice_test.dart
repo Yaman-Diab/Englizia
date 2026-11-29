@@ -252,6 +252,32 @@ void main() {
       expect(subject.state.known, (total + 1) ~/ 2);
     });
 
+    test('the last card answered ends the session with its sound', () async {
+      final sounds = FakeSoundPlayer();
+      final subject = ReviewCubit(
+        practice,
+        player,
+        now: () => _today,
+        sounds: sounds,
+      )..start();
+      addTearDown(subject.close);
+      final total = subject.state.words.length;
+
+      for (var i = 0; i < total; i++) {
+        subject.flip();
+        await subject.answer(known: true);
+        expect(sounds.played, isNot(contains(AppSound.lessonComplete)));
+        subject.next();
+      }
+
+      expect(subject.state.done, isTrue);
+      expect(sounds.played.last, AppSound.lessonComplete);
+      expect(
+        sounds.played.where((s) => s == AppSound.lessonComplete),
+        hasLength(1),
+      );
+    });
+
     test('the word and its sentence are said', () async {
       final subject = cubit();
 
@@ -479,6 +505,7 @@ void main() {
     testWidgets('a word\'s sheet, and removing it after asking', (
       tester,
     ) async {
+      final sounds = hearSounds();
       final subject = await pump(tester);
 
       await tester.tap(said('barn'));
@@ -495,9 +522,11 @@ void main() {
 
       await tester.tap(said('practice_delete'.tr()));
       await settle(tester);
+      expect(sounds.played, isEmpty, reason: 'only asked, nothing gone');
       await tester.tap(said('practice_delete_confirm'.tr()));
       await settle(tester);
 
+      expect(sounds.played, [AppSound.remove]);
       expect(practice.removed.single, 'bw_barn');
       expect(subject.state.words.any((w) => w.word == 'barn'), isFalse);
       expect(said('barn'), findsNothing);

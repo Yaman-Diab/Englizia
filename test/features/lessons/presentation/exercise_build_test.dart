@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
@@ -99,6 +100,28 @@ void main() {
       expect(cta(tester).onPressed, isNotNull);
       await leave(tester);
     });
+
+    testWidgets(
+      'a word placed, and one taken back, knock as any piece',
+      (tester) async {
+        final sounds = hearSounds();
+        await pump<FillChoicesExercise>(tester);
+
+        await tapWord(tester, 'rains');
+        expect(sounds.played, [AppSound.tap]);
+
+        await tester.tap(
+          find.bySemanticsLabel(
+            'lesson_chip_remove'.tr(namedArgs: {'word': 'rains'}),
+          ),
+        );
+        await tester.pump();
+        await tester.settleEntrance(_settled);
+        expect(sounds.played, [AppSound.tap, AppSound.tap]);
+        await leave(tester);
+      },
+      semanticsEnabled: true,
+    );
 
     testWidgets('tapping a blank makes it the active one', (tester) async {
       final subject = await pump<FillChoicesExercise>(tester);

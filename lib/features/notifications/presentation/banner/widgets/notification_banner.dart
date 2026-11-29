@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -91,6 +93,7 @@ class _NotificationBannerState extends State<NotificationBanner>
       _leaving = false;
       _drag = 0;
       _swapping = true;
+      playSound(AppSound.notification);
       _motion
         ..duration = _reduced ? AppMotion.bannerFade : AppMotion.bannerSwap
         ..value = 0;
@@ -104,6 +107,7 @@ class _NotificationBannerState extends State<NotificationBanner>
   }
 
   void _enter() {
+    playSound(AppSound.notification);
     _motion.duration = _reduced ? AppMotion.bannerFade : AppMotion.bannerIn;
     unawaited(_motion.animateTo(1, curve: AppMotion.homeEmphasis));
     _arm();
