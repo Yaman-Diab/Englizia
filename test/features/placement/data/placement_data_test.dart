@@ -56,6 +56,21 @@ class _Server implements PlacementRemoteDataSource {
   @override
   Future<String?> activeTrackId() async => active;
 
+  /// What `system/config` says the test takes, before any account.
+  Map<String, Object?>? beforeAccount = asJsonMap(
+    data('app_system_config_with_tracks')['placementTest'],
+  );
+  var beforeAccountAsked = 0;
+
+  @override
+  Future<PlacementStateModel?> testBeforeAccount() async {
+    beforeAccountAsked++;
+    return switch (beforeAccount) {
+      final test? => PlacementStateModel({'state': 'available', 'test': test}),
+      null => null,
+    };
+  }
+
   @override
   Future<PlacementStateModel> getState(String trackId) async {
     stateFor.add(trackId);
@@ -334,6 +349,30 @@ void main() {
       expect(state.state, 'available');
     });
 
+    test('before an account: GET /api/v1/app/system/config says what the '
+        'test takes', () async {
+      final test = await source(
+        () => FakeResponse(
+          200,
+          body: apiFixture('app_system_config_with_tracks'),
+        ),
+      ).testBeforeAccount();
+
+      expect(adapter.requests.single.path, '/api/v1/app/system/config');
+      expect(test?.unavailable, isFalse);
+      expect(test?.questionsWithoutTiebreak, 27);
+      expect(test?.summary.maxMinutes, 15);
+    });
+
+    test('before an account, with no test published: none', () async {
+      // The dev server's first answer, before a placement test existed.
+      final test = await source(
+        () => FakeResponse(200, body: apiFixture('app_system_config')),
+      ).testBeforeAccount();
+
+      expect(test, isNull);
+    });
+
     test('POST /api/v1/app/placement/sessions', () async {
       final session = await source(
         () => FakeResponse(
@@ -446,11 +485,47 @@ void main() {
       now: () => now,
     );
 
-    test('no account yet: nothing is asked', () async {
+    test('no account yet: what the test takes comes from the server’s '
+        'settings, and nothing of the learner’s is asked', () async {
       signedIn = false;
-      final result = await repository().getSummary();
-      expect((result as Err).failure, isA<UnauthorizedFailure>());
+      final subject = repository();
+
+      final summary = await subject.getSummary();
+
+      // 675 and 875 seconds, 27 questions and 35 with the deciding stage.
+      expect(
+        summary,
+        const Ok<PlacementSummary>(
+          PlacementSummary(
+            minMinutes: 11,
+            maxMinutes: 15,
+            stages: 2,
+            mayAddStage: true,
+          ),
+        ),
+      );
+      expect(server.beforeAccountAsked, 1);
       expect(server.stateFor, isEmpty);
+      expect(
+        ((await subject.getStatus()) as Err).failure,
+        isA<UnauthorizedFailure>(),
+      );
+    });
+
+    test('no account yet, and no test published: none to offer', () async {
+      signedIn = false;
+      server.beforeAccount = null;
+
+      final result = await repository().getSummary();
+
+      expect((result as Err).failure, isA<NotFoundFailure>());
+    });
+
+    test('with an account the settings aren’t asked', () async {
+      await repository().getSummary();
+
+      expect(server.beforeAccountAsked, 0);
+      expect(server.stateFor, [_track]);
     });
 
     test('the track: the one given, else the active one', () async {

@@ -313,6 +313,27 @@ void main() {
       expect(continueButton(tester).onPressed, isNull);
     });
 
+    testWidgets('with nothing known of the test and nothing gone wrong, '
+        '"some" still stands, with no facts', (tester) async {
+      var tested = false;
+      // What a session that ended answers: no summary, and no failure shown.
+      final cubit = await pumpPage(
+        tester,
+        summaries: const [Err(UnauthorizedFailure())],
+        onTakeTest: () => tested = true,
+      );
+      expect(cubit.state.summary, isNull);
+      expect(cubit.state.failure, isNull);
+
+      await tester.tap(find.text('onboarding_level_some'.tr()));
+      await settle(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('common_retry'.tr()), findsNothing);
+      await tester.tap(find.text('common_continue'.tr()));
+      expect(tested, isTrue);
+    });
+
     testWidgets('a failed summary offers a retry', (tester) async {
       final cubit = await pumpPage(
         tester,

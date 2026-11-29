@@ -56,7 +56,7 @@ class EmailLinkPage extends StatelessWidget {
                 ),
                 EmailLinkView.failed => _Card(
                   child: AppStateView.error(
-                    message: state.failure!.localizedMessage,
+                    message: state.failure.messageOrUnknown,
                     onRetry: cubit.verify,
                   ),
                 ),

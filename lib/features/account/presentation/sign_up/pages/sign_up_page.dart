@@ -116,7 +116,7 @@ class _SignUpPageState extends State<SignUpPage> {
               now.failure != null && now.failure != before.failure,
           listener: (context, state) => showFailureSnackBar(
             context,
-            state.failure!,
+            state.failure,
             onRetry: context.read<SignUpCubit>().submit,
           ),
         ),

@@ -135,7 +135,7 @@ class _KidLessonPageState extends State<KidLessonPage>
               ),
             ),
             body: AppStateView.error(
-              message: state.failure!.localizedMessage,
+              message: state.failure.messageOrUnknown,
               onRetry: _cubit.start,
             ),
           ),

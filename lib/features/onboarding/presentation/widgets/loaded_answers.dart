@@ -20,7 +20,7 @@ List<Widget> loadedAnswers({
     ),
   ],
   LoadStatus.failure => [
-    AppStateView.error(message: failure!.localizedMessage, onRetry: onRetry),
+    AppStateView.error(message: failure.messageOrUnknown, onRetry: onRetry),
   ],
   LoadStatus.ready => ready(),
 };

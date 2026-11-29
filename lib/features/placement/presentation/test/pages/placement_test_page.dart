@@ -166,7 +166,7 @@ class PlacementTestPage extends StatelessWidget {
         return const AppStateView.loading();
       case PlacementView.failed:
         return AppStateView.error(
-          message: state.failure!.localizedMessage,
+          message: state.failure.messageOrUnknown,
           onRetry: cubit.start,
         );
       case PlacementView.question ||

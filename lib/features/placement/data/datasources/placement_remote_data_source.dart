@@ -16,6 +16,11 @@ abstract interface class PlacementRemoteDataSource {
 
   Future<PlacementStateModel> getState(String trackId);
 
+  /// What the test takes, for a learner with no account yet: `system/config`
+  /// carries it (`placementTest`) and needs no session. Null when no test is
+  /// published.
+  Future<PlacementStateModel?> testBeforeAccount();
+
   /// The running session, or a new one at its first stage.
   Future<PlacementSessionModel> startSession(String trackId);
 
@@ -51,6 +56,16 @@ final class PlacementRemoteDataSourceImpl implements PlacementRemoteDataSource {
           ),
         ),
       );
+
+  @override
+  Future<PlacementStateModel?> testBeforeAccount() async {
+    final test = asJsonMap(
+      await _client.get(ApiEndpoints.systemConfig),
+    ).readMap('placementTest');
+    return test == null
+        ? null
+        : PlacementStateModel({'state': 'available', 'test': test});
+  }
 
   @override
   Future<PlacementSessionModel> startSession(String trackId) async =>
@@ -124,6 +139,10 @@ final class PlacementFakeDataSource implements PlacementRemoteDataSource {
 
   @override
   Future<String?> activeTrackId() async => 'trk_general';
+
+  @override
+  Future<PlacementStateModel?> testBeforeAccount() async =>
+      PlacementStateModel(await _read(availableAsset));
 
   @override
   Future<PlacementStateModel> getState(String trackId) async =>

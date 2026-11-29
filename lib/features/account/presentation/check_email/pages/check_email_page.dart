@@ -55,7 +55,7 @@ class CheckEmailPage extends StatelessWidget {
               now.failure != null && now.failure != before.failure,
           listener: (context, state) => showFailureSnackBar(
             context,
-            state.failure!,
+            state.failure,
             onRetry: context.read<CheckEmailCubit>().resend,
           ),
         ),

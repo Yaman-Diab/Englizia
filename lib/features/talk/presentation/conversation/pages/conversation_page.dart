@@ -56,7 +56,7 @@ class ConversationPage extends StatelessWidget {
               ),
             ),
             body: AppStateView.error(
-              message: state.failure!.localizedMessage,
+              message: state.failure.messageOrUnknown,
               onRetry: context.read<ConversationCubit>().start,
             ),
           ),

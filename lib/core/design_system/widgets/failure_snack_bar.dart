@@ -12,15 +12,19 @@ import 'package:flutter/material.dart';
 /// [onRetry] is given. What the learner typed stays where it was.
 void showFailureSnackBar(
   BuildContext context,
-  Failure failure, {
+  Failure? failure, {
   VoidCallback? onRetry,
-}) => showNoticeSnackBar(
-  context,
-  icon: failure is NetworkFailure ? AppIcon.wifiOff : AppIcon.errorCircle,
-  text: failure.localizedMessage,
-  tone: context.colors.error,
-  action: onRetry == null ? null : ('common_retry'.tr(), onRetry),
-);
+}) {
+  // With no failure there is nothing to say.
+  if (failure == null) return;
+  showNoticeSnackBar(
+    context,
+    icon: failure is NetworkFailure ? AppIcon.wifiOff : AppIcon.errorCircle,
+    text: failure.localizedMessage,
+    tone: context.colors.error,
+    action: onRetry == null ? null : ('common_retry'.tr(), onRetry),
+  );
+}
 
 /// A short message in a [tone]'s band, replacing any bar already shown:
 /// something done, or something to know. It goes by itself, a band with an

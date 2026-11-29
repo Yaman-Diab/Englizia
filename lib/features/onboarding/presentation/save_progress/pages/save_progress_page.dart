@@ -82,9 +82,9 @@ class SaveProgressPage extends StatelessWidget {
         ),
         _ => showFailureSnackBar(
           context,
-          state.failure!,
+          state.failure,
           // An account that can't be joined or is disabled stays so.
-          onRetry: switch (state.failure!) {
+          onRetry: switch (state.failure) {
             ConflictFailure() || ForbiddenFailure() => null,
             _ => context.read<SaveProgressCubit>().retry,
           },

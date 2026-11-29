@@ -69,7 +69,7 @@ class UnitTestPage extends StatelessWidget {
                 UnitTestPhase.failure => AppStateView.error(
                   message: state.failure is NetworkFailure
                       ? 'unit_test_needs_connection'.tr()
-                      : state.failure!.localizedMessage,
+                      : state.failure.messageOrUnknown,
                   onRetry: context.read<UnitTestCubit>().start,
                 ),
                 UnitTestPhase.intro => _Intro(

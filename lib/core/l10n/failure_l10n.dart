@@ -2,6 +2,14 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
 
+/// A screen's failed state may be reached with no failure named (a state
+/// built by hand, a path nobody foresaw). It still has to say something:
+/// forcing the failure there stops the whole screen with a red error.
+extension MaybeFailureL10n on Failure? {
+  String get messageOrUnknown =>
+      (this ?? const UnknownFailure()).localizedMessage;
+}
+
 /// User-facing text for a [Failure]. Every failure type has a translated
 /// message, so raw backend text never reaches the screen.
 extension FailureL10n on Failure {

@@ -47,8 +47,8 @@ class LevelCubit extends Cubit<LevelState> {
     ).wait;
     if (isClosed) return;
 
-    // Before the account exists the server can't say what the test takes:
-    // the step shows the choice without it.
+    // An account whose session ended can't ask what the test takes: the
+    // step shows the choice without it.
     final failure = switch ((summary, levels)) {
       (Err(failure: final failure), _) when failure is! UnauthorizedFailure =>
         failure,

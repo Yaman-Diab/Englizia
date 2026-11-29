@@ -283,7 +283,7 @@ class _SettingsPageState extends State<SettingsPage> {
             title: 'settings_learning'.tr(),
             rows: [
               SettingsRow(
-                label: state.failure!.localizedMessage,
+                label: state.failure.messageOrUnknown,
                 value: 'common_retry'.tr(),
                 onPressed: cubit.start,
               ),
