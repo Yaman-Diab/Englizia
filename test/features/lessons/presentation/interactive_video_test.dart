@@ -7,6 +7,7 @@ import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/reader_model.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
@@ -20,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/fake_lesson_repository.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
@@ -240,6 +242,72 @@ void main() {
       expect(subject.state.position, Duration.zero);
       expect(subject.state.current, 0);
       expect(engine.seeks.last, Duration.zero);
+    });
+  });
+
+  group('a video of the server’s, whose address is asked for', () {
+    // The dev server's own interactive video: it names no source.
+    final live = LessonModel(
+      asJsonMap(ApiClient.unwrap(apiFixture('app_lesson_interactive_video'))),
+    ).toEntity('seed').reader!;
+
+    setUp(() => lessons.reader = live);
+
+    test('plays from the address it is given', () async {
+      final subject = cubit();
+      await subject.start();
+
+      await subject.play();
+
+      expect(engine.opened.single.url, lessons.videoLink);
+      expect(subject.state.stage, VideoStage.playing);
+    });
+
+    testWidgets(
+      'its stream chooses its own quality: no button for one',
+      (tester) async {
+        final subject = cubit();
+        await tester.pumpLocalized(
+          BlocProvider.value(
+            value: subject,
+            child: InteractiveVideoPage(
+              onExit: () {},
+              onContinue: (_) {},
+              onShowWords: () {},
+            ),
+          ),
+        );
+        await subject.start();
+        await subject.play();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(
+          find.bySemanticsLabel('lesson_gv_quality_title'.tr()),
+          findsNothing,
+        );
+        expect(
+          find.bySemanticsLabel(
+            'lesson_gv_speed_now'.tr(namedArgs: {'speed': '1'}),
+          ),
+          findsOneWidget,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      },
+      semanticsEnabled: true,
+    );
+
+    test('with no address to be had, it says the video failed', () async {
+      lessons.videoLink = null;
+      final subject = cubit();
+      await subject.start();
+
+      await subject.play();
+
+      expect(engine.opened, isEmpty);
+      expect(subject.state.stage, VideoStage.failed);
+      expect(subject.state.playing, isFalse);
     });
   });
 

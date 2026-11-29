@@ -188,9 +188,15 @@ class FakeLessonRepository implements LessonRepository {
   @override
   VideoQuality get videoQuality => quality;
 
+  /// A video that names no source plays from here; null fails it.
+  String? videoLink = 'https://example.com/video/master.m3u8';
+
   @override
-  String videoUrl(LessonVideo video, VideoQuality quality) =>
-      video.urlFor(quality);
+  Future<String?> videoUrl(
+    String lessonId,
+    LessonVideo video,
+    VideoQuality quality,
+  ) async => video.sources.isEmpty ? videoLink : video.urlFor(quality);
 
   @override
   Future<void> setVideoQuality(VideoQuality quality) async =>

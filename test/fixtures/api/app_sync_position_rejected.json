@@ -1,0 +1,35 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [
+      {
+        "lessonVersionId": "01a22204-1390-74d2-9d57-9bd2f8c22b7c",
+        "status": "rejected",
+        "watch": null,
+        "error": {
+          "code": "position.invalid",
+          "message": "The position is not valid.",
+          "details": [
+            {
+              "field": "watchedPercent",
+              "code": "inclusive_between",
+              "message": "'Watched Percent' must be between 0 and 100. You entered 130."
+            }
+          ]
+        }
+      }
+    ],
+    "reviews": [],
+    "concepts": [],
+    "serverTime": "2026-11-29T13:28:55.736Z"
+  },
+  "error": null,
+  "traceId": "d6b65655fc6d42004fb4ae1f212dcba4"
+}

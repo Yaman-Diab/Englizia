@@ -708,11 +708,13 @@ class _BottomRow extends StatelessWidget {
               style: texts.captionStrong.copyWith(color: on),
             ),
           ),
-          button(
-            label: 'lesson_gv_quality_title'.tr(),
-            onTap: onQuality,
-            child: Icon(Icons.settings_outlined, size: _iconSize, color: on),
-          ),
+          // A stream that chooses its own quality offers no choice of one.
+          if (state.video?.sources.isNotEmpty ?? false)
+            button(
+              label: 'lesson_gv_quality_title'.tr(),
+              onTap: onQuality,
+              child: Icon(Icons.settings_outlined, size: _iconSize, color: on),
+            ),
           if (onSettings case final onSettings?)
             button(
               label: 'reader_mode_title'.tr(),

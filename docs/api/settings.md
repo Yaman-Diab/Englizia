@@ -89,7 +89,8 @@ Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** a
 | `privacyUrl`, `termsUrl` | The legal pages, opened outside the app; an `https` one only, else the app's placeholder page | yes |
 | `aiEnabled` | The AI features' switches | not yet |
 | `templateMinVersions` | Each question template's least app version; a question of one the app is too old for is left out of a lesson ([README.md](README.md), the app's version) | not read: the app's own version decides what it is sent |
-| `typoMinLetters`, `speechAcceptPercent`, `speechToText {mode: device \| cloud, cloudFallbackToDevice, deleteRecording}`, `videoWatchPercent` | The numbers of v0.4's typed and spoken answers, and the share of a video to watch | not yet (STATUS D-134) |
+| `videoWatchPercent` | The share of a lesson's video to watch before its questions | yes: read when a lesson with a video opens ([lessons.md](lessons.md)) |
+| `typoMinLetters`, `speechAcceptPercent`, `speechToText {mode: device \| cloud, cloudFallbackToDevice, deleteRecording}` | The numbers of v0.4's typed and spoken answers | not yet (STATUS D-134) |
 
 A version that isn't a release number (a build `+12` or a tag `-beta` is ignored) or a link that isn't `https` is left out alone, so it decides nothing. The phone keeps the three, so an open without a connection still stops a version too old to run (ADR 19).
 

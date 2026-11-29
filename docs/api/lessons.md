@@ -29,7 +29,7 @@ The published lesson, whole, with its questions and their keys: «تحقق» has
 | `type` | `grammar_video`, `interactive_video`, `interactive_text`, `vocabulary`, `conversation`. `grammar_video` and `interactive_text` are published and read; the app reads the others from the mock, in its own shape (below) |
 | `titleAr`, `titleEn` | The app shows `titleAr` in both languages for now (D-123) |
 | `content.ruleCard` | The rule's summary: `summaryAr`; `forms`, rows whose first cell says who and whose others are joined, the letters between `[` and `]` marked; `examples`, where `highlight` counts the words of `textEn` from 0, split at its spaces |
-| `content.withVideo`, `video` | With no video the exercises are open at once. No lesson with a video is published, so the shape of `video` isn't known: such a lesson's content can't be shown yet, and the page says so (question 1) |
+| `content.withVideo`, `video` | With no video the exercises are open at once. With one, `video` names it (below); said to have one that isn't there yet (`video: null`), the lesson's content can't be shown, and the page says so |
 | `questions[].versionId` | The question's only id; an answer names it (`questionVersionId`) |
 | `instructionAr`, `hintAr`, `explanationAr` | Shown as they are, in Arabic, in both app languages |
 | `instructionAudioMediaId`, `bookPages`, `objectiveAr`, `minutes` | Not shown yet (D-123) |
@@ -65,7 +65,7 @@ From the backend's note B-21 (2026-11-24). Published on the dev server: «يوم
 
 | Field | The app |
 |---|---|
-| `media` | The lesson's one sound, from `media[mediaId].url`, and its length. Every time below is a moment in it; there is no file for a sentence or a span. `null` for an interactive video, which has no media until the server takes videos (N-9): its content can't be shown, and the page says so |
+| `media` | The lesson's one sound, from `media[mediaId].url`, and its length. Every time below is a moment in it; there is no file for a sentence or a span. An interactive video's is its video (below); with none yet (`null`) its content can't be shown, and the page says so |
 | `sentences[]` | In their order (1 to 200) |
 | `id` | Kept as it is; its form isn't relied on |
 | `speaker` | Who says it, over the sentence |
@@ -79,6 +79,38 @@ From the backend's note B-21 (2026-11-24). Published on the dev server: «يوم
 | A span's sound | From its first word's start to its last word's end, what lies between included (the backend's rule R197) |
 
 Reading, listening, «كرّر بعدي» and opening a span send the server nothing: the lesson completes by its questions, through the sync, as any lesson. So for a lesson of the server's the app sends no `content-done` and no `shadowing` (both proposed, below). **Saving a span's word has no call yet (N-5): the card shows no star.** The lesson's sound isn't kept for offline use (downloads are v1.0, [downloads.md](downloads.md)).
+
+### A lesson's video (live)
+
+No note describes it yet: this is the spec of 2026-11-28 and what the dev server answered when tried (2026-11-29). The only lesson with a video there is the kids' song «Colours song», an `interactive_video` (`test/fixtures/api/app_lesson_interactive_video.json`); no grammar lesson has one, so a grammar lesson's video is read from the spec alone.
+
+| Where | Shape | The app |
+|---|---|---|
+| A grammar lesson | `content.video: {mediaId, posterMediaId, captions: {language, vtt}}` (`LearnerVideoDto`), with `withVideo: true` | The player over the rule. `ASSUMPTION(api)`: `vtt` is the WebVTT text itself, shown as the Arabic captions; one that can't be read gives none |
+| An interactive video | `content.media: {mediaId, durationMs, posterMediaId}`, then `sentences[]` as a text's, their times in the video | The reader under its video |
+| `media[mediaId]` | `{kind: "video", url: null, sizeBytes, video: {durationMs, width, height, qualities: [{height, sizeBytes}]}}` | Its length. `url` is always null: the address is asked for (next). The sizes aren't shown |
+| `posterMediaId` | A picture in `media` | The cover before it plays |
+
+**`GET /api/v1/app/lessons/{lessonId}/video`** gives `{mediaId, url, expiresAt}` (`app_lesson_video_link.json`): an HLS master playlist whose address is signed for the account and runs out (about two hours on the dev server). Three renditions (240, 480, 720), each with its sound inside its own MPEG-TS files, finished (`#EXT-X-ENDLIST`) and not sealed; their parts are fetched from the addresses the playlists write, with no token. A lesson with no video answers `404 lesson.no_video`. The app asks for it when the video is first played, keeps it until 15 minutes before it runs out, then asks again; with none to be had the player shows its failed state. The one stream chooses its own quality, so the player offers no choice of one for it.
+
+**The share to watch** is `system/config`'s `videoWatchPercent` (80 on the dev server), asked for when a lesson with a video opens and kept with it. It is the app's own gate before the questions; the server completes a lesson by its answers alone, whatever was watched (tried: all four answered at 0%).
+
+**`GET /api/v1/app/lessons/{lessonId}/resume`** gives where the learner stopped, on any phone: `{run: {runId, lessonVersionId, answeredQuestionVersionIds} | null, position: {lessonVersionId, part: content | questions, itemId, positionMs, savedAt} | null, watch: {percent, reached}}` (`app_lesson_resume_watching.json`, `app_lesson_resume_answering.json`). `run` is the unfinished go at the questions, and is null once the lesson is done. The app asks for it when a lesson with a video opens: `watch.percent` becomes what was watched, as one stretch from the start, and a `content` position where the video carries on. `run` isn't used: the questions carry on from what this phone answered.
+
+**The sync's `positions`** keep both, sent with `attempts` (which must be there, even empty): `{lessonVersionId, part, itemId, positionMs, watchedPercent, savedAt}`, answered in `positions[]` by `{lessonVersionId, status, watch: {percent, reached}, error}` (`app_sync_position_accepted.json`, `app_sync_position_rejected.json`).
+
+| Tried | Answer |
+|---|---|
+| `watchedPercent` left out | `rejected`, `position.invalid` (`watchedPercent: not_null`), on any lesson and part |
+| `watchedPercent` over 100, `part` not `content` or `questions` | `rejected`, `position.invalid` |
+| `part: questions` with an `itemId` | `rejected`: `itemId` must be null there |
+| `part: content` with no `itemId` | `accepted` |
+| A lower `watchedPercent` after a higher | `accepted`; `watch.percent` stays the highest, `position` is the latest |
+| A lesson with no video (a text), `watchedPercent: 0` | `accepted`: its place is kept too |
+| 85%, 90%, 100% on the interactive video | `watch.reached` stays `false` (question 10) |
+
+The app sends a video's watching as a position (`part: content`, no `itemId`, the second it stopped at, and the share of the video's seconds really watched), now and then while it plays and when it stops; only the latest waits when there is no connection.
+
 
 ### Marking on the phone
 
@@ -501,7 +533,7 @@ Each answer is kept under its account's id (`user.id` of the sign-in's `TokenRes
 
 ## Questions for the backend team
 
-1. A grade lesson's `video` is `null` until the video's hosting is decided; the share to watch (80%) comes in v0.2 with where a lesson stopped. Its shape is still awaited.
+1. Answered by the spec of 2026-11-28: a lesson's video is `content.video` and its address `GET …/lessons/{id}/video` (above). No grammar lesson with a video is published on the dev server to try: could one be added to the adults' demo track, with captions, and an interactive video there too?
 2. Pictures have no text for a screen reader until the team decides (a caption may give the answer away); until then a picture option is read by its place, «الصورة 1 من 4».
 3. Kids' lessons use the six templates. The app's kid screens outside them are the word card, the letter card, the story, the song, the written dialogue and «كرّر بعدي» (S §13, designs `Kid Lesson` and `Kid Media`): which of them will a kids' lesson carry, and in what shape?
 4. Answered (2026-11-26): a sentence's picture has no text of its own, and a word of no span opens nothing (above).
@@ -509,4 +541,11 @@ Each answer is kept under its account's id (`user.id` of the sign-in's `TokenRes
 6. The kids' story's questions are `picture_choice`, `listen_choose`, `matching` and `multiple_choice`. The kids' screens (design `Kid Lesson`) ask by a sound and answer by pictures or by matching; a written gap («The ball is ___ the box.») has no kids' screen. Will kids' lessons keep to the templates those screens show, or is a written question meant for kids too?
 7. A `vocabulary` lesson is published on the kids' demo track («Fruits»: `content.items[]` of `{id, word, pos, textAr, imageMediaId, wordAudioMediaId, introAudioMediaId, example}`). The app doesn't read it: no note describes it yet.
 8. A lesson some of whose questions are hidden from this app's version (`hiddenQuestionCount` above 0; «تحدّث مثل سارة» shows one of its four at `0.2.0`): does it complete by the questions it was sent, and should the app say that an update shows the rest?
-9. The spec of 2026-11-28 has six more templates (`listen_write`, `gap_typing`, `sentence_order`, `shadowing`, `repeat_sentence`, `spelling`), a lesson's video link, where it stopped, `positions` and `shadowing` in the sync, a `typo` note on an answer, and `presenter`. None is read yet (STATUS D-134): their notes are awaited.
+9. The spec of 2026-11-28 has six more templates (`listen_write`, `gap_typing`, `sentence_order`, `shadowing`, `repeat_sentence`, `spelling`), `shadowing` in the sync, a `typo` note on an answer, and `presenter`. None is read yet (STATUS D-134): their notes are awaited.
+10. `watch.reached` stayed `false` at 85%, 90% and 100% of the interactive video, with `videoWatchPercent` at 80. Is it only a grammar lesson's, or counted another way? The app doesn't read it: it counts the share itself.
+11. A lesson completed with all its questions answered and nothing watched. Is the share to watch only the app's gate before the questions (S §8.1), or will the server refuse answers before it is reached?
+12. `captions.vtt`: the WebVTT text itself, or an address to fetch? And which `language` values come?
+13. A chosen quality: the master playlist's renditions are `240/index.m3u8`, `480/…`, `720/…`. May the app play one of them alone when the learner picks a quality (S §8.1), or is the master always to be played?
+14. How long does a video's address last, and will it stay enough to watch a long lesson through with pauses? For downloads ([downloads.md](downloads.md)): the stream is as a download needs it (finished, whole files, sound inside), but its parts are fetched under an address that runs out.
+15. `resume.run.answeredQuestionVersionIds`: should a lesson begun on another phone carry on from them here, the answers themselves not being sent back?
+16. A text's place (`part: content`, `itemId` a sentence, `positionMs`) is kept by the server when sent. Should the reader send where it stopped, and carry on from it?

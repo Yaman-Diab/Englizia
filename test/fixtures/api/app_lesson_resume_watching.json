@@ -1,0 +1,20 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "run": null,
+    "position": {
+      "lessonVersionId": "01a22204-1390-74d2-9d57-9bd2f8c22b7c",
+      "part": "content",
+      "itemId": "s4",
+      "positionMs": 11000,
+      "savedAt": "2026-11-29T13:28:50.202Z"
+    },
+    "watch": {
+      "percent": 85,
+      "reached": false
+    }
+  },
+  "error": null,
+  "traceId": "f9bcbbb46f995daaa277a41f1718c8cf"
+}

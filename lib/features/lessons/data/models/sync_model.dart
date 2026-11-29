@@ -1,5 +1,6 @@
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 
 /// `POST /api/v1/app/sync` (docs/api/lessons.md): the answers kept on the
 /// phone, and what the server says of each.
@@ -79,6 +80,32 @@ List<int> _linked(Map<String, Object?> question, LinksDraft draft) {
 
 /// The phone's clock in UTC, ending in `Z`: the server refuses any other.
 String syncTime(DateTime at) => at.toUtc().toIso8601String();
+
+/// A video's watching as one of the sync's `positions`: where it stopped in
+/// the lesson's content, and the share of the video really watched, which
+/// the server keeps the highest of. The seconds watched are counted once
+/// however their stretches overlap.
+Map<String, Object?> positionToJson(
+  WatchState watch, {
+  required String? lessonVersionId,
+  required int videoMs,
+  required DateTime at,
+}) {
+  final seconds = <int>{
+    for (final (from, to) in watch.ranges)
+      for (var second = from; second < to; second++) second,
+  }.length;
+  return {
+    'lessonVersionId': lessonVersionId,
+    'part': 'content',
+    'itemId': null,
+    'positionMs': watch.positionSeconds * 1000,
+    'watchedPercent': videoMs <= 0
+        ? 0
+        : (seconds * 100000 ~/ videoMs).clamp(0, 100),
+    'savedAt': syncTime(at),
+  };
+}
 
 /// For each word, in the lesson's order, the place of what it was put with.
 ///

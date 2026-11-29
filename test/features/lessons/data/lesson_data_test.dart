@@ -34,6 +34,7 @@ import 'package:englizia/features/lessons/domain/services/feedback_content.dart'
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/fake_http_adapter.dart';
 import '../../../helpers/fake_lesson_repository.dart';
 import '../../../helpers/fakes.dart';
@@ -60,6 +61,45 @@ class _Remote implements LessonRemoteDataSource {
   ApiException? failWith;
   ApiException? refuseOnce;
   Map<String, Object?> lesson = sampleLessonJson();
+
+  /// A video lesson's own calls.
+  final linksAsked = <String>[];
+  final positions = <Map<String, Object?>>[];
+  VideoLink link = (
+    url: 'https://v.example/a/master.m3u8',
+    expiresAt: DateTime.utc(2026, 11, 29, 15),
+  );
+  Map<String, Object?> resumed = const {};
+  int? watchPercent = 80;
+  var extrasFail = false;
+
+  @override
+  Future<VideoLink> videoLink(String lessonId) async {
+    if (offline) throw const NetworkException('connectionError');
+    linksAsked.add(lessonId);
+    return link;
+  }
+
+  @override
+  Future<Map<String, Object?>> resume(String lessonId) async {
+    if (extrasFail) throw const NetworkException('connectionError');
+    return resumed;
+  }
+
+  @override
+  Future<int?> videoWatchPercent() async {
+    if (extrasFail) throw const NetworkException('connectionError');
+    return watchPercent;
+  }
+
+  @override
+  Future<void> sendPosition(
+    Map<String, Object?> position, {
+    required DateTime sentAt,
+  }) async {
+    if (offline) throw const NetworkException('connectionError');
+    positions.add(position);
+  }
 
   @override
   Future<LessonModel> getLesson(String lessonId) async {
@@ -1901,6 +1941,117 @@ void main() {
 
         expect(remote.contentDone, isEmpty);
         expect(remote.shadowing, isEmpty);
+        expect(unsent(), isEmpty);
+      });
+    });
+
+    group('a lesson of the server’s with a video', () {
+      var now = DateTime.utc(2026, 11, 29, 13);
+      late LessonRepositoryImpl videos;
+
+      Map<String, Object?> fixture(String name) =>
+          asJsonMap(ApiClient.unwrap(apiFixture(name)));
+
+      setUp(() {
+        now = DateTime.utc(2026, 11, 29, 13);
+        remote
+          ..lesson = fixture('app_lesson_interactive_video')
+          ..resumed = fixture('app_lesson_resume_watching');
+        videos = LessonRepositoryImpl(
+          remote,
+          settings: settings,
+          now: () => now,
+        );
+        addTearDown(videos.dispose);
+      });
+
+      Future<Lesson> open() async =>
+          ((await videos.getLesson('song')) as Ok<Lesson>).value;
+
+      test(
+        'opens with the share to watch, and what was watched before',
+        () async {
+          final video = (await open()).reader!.video!;
+
+          expect(video.requiredPercent, 80);
+          expect(video.video.sources, isEmpty);
+          expect(video.savedWatch?.positionSeconds, 11);
+          expect(video.savedWatch?.ranges, [(0, 10)], reason: '85% of 12.4s');
+        },
+      );
+
+      test('still opens when neither can be asked', () async {
+        remote.extrasFail = true;
+
+        final video = (await open()).reader!.video!;
+
+        expect(video.requiredPercent, 0);
+        expect(video.savedWatch, isNull);
+      });
+
+      test('its address is asked once, and again before it runs out', () async {
+        final video = (await open()).reader!.video!.video;
+
+        expect(
+          await videos.videoUrl('song', video, VideoQuality.auto),
+          'https://v.example/a/master.m3u8',
+        );
+        await videos.videoUrl('song', video, VideoQuality.low);
+        expect(remote.linksAsked, ['song'], reason: 'one stream, any quality');
+
+        now = DateTime.utc(2026, 11, 29, 14, 50);
+        remote.link = (
+          url: 'https://v.example/b/master.m3u8',
+          expiresAt: DateTime.utc(2026, 11, 29, 17),
+        );
+        expect(
+          await videos.videoUrl('song', video, VideoQuality.auto),
+          'https://v.example/b/master.m3u8',
+        );
+        expect(remote.linksAsked, ['song', 'song']);
+      });
+
+      test('with no address to be had, it is none', () async {
+        final video = (await open()).reader!.video!.video;
+        remote.offline = true;
+
+        expect(await videos.videoUrl('song', video, VideoQuality.auto), isNull);
+      });
+
+      test('its watching goes through the sync, only the latest', () async {
+        await open();
+        remote.offline = true;
+        await videos.sendWatch(
+          'song',
+          1,
+          const WatchState(videoId: 'v', positionSeconds: 4, ranges: [(0, 5)]),
+        );
+        await videos.sendWatch(
+          'song',
+          1,
+          const WatchState(
+            videoId: 'v',
+            positionSeconds: 9,
+            ranges: [(0, 5), (3, 10)],
+          ),
+        );
+        await settle();
+        expect(remote.positions, isEmpty);
+
+        remote.offline = false;
+        await videos.sendSaved();
+        await settle();
+
+        expect(remote.watched, isEmpty, reason: 'no call of its own');
+        expect(remote.positions.single, {
+          'lessonVersionId': '01a22204-1390-74d2-9d57-9bd2f8c22b7c',
+          'part': 'content',
+          'itemId': null,
+          'positionMs': 9000,
+          // Ten different seconds of 12.4, counted once.
+          'watchedPercent': 80,
+          'savedAt': '2026-11-29T13:00:00.000Z',
+        });
         expect(unsent(), isEmpty);
       });
     });

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/json_reader.dart';
@@ -49,7 +50,29 @@ abstract interface class LessonRemoteDataSource {
 
   /// [request] comes from `reportToJson`.
   Future<void> sendReport(String lessonId, Map<String, Object?> request);
+
+  /// The address a lesson's video plays from, and when it runs out
+  /// (`GET …/lessons/{id}/video`).
+  Future<VideoLink> videoLink(String lessonId);
+
+  /// Where the learner stopped in a lesson, as the server sends it
+  /// (`GET …/lessons/{id}/resume`).
+  Future<Map<String, Object?>> resume(String lessonId);
+
+  /// The share of a video to watch (`system/config`'s `videoWatchPercent`);
+  /// null when the server names none.
+  Future<int?> videoWatchPercent();
+
+  /// Where a lesson stopped and how much of its video was watched, through
+  /// the sync with no answers. [position] comes from `positionToJson`.
+  Future<void> sendPosition(
+    Map<String, Object?> position, {
+    required DateTime sentAt,
+  });
 }
+
+/// A video's address, good until [expiresAt].
+typedef VideoLink = ({String url, DateTime? expiresAt});
 
 final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   const LessonRemoteDataSourceImpl(this._client);
@@ -131,6 +154,48 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   @override
   Future<void> sendReport(String lessonId, Map<String, Object?> request) =>
       _client.post(ApiEndpoints.lessonReports(lessonId), data: request);
+
+  @override
+  Future<VideoLink> videoLink(String lessonId) async {
+    final json = asJsonMap(
+      await _client.get(ApiEndpoints.lessonVideo(lessonId)),
+    );
+    final url = json.readString('url');
+    if (url == null) throw const FormatException('Video link: no address');
+    return (url: url, expiresAt: json.readDateTime('expiresAt'));
+  }
+
+  @override
+  Future<Map<String, Object?>> resume(String lessonId) async =>
+      asJsonMap(await _client.get(ApiEndpoints.lessonResume(lessonId)));
+
+  @override
+  Future<int?> videoWatchPercent() async => asJsonMap(
+    await _client.get(ApiEndpoints.systemConfig),
+  ).readInt('videoWatchPercent');
+
+  /// The server wants `attempts` there, even with none.
+  @override
+  Future<void> sendPosition(
+    Map<String, Object?> position, {
+    required DateTime sentAt,
+  }) async {
+    final answer = asJsonMap(
+      await _client.post(
+        ApiEndpoints.sync,
+        data: {
+          'sentAt': syncTime(sentAt),
+          'attempts': const <Object?>[],
+          'positions': [position],
+        },
+      ),
+    );
+    for (final result in answer.readList('positions') ?? const <Object?>[]) {
+      if (result is Map && result['status'] == 'rejected') {
+        AppLogger.warning('Sync: a position refused: ${result['error']}');
+      }
+    }
+  }
 }
 
 /// Mock mode (`env/mock.json`): lessons in the app's own shape from the
@@ -281,4 +346,22 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
   @override
   Future<void> sendReport(String lessonId, Map<String, Object?> request) =>
       Future<void>.delayed(latency);
+
+  // The mock's lessons name their videos' addresses themselves, and keep
+  // their watching through `sendWatch`: none of these is asked of it.
+  @override
+  Future<VideoLink> videoLink(String lessonId) =>
+      throw const FormatException('The mock has no video links');
+
+  @override
+  Future<Map<String, Object?>> resume(String lessonId) async => const {};
+
+  @override
+  Future<int?> videoWatchPercent() async => null;
+
+  @override
+  Future<void> sendPosition(
+    Map<String, Object?> position, {
+    required DateTime sentAt,
+  }) => Future<void>.delayed(latency);
 }

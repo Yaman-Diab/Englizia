@@ -6,9 +6,11 @@ import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/text/plain_words.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
+import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/data/models/sync_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dart';
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
@@ -431,7 +433,7 @@ void main() {
       expect(story.kids, isNull);
     });
 
-    test('an interactive video has no media yet, so no reader', () {
+    test('an interactive video with no video yet has no reader', () {
       final json = _data('app_lesson_interactive_text');
       asJsonMap(json['content'])
         ..['type'] = 'interactive_video'
@@ -441,6 +443,156 @@ void main() {
 
       expect(lesson.reader, isNull);
       expect(lesson.exercises, hasLength(6));
+    });
+  });
+
+  group('a lesson with a video (the dev server’s own song)', () {
+    Map<String, Object?> song() => _data('app_lesson_interactive_video');
+
+    test('an interactive video: the reader over its video’s time', () {
+      final lesson = LessonModel(song()).toEntity('seed');
+      final reader = lesson.reader!;
+      final video = reader.video!.video;
+
+      expect(reader.audioUrl, isEmpty);
+      expect(video.id, '01a22203-fe0f-7057-bdac-e9cd87979e4c');
+      expect(video.duration, const Duration(milliseconds: 12444));
+      expect(reader.duration, video.duration);
+      expect(video.sources, isEmpty, reason: 'its address is asked for');
+      expect(video.coverUrl, endsWith('.webp'));
+      expect(reader.sentences.map((s) => s.english), [
+        'The sun is yellow.',
+        'The sky is blue.',
+        'The grass is green.',
+        'The apple is red.',
+      ]);
+      expect(reader.sentences.first.start, const Duration(milliseconds: 300));
+      expect(reader.spans, hasLength(4));
+      expect(lesson.exercises, hasLength(4));
+    });
+
+    test('with nothing asked beside it: no share to watch, from the start', () {
+      final video = LessonModel(song()).toEntity('seed').reader!.video!;
+
+      expect(video.requiredPercent, 0);
+      expect(video.savedWatch, isNull);
+    });
+
+    test('the share to watch, and what the server kept of the watching', () {
+      final video = LessonModel({
+        ...song(),
+        ServerLessonExtras.watchPercent: 80,
+        ServerLessonExtras.resume: _data('app_lesson_resume_watching'),
+      }).toEntity('seed').reader!.video!;
+
+      expect(video.requiredPercent, 80);
+      expect(
+        video.savedWatch,
+        const WatchState(
+          videoId: '01a22203-fe0f-7057-bdac-e9cd87979e4c',
+          positionSeconds: 11,
+          ranges: [(0, 10)],
+        ),
+      );
+    });
+
+    test('stopped among the questions, the video starts over', () {
+      final video = LessonModel({
+        ...song(),
+        ServerLessonExtras.resume: {
+          'position': {'part': 'questions', 'itemId': null, 'positionMs': null},
+          'watch': {'percent': 100, 'reached': false},
+        },
+      }).toEntity('seed').reader!.video!;
+
+      expect(video.savedWatch?.positionSeconds, 0);
+      expect(video.savedWatch?.ranges, [(0, 12)]);
+    });
+
+    test('a resume with no watching is none', () {
+      final video = LessonModel({
+        ...song(),
+        ServerLessonExtras.resume: _data('app_lesson_resume_answering'),
+      }).toEntity('seed').reader!.video!;
+
+      expect(video.savedWatch, isNull);
+    });
+
+    test('a grammar lesson with its video, as the spec shapes it', () {
+      // No grammar lesson with a video is published: the dev server's
+      // lesson, given the song's video the way `LearnerVideoDto` says.
+      final json = _lessonJson();
+      const id = '01a22203-fe0f-7057-bdac-e9cd87979e4c';
+      asJsonMap(json['content'])
+        ..['withVideo'] = true
+        ..['video'] = {
+          'mediaId': id,
+          'posterMediaId': null,
+          'captions': {
+            'language': 'ar',
+            'vtt':
+                'WEBVTT\n\n1\n00:00:01.000 --> 00:00:03.500\nمرحبًا\n\n'
+                '00:01:02,250 --> 00:01:04,000\nسطر\nثانٍ\n',
+          },
+        };
+      asJsonMap(json['media'])[id] = asJsonMap(song()['media'])[id];
+
+      final grammar = LessonModel({
+        ...json,
+        ServerLessonExtras.watchPercent: 80,
+      }).toEntity('seed').grammar!;
+
+      expect(grammar.video?.id, id);
+      expect(grammar.video?.duration, const Duration(milliseconds: 12444));
+      expect(grammar.requiredPercent, 80);
+      expect(grammar.exercisesOpen, isFalse);
+      expect(grammar.video?.captions, const [
+        VideoCaption(
+          from: Duration(seconds: 1),
+          to: Duration(milliseconds: 3500),
+          text: 'مرحبًا',
+        ),
+        VideoCaption(
+          from: Duration(minutes: 1, seconds: 2, milliseconds: 250),
+          to: Duration(minutes: 1, seconds: 4),
+          text: 'سطر ثانٍ',
+        ),
+      ]);
+    });
+
+    test('captions that can’t be read are none', () {
+      expect(vttCaptions(null), isEmpty);
+      expect(vttCaptions('not a caption file'), isEmpty);
+      expect(vttCaptions('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n'), isEmpty);
+    });
+
+    test('the server’s own answers of where a lesson stopped', () {
+      final watching = _data('app_lesson_resume_watching');
+      expect(asJsonMap(watching['watch'])['percent'], 85);
+      expect(asJsonMap(watching['position'])['part'], 'content');
+      // In the middle of its questions: the run, and what it answered.
+      final answering = _data('app_lesson_resume_answering');
+      expect(
+        asJsonMap(answering['run']).readList('answeredQuestionVersionIds'),
+        hasLength(1),
+      );
+      expect(
+        _data('app_lesson_video_link').readString('url'),
+        endsWith('.m3u8'),
+      );
+      expect(
+        asJsonMap(_body('app_lesson_video_none'))['error'],
+        containsPair('code', 'lesson.no_video'),
+      );
+      final accepted = asJsonMap(
+        _data('app_sync_position_accepted').readList('positions')!.single,
+      );
+      expect(accepted['status'], 'accepted');
+      expect(asJsonMap(accepted['watch'])['percent'], 85);
+      final rejected = asJsonMap(
+        _data('app_sync_position_rejected').readList('positions')!.single,
+      );
+      expect(asJsonMap(rejected['error'])['code'], 'position.invalid');
     });
   });
 
