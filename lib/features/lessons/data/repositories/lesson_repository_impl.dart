@@ -531,22 +531,97 @@ final class LessonRepositoryImpl implements LessonRepository {
     }
   }
 
+  /// A lesson of the server's has its stars from the word bank, which holds
+  /// them for every phone: what the bank last held of the lesson, then what
+  /// the learner did since that hasn't reached the server.
   @override
-  Set<String> savedWords(String lessonId) => {
-    for (final id in switch (_savedWords()[lessonId]) {
-      final List<Object?> ids => ids,
-      _ => const <Object?>[],
-    })
-      if (id is String) id,
-  };
+  Set<String> savedWords(String lessonId) {
+    final server = _fromServer(lessonId);
+    final ids = {
+      for (final id in switch ((server
+          ? _bankSources()
+          : _savedWords())[lessonId]) {
+        final List<Object?> ids => ids,
+        _ => const <Object?>[],
+      })
+        if (id is String) id,
+    };
+    if (!server) return ids;
+    for (final entry in _store().unsent) {
+      if (entry['kind'] != _wordKind || entry['lessonId'] != lessonId) continue;
+      final request = asJsonMap(entry['request']);
+      final item = request.readString('itemId');
+      if (item == null) continue;
+      (request.readBool('saved') ?? false) ? ids.add(item) : ids.remove(item);
+    }
+    return ids;
+  }
+
+  /// Each lesson's items in the bank, as the word bank last kept them.
+  Map<String, Object?> _bankSources() {
+    final kept = _settings.wordBankSources;
+    if (kept == null) return {};
+    try {
+      return asJsonMap(jsonDecode(kept));
+    } on FormatException catch (error, stackTrace) {
+      AppLogger.error(error, stackTrace, 'The words\' sources unreadable');
+      return {};
+    }
+  }
 
   @override
-  Future<void> setWordSaved(SavedWord word, {required bool saved}) => _keepWord(
-    word.lessonId,
-    word.span.id,
-    savedWordToJson(word, saved: saved),
-    saved: saved,
-  );
+  Future<void> setWordSaved(SavedWord word, {required bool saved}) =>
+      _fromServer(word.lessonId)
+      ? _star(word.lessonId, word.span.id, saved: saved)
+      : _keepWord(
+          word.lessonId,
+          word.span.id,
+          savedWordToJson(word, saved: saved),
+          saved: saved,
+        );
+
+  /// A star on a lesson of the server's (`{itemId, saved}`, docs/api/
+  /// practice.md): the server copies the word from the lesson itself. Either
+  /// is harmless to repeat, so only the last one wanted for an item waits.
+  Future<void> _star(
+    String lessonId,
+    String itemId, {
+    required bool saved,
+  }) async {
+    final store = _store();
+    store.unsent.removeWhere(
+      (entry) =>
+          entry['kind'] == _wordKind &&
+          entry['lessonId'] == lessonId &&
+          asJsonMap(entry['request']).readString('itemId') == itemId,
+    );
+    await _enqueue(_wordKind, lessonId, SettingsStorageService.randomId(), {
+      'itemId': itemId,
+      'saved': saved,
+    }, store: store);
+  }
+
+  /// The server took a star: the lesson's items in the bank say so, until
+  /// the bank is read again.
+  Future<void> _keepStar(String lessonId, Map<String, Object?> request) async {
+    final item = request.readString('itemId');
+    if (item == null) return;
+    final sources = _bankSources();
+    final items = {
+      for (final id in switch (sources[lessonId]) {
+        final List<Object?> ids => ids,
+        _ => const <Object?>[],
+      })
+        if (id is String) id,
+    };
+    (request.readBool('saved') ?? false) ? items.add(item) : items.remove(item);
+    sources[lessonId] = items.toList();
+    try {
+      await _settings.setWordBankSources(jsonEncode(sources));
+    } catch (error, stackTrace) {
+      AppLogger.error(error, stackTrace, 'Keeping a star failed');
+    }
+  }
 
   @override
   Future<void> setVocabSaved(
@@ -655,6 +730,7 @@ final class LessonRepositoryImpl implements LessonRepository {
       if (first == null) return;
       final lessonId = first['lessonId']! as String;
       final request = asJsonMap(first['request']);
+      var refused = false;
       try {
         await switch (first['kind']) {
           _reportKind => _remote.sendReport(lessonId, request),
@@ -669,11 +745,15 @@ final class LessonRepositoryImpl implements LessonRepository {
         };
       } on ApiException catch (error, stackTrace) {
         if (!_rejected.contains(error.statusCode)) rethrow;
+        refused = true;
         AppLogger.error(
           error,
           stackTrace,
           'Something sent refused, and dropped',
         );
+      }
+      if (!refused && first['kind'] == _wordKind) {
+        await _keepStar(lessonId, request);
       }
       final store = _store();
       store.unsent.removeWhere((entry) => entry['id'] == first['id']);

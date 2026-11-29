@@ -605,37 +605,40 @@ class _Done extends StatelessWidget {
               style: texts.title.copyWith(color: colors.textPrimary),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Container(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.xs,
+          // «راجع على أي حال» moved no card: it says how many, and no more.
+          if (!state.free) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Container(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.xs,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: colors.border),
+              ),
+              child: Column(
+                children: [
+                  row(
+                    Icons.north_rounded,
+                    colors.primary.surface,
+                    colors.primary.fill,
+                    'practice_done_up'.plural(known),
+                    true,
+                  ),
+                  Divider(height: 1, color: context.scheme.outlineVariant),
+                  row(
+                    Icons.replay_rounded,
+                    colors.background,
+                    colors.textSecondary,
+                    'practice_done_again'.plural(again),
+                    false,
+                  ),
+                ],
+              ),
             ),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: colors.border),
-            ),
-            child: Column(
-              children: [
-                row(
-                  Icons.north_rounded,
-                  colors.primary.surface,
-                  colors.primary.fill,
-                  'practice_done_up'.plural(known),
-                  true,
-                ),
-                Divider(height: 1, color: context.scheme.outlineVariant),
-                row(
-                  Icons.replay_rounded,
-                  colors.background,
-                  colors.textSecondary,
-                  'practice_done_again'.plural(again),
-                  false,
-                ),
-              ],
-            ),
-          ),
+          ],
           const SizedBox(height: AppSpacing.xl),
           AppButton(
             label: 'practice_finish'.tr(),

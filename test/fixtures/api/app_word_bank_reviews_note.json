@@ -1,0 +1,40 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "results": [
+      {
+        "reviewId": "ce26e9bb-774d-4bfc-ab09-8248b3f2ba87",
+        "status": "accepted",
+        "word": {
+          "wordId": "01a21c0b-1304-723e-90e4-4b24bf87b0ae",
+          "box": 2,
+          "dueOn": "2026-12-01"
+        },
+        "error": null
+      },
+      {
+        "reviewId": "e791ed2d-43ae-4eb6-abea-563838de0355",
+        "status": "accepted",
+        "word": {
+          "wordId": "01a21c0b-13b3-7386-86fb-fa1d19d4f91e",
+          "box": 1,
+          "dueOn": "2026-11-29"
+        },
+        "error": null
+      },
+      {
+        "reviewId": "ce26e9bb-774d-4bfc-ab09-8248b3f2ba87",
+        "status": "duplicate",
+        "word": {
+          "wordId": "01a21c0b-1304-723e-90e4-4b24bf87b0ae",
+          "box": 2,
+          "dueOn": "2026-12-01"
+        },
+        "error": null
+      }
+    ],
+    "serverTime": "2026-11-28T08:06:50.159Z"
+  },
+  "error": null
+}

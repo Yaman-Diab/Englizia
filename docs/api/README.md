@@ -69,7 +69,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | [`concepts.md`](concepts.md) | «مفاهيم للتقوية»: the list and a session of new questions | mock |
 | [`explanations.md`](explanations.md) | «اشرح لي» under a wrong answer, in a lesson or a concept's session | mock |
 | [`talk.md`](talk.md) | «تحدّث»: the scenarios, the intro, a conversation's turns and its summary's notes | mock |
-| [`practice.md`](practice.md) | The «تدرّب» tab, a review of the word bank, «كلماتي» | mock |
+| [`practice.md`](practice.md) | The «تدرّب» tab, a review of the word bank, «كلماتي», the star | live; a child's «كلماتي» on the mock |
 | [`me.md`](me.md) | «أنا» and the settings: the profile, its name, the active track and the grade, the goal and the reminder, the password and deleting the account | live, the profile and deletion mock |
 | [`home.md`](home.md) | The «تعلّم» tab and a unit's screen: put together from the account, the joined tracks and the active track's map; today, the review, the cards and one-time notices in mock mode only | live in part |
 | [`notifications.md`](notifications.md) | Notifications: the push token, what the server sends and what a tap opens (ADR 21) | proposed, mock |
@@ -98,14 +98,14 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/lessons/{id}` | GET | — | `{id, versionId, versionNo, type, content, questions[], media}`, with keys ([lessons.md](lessons.md)) | live, used |
 | `/api/v1/app/lessons/{id}/video` | GET | — | `LessonVideoLinkDto {mediaId, url, expiresAt}`: the lesson's video, by a link that runs out | live, used: asked for when a lesson's video plays ([lessons.md](lessons.md)) |
 | `/api/v1/app/lessons/{id}/resume` | GET | — | `LessonResumeDto {run {runId, lessonVersionId, answeredQuestionVersionIds}, position {lessonVersionId, part: content \| questions, itemId, positionMs, savedAt}, watch {percent, reached}}`: where the learner stopped, from any phone | live, used for a video's watching; its `run` isn't ([lessons.md](lessons.md)) |
-| `/api/v1/app/word-bank` | GET | `If-None-Match` | `WordBankDto {today, counts {words, dueToday, learning, mastered, boxes[]}, words[]}`; `304` | live, **not used** (STATUS D-134) |
-| `/api/v1/app/lessons/{id}/words` | POST | `SaveWordRequest {itemId, saved}` | `SavedWordDto`; `404 lesson.not_found`, `word_bank.item_not_found` | live, **not used** (STATUS D-134) |
-| `/api/v1/app/word-bank/reviews` | POST | `{sentAt, reviews: [{reviewId, wordId, known, reviewedAt}]}` | one result for each (`accepted`, `duplicate`, `rejected`) with the word's new box and day, and `serverTime`; `413 word_bank.batch_too_large` | live, **not used** (STATUS D-134) |
-| `/api/v1/app/word-bank/words/{wordId}` | DELETE | — | — | live, **not used** (STATUS D-134) |
+| `/api/v1/app/word-bank` | GET | `If-None-Match` | `WordBankDto {today, counts {words, dueToday, learning, mastered, boxes[]}, words[]}`; `304` | live, used: «تدرّب» ([practice.md](practice.md)); asked for whole, with no `If-None-Match` (STATUS D-139) |
+| `/api/v1/app/lessons/{id}/words` | POST | `SaveWordRequest {itemId, saved}` | `SavedWordDto`; `404 lesson.not_found`, `word_bank.item_not_found` | live, used: the star on a reader's span ([practice.md](practice.md)); a vocabulary card's with its lesson (STATUS D-134) |
+| `/api/v1/app/word-bank/reviews` | POST | `{sentAt, reviews: [{reviewId, wordId, known, reviewedAt}]}` | one result for each (`accepted`, `duplicate`, `rejected`) with the word's new box and day, and `serverTime`; `413 word_bank.batch_too_large` | live, used: a review's answers, together |
+| `/api/v1/app/word-bank/words/{wordId}` | DELETE | — | — | live, used: «احذف من بنك الكلمات» |
 | `/api/v1/app/review/today` | GET | — | `ReviewTodayDto {today, words {due}, concepts {due}, total, minutes}` | live, **not used** (STATUS D-134) |
 | `/api/v1/app/shadowing` | GET | `?lessonId=` | each sentence's best: `{lessonId, sentenceId, wordCount, bestHeard, bestAt, lastHeard, lastAt}` | live, **not used** (STATUS D-134) |
 | `/api/v1/app/lessons/{id}/answers/review` | POST | `{attemptId, lessonVersion, questionId, answer, hinted}` | `{correct}` ([lessons.md](lessons.md)) | proposed, mock; not needed on the server: word orders take saved alternatives only |
-| `/api/v1/app/lessons/{id}/words` | POST | `{spanId or wordId, saved, base?, kind?, ar?, note?, sentence?}` | none ([lessons.md](lessons.md)) | proposed; v0.4 |
+| `/api/v1/app/lessons/{id}/words` | POST | `{wordId, saved, base?, kind?, ar?, sentence?}` | none: a vocabulary card's star, on the mock's lesson ([lessons.md](lessons.md)) | proposed; the server's is above |
 | `/api/v1/app/concepts` | GET | — | today's concepts with their new questions, those later and those mastered ([concepts.md](concepts.md)) | proposed; v0.5 |
 | `/api/v1/app/concepts/answers` | POST | `{answerId, conceptId, questionId, correct, answeredAt}` | none; safe to repeat | proposed; v0.5 |
 | `/api/v1/app/concepts/reports` | POST | `{reportId, conceptId, questionId, reason}` | none; safe to repeat | proposed; not planned on the server |
@@ -117,9 +117,6 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/talk/conversations/{id}/turns` | POST | `{turnId, text, via}` | the reply, every task done so far, suggestions, turns left; safe to repeat | proposed; v0.5 |
 | `/api/v1/app/talk/conversations/{id}/end` | POST | `{tasksDone}` | none | proposed; v0.5 |
 | `/api/v1/app/talk/conversations/{id}/notes` | GET | — | the summary's notes: `ready`, `pending` or `failed` | proposed; v0.5 |
-| `/api/v1/app/word-bank` | GET | — | the bank, its words and their boxes ([practice.md](practice.md)) | proposed; v0.4 |
-| `/api/v1/app/word-bank/reviews` | POST | `{reviewId, wordId, known, reviewedAt}` | none; safe to repeat | proposed; v0.4 |
-| `/api/v1/app/word-bank/words/{wordId}` | DELETE | — | none; safe to repeat | proposed; v0.4 |
 | `/api/v1/app/lessons/{id}/shadowing` | POST | `{sentenceId, heard, total}` | none; the server keeps the best | proposed; v0.4 |
 | `/api/v1/app/lessons/{id}/content-done` | POST | `{lessonVersion}` | none; safe to repeat | proposed; the server plans it for v0.3 (a text, a video) and v0.4 (vocabulary) |
 | `/api/v1/app/lessons/{id}/watch` | POST | `{videoId, lessonVersion, positionSeconds, watched}` | none; only the latest counts | proposed; the server plans it for v0.2, with where a lesson stopped |

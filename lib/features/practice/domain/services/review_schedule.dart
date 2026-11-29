@@ -12,7 +12,7 @@ DateTime _startOfDay(DateTime at) => DateTime(at.year, at.month, at.day);
 bool isDue(BankWord word, DateTime now) => !word.dueAt.isAfter(now);
 
 /// Where an answer leaves the word, counted from today. The server does the same
-/// with the track's day start, and its answer replaces this one.
+/// by the learner's day, and its answer replaces this one.
 BankWord answered(BankWord word, {required bool known, required DateTime now}) {
   final box = known ? (word.box + 1).clamp(1, boxCount) : 1;
   return word.copyWith(
@@ -30,7 +30,14 @@ List<BankWord> sessionWords(WordBank bank, DateTime now) {
   ];
   final pool = due.isNotEmpty ? due : [...bank.words];
   pool.sort((a, b) => a.dueAt.compareTo(b.dueAt));
-  return pool.take(bank.sessionSize).toList();
+  return pool.take(bank.sessionSize ?? pool.length).toList();
+}
+
+/// The days from today until [word] is due, one at least: «تراها بعد 3 أيام»
+/// for a card that keeps its day.
+int daysUntilDue(BankWord word, DateTime now) {
+  final days = _startOfDay(word.dueAt).difference(_startOfDay(now)).inDays;
+  return days < 1 ? 1 : days;
 }
 
 /// How many words sit in each box, the first box first.

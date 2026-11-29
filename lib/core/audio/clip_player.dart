@@ -2,8 +2,9 @@
 /// [SoundPlayer], the learner waits on it, so a failure is reported.
 abstract interface class ClipPlayer {
   /// Gets the clip at [url] ready and returns its length; null when it can't
-  /// be played.
-  Future<Duration?> load(String url);
+  /// be played. With [from] or [to] it is that stretch of the file alone, as
+  /// a sentence is of its lesson's one sound.
+  Future<Duration?> load(String url, {Duration? from, Duration? to});
 
   /// Plays the clip just loaded; [speed] 0.75 is the same file, slower.
   Future<void> play({double speed = 1});
@@ -23,7 +24,7 @@ final class SilentClipPlayer implements ClipPlayer {
   final Duration latency;
 
   @override
-  Future<Duration?> load(String url) async {
+  Future<Duration?> load(String url, {Duration? from, Duration? to}) async {
     await Future<void>.delayed(latency);
     if (failsFirstLoad) {
       failsFirstLoad = false;

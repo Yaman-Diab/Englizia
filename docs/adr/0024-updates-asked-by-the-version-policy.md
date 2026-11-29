@@ -13,7 +13,7 @@ Questions are hidden only from a version older than the one that reads their tem
 The owner chose (2026-11-29) that the app asks for an update through the version policy alone:
 - **No line in a lesson.** A lesson with hidden questions shows those it was sent and says nothing of the rest. `hiddenQuestionCount` isn't read.
 - **A release with new templates raises the numbers**: `latestVersion` the day it is in the stores, so the reminder starts; `minSupportedVersion` after a grace period the owner sets, so hidden content has an end (RELEASE.md).
-- **A lesson all of whose questions are hidden** is the server's to keep from a version that can't complete it: the backend agreed (2026-11-30) to leave it, and a unit's test of that kind, out of that version's map (docs/api/lessons.md; STATUS D-138 until it does).
+- **A lesson all of whose questions are hidden** is the server's to keep from a version that can't complete it: the backend agreed (2026-11-29) to leave it, and a unit's test of that kind, out of that version's map (docs/api/lessons.md; STATUS D-138 until it does).
 - **The numbers are raised on the server, by the backend, for each platform**: the owner tells them the day a version is in each store and how long the grace is. A change reaches the app within a minute, in `system/config`.
 
 ## Consequences

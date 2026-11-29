@@ -85,6 +85,18 @@ class MyWordsCubit extends Cubit<MyWordsState> {
     await _clip.start(url, onEnd: () {});
   }
 
+  /// A word's sentence alone, where its file is its lesson's whole sound.
+  Future<void> saySentence(BankWord word) async {
+    final url = word.sentenceAudioUrl;
+    if (url == null) return;
+    await _clip.start(
+      url,
+      onEnd: () {},
+      from: word.sentenceFrom,
+      to: word.sentenceTo,
+    );
+  }
+
   Future<void> remove(BankWord word) async {
     emit(state.copyWith(words: [...state.words.where((w) => w.id != word.id)]));
     await _practice.remove(word);

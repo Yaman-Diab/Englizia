@@ -769,5 +769,6 @@ class _SlowClipPlayer extends FakeClipPlayer {
   final Completer<Duration?> loading;
 
   @override
-  Future<Duration?> load(String url) => loading.future;
+  Future<Duration?> load(String url, {Duration? from, Duration? to}) =>
+      loading.future;
 }

@@ -28,9 +28,14 @@ final class ReviewState extends Equatable {
     this.flipped = false,
     this.flash,
     this.answers = const [],
+    this.free = false,
   });
 
   final List<BankWord> words;
+
+  /// «راجع على أي حال»: none of the cards is due, so it is practice alone and
+  /// each keeps its box and its day.
+  final bool free;
   final int index;
   final bool flipped;
   final ReviewFlash? flash;
@@ -56,10 +61,11 @@ final class ReviewState extends Equatable {
     flipped: flipped ?? this.flipped,
     flash: flash != null ? flash() : this.flash,
     answers: answers ?? this.answers,
+    free: free,
   );
 
   @override
-  List<Object?> get props => [words, index, flipped, flash, answers];
+  List<Object?> get props => [words, index, flipped, flash, answers, free];
 }
 
 /// A review (requirements v3.0 §10.3, design "Practice"): each card turned, then
@@ -84,7 +90,13 @@ class ReviewCubit extends Cubit<ReviewState> {
   void start() {
     final bank = _practice.keptBank;
     if (bank == null) return;
-    emit(ReviewState(words: sessionWords(bank, _now())));
+    final now = _now();
+    emit(
+      ReviewState(
+        words: sessionWords(bank, now),
+        free: !bank.words.any((word) => isDue(word, now)),
+      ),
+    );
   }
 
   /// The card turns once; pressing it again does nothing.
@@ -102,7 +114,9 @@ class ReviewCubit extends Cubit<ReviewState> {
       state.copyWith(
         flash: () => ReviewFlash(
           known: known,
-          days: boxDays[(known ? word.box + 1 : 1).clamp(1, boxCount) - 1],
+          days: state.free
+              ? daysUntilDue(word, _now())
+              : boxDays[(known ? word.box + 1 : 1).clamp(1, boxCount) - 1],
         ),
         answers: [...state.answers, known],
       ),
@@ -122,14 +136,19 @@ class ReviewCubit extends Cubit<ReviewState> {
 
   Future<void> sayWord() => _say(state.word?.audioUrl);
 
-  Future<void> saySentence() => _say(state.word?.sentenceAudioUrl);
+  /// The sentence alone, where its file is its lesson's whole sound.
+  Future<void> saySentence() => _say(
+    state.word?.sentenceAudioUrl,
+    from: state.word?.sentenceFrom,
+    to: state.word?.sentenceTo,
+  );
 
   /// A line of the guide, as kids' «العب بكلماتي» says them.
   Future<void> sayLine(String? url) => _say(url);
 
-  Future<void> _say(String? url) async {
+  Future<void> _say(String? url, {Duration? from, Duration? to}) async {
     if (url == null) return;
-    await _clip.start(url, onEnd: () {});
+    await _clip.start(url, onEnd: () {}, from: from, to: to);
   }
 
   @override

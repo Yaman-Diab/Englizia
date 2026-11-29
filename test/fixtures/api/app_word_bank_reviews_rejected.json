@@ -1,0 +1,47 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "results": [
+      {
+        "reviewId": "a68cc7b9-7c8f-40b4-91c3-8e0563a1536c",
+        "status": "rejected",
+        "word": null,
+        "error": {
+          "code": "word_bank.not_due",
+          "message": "This word is not due for review on that day.",
+          "details": null
+        }
+      },
+      {
+        "reviewId": "1005b853-ada8-44f1-9831-d190a0db8d95",
+        "status": "rejected",
+        "word": null,
+        "error": {
+          "code": "word_bank.word_not_found",
+          "message": "The word is not in the learner's bank.",
+          "details": null
+        }
+      },
+      {
+        "reviewId": "2145c47e-fd8f-42da-ad36-6161eb30e5e8",
+        "status": "rejected",
+        "word": null,
+        "error": {
+          "code": "validation.failed",
+          "message": "One or more fields are invalid.",
+          "details": [
+            {
+              "field": "known",
+              "code": "not_null",
+              "message": "'Known' must not be empty."
+            }
+          ]
+        }
+      }
+    ],
+    "serverTime": "2026-11-29T20:24:04.941Z"
+  },
+  "error": null,
+  "traceId": "45997635b95e89d78eac534cc3039dc0"
+}

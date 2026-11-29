@@ -290,6 +290,50 @@ void main() {
       ]);
     });
 
+    test('a span’s sentence is its stretch of the lesson’s sound', () async {
+      final first = practice.bank!.words.first;
+      practice.bank = practice.bank!.copyWith(
+        words: [
+          BankWord(
+            id: first.id,
+            word: first.word,
+            arabic: first.arabic,
+            box: first.box,
+            dueAt: first.dueAt,
+            sentenceAudioUrl: 'https://example.com/lesson.mp3',
+            sentenceFrom: const Duration(milliseconds: 18467),
+            sentenceTo: const Duration(milliseconds: 22319),
+          ),
+        ],
+      );
+      final subject = cubit();
+
+      await subject.saySentence();
+
+      expect(player.loaded.single, 'https://example.com/lesson.mp3');
+      expect(player.stretches.single, (
+        const Duration(milliseconds: 18467),
+        const Duration(milliseconds: 22319),
+      ));
+    });
+
+    test('«راجع على أي حال» is practice alone: each card keeps its day, '
+        'and says how far that is', () async {
+      practice.bank = laterBank();
+      final subject = cubit();
+      final card = subject.state.word!;
+
+      expect(subject.state.free, isTrue);
+      subject.flip();
+      await subject.answer(known: true);
+
+      expect(subject.state.flash, const ReviewFlash(known: true, days: 1));
+      expect(
+        practice.bank!.words.firstWhere((word) => word.id == card.id),
+        card,
+      );
+    });
+
     test('leaving sends what waits', () async {
       await cubit().close();
 
@@ -390,6 +434,23 @@ void main() {
 
       await tester.tap(said('practice_finish'.tr()));
       expect(exits, 1);
+    });
+
+    testWidgets('after «راجع على أي حال» the end counts the cards, and '
+        'claims no move', (tester) async {
+      practice.bank = laterBank();
+      final subject = await pump(tester);
+      while (!subject.state.done) {
+        subject.flip();
+        await subject.answer(known: true);
+        subject.next();
+      }
+      await settle(tester);
+
+      final cards = subject.state.answers.length;
+      expect(said('practice_done'.plural(cards)), findsOneWidget);
+      expect(said('practice_done_up'.plural(cards)), findsNothing);
+      expect(said('practice_done_again'.plural(0)), findsNothing);
     });
 
     testLayouts('face, back and end fit', (tester, layout) async {

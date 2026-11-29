@@ -76,7 +76,7 @@ Everything «أنا» shows, in one response. Needs a session. The phone keeps t
 | `week.days[]` | The week from Saturday to Friday that holds today (seven days, the first Saturday): `minutes`, or `frozen`, or neither for a day still to come. `today` is its index, Saturday being 0. Decided by the owner, 2026-11-08; the freezes are also added on Saturday morning (SV §17.7) |
 | `week.goalMinutes` | The daily goal, from the effective settings. The day starts at midnight on the learner's clock, with no field for it |
 | `placement` | The last placement test: the level, when, when it can be taken again, and the whole wait (`waitDays`) for the ring |
-| `wordBank` | The bank's words and those due today, for its row |
+| `wordBank` | The bank's words and those due today, for its row. The server writes one number for the bank's words, here and in `wordsSaved` ([practice.md](practice.md)); the example's two differ as the first design did (the designer's batch 3, row 25) |
 
 ### Errors
 
@@ -121,7 +121,7 @@ A wrong current password is `400 auth.current_password_invalid` (a 400, as the s
 
 ## `DELETE /api/v1/app/me`
 
-«حذف الحساب», which Google Play requires inside the app and on a web page. Neither the call nor the web page is built on the server: both are v1.0 (B-38), and the backend asks that the app's side wait for them (2026-11-30). What is agreed, by the requirements (S §19.2, the server doc §19.8):
+«حذف الحساب», which Google Play requires inside the app and on a web page. Neither the call nor the web page is built on the server: both are v1.0 (B-38), and the backend asks that the app's side wait for them (2026-11-29). What is agreed, by the requirements (S §19.2, the server doc §19.8):
 
 - **A wait of 7 days**, a setting of the panel's, which signing in before it ends cancels. Then the account's personal data is deleted, and its answers stay with no one's name, for the questions' statistics.
 - **Proving it is the owner:** a password account by its password; a Google or Apple account by signing in again, a fresh `idToken` (`identityToken` for Apple).

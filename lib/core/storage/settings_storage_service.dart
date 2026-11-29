@@ -30,6 +30,7 @@ final class SettingsStorageService {
   static const _downloadsWifiOnlyKey = 'settings.downloads_wifi_only';
   static const _savedWordsKey = 'account.saved_words';
   static const _wordBankKey = 'account.word_bank';
+  static const _wordBankSourcesKey = 'account.word_bank_sources';
   static const _wordBankOutboxKey = 'account.word_bank_outbox';
   static const _conceptsKey = 'account.concepts';
   static const _conceptsOutboxKey = 'account.concepts_outbox';
@@ -206,6 +207,14 @@ final class SettingsStorageService {
     await _prefs.setString(_wordBankKey, json);
   }
 
+  /// Where the bank's words were saved from, as the server last gave them:
+  /// each lesson's items, as JSON. A lesson's stars are read from it.
+  String? get wordBankSources => _prefs.getString(_wordBankSourcesKey);
+
+  Future<void> setWordBankSources(String json) async {
+    await _prefs.setString(_wordBankSourcesKey, json);
+  }
+
   /// Reviews and deletions not yet sent, oldest first, as JSON.
   String? get wordBankOutbox => _prefs.getString(_wordBankOutboxKey);
 
@@ -368,6 +377,7 @@ final class SettingsStorageService {
       await _prefs.remove(_videoWatchKey);
       await _prefs.remove(_savedWordsKey);
       await _prefs.remove(_wordBankKey);
+      await _prefs.remove(_wordBankSourcesKey);
       await _prefs.remove(_wordBankOutboxKey);
       await _prefs.remove(_conceptsKey);
       await _prefs.remove(_conceptsOutboxKey);

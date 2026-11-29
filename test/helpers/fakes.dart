@@ -155,13 +155,17 @@ class FakeClipPlayer implements ClipPlayer {
   final Duration length;
   int fails;
   final loaded = <String>[];
+
+  /// The stretch each clip was asked for, null for a whole file.
+  final stretches = <(Duration?, Duration?)?>[];
   var played = 0;
   var stopped = 0;
   double? lastSpeed;
 
   @override
-  Future<Duration?> load(String url) async {
+  Future<Duration?> load(String url, {Duration? from, Duration? to}) async {
     loaded.add(url);
+    stretches.add(from == null && to == null ? null : (from, to));
     if (fails > 0) {
       fails--;
       return null;

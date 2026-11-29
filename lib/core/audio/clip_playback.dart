@@ -37,15 +37,18 @@ final class ClipPlayback {
   var _token = 0;
   var _playing = false;
 
-  /// Plays the clip at [url], and calls [onEnd] if it runs to its end.
+  /// Plays the clip at [url], or its stretch from [from] to [to], and calls
+  /// [onEnd] if it runs to its end.
   Future<ClipOutcome> start(
     String url, {
     required void Function() onEnd,
     double speed = 1,
+    Duration? from,
+    Duration? to,
   }) async {
     stop();
     final token = _token;
-    final length = await _player.load(url);
+    final length = await _player.load(url, from: from, to: to);
     if (token != _token) return const ClipCancelled();
     if (length == null) return const ClipUnavailable();
     final played = Duration(

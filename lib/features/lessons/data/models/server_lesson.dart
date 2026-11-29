@@ -258,7 +258,6 @@ Map<String, Object?>? _reader(
         'url': url(media?.readString('mediaId')),
         'durationMs': media?.readInt('durationMs'),
       },
-    'savesWords': false,
     'sentences': [
       for (final sentence in sentences)
         {

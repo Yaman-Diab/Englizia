@@ -1,86 +1,108 @@
 # Practice: the word bank
 
-Status: **proposed**. The app runs on this contract in mock mode (`assets/mock/practice/`); nothing is confirmed by the backend team yet.
+Status: **live** for the bank, its reviews, deleting a word and the star (the backend's note N-5, 2026-11-27; tried on the dev server 2026-11-29). A child's «كلماتي» is the server's v0.5 and runs on the mock.
 Requirements: student doc §10 (the «تدرّب» tab, the bank and its boxes, the review, «كلماتي»), §6 (the tab's badge), §21 (working offline).
 
-One bank per learner across all their tracks (§10.2). Words reach it through the star: `POST /api/v1/app/lessons/{id}/words` ([lessons.md](lessons.md)), from a reader's span or a vocabulary card. The app keeps the last bank on the phone, so the tab opens and a review runs offline; answers and deletions wait there, in order, and go when they can.
+One bank per learner across all their tracks (§10.2). Words reach it through the star, from a reader's span or a vocabulary card. The app keeps the last bank on the phone, so the tab opens and a review runs offline; answers and deletions wait there, in order, and go when they can.
+
+## The star: `POST /api/v1/app/lessons/{lessonId}/words`
+
+```json
+{ "itemId": "sp4", "saved": true }
+```
+
+`itemId` is the lesson's own id for what is saved: a span's (`content.sentences[].spans[].id`) or a vocabulary card's (`content.items[].id`). The server copies the word from the lesson's published version, so the card is a picture of that day and later changes to the lesson don't touch it.
+
+| Sent | Answer |
+|---|---|
+| `saved: true` | `200`, the card (below), in box 1, due tomorrow (`test/fixtures/api/app_word_saved.json`, `app_word_saved_span.json`). Sent again, the same card, its box unchanged |
+| `saved: false` | `200`, `data: null`, also for a word that wasn't in the bank |
+| An item the lesson doesn't have, or a lesson that is neither a reader nor vocabulary | `404 word_bank.item_not_found` (`app_word_item_not_found.json`) |
+| A track not joined, a lesson hidden or not published | `404 lesson.not_found` |
+| `itemId` empty or over 40 letters, `saved` missing | `400 validation.failed` |
+
+A word deleted and saved again starts anew: box 1, due tomorrow, a new copy of the lesson.
+
+**The app:** a star on a reader's span of a lesson of the server's waits on the phone and goes when it can. Either request is harmless to repeat, so only the last one wanted for an item waits. A lesson's answer doesn't say which of its items are saved: that is read from the bank, each card naming its `source.lessonId` and `source.itemId`. The app keeps those by lesson each time the bank comes, and a lesson's stars are that, with what the learner did since that hasn't been sent. A `404` drops the star, and it shows unsaved again. The card the star answers with isn't used: «تدرّب» reads the bank when it opens. The vocabulary lesson's star still goes the mock's way, as that lesson isn't read from the server yet (STATUS D-134).
 
 ## `GET /api/v1/app/word-bank`
 
-### Response `200`
+The whole bank in one answer, the last saved first (`test/fixtures/api/app_word_bank.json`, `app_word_bank_empty.json`).
 
 ```json
-{
-  "statusCode": 200,
-  "message": "Data retrieved successfully",
-  "data": {
-    "sessionSize": 12,
-    "conceptsDue": 3,
-    "savedSentences": 9,
-    "words": [
-      {
-        "id": "bw_pick_out",
-        "base": "pick out",
-        "kind": "phrasalVerb",
-        "ar": "ينتقي",
-        "sentence": { "en": "I'll pick out the best ones for you.", "ar": "سأنتقي لك أفضلها.", "highlight": [1, 2], "audio": "https://…" },
-        "audio": "https://…",
-        "image": "https://…",
-        "source": { "lessonId": "les_iv", "title": "في السوق" },
-        "video": { "videoId": "vid_market_v1", "startMs": 30300 },
-        "box": 2,
-        "dueAt": "2026-11-02T00:00:00.000"
-      }
-    ]
-  }
-}
+{ "today": "2026-11-29",
+  "counts": { "words": 6, "dueToday": 0, "learning": 6, "mastered": 0, "boxes": [6, 0, 0, 0, 0] },
+  "words": [
+    { "id": "01a228fa-…", "source": { "kind": "span", "lessonId": "01a2160b-…", "itemId": "sp4", "lessonTitleAr": "يوم في حياة سارة" },
+      "text": "turn off", "pos": null, "spanKind": "phrasal_verb", "textAr": "يُطفئ", "noteAr": null,
+      "imageUrl": null, "audioUrl": null,
+      "sentence": { "textEn": "Please turn it off before you leave.", "highlight": [1, 3], "textAr": "من فضلك أطفئه قبل أن تغادر.",
+                    "audioUrl": "https://…/lesson.mp3", "startMs": 18467, "endMs": 22319 },
+      "box": 1, "dueOn": "2026-11-30", "due": false, "savedAt": "2026-11-29T20:23:48.327Z", "lastReviewedAt": null } ] }
 ```
 
-| Field | Type | Meaning |
+| Field | The app |
+|---|---|
+| `today`, `counts`, `due` | Not read. The phone counts its own words, by its own day, so the numbers hold with no connection: what is due is every card whose `dueOn` isn't after today. The two agree while the phone's time zone is the account's, which the app sends as the phone's own ([auth.md](auth.md)) |
+| `id` | The card's, for a review and a deletion |
+| `source` | `kind` is `vocabulary` or `span`. `lessonTitleAr` is «من: يوم في المزرعة»; `lessonId` and `itemId` give the lesson its star |
+| `text` | The word, or a span's base form («turn off», and «big» for a sentence's «bigger») |
+| `pos`, `spanKind` | The badge: a vocabulary word's `pos` (`noun`, `verb`, `adjective`, `adverb`…), or a span's `word`, `phrasal_verb`, `expression` («تعبير»). Another shows none |
+| `textAr`, `noteAr` | The meaning; either may be null. `noteAr`, a span's note («bigger صيغة المقارنة من big.»), isn't shown: the card's back has no place drawn for it |
+| `imageUrl`, `audioUrl` | The word's picture and sound. A span has no sound of its own, and a picture only from a kids' story. With no picture the card shows the word's first letter |
+| `sentence` | The example, or the span's sentence; `highlight` counts its words from 0, a word being what lies between two spaces. A vocabulary word's `audioUrl` is the example alone. A span's is its **lesson's whole sound**, played from `startMs` to `endMs`. A span of an interactive video has none |
+| `box`, `dueOn` | 1 to 5, and the learner's day it is next due, a date with no time |
+
+It comes with an `ETag`, and `If-None-Match` answers `304` when nothing changed (tried); the app asks for it whole each time (STATUS D-139). A new day changes it, as what is due is counted on `today`.
+
+### A child's «كلماتي» (S §13.4)
+
+Not on the server until v0.5, and a kids' card has no star. The app's own shape, on the mock (`assets/mock/practice/kid_word_bank.json`), from design `Kid Media`: words with no sentence and a `unitId`, `units[]` (`{id, title, image}`, a chip each) and `kidsVoice` (`{words, empty, review, done}`, the guide's recorded lines). The mock's bank for an adult (`word_bank.json`) is in that same shape, which is also how the app keeps any bank on the phone: `sessionSize`, `conceptsDue`, `savedSentences`, and words of `{id, base, kind, ar, sentence {en, ar, highlight, audio, startMs, endMs}, image, audio, source {title, lessonId, itemId}, video, box, dueAt}`.
+
+## A review, on the phone
+
+A review is every card due, the longest waiting first, the fifth box's among them when their 30 days are up. It runs with no connection, from the bank last kept. Each «عرفتها» or «لم أعرفها» moves the card at once by the server's own rule, and waits to be sent:
+
+| Pressed | Box | Next day |
 |---|---|---|
-| `sessionSize` | int | Cards in a review, from the panel. Default 12 |
-| `conceptsDue` | int? | Concepts due today (§11). Absent while the mistakes' bank is off for the track or level, and in kids mode: then there is no row |
-| `savedSentences` | int | Sentences saved for shadowing (§10.1) |
-| `words[].id` | string | The bank's own id, stable |
-| `words[].base` | string | The word or phrase as saved: a copy that later content changes don't touch (§10.2) |
-| `words[].kind` | string? | `noun`, `verb`, `adjective`, `adverb`, `phrase` from vocabulary; `phrasalVerb`, `idiom`, `word` from a reader. Another shows no badge |
-| `words[].ar` | string | The meaning in its sentence |
-| `words[].sentence` | `{en, ar, highlight[], audio?}` | The sentence it was saved from. `highlight`: the places in `en`, split by spaces, that are the word |
-| `words[].image`, `audio` | string? | With no image the card shows the word's first letter |
-| `words[].source` | `{lessonId, title}`? | «من: يوم في المزرعة» |
-| `words[].video` | `{videoId, startMs}`? | When it was saved from a video. Kept for «شاهد المقطع», which the app only shows dimmed with «قريبًا» for now |
-| `words[].box` | 1–5 | The waits are 1, 3, 7, 14 and 30 days |
-| `words[].dueAt` | ISO date-time | From when it is due: the start of its day, by the track's day start |
+| «عرفتها» | The next; the fifth stays | Today and the new box's days (1, 3, 7, 14, 30) |
+| «لم أعرفها» | The first | Tomorrow |
 
-A word that can't be read is left out, and the rest show.
-
-### In kids mode («كلماتي», S §13.4)
-
-The same bank, with no sentences: a child's words come from the lesson's pictures. Proposed, from design `Kid Media`.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `words[].sentence` | absent | A word may come without one |
-| `words[].unitId` | string? | The unit it was learned in, for the unit chips |
-| `units[]` | `{id, title, image}` | The units with words, in order: a chip each, drawn by its picture, with `title` read aloud and as its label for screen readers |
-| `kidsVoice` | `{words, empty, review, done}` | The guide's recorded lines: what the screen is, how to collect words when there are none, the game's instruction, and its end |
-
-«العب بكلماتي» is the same review (`sessionSize`, `POST …/reviews`): a picture says its word, and «أعرفها» or «لا أعرفها» answers.
+**«راجع على أي حال»** (S §10.1), with nothing due, is practice alone: the server counts an answer only on a card's day (`word_bank.not_due`), so those cards keep their box and day, nothing is sent, each answer's line says when the card really comes («تراها بعد 3 أيام»), and the end says how many were seen and no more.
 
 ## `POST /api/v1/app/word-bank/reviews`
 
-One answer of a review, sent as soon as it can be, in the order given.
-
 ```json
-{ "reviewId": "3f1c…", "wordId": "bw_pick_out", "known": true, "reviewedAt": "2026-11-02T09:14:00.000Z" }
+{ "sentAt": "2026-11-28T08:06:50.159Z",
+  "reviews": [ { "reviewId": "ce26e9bb-…", "wordId": "01a21c0b-…", "known": true, "reviewedAt": "2026-11-28T08:03:50.159Z" } ] }
 ```
 
-`known: true` moves the word to the next box (the fifth stays the fifth), `false` back to the first; the server sets `dueAt` from `reviewedAt` with the track's day start (§10.2). The app moves it the same way meanwhile, and the next `GET` replaces its guess. `reviewId` makes repeating it harmless.
+Up to 200 in a request, the oldest first; more is `413 word_bank.batch_too_large`, and the app halves the batch. `reviewId` is made once, at the press, and makes sending it again harmless. `reviewedAt` and `sentAt` are the phone's clock; the server corrects a wrong one by their difference (tried: a phone a day ahead was still told `word_bank.not_due`).
+
+`200`, with one result for each, in their order (`test/fixtures/api/app_word_bank_reviews_rejected.json`; `app_word_bank_reviews_note.json` is the note's own example of answers taken, as no card was due on the day the dev server was tried):
+
+| `status` | Meaning | The app |
+|---|---|---|
+| `accepted` | Kept. `word: {wordId, box, dueOn}` is where the card now stands | Puts the card there, and takes the answer off the phone |
+| `duplicate` | Kept before, its first reply lost. `word` as it stands now, or null if deleted since | The same |
+| `rejected` | Not kept: `word_bank.not_due` (answered on another phone, or twice in a day), `word_bank.word_not_found` (deleted, or not the learner's), `validation.failed` | Takes it off the phone, and doesn't send it again |
+
+The whole request is refused only when it can't be read (`400 validation.failed`, naming `sentAt`, `reviews` or a `reviewId`): nothing is kept, and the app drops the first of them and tries the rest. A result the reply leaves out stays for the next send. The bank is read again when «تدرّب» is next shown.
 
 ## `DELETE /api/v1/app/word-bank/words/{wordId}`
 
-«احذف من بنك الكلمات» (§10.4). Saving it again with the star brings it back as new. Safe to repeat.
+«احذف من بنك الكلمات» (§10.4): `200`, `data: null`, also for a word already gone. An answer still waiting for it comes back `rejected`. Its lesson's star goes out with it.
+
+## The profile
+
+`GET /api/v1/app/me/profile` has `wordsSaved` and `wordBank {words, due}`, always written: one number for the words in the bank, and what is due today ([me.md](me.md)).
 
 ## Refusals
 
-`400`, `404`, `409`, `410` and `422` to a review or a deletion drop it, so it can't hold back the rest. Any other failure leaves it waiting.
+`400`, `404`, `409`, `410` and `422` to a deletion or a star drop it, so it can't hold back the rest. Any other failure leaves it waiting.
+
+## Questions for the backend team
+
+1. «راجع على أي حال» (S §10.1, design 9.01): with nothing due, should those answers count? Today the server refuses them (`word_bank.not_due`), so the app keeps them to the phone and moves no card.
+2. «تتعلّمها» and «ثابتة» in «كلماتي» (design 9.05): the requirements have the first two boxes as «تتعلّمها» (S §10.4), which the app filters by; `counts.learning` is boxes 1 to 4 and `counts.mastered` the fifth. Which is meant?
+3. `noteAr`: where should a span's note show on the card (design 9.03 has no place for it)?
