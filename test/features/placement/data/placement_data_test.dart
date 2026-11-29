@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
@@ -519,6 +520,20 @@ void main() {
       final result = await repository().getSummary();
 
       expect((result as Err).failure, isA<NotFoundFailure>());
+    });
+
+    test('an account that hasn’t joined the track yet (setting itself up) '
+        'is answered by the settings too', () async {
+      server.stateError = const ApiException(
+        statusCode: 404,
+        code: ApiErrorCodes.enrollmentNotFound,
+      );
+
+      final summary = await repository().getSummary();
+
+      expect(summary, isA<Ok<PlacementSummary>>());
+      expect(server.stateFor, [_track]);
+      expect(server.beforeAccountAsked, 1);
     });
 
     test('with an account the settings aren’t asked', () async {

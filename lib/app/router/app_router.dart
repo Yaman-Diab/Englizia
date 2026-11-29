@@ -25,6 +25,7 @@ import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/account/domain/entities/password_link.dart';
 import 'package:englizia/features/account/domain/entities/social_provider.dart';
+import 'package:englizia/features/account/domain/repositories/account_repository.dart';
 import 'package:englizia/features/account/presentation/account/cubit/account_cubit.dart';
 import 'package:englizia/features/account/presentation/check_email/cubit/check_email_cubit.dart';
 import 'package:englizia/features/account/presentation/check_email/pages/check_email_page.dart';
@@ -98,6 +99,8 @@ import 'package:englizia/features/onboarding/presentation/challenge/cubit/challe
 import 'package:englizia/features/onboarding/presentation/challenge/pages/challenge_page.dart';
 import 'package:englizia/features/onboarding/presentation/child_profile/cubit/child_profile_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/child_profile/pages/child_profile_page.dart';
+import 'package:englizia/features/onboarding/presentation/finish_setup/cubit/finish_setup_cubit.dart';
+import 'package:englizia/features/onboarding/presentation/finish_setup/pages/finish_setup_page.dart';
 import 'package:englizia/features/onboarding/presentation/goal/cubit/goal_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/goal/pages/goal_page.dart';
 import 'package:englizia/features/onboarding/presentation/grade/cubit/grade_cubit.dart';
@@ -155,9 +158,11 @@ GoRouter createAppRouter(
     status: () => session.status,
     launch: () => launch.state.launch,
     policyFor: policyFor,
+    needsSetup: () => session.needsSetup,
     splashLocation: AppRoutes.splash,
     homeLocation: AppRoutes.home,
     signedOutLocation: AppRoutes.welcome,
+    setupLocation: AppRoutes.onboardingAudience,
   );
 
   // "Preparing" and the kids' welcome start the new account's session, and
@@ -231,7 +236,10 @@ GoRouter createAppRouter(
           child: AudiencePage(
             onContinue: (path) =>
                 _pushNextStep(context, OnboardingStep.audience, path),
-            onBack: () => context.pop(),
+            // The first step of an account setting itself up has nothing
+            // behind it: back leaves the account, for the welcome screen.
+            onBack: () =>
+                context.canPop() ? context.pop() : unawaited(_leaveAccount()),
           ),
         ),
       ),
@@ -378,7 +386,9 @@ GoRouter createAppRouter(
                   SocialProvider.google.name,
                 );
                 if (!context.mounted) return;
-                if (google.isNewAccount) {
+                // A new account took these answers; so did one that existed
+                // with no plan. Neither goes back through the steps.
+                if (google.isNewAccount || google.tookAnswers) {
                   return _accountCreated(context, path, google.tokens);
                 }
                 // The Google account had an account already: it carries on
@@ -387,6 +397,22 @@ GoRouter createAppRouter(
                 if (context.mounted) context.go(AppRoutes.home);
               },
               onBack: () => context.pop(),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.onboardingFinishSetup,
+        builder: (context, state) {
+          final path = _pathOf(state);
+          return BlocProvider(
+            create: (_) => sl<FinishSetupCubit>()..send(path),
+            child: FinishSetupPage(
+              path: path,
+              onDone: () {
+                session.setUp();
+                _accountCreated(context, path, null);
+              },
             ),
           );
         },
@@ -1219,7 +1245,7 @@ Future<void> _afterLessonEnd(
 void _accountCreated(
   BuildContext context,
   OnboardingPath path,
-  AuthTokens session, {
+  AuthTokens? session, {
   String name = '',
 }) => context.go(
   path.audience == TrackAudience.child
@@ -1236,7 +1262,22 @@ void _pushNextStep(
   OnboardingPath path,
 ) {
   final next = onboardingNextStep(from, path: path);
-  if (next != null) context.push(_onboardingRoute(next), extra: path);
+  if (next == null) return;
+  // An account already signed in has no progress to save: its answers go
+  // to it, and it carries on from there.
+  if (next == OnboardingStep.saveProgress &&
+      sl<AppSessionController>().hasSession) {
+    return context.go(AppRoutes.onboardingFinishSetup, extra: path);
+  }
+  context.push(_onboardingRoute(next), extra: path);
+}
+
+/// Signs the account out, as «تسجيل الخروج» does.
+Future<void> _leaveAccount() async {
+  final session = sl<AppSessionController>();
+  await session.finishBeforeLeaving();
+  await sl<AccountRepository>().logOut();
+  await session.signOut();
 }
 
 /// The learner's path travels between steps as route `extra`; a step opened

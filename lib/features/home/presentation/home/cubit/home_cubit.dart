@@ -40,15 +40,21 @@ class HomeCubit extends Cubit<HomeState> {
     ClipPlayer? player,
     DateTime Function()? now,
     UnitTestRepository? levels,
+    void Function()? onNoTrack,
   }) : _voice = ClipPlayback(player ?? SilentClipPlayer()),
        _now = now ?? DateTime.now,
        _levels = levels,
+       _onNoTrack = onNoTrack,
        super(HomeState(now: (now ?? DateTime.now)()));
 
   final HomeRepository _home;
 
   /// Where a suggested level's choice goes.
   final UnitTestRepository? _levels;
+
+  /// The account has joined no track: there is no home, and the session is
+  /// told, so the router leads it to onboarding's steps.
+  final void Function()? _onNoTrack;
   final ProfileRepository _profiles;
   final LessonRepository _lessons;
   final ConnectivityService _connectivity;
@@ -144,6 +150,14 @@ class HomeCubit extends Cubit<HomeState> {
         _show(value);
         return true;
       case Err(:final failure):
+        // The router takes the account to onboarding's steps: home keeps
+        // loading meanwhile, as it hasn't failed.
+        if (failure.code == ApiErrorCodes.noTrackJoined) {
+          if (_onNoTrack case final onNoTrack?) {
+            onNoTrack();
+            return false;
+          }
+        }
         if (state.home == null) {
           emit(
             state.copyWith(

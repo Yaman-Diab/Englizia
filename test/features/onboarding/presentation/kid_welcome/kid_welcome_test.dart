@@ -52,6 +52,19 @@ void main() {
   }
 
   group('KidWelcomeCubit', () {
+    test('an account already signed in has no session to start', () async {
+      await session.signIn(memberTokens);
+      var told = 0;
+      session.addListener(() => told++);
+      final welcome = cubit();
+
+      await welcome.start(null);
+
+      expect(told, 0);
+      expect(session.status, SessionStatus.member);
+      expect(welcome.state.phase, KidWelcomePhase.handOver);
+    });
+
     test('starts the session, then waits for the parent', () async {
       final welcome = cubit();
       await welcome.start(memberTokens);

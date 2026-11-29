@@ -17,6 +17,9 @@ abstract final class AppRoutes {
   static const onboardingLevel = '/onboarding/level';
   static const onboardingReminder = '/onboarding/reminder';
   static const onboardingSaveProgress = '/onboarding/save-progress';
+
+  /// In "save progress"'s place for an account already signed in.
+  static const onboardingFinishSetup = '/onboarding/finish-setup';
   static const onboardingPlacement = '/onboarding/placement-test';
   static const placementQuestions = '/onboarding/placement-test/questions';
   static const placementResult = '/onboarding/placement-test/result';

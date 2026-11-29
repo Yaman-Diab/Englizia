@@ -133,6 +133,41 @@ void main() {
     expect(session.hasSession, isTrue);
   });
 
+  test('an account with no track needs setting up, until it has one, or '
+      'another account comes', () async {
+    final session = AppSessionController(
+      tokens: FakeTokenStorage(),
+      settings: await settings(launchedBefore: true),
+    );
+    await session.bootstrap();
+    var told = 0;
+    session.addListener(() => told++);
+
+    session.requireSetup();
+    expect(session.needsSetup, isFalse, reason: 'no account, nothing to set');
+    expect(told, 0);
+
+    await session.signIn(tokens);
+    told = 0;
+    session
+      ..requireSetup()
+      ..requireSetup();
+    expect(session.needsSetup, isTrue);
+    expect(told, 1, reason: 'the router is told once');
+
+    session.setUp();
+    expect(session.needsSetup, isFalse);
+    expect(told, 2);
+
+    session.requireSetup();
+    await session.signIn(tokens);
+    expect(session.needsSetup, isFalse, reason: 'a new session starts clean');
+
+    session.requireSetup();
+    await session.signOut();
+    expect(session.needsSetup, isFalse);
+  });
+
   test('signing in takes the status the tokens carry', () async {
     final session = AppSessionController(
       tokens: FakeTokenStorage(),

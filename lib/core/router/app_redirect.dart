@@ -26,19 +26,30 @@ final class AppRedirect {
     required SessionStatus Function() status,
     required RoutePolicy Function(String routePattern) policyFor,
     LaunchStatus Function()? launch,
+    bool Function()? needsSetup,
     required this.splashLocation,
     required this.homeLocation,
     required this.signedOutLocation,
+    String? setupLocation,
   }) : _status = status,
        _policyFor = policyFor,
-       _launch = launch;
+       _launch = launch,
+       _needsSetup = needsSetup,
+       setupLocation = setupLocation ?? homeLocation;
 
   final SessionStatus Function() _status;
   final LaunchStatus Function()? _launch;
   final RoutePolicy Function(String routePattern) _policyFor;
+
+  /// The account in use has joined no track: it has nothing to open but
+  /// onboarding's steps, until it has one.
+  final bool Function()? _needsSetup;
   final String splashLocation;
   final String homeLocation;
   final String signedOutLocation;
+
+  /// Where an account with no track is sent, from anywhere in the app.
+  final String setupLocation;
 
   String? call(BuildContext context, GoRouterState state) => resolve(
     location: state.matchedLocation,
@@ -60,12 +71,20 @@ final class AppRedirect {
     final hasSession = status != SessionStatus.signedOut;
     if (atSplash) return hasSession ? homeLocation : signedOutLocation;
 
+    final settingUp = hasSession && (_needsSetup?.call() ?? false);
+    final inApp = settingUp ? setupLocation : homeLocation;
     final target = switch (_policyFor(routePattern)) {
       RoutePolicy.public => null,
-      RoutePolicy.signedOutOnly => hasSession ? homeLocation : null,
+      RoutePolicy.signedOutOnly => hasSession ? inApp : null,
+      RoutePolicy.setup => !hasSession || settingUp ? null : homeLocation,
       RoutePolicy.withoutAccount =>
-        status == SessionStatus.member ? homeLocation : null,
-      RoutePolicy.requiresSession => hasSession ? null : signedOutLocation,
+        status == SessionStatus.member ? inApp : null,
+      RoutePolicy.requiresSession =>
+        !hasSession
+            ? signedOutLocation
+            : settingUp
+            ? setupLocation
+            : null,
     };
     return target == location ? null : target;
   }

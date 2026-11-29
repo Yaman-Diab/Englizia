@@ -8,15 +8,19 @@ const routePolicies = <String, RoutePolicy>{
   AppRoutes.splash: RoutePolicy.public,
   AppRoutes.welcome: RoutePolicy.signedOutOnly,
   AppRoutes.onboardingLanguage: RoutePolicy.signedOutOnly,
-  AppRoutes.onboardingAudience: RoutePolicy.signedOutOnly,
-  AppRoutes.onboardingChildProfile: RoutePolicy.signedOutOnly,
-  AppRoutes.onboardingGrade: RoutePolicy.signedOutOnly,
-  AppRoutes.onboardingReason: RoutePolicy.signedOutOnly,
-  AppRoutes.onboardingGoal: RoutePolicy.signedOutOnly,
-  AppRoutes.onboardingChallenge: RoutePolicy.signedOutOnly,
-  AppRoutes.onboardingLevel: RoutePolicy.signedOutOnly,
-  AppRoutes.onboardingReminder: RoutePolicy.signedOutOnly,
+  // The steps a learner answers: also open to an account signed in with no
+  // track yet, which they set up (ADR 23).
+  AppRoutes.onboardingAudience: RoutePolicy.setup,
+  AppRoutes.onboardingChildProfile: RoutePolicy.setup,
+  AppRoutes.onboardingGrade: RoutePolicy.setup,
+  AppRoutes.onboardingReason: RoutePolicy.setup,
+  AppRoutes.onboardingGoal: RoutePolicy.setup,
+  AppRoutes.onboardingChallenge: RoutePolicy.setup,
+  AppRoutes.onboardingLevel: RoutePolicy.setup,
+  AppRoutes.onboardingReminder: RoutePolicy.setup,
   AppRoutes.onboardingSaveProgress: RoutePolicy.signedOutOnly,
+  // It ends the setting up itself, so it must stay open when that does.
+  AppRoutes.onboardingFinishSetup: RoutePolicy.public,
   // Starts the session itself, so it must stay open when the session does.
   AppRoutes.onboardingPreparing: RoutePolicy.public,
   AppRoutes.onboardingKidWelcome: RoutePolicy.public,

@@ -13,10 +13,17 @@ abstract final class GoogleSignInModel {
     String? deviceId,
   }) => {'idToken': idToken, 'deviceId': deviceId, 'platform': platform};
 
-  static SocialSession session(Object? body, {required DateTime now}) =>
-      SocialSession(
-        tokens: TokenResponse.parse(body, now: now),
-        isNewAccount:
-            asJsonMap(ApiClient.unwrap(body)).readBool('isNewUser') ?? false,
-      );
+  static SocialSession session(Object? body, {required DateTime now}) {
+    final json = asJsonMap(ApiClient.unwrap(body));
+    final user = json.readMap('user');
+    return SocialSession(
+      tokens: TokenResponse.parse(body, now: now),
+      isNewAccount: json.readBool('isNewUser') ?? false,
+      // An answer that doesn't say is taken as an account with its plan.
+      hasPlan:
+          user == null ||
+          !user.containsKey('onboardedAt') ||
+          user['onboardedAt'] != null,
+    );
+  }
 }

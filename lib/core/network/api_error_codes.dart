@@ -59,6 +59,9 @@ abstract final class ApiErrorCodes {
   /// itself; only a grade is chosen.
   static const gradeChangeNotAllowed = 'enrollment.grade_change_not_allowed';
 
+  /// `404`: the account hasn't joined the track asked about.
+  static const enrollmentNotFound = 'enrollment.not_found';
+
   /// 422 from a unit test's submission: a failed try's wait isn't over;
   /// `Retry-After` says how long.
   static const unitTestRetryNotYet = 'unit_test.retry_not_yet';
@@ -66,6 +69,10 @@ abstract final class ApiErrorCodes {
   /// 422 from a unit test: the unit is locked, or a lesson isn't done on the
   /// server yet (its answers may still be on the phone).
   static const unitTestLocked = 'unit_test.locked';
+
+  /// The app's own, never the server's: an account that has joined no track,
+  /// which home finds when the enrollments come empty.
+  static const noTrackJoined = 'app.no_track_joined';
 
   /// `422`: a level check answered before, or closed (the learner left the
   /// level, or the level suggested is no longer published); `404`: unknown.

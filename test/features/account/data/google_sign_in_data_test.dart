@@ -275,6 +275,136 @@ void main() {
       expect((onboarding.data! as Map)['trackId'], 'trk_general');
     });
 
+    /// An account the server has, signed in to now, with [onboardedAt].
+    Map<String, Object?> existing({required String? onboardedAt}) {
+      final data = Map.of(_newAccountBody['data']! as Map<String, Object?>)
+        ..['isNewUser'] = false;
+      data['user'] = {
+        ...data['user']! as Map<String, Object?>,
+        'onboardedAt': onboardedAt,
+      };
+      return {..._newAccountBody, 'data': data};
+    }
+
+    test('an account that existed with no plan takes the answers too, and '
+        'goes on as a new one does', () async {
+      final result = await repository(
+        () => const FakeResponse(200),
+        google: _Google(),
+        answers: (request) => request.path == '/api/v1/auth/google'
+            ? FakeResponse(200, body: existing(onboardedAt: null))
+            : const FakeResponse(200),
+      ).signInWithGoogle(answers: answers);
+
+      final session = (result as Ok<SocialSession?>).value!;
+      expect(session.isNewAccount, isFalse);
+      expect(session.hasPlan, isFalse);
+      expect(session.tookAnswers, isTrue);
+      expect(adapter.requests.last.path, '/api/v1/app/me/onboarding');
+      expect((adapter.requests.last.data! as Map)['trackId'], 'trk_general');
+    });
+
+    test('answers the server had already leave it to its own plan', () async {
+      final result = await repository(
+        () => const FakeResponse(200),
+        google: _Google(),
+        answers: (request) => request.path == '/api/v1/auth/google'
+            ? FakeResponse(200, body: existing(onboardedAt: null))
+            : const FakeResponse(
+                409,
+                body: {
+                  'statusCode': 409,
+                  'data': null,
+                  'error': {'code': 'onboarding.already_done'},
+                },
+              ),
+      ).signInWithGoogle(answers: answers);
+
+      expect((result as Ok<SocialSession?>).value!.tookAnswers, isFalse);
+    });
+
+    test(
+      'an account that has been through onboarding isn’t asked again',
+      () async {
+        final result = await repository(
+          () => FakeResponse(
+            200,
+            body: existing(onboardedAt: '2026-11-20T13:22:48.393Z'),
+          ),
+          google: _Google(),
+        ).signInWithGoogle(answers: answers);
+
+        final session = (result as Ok<SocialSession?>).value!;
+        expect(session.hasPlan, isTrue);
+        expect(session.tookAnswers, isFalse);
+        expect(adapter.requests.single.path, '/api/v1/auth/google');
+      },
+    );
+
+    test('from sign-in there are no answers to give: none is sent', () async {
+      final result = await repository(
+        () => FakeResponse(200, body: existing(onboardedAt: null)),
+        google: _Google(),
+      ).signInWithGoogle();
+
+      final session = (result as Ok<SocialSession?>).value!;
+      expect(session.hasPlan, isFalse);
+      expect(session.tookAnswers, isFalse);
+      expect(adapter.requests.single.path, '/api/v1/auth/google');
+    });
+
+    test('the account already signed in is given its answers, with its own '
+        'token', () async {
+      const member = AuthTokens(
+        accessToken: 'member-access',
+        refreshToken: 'member-refresh',
+        kind: AccountKind.member,
+      );
+      final repo = repository(
+        () => const FakeResponse(200),
+        tokens: FakeTokenStorage(member),
+      );
+
+      expect(await repo.giveOnboardingAnswers(answers), isA<Ok<void>>());
+
+      final sent = adapter.requests.single;
+      expect(sent.path, '/api/v1/app/me/onboarding');
+      expect(sent.headers['Authorization'], 'Bearer member-access');
+      expect((sent.data! as Map)['trackId'], 'trk_general');
+    });
+
+    test(
+      'answers it had already are no failure; with no account, they are',
+      () async {
+        const member = AuthTokens(
+          accessToken: 'member-access',
+          refreshToken: 'member-refresh',
+          kind: AccountKind.member,
+        );
+        const had = FakeResponse(
+          409,
+          body: {
+            'statusCode': 409,
+            'data': null,
+            'error': {'code': 'onboarding.already_done'},
+          },
+        );
+        expect(
+          await repository(
+            () => had,
+            tokens: FakeTokenStorage(member),
+          ).giveOnboardingAnswers(answers),
+          isA<Ok<void>>(),
+        );
+
+        final none = await repository(
+          () => const FakeResponse(200),
+        ).giveOnboardingAnswers(answers);
+        expect((none as Err).failure, isA<UnauthorizedFailure>());
+        expect(adapter.requests, isEmpty);
+      },
+    );
+
     test('an account that existed keeps its own plan', () async {
       final data = Map.of(_newAccountBody['data']! as Map<String, Object?>)
         ..['isNewUser'] = false;

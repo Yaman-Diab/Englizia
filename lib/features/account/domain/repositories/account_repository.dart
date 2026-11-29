@@ -32,9 +32,15 @@ abstract interface class AccountRepository {
     required String password,
   });
 
+  /// Onboarding's answers for the account already signed in, which has
+  /// joined no track: one made by signing in, with no answers. Answers it
+  /// had already are no failure.
+  Future<Result<void>> giveOnboardingAnswers(OnboardingPath answers);
+
   /// Signs in with the Google account the learner picks, making the account
   /// on its first time (`SocialSession.isNewAccount`), which then takes
-  /// [answers]. A guest's own account takes it instead and stays
+  /// [answers]; so does an account that existed with no plan
+  /// (`SocialSession.tookAnswers`). A guest's own account takes it instead and stays
   /// (`SocialSession.keptGuest`), unless the Google account has one already.
   /// Null when they closed Google's sheet. Fails with `ProviderFailure` when
   /// Google's sign-in is missing or its token is refused, and with

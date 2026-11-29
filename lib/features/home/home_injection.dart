@@ -1,5 +1,6 @@
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/result/result.dart';
+import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/features/home/data/datasources/home_remote_data_source.dart';
 import 'package:englizia/features/home/data/repositories/home_repository_impl.dart';
 import 'package:englizia/features/home/domain/repositories/home_repository.dart';
@@ -45,6 +46,7 @@ void registerHomeDependencies(GetIt sl) {
         player: sl(),
         now: AppConfig.isMock ? () => sl<HomeMockControls>().now() : null,
         levels: sl(),
+        onNoTrack: sl<AppSessionController>().requireSetup,
       ),
     );
 }

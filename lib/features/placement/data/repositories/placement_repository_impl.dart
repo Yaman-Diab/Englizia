@@ -69,15 +69,24 @@ final class PlacementRepositoryImpl implements PlacementRepository {
   Future<Result<PlacementSummary>> getSummary() => guard(() async {
     // Onboarding asks before the account exists, when the test's own call
     // answers nothing: the server's settings say what it takes.
-    if (!await _hasSession()) {
-      final test = await _remote.testBeforeAccount();
-      if (test == null) throw _unavailable;
-      return test.summary;
+    if (!await _hasSession()) return _summaryBeforeJoining();
+    try {
+      final state = await _state();
+      if (state.unavailable) throw _unavailable;
+      return state.summary;
+    } on ApiException catch (error) {
+      // An account setting itself up asks about a track it hasn't joined
+      // yet: the settings answer for it too.
+      if (error.code != ApiErrorCodes.enrollmentNotFound) rethrow;
+      return _summaryBeforeJoining();
     }
-    final state = await _state();
-    if (state.unavailable) throw _unavailable;
-    return state.summary;
   });
+
+  Future<PlacementSummary> _summaryBeforeJoining() async {
+    final test = await _remote.testBeforeAccount();
+    if (test == null) throw _unavailable;
+    return test.summary;
+  }
 
   @override
   Future<Result<PlacementStatus>> getStatus() async {

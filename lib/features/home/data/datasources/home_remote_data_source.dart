@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/api_exception.dart';
+import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/features/home/data/datasources/home_mock_scenarios.dart';
@@ -29,7 +31,12 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     final active = EnrollmentsReader.activeOf(enrollments);
     final trackId = active?.readString('trackId');
     if (active == null || trackId == null) {
-      throw const FormatException('Home: no track joined');
+      // An account made by signing in has no plan yet: there is no home to
+      // draw, and it is led to onboarding's steps (ADR 23).
+      throw const ApiException(
+        statusCode: ApiStatusCodes.notFound,
+        code: ApiErrorCodes.noTrackJoined,
+      );
     }
     final [me, map] = await Future.wait([
       _client.get(ApiEndpoints.me),

@@ -41,7 +41,7 @@ One read of the tracks, then the account and the active track's map together (`s
 | `levelCheck` | `cards.levelSuggestion`, as the server sends it: «انتقل / ابقَ» ([unit-tests.md](unit-tests.md)) |
 | `GET /app/placement?trackId=`, asked only while the enrollment's `placementPending` | `cards.placement.estimatedMinutes`, from `test.estimatedSeconds` without and with the deciding stage; home shows without the card if that call fails |
 
-With no track joined there is no home to draw, and home says it failed (STATUS D-136).
+With no track joined there is no home to draw: the account is led through onboarding's steps, and given its answers (ADR 23).
 
 Not used yet: `features`, `lessons[].best` and `versionId`, `taglineAr`, and the English names of the level and the lessons (STATUS D-124).
 

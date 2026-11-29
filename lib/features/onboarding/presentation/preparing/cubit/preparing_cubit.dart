@@ -36,7 +36,10 @@ class PreparingCubit extends Cubit<PreparingState> {
   static const defaultMinimumStep = Duration(milliseconds: 500);
 
   late OnboardingPath _path;
-  late AuthTokens _account;
+
+  /// The new account's session, to start; none when the account is signed
+  /// in already.
+  AuthTokens? _account;
   bool _running = false;
 
   /// The steps of [path]'s branch.
@@ -51,10 +54,7 @@ class PreparingCubit extends Cubit<PreparingState> {
     PreparingStepKind.goal,
   ];
 
-  Future<void> start({
-    required OnboardingPath path,
-    required AuthTokens account,
-  }) {
+  Future<void> start({required OnboardingPath path, AuthTokens? account}) {
     _path = path;
     _account = account;
     emit(
@@ -111,7 +111,9 @@ class PreparingCubit extends Cubit<PreparingState> {
           PreparingStepKind.plan:
         // Router: "preparing" stays open when the session starts.
         // Not saved, the learner would be signed out at the next open.
-        if (!await _session.signIn(_account)) return const StorageFailure();
+        if (_account case final account?) {
+          if (!await _session.signIn(account)) return const StorageFailure();
+        }
         if (kind == PreparingStepKind.level) return _settleLevel();
         return null;
       case PreparingStepKind.unit:

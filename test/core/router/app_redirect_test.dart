@@ -9,6 +9,8 @@ void main() {
     '/about': RoutePolicy.public,
     '/welcome': RoutePolicy.signedOutOnly,
     '/onboarding/goal': RoutePolicy.signedOutOnly,
+    '/onboarding/audience': RoutePolicy.setup,
+    '/onboarding/save-progress': RoutePolicy.signedOutOnly,
     '/sign-in': RoutePolicy.withoutAccount,
     '/': RoutePolicy.requiresSession,
   };
@@ -17,14 +19,52 @@ void main() {
     SessionStatus status,
     String location, {
     LaunchStatus launch = LaunchStatus.ready,
+    bool needsSetup = false,
   }) => AppRedirect(
     status: () => status,
     launch: () => launch,
     policyFor: (pattern) => policies[pattern] ?? RoutePolicy.requiresSession,
+    needsSetup: () => needsSetup,
     splashLocation: '/splash',
     homeLocation: '/',
     signedOutLocation: '/welcome',
+    setupLocation: '/onboarding/audience',
   ).resolve(location: location, routePattern: location);
+
+  group('an account that has joined no track', () {
+    String? setup(String location) =>
+        resolve(SessionStatus.member, location, needsSetup: true);
+
+    test('is kept out of the app, in onboarding’s steps', () {
+      expect(setup('/'), '/onboarding/audience');
+      expect(setup('/settings'), '/onboarding/audience');
+      expect(setup('/onboarding/audience'), isNull);
+    });
+
+    test('has no welcome, sign-in or "save progress" to see', () {
+      expect(setup('/welcome'), '/onboarding/audience');
+      expect(setup('/sign-in'), '/onboarding/audience');
+      expect(setup('/onboarding/save-progress'), '/onboarding/audience');
+    });
+
+    test('public routes stay open to it', () {
+      expect(setup('/about'), isNull);
+    });
+
+    test('the steps are open to a learner with no account, as before', () {
+      expect(resolve(SessionStatus.signedOut, '/onboarding/audience'), isNull);
+      expect(
+        resolve(SessionStatus.signedOut, '/', needsSetup: true),
+        '/welcome',
+        reason: 'no session, nothing to set up',
+      );
+    });
+
+    test('an account with its track has no steps to go back to', () {
+      expect(resolve(SessionStatus.member, '/onboarding/audience'), '/');
+      expect(resolve(SessionStatus.guest, '/onboarding/audience'), '/');
+    });
+  });
 
   test('holds everyone on the splash until the session is known', () {
     expect(resolve(SessionStatus.unknown, '/splash'), isNull);

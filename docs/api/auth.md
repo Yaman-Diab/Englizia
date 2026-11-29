@@ -11,7 +11,7 @@ Creates the anonymous guest account of this phone when the learner chooses «م�
 
 ## `POST /api/v1/app/me/onboarding`
 
-Onboarding's answers for a new account, sent right after it is made, whichever way: a guest, an email account from "save progress", or a Google account the sign-in made (`isNewUser: true`) from "save progress". Sent with the **new account's own token**, as its session hasn't started on the phone yet. `OnboardingRequest`:
+Onboarding's answers for a new account, sent right after it is made, whichever way: a guest, an email account from "save progress", or a Google account the sign-in made (`isNewUser: true`) from "save progress". Sent with the **new account's own token**, as its session hasn't started on the phone yet. An account already signed in that never took them (one a sign-in made) sends them with its token at the end of onboarding's steps, in "save progress"'s place (ADR 23). `OnboardingRequest`:
 
 | Field | From the app |
 |---|---|
@@ -80,7 +80,7 @@ Both are live; the app uses Google's (ADR 20), Apple's isn't built. Both answer 
 
 | Answer | Meaning | The app |
 |---|---|---|
-| `200 TokenResponse` | Signed in; `isNewUser: true` when this made the account | From "save progress": a new account goes on to "preparing", one that existed goes home. From sign-in: home |
+| `200 TokenResponse` | Signed in; `isNewUser: true` when this made the account; `user.onboardedAt` null when it never took onboarding's answers | From "save progress": a new account, and one that existed with no plan, take the answers and go on to "preparing"; one with its plan goes home. From sign-in: home, which leads an account with no track through onboarding's steps (ADR 23) |
 | `400 validation.failed` | No `idToken` (`details`: `idToken`, `not_empty`). Real answer: `test/fixtures/api/auth_google_validation_failed.json` | A general message; the app never sends an empty one |
 | `401 auth.google_token_invalid` | The token failed Google's checks, or was made for another client. Real answer: `test/fixtures/api/auth_google_token_invalid.json` | «تعذّر الدخول بهذه الطريقة», with a retry |
 | `403 auth.account_disabled` | The account was disabled from the dashboard | «هذا الحساب موقوف», no retry |
