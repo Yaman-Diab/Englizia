@@ -3,15 +3,21 @@ import 'dart:convert';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/features/practice/data/models/server_word_bank.dart';
 import 'package:englizia/features/practice/data/models/word_bank_model.dart';
 import 'package:flutter/services.dart';
 
 abstract interface class PracticeRemoteDataSource {
   Future<WordBankModel> getBank();
 
-  /// One answer of a review; its id makes repeating it harmless.
-  Future<void> sendReview(Map<String, Object?> request);
+  /// A review's answers together, the oldest first, 200 at most: one result
+  /// for each, in their order. Each one's id makes repeating it harmless.
+  Future<List<ReviewResultModel>> sendReviews(
+    List<Map<String, Object?>> reviews, {
+    required DateTime sentAt,
+  });
 
+  /// Harmless on a word already gone.
   Future<void> removeWord(String wordId);
 }
 
@@ -21,21 +27,36 @@ final class PracticeRemoteDataSourceImpl implements PracticeRemoteDataSource {
   final ApiClient _client;
 
   @override
-  Future<WordBankModel> getBank() async =>
-      WordBankModel(asJsonMap(await _client.get(ApiEndpoints.wordBank)));
+  Future<WordBankModel> getBank() async {
+    final json = asJsonMap(await _client.get(ApiEndpoints.wordBank));
+    return WordBankModel(isServerBank(json) ? bankFromServer(json) : json);
+  }
 
   @override
-  Future<void> sendReview(Map<String, Object?> request) =>
-      _client.post(ApiEndpoints.wordBankReviews, data: request);
+  Future<List<ReviewResultModel>> sendReviews(
+    List<Map<String, Object?>> reviews, {
+    required DateTime sentAt,
+  }) async {
+    final answer = asJsonMap(
+      await _client.post(
+        ApiEndpoints.wordBankReviews,
+        data: {'sentAt': sentAt.toUtc().toIso8601String(), 'reviews': reviews},
+      ),
+    );
+    return [
+      for (final result in answer.readList('results') ?? const <Object?>[])
+        if (result is Map) ReviewResultModel.fromJson(result.cast()),
+    ];
+  }
 
   @override
   Future<void> removeWord(String wordId) =>
       _client.delete(ApiEndpoints.wordBankWord(wordId));
 }
 
-/// Mock mode (`env/mock.json`): the contract's example from the bundled asset
-/// the tests also use, its days moved to today. Deleted once the endpoints are
-/// confirmed.
+/// Mock mode (`env/mock.json`): a bank from the bundled asset the tests also
+/// use, in the app's own shape, its days moved to today; and a child's bank,
+/// which the server doesn't have yet.
 final class PracticeFakeDataSource implements PracticeRemoteDataSource {
   PracticeFakeDataSource(
     this._bundle, {
@@ -90,9 +111,21 @@ final class PracticeFakeDataSource implements PracticeRemoteDataSource {
     };
   }
 
+  /// Takes each as it came: the phone's own move stands.
   @override
-  Future<void> sendReview(Map<String, Object?> request) =>
-      Future<void>.delayed(latency);
+  Future<List<ReviewResultModel>> sendReviews(
+    List<Map<String, Object?>> reviews, {
+    required DateTime sentAt,
+  }) async {
+    await Future<void>.delayed(latency);
+    return [
+      for (final review in reviews)
+        ReviewResultModel(
+          reviewId: review.readString('reviewId') ?? '',
+          status: 'accepted',
+        ),
+    ];
+  }
 
   @override
   Future<void> removeWord(String wordId) => Future<void>.delayed(latency);

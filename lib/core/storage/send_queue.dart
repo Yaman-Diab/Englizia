@@ -14,17 +14,27 @@ final class SendQueue {
   SendQueue({
     required String? Function() read,
     required Future<void> Function(String json) write,
-    required Future<void> Function(Map<String, Object?> entry) send,
-  }) : _read = read,
+    Future<void> Function(Map<String, Object?> entry)? send,
+    Future<int> Function(List<Map<String, Object?>> waiting)? sendRun,
+  }) : assert(
+         (send == null) != (sendRun == null),
+         'One way of sending, and one only',
+       ),
+       _read = read,
        _write = write,
-       _send = send;
+       _send = send,
+       _sendRun = sendRun;
 
   /// What the server answers to a change it will never take.
   static const refused = {400, 404, 409, 410, 422};
 
   final String? Function() _read;
   final Future<void> Function(String json) _write;
-  final Future<void> Function(Map<String, Object?> entry) _send;
+  final Future<void> Function(Map<String, Object?> entry)? _send;
+
+  /// Sends the first of what waits, or a run from its start that goes in one
+  /// request, and says how many it dealt with (one at least).
+  final Future<int> Function(List<Map<String, Object?>> waiting)? _sendRun;
   Future<void>? _sending;
 
   /// What is waiting, oldest first.
@@ -67,13 +77,19 @@ final class SendQueue {
     while (true) {
       final waiting = entries;
       if (waiting.isEmpty) return;
+      var dealt = 1;
       try {
-        await _send(waiting.first);
+        if (_sendRun case final sendRun?) {
+          dealt = await sendRun(waiting);
+        } else {
+          await _send!(waiting.first);
+        }
       } on ApiException catch (error, stackTrace) {
         if (!refused.contains(error.statusCode)) rethrow;
+        // Of a run refused whole, the first goes, and the rest is tried again.
         AppLogger.error(error, stackTrace, 'A change refused, and dropped');
       }
-      await _keep(entries.skip(1).toList());
+      await _keep(entries.skip(dealt < 1 ? 1 : dealt).toList());
     }
   }
 }

@@ -9,7 +9,7 @@ class _GatedPlayer extends FakeClipPlayer {
   final gate = Completer<void>();
 
   @override
-  Future<Duration?> load(String url) async {
+  Future<Duration?> load(String url, {Duration? from, Duration? to}) async {
     await gate.future;
     return super.load(url);
   }
@@ -34,6 +34,27 @@ void main() {
     expect(ended, 1);
     playback.stop();
     expect(player.stopped, 0);
+  });
+
+  testWidgets('a stretch of a file is asked for as that stretch', (
+    tester,
+  ) async {
+    final player = FakeClipPlayer();
+    final playback = ClipPlayback(player);
+
+    await playback.start(
+      'lesson',
+      onEnd: () {},
+      from: const Duration(seconds: 18),
+      to: const Duration(seconds: 22),
+    );
+    await playback.start('word', onEnd: () {});
+
+    expect(player.stretches, [
+      (const Duration(seconds: 18), const Duration(seconds: 22)),
+      null,
+    ]);
+    playback.stop();
   });
 
   testWidgets('a slower clip takes longer', (tester) async {

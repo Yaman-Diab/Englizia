@@ -58,9 +58,11 @@ class FakePracticeRepository implements PracticeRepository {
     return Ok(bank!);
   }
 
+  /// As the real one: a card that isn't due keeps its place.
   @override
   Future<BankWord> answer(BankWord word, {required bool known}) async {
     answers.add((word.id, known));
+    if (!isDue(word, now)) return word;
     final moved = answered(word, known: known, now: now);
     bank = bank!.copyWith(
       words: [for (final w in bank!.words) w.id == word.id ? moved : w],

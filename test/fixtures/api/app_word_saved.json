@@ -1,0 +1,37 @@
+{
+  "statusCode": 200,
+  "message": "Word saved successfully",
+  "data": {
+    "id": "01a228fa-58ab-719c-96d3-efffa8a0449b",
+    "source": {
+      "kind": "vocabulary",
+      "lessonId": "01a21920-a3d1-7134-abb7-a1a85b208832",
+      "itemId": "01a21920-a662-7b27-8983-04c0a7eaf158",
+      "lessonTitleAr": "كلمات المزرعة"
+    },
+    "text": "barn",
+    "pos": "noun",
+    "spanKind": null,
+    "textAr": "حظيرة",
+    "noteAr": null,
+    "imageUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a476-743a-bf22-209c8eaee8dd.webp",
+    "audioUrl": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a561-7479-97f0-075c3d98043e.mp3",
+    "sentence": {
+      "textEn": "The cows sleep in the barn.",
+      "highlight": [
+        5
+      ],
+      "textAr": "تنام الأبقار في الحظيرة.",
+      "audioUrl": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a5b2-7ea7-a4d7-9ceb807d4da9.mp3",
+      "startMs": null,
+      "endMs": null
+    },
+    "box": 1,
+    "dueOn": "2026-11-30",
+    "due": false,
+    "savedAt": "2026-11-29T20:23:45.061Z",
+    "lastReviewedAt": null
+  },
+  "error": null,
+  "traceId": "5ca4fc36106698a1efdce809afcfae13"
+}

@@ -1,0 +1,23 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "today": "2026-11-29",
+    "counts": {
+      "words": 0,
+      "dueToday": 0,
+      "learning": 0,
+      "mastered": 0,
+      "boxes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "words": []
+  },
+  "error": null,
+  "traceId": "48ed4584b694b9c94674360cc01f343e"
+}

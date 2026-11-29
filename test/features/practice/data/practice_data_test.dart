@@ -10,6 +10,7 @@ import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/practice/data/datasources/practice_remote_data_source.dart';
+import 'package:englizia/features/practice/data/models/server_word_bank.dart';
 import 'package:englizia/features/practice/data/models/word_bank_model.dart';
 import 'package:englizia/features/practice/data/repositories/practice_repository_impl.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
@@ -28,6 +29,16 @@ Map<String, Object?> _body() =>
 WordBank _bank() =>
     WordBankModel(asJsonMap(ApiClient.unwrap(_body()))).toEntity();
 
+/// What the dev server answered (2026-11-29), by its file's name.
+Map<String, Object?> _live(String name) => asJsonMap(
+  ApiClient.unwrap(
+    jsonDecode(File('test/fixtures/api/$name.json').readAsStringSync()),
+  ),
+);
+
+WordBank _liveBank() =>
+    WordBankModel(bankFromServer(_live('app_word_bank'))).toEntity();
+
 class _DiskBundle extends CachingAssetBundle {
   @override
   Future<ByteData> load(String key) async =>
@@ -41,6 +52,18 @@ class _Remote implements PracticeRemoteDataSource {
   final reviews = <Map<String, Object?>>[];
   final removed = <String>[];
 
+  /// Each request's answers, as they went together.
+  final batches = <List<Map<String, Object?>>>[];
+
+  /// The most the server takes at once, where it is asked to refuse more.
+  int? takes;
+
+  /// The server's own bank; the app's example otherwise.
+  Map<String, Object?>? bank;
+
+  /// What the server says of each answer; taken as it came otherwise.
+  ReviewResultModel Function(Map<String, Object?> review)? says;
+
   void _reach() {
     if (offline) throw const NetworkException('connectionError');
     if (refuses case final status?) {
@@ -51,13 +74,31 @@ class _Remote implements PracticeRemoteDataSource {
   @override
   Future<WordBankModel> getBank() async {
     if (offline) throw const NetworkException('connectionError');
-    return WordBankModel(asJsonMap(ApiClient.unwrap(_body())));
+    return WordBankModel(bank ?? asJsonMap(ApiClient.unwrap(_body())));
   }
 
   @override
-  Future<void> sendReview(Map<String, Object?> request) async {
+  Future<List<ReviewResultModel>> sendReviews(
+    List<Map<String, Object?>> sent, {
+    required DateTime sentAt,
+  }) async {
     _reach();
-    reviews.add(request);
+    if (takes case final most? when sent.length > most) {
+      throw const ApiException(
+        statusCode: 413,
+        code: 'word_bank.batch_too_large',
+      );
+    }
+    batches.add(sent);
+    reviews.addAll(sent);
+    return [
+      for (final review in sent)
+        says?.call(review) ??
+            ReviewResultModel(
+              reviewId: review['reviewId']! as String,
+              status: 'accepted',
+            ),
+    ];
   }
 
   @override
@@ -111,6 +152,107 @@ void main() {
     });
   });
 
+  group('the server’s bank (the dev server’s own answers)', () {
+    test('a vocabulary word: its picture, its sounds, its whole sentence', () {
+      final bank = _liveBank();
+      final barn = bank.words.firstWhere((w) => w.word == 'barn');
+
+      expect(bank.words, hasLength(6));
+      expect(
+        bank.sessionSize,
+        isNull,
+        reason: 'a review takes all that is due',
+      );
+      expect(bank.conceptsDue, isNull);
+      expect(barn.kind, WordKind.noun);
+      expect(barn.arabic, 'حظيرة');
+      expect(barn.imageUrl, endsWith('.webp'));
+      expect(barn.audioUrl, endsWith('.mp3'));
+      expect(barn.sentence, 'The cows sleep in the barn.');
+      expect(barn.highlighted, {5});
+      expect(barn.sentenceAudioUrl, endsWith('.mp3'));
+      expect(barn.sentenceFrom, isNull, reason: 'the file is the sentence');
+      expect(barn.lessonTitle, 'كلمات المزرعة');
+      expect(barn.sourceItemId, '01a21920-a662-7b27-8983-04c0a7eaf158');
+      expect(barn.box, 1);
+      expect(barn.dueAt, DateTime(2026, 11, 30), reason: 'the day, here');
+    });
+
+    test('a span: its kind, and its sentence as a stretch of the lesson', () {
+      final words = _liveBank().words;
+      final turnOff = words.firstWhere((w) => w.word == 'turn off');
+
+      expect(turnOff.kind, WordKind.phrasalVerb);
+      expect(turnOff.highlighted, {1, 3});
+      expect(
+        turnOff.audioUrl,
+        isNull,
+        reason: 'a span has no sound of its own',
+      );
+      expect(turnOff.sentenceFrom, const Duration(milliseconds: 18467));
+      expect(turnOff.sentenceTo, const Duration(milliseconds: 22319));
+      expect(turnOff.sourceLessonId, '01a2160b-d9a5-7a4c-a3a5-47829fa48bc0');
+      expect(turnOff.sourceItemId, 'sp4');
+      expect(
+        words.firstWhere((w) => w.word == 'have breakfast').kind,
+        WordKind.idiom,
+      );
+      // A sentence with no translation written, and a word with no picture.
+      final big = words.firstWhere((w) => w.word == 'big');
+      expect(big.kind, WordKind.word);
+      expect(big.sentenceArabic, isEmpty);
+      expect(big.imageUrl, isNull);
+      expect(
+        words.firstWhere((w) => w.word == 'early').sentenceAudioUrl,
+        isNull,
+      );
+    });
+
+    test('kept on the phone, it reads back the same', () {
+      final bank = _liveBank();
+
+      expect(WordBankModel(WordBankModel.fromEntity(bank)).toEntity(), bank);
+    });
+
+    test('an empty bank, and the card a star answers with', () {
+      final empty = _live('app_word_bank_empty');
+      expect(isServerBank(empty), isTrue);
+      expect(WordBankModel(bankFromServer(empty)).toEntity().words, isEmpty);
+      expect(isServerBank(asJsonMap(ApiClient.unwrap(_body()))), isFalse);
+
+      final saved = WordBankModel({
+        'words': [
+          wordFromServer(_live('app_word_saved')),
+          wordFromServer(_live('app_word_saved_span')),
+        ],
+      }).toEntity().words;
+      expect(saved.map((w) => w.word), ['barn', 'turn off']);
+    });
+
+    test('each answer’s result: where the card stands, or why not', () {
+      List<ReviewResultModel> read(String name) => [
+        for (final result in _live(name).readList('results')!)
+          ReviewResultModel.fromJson(asJsonMap(result)),
+      ];
+
+      final refused = read('app_word_bank_reviews_rejected');
+      expect(refused.map((r) => r.status).toSet(), {'rejected'});
+      expect(refused.map((r) => r.errorCode), [
+        'word_bank.not_due',
+        'word_bank.word_not_found',
+        'validation.failed',
+      ]);
+      expect(refused.first.wordId, isNull);
+
+      // The backend's own example (note N-5): no card was due on the day
+      // the dev server was tried.
+      final taken = read('app_word_bank_reviews_note');
+      expect(taken.map((r) => r.status), ['accepted', 'accepted', 'duplicate']);
+      expect(taken.first.box, 2);
+      expect(taken.first.dueOn, DateTime(2026, 12));
+    });
+  });
+
   group('the schedule', () {
     final now = DateTime(2026, 11, 2, 15);
     BankWord at(int box, DateTime due) =>
@@ -157,6 +299,23 @@ void main() {
       expect(sessionWords(bank, now).first.dueAt, DateTime(2026, 11, 4));
     });
 
+    test('with no size given, a review takes every card due', () {
+      final bank = WordBank(
+        words: [
+          for (var day = 1; day <= 20; day++) at(1, DateTime(2026, 10, day)),
+          at(1, DateTime(2026, 11, 5)),
+        ],
+      );
+
+      expect(sessionWords(bank, now), hasLength(20));
+    });
+
+    test('a card that keeps its day says how far that is', () {
+      expect(daysUntilDue(at(2, DateTime(2026, 11, 5)), now), 3);
+      expect(daysUntilDue(at(2, DateTime(2026, 11, 3)), now), 1);
+      expect(daysUntilDue(at(2, DateTime(2026, 11, 2)), now), 1);
+    });
+
     test('boxes count their words, and the first two are still learning', () {
       final bank = WordBank(words: [at(1, now), at(2, now), at(5, now)]);
 
@@ -182,15 +341,50 @@ void main() {
       );
 
       final bank = (await remote.getBank()).toEntity();
-      await remote.sendReview({'reviewId': 'r1'});
       await remote.removeWord('bw_barn');
 
       expect(bank.words, hasLength(12));
       expect(adapter.requests.map((r) => '${r.method} ${r.path}'), [
         'GET /api/v1/app/word-bank',
-        'POST /api/v1/app/word-bank/reviews',
         'DELETE /api/v1/app/word-bank/words/bw_barn',
       ]);
+    });
+
+    test('the server’s bank is read as it comes, and a review’s answers go '
+        'together with when they were sent', () async {
+      Object? file(String name) =>
+          jsonDecode(File('test/fixtures/api/$name.json').readAsStringSync());
+      final adapter = FakeHttpAdapter(
+        (options) => FakeResponse(
+          200,
+          body: file(
+            options.method == 'GET'
+                ? 'app_word_bank'
+                : 'app_word_bank_reviews_note',
+          ),
+        ),
+      );
+      final remote = PracticeRemoteDataSourceImpl(
+        ApiClient(
+          Dio(BaseOptions(baseUrl: 'https://api.test'))
+            ..httpClientAdapter = adapter,
+        ),
+      );
+
+      final bank = (await remote.getBank()).toEntity();
+      final results = await remote.sendReviews([
+        {'reviewId': 'r1', 'wordId': 'w1', 'known': true},
+      ], sentAt: DateTime.utc(2026, 11, 28, 8, 6, 50));
+
+      expect(bank.words.map((w) => w.word), contains('turn off'));
+      expect(results.map((r) => r.status), [
+        'accepted',
+        'accepted',
+        'duplicate',
+      ]);
+      final sent = asJsonMap(adapter.requests.last.data);
+      expect(sent['sentAt'], '2026-11-28T08:06:50.000Z');
+      expect(sent.readList('reviews'), hasLength(1));
     });
 
     test('mock mode moves the example\'s days to today', () async {
@@ -306,6 +500,102 @@ void main() {
       await settings.clearAccountData();
 
       expect(subject.keptBank, isNull);
+      expect(settings.wordBankSources, isNull);
+    });
+
+    test('answers waiting go in one request, and the server’s word for '
+        'each card stands', () async {
+      final subject = repository();
+      await subject.getBank();
+      final words = subject.keptBank!.words;
+      remote
+        ..offline = true
+        ..says = (review) => review['wordId'] == words[0].id
+            ? ReviewResultModel(
+                reviewId: review['reviewId']! as String,
+                status: 'accepted',
+                wordId: words[0].id,
+                box: 4,
+                dueOn: DateTime(2026, 11, 16),
+              )
+            : ReviewResultModel(
+                reviewId: review['reviewId']! as String,
+                status: 'rejected',
+                errorCode: 'word_bank.not_due',
+              );
+      await subject.answer(words[0], known: true);
+      await subject.answer(words[1], known: true);
+      await settle();
+      final phones = subject.keptBank!.words[1];
+
+      remote.offline = false;
+      await subject.sendPending();
+      await settle();
+
+      expect(remote.batches, hasLength(1));
+      expect(remote.batches.single, hasLength(2));
+      expect(settings.wordBankOutbox, '[]');
+      final kept = subject.keptBank!.words;
+      expect(kept[0].box, 4);
+      expect(kept[0].dueAt, DateTime(2026, 11, 16));
+      expect(kept[1], phones, reason: 'one refused changes nothing here');
+    });
+
+    test('more than the server takes at once go by halves', () async {
+      final subject = repository();
+      await subject.getBank();
+      final words = subject.keptBank!.words;
+      remote.offline = true;
+      for (final word in words.take(4)) {
+        await subject.answer(word, known: true);
+      }
+      await settle();
+      remote
+        ..offline = false
+        ..takes = 2;
+
+      await subject.sendPending();
+      await settle();
+
+      expect(remote.batches.map((batch) => batch.length), [2, 2]);
+      expect(settings.wordBankOutbox, '[]');
+    });
+
+    test(
+      'a card that isn’t due keeps its place, and nothing is sent',
+      () async {
+        final subject = repository();
+        await subject.getBank();
+        final later = subject.keptBank!.words.firstWhere((w) => !isDue(w, now));
+
+        final same = await subject.answer(later, known: true);
+        await settle();
+
+        expect(same, later);
+        expect(remote.reviews, isEmpty);
+        expect(settings.wordBankOutbox, isNull);
+      },
+    );
+
+    test('where each word was saved from is kept for the lessons’ stars, '
+        'and a word removed leaves it', () async {
+      remote.bank = bankFromServer(_live('app_word_bank'));
+      final subject = repository();
+      await subject.getBank();
+      const text = '01a2160b-d9a5-7a4c-a3a5-47829fa48bc0';
+
+      final sources = asJsonMap(jsonDecode(settings.wordBankSources!));
+      expect(sources.keys, hasLength(2));
+      expect(sources[text], ['sp3', 'sp2', 'sp4']);
+
+      await subject.remove(
+        subject.keptBank!.words.firstWhere((w) => w.sourceItemId == 'sp2'),
+      );
+
+      expect(asJsonMap(jsonDecode(settings.wordBankSources!))[text], [
+        'sp3',
+        'sp4',
+      ]);
     });
   });
 }

@@ -711,7 +711,7 @@ void main() {
         await leave(tester);
       });
 
-      testWidgets('a span’s card has no star: no word is saved yet', (
+      testWidgets('a span’s card has its star, which saves the span', (
         tester,
       ) async {
         final subject = await pump(tester);
@@ -723,7 +723,12 @@ void main() {
         expect(find.text('turn off'), findsOneWidget);
         expect(find.text('reader_kind_phrasal'.tr()), findsOneWidget);
         expect(find.text('يُطفئ'), findsOneWidget);
-        expect(find.bySemanticsLabel('reader_save'.tr()), findsNothing);
+        expect(find.bySemanticsLabel('reader_save'.tr()), findsOneWidget);
+        await subject.toggleSaved();
+        expect(lessons.wordsSent.single.$1.span.id, 'sp4');
+        expect(lessons.wordsSent.single.$2, isTrue);
+        expect(subject.state.saved, {'sp4'});
+        await tester.pump(const Duration(seconds: 5));
         await subject.closeCard();
 
         subject.selectWord(1, 1);

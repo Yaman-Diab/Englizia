@@ -1,0 +1,10 @@
+{
+  "statusCode": 404,
+  "message": "The lesson's published version has no word with this id.",
+  "data": null,
+  "error": {
+    "code": "word_bank.item_not_found",
+    "details": null
+  },
+  "traceId": "6418498c89c978524a707871e1bd345b"
+}

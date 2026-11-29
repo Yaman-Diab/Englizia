@@ -1945,6 +1945,74 @@ void main() {
       });
     });
 
+    group('a star on a lesson of the server’s', () {
+      late LessonRepositoryImpl texts;
+      late SavedWord word;
+
+      setUp(() async {
+        remote.lesson = asJsonMap(
+          ApiClient.unwrap(apiFixture('app_lesson_interactive_text')),
+        );
+        texts = LessonRepositoryImpl(remote, settings: settings);
+        addTearDown(texts.dispose);
+        final reader =
+            ((await texts.getLesson('text')) as Ok<Lesson>).value.reader!;
+        final span = reader.spans.first;
+        word = SavedWord(
+          lessonId: 'text',
+          span: span,
+          sentence: reader.sentences.firstWhere((s) => s.id == span.sentenceId),
+        );
+      });
+
+      test('goes as its item and what was wanted last, and shows at '
+          'once', () async {
+        remote.offline = true;
+        await texts.setWordSaved(word, saved: true);
+        await texts.setWordSaved(word, saved: false);
+        await texts.setWordSaved(word, saved: true);
+        await settle();
+        expect(texts.savedWords('text'), {word.span.id});
+        expect(remote.words, isEmpty);
+
+        remote.offline = false;
+        await texts.sendSaved();
+        await settle();
+
+        expect(remote.words, [
+          {'itemId': word.span.id, 'saved': true},
+        ]);
+        expect(jsonDecode(settings.wordBankSources!), {
+          'text': [word.span.id],
+        });
+        expect(texts.savedWords('text'), {word.span.id});
+      });
+
+      test('its stars are the bank’s, with what was done since', () async {
+        await settings.setWordBankSources(
+          jsonEncode({
+            'text': [word.span.id, 'sp9'],
+            'other': ['x'],
+          }),
+        );
+        expect(texts.savedWords('text'), {word.span.id, 'sp9'});
+
+        remote.offline = true;
+        await texts.setWordSaved(word, saved: false);
+        expect(texts.savedWords('text'), {'sp9'});
+
+        remote.offline = false;
+        await texts.sendSaved();
+        await settle();
+
+        expect(remote.words.single, {'itemId': word.span.id, 'saved': false});
+        expect(jsonDecode(settings.wordBankSources!), {
+          'text': ['sp9'],
+          'other': ['x'],
+        });
+      });
+    });
+
     group('a lesson of the server’s with a video', () {
       var now = DateTime.utc(2026, 11, 29, 13);
       late LessonRepositoryImpl videos;

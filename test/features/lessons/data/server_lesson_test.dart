@@ -394,8 +394,9 @@ void main() {
       expect(words.last.end, const Duration(milliseconds: 20505));
     });
 
-    test('no word can be saved from it yet', () {
-      expect(reader.savesWords, isFalse);
+    test('its words can be saved: each span’s id is its item', () {
+      expect(reader.savesWords, isTrue);
+      expect(reader.spans.map((span) => span.id), contains('sp4'));
     });
 
     test('a sentence with no word can’t be read, and the page says so', () {

@@ -47,6 +47,7 @@ class _MyWordsPageState extends State<MyWordsPage> {
     builder: (_) => _WordSheet(
       word: word,
       onSay: _cubit.say,
+      onSaySentence: () => _cubit.saySentence(word),
       onRemove: () {
         playSound(AppSound.remove);
         return _cubit.remove(word);
@@ -383,11 +384,13 @@ class _WordSheet extends StatefulWidget {
   const _WordSheet({
     required this.word,
     required this.onSay,
+    required this.onSaySentence,
     required this.onRemove,
   });
 
   final BankWord word;
   final ValueChanged<String?> onSay;
+  final VoidCallback onSaySentence;
   final Future<void> Function() onRemove;
 
   @override
@@ -470,8 +473,7 @@ class _WordSheetState extends State<_WordSheet> {
                       child: WordBack(
                         word: word,
                         onSayWord: () => widget.onSay(word.audioUrl),
-                        onSaySentence: () =>
-                            widget.onSay(word.sentenceAudioUrl),
+                        onSaySentence: widget.onSaySentence,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),

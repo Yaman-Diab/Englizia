@@ -37,7 +37,7 @@ final class JustAudioClipPlayer implements ClipPlayer {
   VoidCallback? _quiet;
 
   @override
-  Future<Duration?> load(String url) async {
+  Future<Duration?> load(String url, {Duration? from, Duration? to}) async {
     await stop();
     if (failsFirstLoad) {
       failsFirstLoad = false;
@@ -49,11 +49,14 @@ final class JustAudioClipPlayer implements ClipPlayer {
       );
       final asset = _bundled?.call(url);
       final kept = asset == null ? await _kept?.call(url) : null;
-      final length =
+      final whole =
           await (asset != null
                   ? player.setAsset(asset)
                   : player.setUrl('${kept ?? url}'))
               .timeout(timeout);
+      final length = from == null && to == null
+          ? whole
+          : await player.setClip(start: from, end: to).timeout(timeout);
       return length ??
           await player.durationStream
               .firstWhere((length) => length != null)

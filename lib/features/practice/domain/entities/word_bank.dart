@@ -42,7 +42,11 @@ final class BankWord extends Equatable {
     this.imageUrl,
     this.audioUrl,
     this.sentenceAudioUrl,
+    this.sentenceFrom,
+    this.sentenceTo,
     this.lessonTitle,
+    this.sourceLessonId,
+    this.sourceItemId,
     this.moment,
   });
 
@@ -66,8 +70,18 @@ final class BankWord extends Equatable {
   final String? audioUrl;
   final String? sentenceAudioUrl;
 
+  /// The sentence's stretch of [sentenceAudioUrl], when that is its lesson's
+  /// whole sound; neither when the file is the sentence alone.
+  final Duration? sentenceFrom;
+  final Duration? sentenceTo;
+
   /// «من: يوم في المزرعة».
   final String? lessonTitle;
+
+  /// The lesson it was saved from and its item there, by which the lesson
+  /// knows its star.
+  final String? sourceLessonId;
+  final String? sourceItemId;
   final WordMoment? moment;
 
   /// 1 to 5: the longer it was known, the higher (S §10.2).
@@ -83,11 +97,16 @@ final class BankWord extends Equatable {
     arabic: arabic,
     sentence: sentence,
     sentenceArabic: sentenceArabic,
+    unitId: unitId,
     highlighted: highlighted,
     imageUrl: imageUrl,
     audioUrl: audioUrl,
     sentenceAudioUrl: sentenceAudioUrl,
+    sentenceFrom: sentenceFrom,
+    sentenceTo: sentenceTo,
     lessonTitle: lessonTitle,
+    sourceLessonId: sourceLessonId,
+    sourceItemId: sourceItemId,
     moment: moment,
     box: box ?? this.box,
     dueAt: dueAt ?? this.dueAt,
@@ -105,7 +124,11 @@ final class BankWord extends Equatable {
     imageUrl,
     audioUrl,
     sentenceAudioUrl,
+    sentenceFrom,
+    sentenceTo,
     lessonTitle,
+    sourceLessonId,
+    sourceItemId,
     moment,
     box,
     dueAt,
@@ -144,7 +167,7 @@ final class KidWordsVoice extends Equatable {
 final class WordBank extends Equatable {
   const WordBank({
     required this.words,
-    this.sessionSize = 12,
+    this.sessionSize,
     this.conceptsDue,
     this.savedSentences = 0,
     this.units = const [],
@@ -157,8 +180,9 @@ final class WordBank extends Equatable {
   final List<BankUnit> units;
   final KidWordsVoice kidsVoice;
 
-  /// How many cards a review takes, from the panel.
-  final int sessionSize;
+  /// The most cards a review takes; none when it takes every card due, as
+  /// the server's bank has it.
+  final int? sessionSize;
 
   /// Concepts due today; null while the mistakes' bank is off (S §11).
   final int? conceptsDue;

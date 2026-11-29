@@ -88,4 +88,7 @@ abstract final class ApiErrorCodes {
 
   /// 413 from the sync: more answers than one request may carry.
   static const syncBatchTooLarge = 'sync.batch_too_large';
+
+  /// 413 from the word bank's reviews: more than one request may carry.
+  static const wordBankBatchTooLarge = 'word_bank.batch_too_large';
 }

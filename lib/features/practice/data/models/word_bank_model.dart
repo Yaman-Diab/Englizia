@@ -2,7 +2,8 @@ import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 
-// ASSUMPTION(api): this whole file is proposed (docs/api/practice.md).
+/// The bank in the app's own shape: the mock's, the copy kept on the phone,
+/// and the server's once `bankFromServer` has put it so (docs/api/practice.md).
 
 const _kinds = {
   'noun': WordKind.noun,
@@ -18,7 +19,7 @@ const _kinds = {
 String _required(String? value) =>
     value ?? (throw const FormatException('Word bank: a field is missing'));
 
-/// `GET /api/v1/app/word-bank`, and the copy kept on the phone, which is the same.
+/// `GET /api/v1/app/word-bank`, and the copy kept on the phone.
 final class WordBankModel {
   const WordBankModel(this.json);
 
@@ -30,7 +31,7 @@ final class WordBankModel {
       for (final word in json.readList('words') ?? const <Object?>[])
         ?_word(asJsonMap(word)),
     ],
-    sessionSize: json.readInt('sessionSize') ?? 12,
+    sessionSize: json.readInt('sessionSize'),
     conceptsDue: json.readInt('conceptsDue'),
     savedSentences: json.readInt('savedSentences') ?? 0,
     units: [
@@ -73,9 +74,13 @@ final class WordBankModel {
             if (place is int) place,
         },
         sentenceAudioUrl: sentence.readString('audio'),
+        sentenceFrom: _ms(sentence.readInt('startMs')),
+        sentenceTo: _ms(sentence.readInt('endMs')),
         imageUrl: json.readString('image'),
         audioUrl: json.readString('audio'),
         lessonTitle: source?.readString('title'),
+        sourceLessonId: source?.readString('lessonId'),
+        sourceItemId: source?.readString('itemId'),
         moment: video == null
             ? null
             : WordMoment(
@@ -91,9 +96,12 @@ final class WordBankModel {
     }
   }
 
+  static Duration? _ms(int? value) =>
+      value == null ? null : Duration(milliseconds: value);
+
   /// To keep the bank on the phone.
   static Map<String, Object?> fromEntity(WordBank bank) => {
-    'sessionSize': bank.sessionSize,
+    'sessionSize': ?bank.sessionSize,
     'conceptsDue': ?bank.conceptsDue,
     'savedSentences': bank.savedSentences,
     'units': [
@@ -118,11 +126,17 @@ final class WordBankModel {
             'ar': word.sentenceArabic,
             'highlight': word.highlighted.toList(),
             'audio': ?word.sentenceAudioUrl,
+            'startMs': ?word.sentenceFrom?.inMilliseconds,
+            'endMs': ?word.sentenceTo?.inMilliseconds,
           },
           'image': ?word.imageUrl,
           'audio': ?word.audioUrl,
           'unitId': ?word.unitId,
-          if (word.lessonTitle case final title?) 'source': {'title': title},
+          'source': {
+            'title': ?word.lessonTitle,
+            'lessonId': ?word.sourceLessonId,
+            'itemId': ?word.sourceItemId,
+          },
           if (word.moment case final moment?)
             'video': {
               'videoId': moment.videoId,

@@ -44,7 +44,7 @@ class _SlowLoadPlayer extends FakeClipPlayer {
   final gate = Completer<void>();
 
   @override
-  Future<Duration?> load(String url) async {
+  Future<Duration?> load(String url, {Duration? from, Duration? to}) async {
     await gate.future;
     return super.load(url);
   }
