@@ -70,6 +70,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- «تعلّم» and «تحدّث» open as lightly as the other tabs: they no longer ask the phone for its connection each time, nor load twice.
 - Choosing «أعرف بعض الإنجليزية» while setting up no longer stops the screen: it now says how long the level test takes before you have an account, as it does after.
 - A unit's test now shows as its unit's last stone against the server: with no title of its own it was left out of the map and the unit's list.
 - The wait before another try of a unit's test counts on the server's clock, so a phone set to the wrong time waits as long as any other; a test passed once stays done through a later try, and a level suggestion already answered or closed leaves the screen quietly.
