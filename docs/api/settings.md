@@ -87,6 +87,7 @@ Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** a
 | `dailyGoalOptions` | The goals' minutes, each with its points (`{minutes, xp}`) | not yet: the goal step needs each choice's name ("مريح"), the default and a lesson's length, which only `GET /api/v1/app/settings` has (question 6) |
 | `supportWhatsapp` | Support's WhatsApp number; «أنا» and the settings open it, before the profile's own | yes |
 | `privacyUrl`, `termsUrl` | The legal pages, opened outside the app; an `https` one only, else the app's placeholder page | yes |
+| `placementTest` | What the placement test takes (`{versionNo, listenCount, questionCount, estimatedSeconds}`), before any account; `null` with none published ([placement.md](placement.md)) | yes: onboarding's "how much English" step |
 | `aiEnabled` | The AI features' switches | not yet |
 | `templateMinVersions` | Each question template's least app version; a question of one the app is too old for is left out of a lesson ([README.md](README.md), the app's version) | not read: the app's own version decides what it is sent |
 | `videoWatchPercent` | The share of a lesson's video to watch before its questions | yes: read when a lesson with a video opens ([lessons.md](lessons.md)) |

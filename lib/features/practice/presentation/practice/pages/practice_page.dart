@@ -44,7 +44,7 @@ class PracticePage extends StatelessWidget {
         builder: (context, state) => switch (state.load) {
           LoadStatus.loading => const AppStateView.loading(),
           LoadStatus.failure => AppStateView.error(
-            message: state.failure!.localizedMessage,
+            message: state.failure.messageOrUnknown,
             onRetry: cubit.start,
           ),
           LoadStatus.ready => ListView(

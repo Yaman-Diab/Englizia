@@ -67,6 +67,13 @@ final class PlacementRepositoryImpl implements PlacementRepository {
 
   @override
   Future<Result<PlacementSummary>> getSummary() => guard(() async {
+    // Onboarding asks before the account exists, when the test's own call
+    // answers nothing: the server's settings say what it takes.
+    if (!await _hasSession()) {
+      final test = await _remote.testBeforeAccount();
+      if (test == null) throw _unavailable;
+      return test.summary;
+    }
     final state = await _state();
     if (state.unavailable) throw _unavailable;
     return state.summary;

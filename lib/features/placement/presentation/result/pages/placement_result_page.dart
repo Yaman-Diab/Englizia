@@ -161,7 +161,7 @@ class _PlacementResultPageState extends State<PlacementResultPage>
       case PlacementResultView.failed:
         return SafeArea(
           child: AppStateView.error(
-            message: state.failure!.localizedMessage,
+            message: state.failure.messageOrUnknown,
             onRetry: cubit.load,
           ),
         );

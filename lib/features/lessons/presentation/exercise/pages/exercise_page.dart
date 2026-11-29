@@ -145,7 +145,7 @@ class ExercisePage extends StatelessWidget {
     return switch (state.load) {
       LoadStatus.loading => const AppStateView.loading(),
       LoadStatus.failure => AppStateView.error(
-        message: state.failure!.localizedMessage,
+        message: state.failure.messageOrUnknown,
         onRetry: cubit.start,
       ),
       LoadStatus.ready when question == null => const SizedBox.shrink(),

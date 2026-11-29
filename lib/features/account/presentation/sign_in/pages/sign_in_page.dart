@@ -136,9 +136,9 @@ class _SignInPageState extends State<SignInPage> {
               now.failure != null && now.failure != before.failure,
           listener: (context, state) => showFailureSnackBar(
             context,
-            state.failure!,
+            state.failure,
             // An account that can't be joined or is disabled stays so.
-            onRetry: switch (state.failure!) {
+            onRetry: switch (state.failure) {
               ConflictFailure() || ForbiddenFailure() => null,
               _ => context.read<SignInCubit>().retry,
             },

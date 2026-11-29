@@ -169,12 +169,15 @@ class LevelPage extends StatelessWidget {
         text: 'onboarding_level_test_unavailable'.tr(),
       );
     }
-    return switch (state.summary) {
-      final summary? => PlacementFacts(summary: summary),
-      null => AppStateView.error(
-        message: state.failure!.localizedMessage,
+    return switch ((state.summary, state.failure)) {
+      (final summary?, _) => PlacementFacts(summary: summary),
+      (null, final failure?) => AppStateView.error(
+        message: failure.localizedMessage,
         onRetry: onRetry,
       ),
+      // Nothing is known of the test, and nothing went wrong: the choice
+      // stands by itself.
+      (null, null) => const SizedBox(width: double.infinity),
     };
   }
 }

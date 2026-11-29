@@ -75,7 +75,7 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
               now.failure != before.failure,
           listener: (context, state) => showFailureSnackBar(
             context,
-            state.failure!,
+            state.failure,
             onRetry: context.read<NewPasswordCubit>().save,
           ),
         ),

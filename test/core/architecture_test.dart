@@ -106,6 +106,23 @@ void main() {
     );
   });
 
+  test('no screen forces a failure it may not have', () {
+    // `state.failure!` in a failed state's view stops the whole screen when
+    // that state is reached with no failure named. `messageOrUnknown`
+    // (core/l10n/failure_l10n.dart) and a pattern on the failure say the
+    // same without the risk.
+    final forced = RegExp(r'\bfailure!');
+    final violations = [
+      for (final file in Directory(
+        'lib',
+      ).listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.dart'))
+          for (final (index, line) in file.readAsLinesSync().indexed)
+            if (forced.hasMatch(line)) '${file.path}:${index + 1}',
+    ];
+    expect(violations, isEmpty, reason: violations.join('\n'));
+  });
+
   test('the directional-layout scan catches physical left/right APIs', () {
     const physical = [
       'padding: EdgeInsets.only(left: 8)',
