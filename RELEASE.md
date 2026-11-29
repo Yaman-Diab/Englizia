@@ -53,6 +53,10 @@ flutter build ipa --release --obfuscate --split-debug-info=build/symbols --dart-
 - Upload `build/symbols` to the crash reporter.
 - Tag the commit: `git tag vX.Y.Z` and move `Unreleased` entries in `CHANGELOG.md` under the new version.
 
+## After the stores publish it (ADR 24)
+- [ ] Tell the backend the day this version is in each store: they raise `latestVersion` on the server, for `android` and `ios` apart, and the app has it within a minute: older versions get the reminder on home. Nothing else tells a learner, and the server hides from an older version the questions of templates this one added.
+- [ ] When the release added templates (`templateMinVersions`) or anything an older version can't show: tell the backend the grace period the owner sets, after which they raise `minSupportedVersion` to it, so the update screen ends the hidden content. Children never see the reminder, only this.
+
 ## Store compliance (before the first public upload)
 - [ ] In-app account deletion (v1.0) + web deletion URL for Play.
 - [ ] Privacy Policy and Terms reachable in-app and before sign-up.
