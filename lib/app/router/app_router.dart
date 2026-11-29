@@ -994,7 +994,6 @@ GoRouter createAppRouter(
                 ),
                 actions: MeActions(
                   onSettings: () => context.push<void>(AppRoutes.meSettings),
-                  onPrivacy: () => _openLegal(context, privacy: true),
                   onWhatsApp: _openWhatsApp,
                   onPractice: () => context.go(AppRoutes.practice),
                   onCreateAccount: () => context.push<void>(AppRoutes.signUp),

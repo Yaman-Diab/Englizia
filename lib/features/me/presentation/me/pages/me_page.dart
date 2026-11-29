@@ -24,7 +24,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 final class MeActions {
   const MeActions({
     required this.onSettings,
-    required this.onPrivacy,
     required this.onWhatsApp,
     required this.onPractice,
     required this.onCreateAccount,
@@ -35,7 +34,6 @@ final class MeActions {
   });
 
   final VoidCallback onSettings;
-  final VoidCallback onPrivacy;
   final ValueChanged<String> onWhatsApp;
   final VoidCallback onPractice;
   final VoidCallback onCreateAccount;
@@ -236,16 +234,6 @@ class _Me extends StatelessWidget {
                                     : AccountNumberLine(number: account),
                               ),
                             ],
-                            Divider(
-                              height: 1,
-                              color: context.scheme.outlineVariant,
-                            ),
-                            MeMenuRow(
-                              icon: Icons.verified_user_outlined,
-                              label: 'me_privacy'.tr(),
-                              tone: colors.primary,
-                              onPressed: actions.onPrivacy,
-                            ),
                           ],
                         ),
                       ),
@@ -541,13 +529,6 @@ class _ParentPanel extends StatelessWidget {
                   onPressed: () => actions.onWhatsApp(whatsapp),
                 ),
               ],
-              divider,
-              MeMenuRow(
-                icon: Icons.verified_user_outlined,
-                label: 'me_privacy'.tr(),
-                tone: colors.primary,
-                onPressed: actions.onPrivacy,
-              ),
               divider,
               MeMenuRow(
                 icon: Icons.logout_rounded,
