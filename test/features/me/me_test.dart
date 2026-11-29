@@ -293,7 +293,6 @@ void main() {
             body: MePage(
               actions: MeActions(
                 onSettings: () => did.add('settings'),
-                onPrivacy: () => did.add('privacy'),
                 onWhatsApp: (number) => did.add('whatsapp $number'),
                 onPractice: () => did.add('practice'),
                 onCreateAccount: () => did.add('account'),
@@ -329,9 +328,11 @@ void main() {
       await tester.tap(find.text('me_word_bank'.tr()));
       await tester.scrollUntilVisible(find.text('me_whatsapp'.tr()), 300);
       await tester.tap(find.text('me_whatsapp'.tr()));
-      await tester.tap(find.text('me_privacy'.tr()));
       await tester.pump();
-      expect(did, ['practice', 'whatsapp +000000000000', 'privacy']);
+      expect(did, ['practice', 'whatsapp +000000000000']);
+      // The legal pages are the settings' and "save progress"'s, not «أنا»'s.
+      expect(find.text('settings_privacy'.tr()), findsNothing);
+      expect(find.text('settings_terms'.tr()), findsNothing);
     });
 
     testWidgets('the name\'s sheet saves a new one', (tester) async {

@@ -33,7 +33,6 @@ void main() {
           body: MePage(
             actions: MeActions(
               onSettings: () {},
-              onPrivacy: () {},
               onWhatsApp: (_) {},
               onPractice: () {},
               onCreateAccount: () {},
@@ -100,7 +99,6 @@ void main() {
             body: MePage(
               actions: MeActions(
                 onSettings: () {},
-                onPrivacy: () {},
                 onWhatsApp: (_) {},
                 onPractice: () {},
                 onCreateAccount: () {},
