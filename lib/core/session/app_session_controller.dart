@@ -40,8 +40,29 @@ class AppSessionController extends ChangeNotifier {
   SessionStatus _status = SessionStatus.unknown;
   String? _userId;
   bool _expiring = false;
+  bool _needsSetup = false;
 
   SessionStatus get status => _status;
+
+  /// The account in use has joined no track (one made by signing in, which
+  /// skipped onboarding): the app has nothing to show it, and the router
+  /// keeps it in onboarding's steps until it has one. Known only once home
+  /// has asked the server, so it starts false at every open.
+  bool get needsSetup => _needsSetup;
+
+  /// Home found the account with no track.
+  void requireSetup() {
+    if (_needsSetup || !hasSession) return;
+    _needsSetup = true;
+    notifyListeners();
+  }
+
+  /// The account has its track now.
+  void setUp() {
+    if (!_needsSetup) return;
+    _needsSetup = false;
+    notifyListeners();
+  }
 
   /// The account in use (`user.id`); null with none, or for tokens kept
   /// before the id was.
@@ -77,6 +98,7 @@ class AppSessionController extends ChangeNotifier {
     final saved = await _tokens.write(tokens);
     await _clearAccountData();
     _userId = tokens.userId;
+    _needsSetup = false;
     _setStatus(_statusOf(tokens));
     return saved;
   }
@@ -145,6 +167,7 @@ class AppSessionController extends ChangeNotifier {
       }
     }
     _userId = null;
+    _needsSetup = false;
     _setStatus(SessionStatus.signedOut);
   }
 

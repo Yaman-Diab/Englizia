@@ -99,6 +99,20 @@ void main() {
   ];
 
   group('PreparingCubit', () {
+    test('an account already signed in has no session to start, and its '
+        'steps run all the same', () async {
+      await session.signIn(memberTokens);
+      var told = 0;
+      session.addListener(() => told++);
+      final subject = cubit();
+
+      await subject.start(path: _fromZero);
+
+      expect(told, 0, reason: 'no session started again');
+      expect(session.status, SessionStatus.member);
+      expect(statuses(subject), everyElement(PreparingStepStatus.done));
+    });
+
     test('each branch has its own three steps', () {
       expect(PreparingCubit.stepsFor(_fromZero), [
         PreparingStepKind.level,

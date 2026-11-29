@@ -7,6 +7,8 @@ final class SocialSession extends Equatable {
     required this.tokens,
     required this.isNewAccount,
     this.keptGuest = false,
+    this.hasPlan = true,
+    this.tookAnswers = false,
   });
 
   final AuthTokens tokens;
@@ -19,6 +21,28 @@ final class SocialSession extends Equatable {
   /// same account, its progress and what the phone keeps for it stay.
   final bool keptGuest;
 
+  /// The account has been through onboarding (`user.onboardedAt`). One that
+  /// existed without it was made by a sign-in that gave no answers.
+  final bool hasPlan;
+
+  /// Onboarding's answers were given to it with this sign-in: it goes on as
+  /// a new account does, not to a plan of its own.
+  final bool tookAnswers;
+
+  SocialSession copyWith({bool? tookAnswers}) => SocialSession(
+    tokens: tokens,
+    isNewAccount: isNewAccount,
+    keptGuest: keptGuest,
+    hasPlan: hasPlan,
+    tookAnswers: tookAnswers ?? this.tookAnswers,
+  );
+
   @override
-  List<Object?> get props => [tokens, isNewAccount, keptGuest];
+  List<Object?> get props => [
+    tokens,
+    isNewAccount,
+    keptGuest,
+    hasPlan,
+    tookAnswers,
+  ];
 }

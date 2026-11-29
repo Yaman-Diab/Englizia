@@ -69,11 +69,12 @@ class KidWelcomeCubit extends Cubit<KidWelcomeState> {
   /// Each welcome gets a number; a newer one, or going back, ends the older.
   int _run = 0;
 
-  /// Starts the new account's session and follows the volume.
-  Future<void> start(AuthTokens account) async {
+  /// Starts the new account's session and follows the volume. An account
+  /// already signed in has none to start.
+  Future<void> start(AuthTokens? account) async {
     _volumeChanges ??= _volume.mutedChanges.listen(_onMuted);
     // Router: the kids' welcome stays open when the session starts.
-    await _session.signIn(account);
+    if (account != null) await _session.signIn(account);
   }
 
   /// The guide speaks its welcome from the start, if the phone can be heard.

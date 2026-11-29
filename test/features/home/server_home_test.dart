@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:englizia/core/network/api_client.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/home/data/datasources/home_remote_data_source.dart';
@@ -464,9 +465,16 @@ void main() {
         body: _body('app_enrollments_empty'),
       );
 
+      // The app's own word for it, which leads the account to onboarding.
       await expectLater(
         HomeRemoteDataSourceImpl(client).getHome(),
-        throwsFormatException,
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.code,
+            'code',
+            ApiErrorCodes.noTrackJoined,
+          ),
+        ),
       );
       expect(asked(), ['/api/v1/app/enrollments']);
     });

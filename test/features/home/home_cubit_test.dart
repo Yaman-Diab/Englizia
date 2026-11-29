@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/home/data/datasources/home_mock_scenarios.dart';
@@ -95,6 +96,41 @@ void main() {
     addTearDown(subject.close);
     return subject;
   }
+
+  test(
+    'an account with no track is told of, and no other failure is',
+    () async {
+      var noTrack = 0;
+      HomeCubit subject() {
+        final cubit = HomeCubit(
+          homes,
+          profiles,
+          lessons,
+          connectivity,
+          sounds,
+          now: () => now,
+          onNoTrack: () => noTrack++,
+        );
+        addTearDown(cubit.close);
+        return cubit;
+      }
+
+      homes.failure = const NetworkFailure();
+      await subject().start();
+      expect(noTrack, 0);
+
+      homes.failure = const NotFoundFailure(code: ApiErrorCodes.noTrackJoined);
+      final cubit = subject();
+      await cubit.start();
+
+      expect(noTrack, 1);
+      expect(
+        cubit.state.load,
+        LoadStatus.loading,
+        reason: 'the router leads it away: nothing failed to show',
+      );
+    },
+  );
 
   group('opening', () {
     test('what was kept shows at once, then the server\'s', () async {

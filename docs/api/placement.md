@@ -123,4 +123,4 @@ Deleting the account, and a guest signing out, deletes its sessions and answers.
 ## Questions for the backend team
 
 1. «ابدأ من جديد» on an unfinished test (S §12.2, the design "Placement Intro"): there is no way to throw a session away, so the app offers only «تابع الاختبار» and the lessons (STATUS D-121). Is a restart planned?
-2. Answered: `system/config` carries `placementTest {versionNo, listenCount, questionCount, estimatedSeconds}`, the same as `test` here, before any account; `null` with no published version. Onboarding's "how much English" step reads it, as it asks before the account exists.
+2. Answered: `system/config` carries `placementTest {versionNo, listenCount, questionCount, estimatedSeconds}`, the same as `test` here, before any account; `null` with no published version. Onboarding's "how much English" step reads it, as it asks before the account exists, or before an account setting itself up has joined the track (`404 enrollment.not_found` from the test's own call).

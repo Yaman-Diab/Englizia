@@ -107,6 +107,20 @@ class FakeAccountRepository implements AccountRepository {
   /// The answers each Google sign-in came with.
   final googleAnswers = <OnboardingPath?>[];
 
+  /// What giving an account its answers answers, in turn.
+  List<Result<void>> answersResults = const [Ok(null)];
+  final answersGiven = <OnboardingPath>[];
+
+  @override
+  Future<Result<void>> giveOnboardingAnswers(OnboardingPath answers) async {
+    answersGiven.add(answers);
+    await gate?.future;
+    return answersResults[(answersGiven.length - 1).clamp(
+      0,
+      answersResults.length - 1,
+    )];
+  }
+
   @override
   Future<Result<SocialSession?>> signInWithGoogle({
     OnboardingPath? answers,

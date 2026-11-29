@@ -1,6 +1,7 @@
 import 'package:englizia/features/onboarding/presentation/audience/cubit/audience_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/challenge/cubit/challenge_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/child_profile/cubit/child_profile_cubit.dart';
+import 'package:englizia/features/onboarding/presentation/finish_setup/cubit/finish_setup_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/goal/cubit/goal_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/grade/cubit/grade_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/kid_welcome/cubit/kid_welcome_cubit.dart';
@@ -22,6 +23,7 @@ void registerOnboardingDependencies(GetIt sl) {
     ..registerFactory(() => ChallengeCubit(sl()))
     ..registerFactory(() => ReminderCubit(sl()))
     ..registerFactory(() => SaveProgressCubit(sl(), sl()))
+    ..registerFactory(() => FinishSetupCubit(sl()))
     ..registerFactory(() => PreparingCubit(sl(), sl(), sl(), sl()))
     ..registerFactory(() => KidWelcomeCubit(sl(), sl(), sl()));
 }

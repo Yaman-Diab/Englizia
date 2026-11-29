@@ -7,6 +7,10 @@ enum RoutePolicy {
   /// goes home.
   signedOutOnly,
 
+  /// Onboarding's steps: without any account, and with an account that has
+  /// joined no track yet, which they set up; any other account goes home.
+  setup,
+
   /// Without a full account (sign-in, sign-up): signed out, or a guest
   /// about to create an account; a member goes home.
   withoutAccount,

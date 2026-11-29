@@ -118,12 +118,19 @@ final class AccountRepositoryImpl implements AccountRepository {
     return account;
   }
 
-  Future<void> _giveAnswers(
+  /// True when the server took them; false when it had them already.
+  Future<bool> _giveAnswers(
     _NewAccountWay way,
     AuthTokens account,
     OnboardingPath answers,
   ) async {
     _withoutAnswers = (way: way, account: account);
+    final taken = await _submitAnswers(answers, account.accessToken);
+    _withoutAnswers = null;
+    return taken;
+  }
+
+  Future<bool> _submitAnswers(OnboardingPath answers, String token) async {
     try {
       await _remote.submitOnboarding(
         OnboardingModel.request(
@@ -131,14 +138,25 @@ final class AccountRepositoryImpl implements AccountRepository {
           language: _language(),
           timeZone: await _timeZone(),
         ),
-        accessToken: account.accessToken,
+        accessToken: token,
       );
+      return true;
     } on ApiException catch (error) {
       // A conflict: answered already, a retry after an answer that was lost.
       if (error.statusCode != ApiStatusCodes.conflict) rethrow;
+      return false;
     }
-    _withoutAnswers = null;
   }
+
+  @override
+  Future<Result<void>> giveOnboardingAnswers(OnboardingPath answers) =>
+      guard(() async {
+        final account = await _tokens.read();
+        if (account == null) {
+          throw const ApiException(statusCode: ApiStatusCodes.unauthorized);
+        }
+        await _submitAnswers(answers, account.accessToken);
+      });
 
   @override
   Future<Result<AuthTokens>> signIn({
@@ -201,10 +219,17 @@ final class AccountRepositoryImpl implements AccountRepository {
       ),
     );
     await _remembered(session.tokens);
-    if (session.isNewAccount && answers != null) {
-      await _giveAnswers(_NewAccountWay.google, session.tokens, answers);
+    // A new account takes the answers; so does one that existed with no
+    // plan, made by a sign-in that gave none.
+    if (answers == null || (!session.isNewAccount && session.hasPlan)) {
+      return session;
     }
-    return session;
+    final taken = await _giveAnswers(
+      _NewAccountWay.google,
+      session.tokens,
+      answers,
+    );
+    return session.copyWith(tookAnswers: taken || session.isNewAccount);
   });
 
   @override
