@@ -1,4 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -33,11 +35,13 @@ class _DownloadsPageState extends State<DownloadsPage> {
 
   Future<void> _remove(LessonDownload lesson) async {
     if (!lesson.active && !await confirmRemoveDownload(context)) return;
+    if (!lesson.active) playSound(AppSound.remove);
     await _cubit.remove(lesson.lessonId);
   }
 
   Future<void> _removeAll() async {
     if (await confirmRemoveDownload(context, all: true)) {
+      playSound(AppSound.remove);
       await _cubit.removeAll();
     }
   }

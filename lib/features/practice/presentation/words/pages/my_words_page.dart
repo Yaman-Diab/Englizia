@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
@@ -45,7 +47,10 @@ class _MyWordsPageState extends State<MyWordsPage> {
     builder: (_) => _WordSheet(
       word: word,
       onSay: _cubit.say,
-      onRemove: () => _cubit.remove(word),
+      onRemove: () {
+        playSound(AppSound.remove);
+        return _cubit.remove(word);
+      },
     ),
   );
 

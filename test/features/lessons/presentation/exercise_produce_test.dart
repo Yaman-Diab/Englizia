@@ -468,17 +468,20 @@ void main() {
     testWidgets('a sentence goes to the first empty place, and back', (
       tester,
     ) async {
+      final sounds = hearSounds();
       final exercise = first<SentenceOrderExercise>();
       final subject = await pump(tester, exercise: exercise);
 
       await place(tester, exercise.sentences.first);
       final slots = subject.state.draft! as SlotsDraft;
       expect(slots.chips.first?.text, exercise.sentences.first);
+      expect(sounds.played, [AppSound.tap]);
 
       await tester.tap(find.text(exercise.sentences.first).first);
       await tester.pump();
       await tester.settleEntrance(_settled);
       expect((subject.state.draft! as SlotsDraft).chips.first, isNull);
+      expect(sounds.played, [AppSound.tap, AppSound.tap]);
       await leave(tester);
     });
 

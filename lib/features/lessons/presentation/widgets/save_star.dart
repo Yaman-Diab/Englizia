@@ -44,6 +44,8 @@ class _SaveStarState extends State<SaveStar> {
       setState(() => _saves++);
       AppHaptics.lightImpact();
       playSound(AppSound.saveWord);
+    } else {
+      playSound(AppSound.remove);
     }
     widget.onTap();
   }

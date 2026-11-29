@@ -19,4 +19,8 @@ The requirements ask for short sounds on answer feedback that follow the phone's
 
 ## Consequences
 - The sounds now are placeholders synthesized by `tool/sounds/synth.py` (STATUS D-037); a library file replaces one by keeping its name.
-- Left silent on purpose: a streak broken (it would feel like a penalty), the back-to-lesson button and the map's move to it, switching track, a finished download, the guest's reminders, and the guide saying a unit's name (a voice, not an effect).
+- Left silent on purpose: a streak broken (it would feel like a penalty), a unit's test failed and «لم أعرفها» on a word in review (the same), the back-to-lesson button and the map's move to it, switching track, a finished download, a download stopped half way, the guest's reminders, and the guide saying a unit's name (a voice, not an effect).
+- A piece picked or put back knocks the same in every exercise that has pieces (ordering words, matching, filling blanks, ordering sentences, spelling).
+- Something taken away for good has one sound, `remove`, after the learner has said yes: a word out of the bank, its star taken back, a download removed. It is the app's own, in its family, as every sound is: a phone maker's sound isn't the project's to bundle.
+- A finished thing is heard as a lesson's end is: a unit's test passed, and a review session's last card.
+- The banner that drops in while the app is open plays `notification`, a newer one in its place again. The phone's own notification keeps the phone's sound: the file isn't set as a channel's.

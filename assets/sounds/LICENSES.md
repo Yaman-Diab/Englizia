@@ -38,3 +38,4 @@ kids' «try again» −5.6 dBFS, to sound as loud as the grown-ups' one).
 | `kids/lesson_complete.wav` | A xylophone run, a slide whistle up, a final chord | 1.85 s | `tool/sounds/synth.py` | project's own | temporary |
 | `kids/star.wav` | Four quick bell notes up, with a twinkle | 0.70 s | `tool/sounds/synth.py` | project's own | temporary |
 | `kids/bulbul.wav` | Two little bird chirps | 0.22 s | `tool/sounds/synth.py` | project's own | temporary |
+| `remove.wav` | A short swish falling, and a soft low knock | 0.45 s | `tool/sounds/synth.py` | project's own | temporary |

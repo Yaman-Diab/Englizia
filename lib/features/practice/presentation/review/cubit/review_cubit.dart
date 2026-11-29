@@ -116,6 +116,8 @@ class ReviewCubit extends Cubit<ReviewState> {
     emit(
       state.copyWith(index: state.index + 1, flipped: false, flash: () => null),
     );
+    // The last card answered: the session is done.
+    if (state.done) unawaited(_sounds.play(AppSound.lessonComplete));
   }
 
   Future<void> sayWord() => _say(state.word?.audioUrl);

@@ -126,6 +126,7 @@ void main() {
       'notification.wav': 1.5,
       'xp_tick.wav': .06,
       'card_flip.wav': .2,
+      'remove.wav': .5,
     };
     for (final MapEntry(key: name, value: seconds) in longest.entries) {
       final wav = _wav(File('${SoundSpec.folder}/$name'));

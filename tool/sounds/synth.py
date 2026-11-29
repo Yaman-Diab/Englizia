@@ -353,6 +353,18 @@ def card_flip():
                0.02)
 
 
+def remove():
+    # Something let go of: a short swish falling through three bands of air,
+    # a tone sliding down under it, and a soft, damped knock where it lands.
+    air = [(0.00, noise_burst(0.10, 3200, 8000, 0.50, [(0, 0), (0.02, 1), (0.10, 0)])),
+           (0.05, noise_burst(0.11, 1500, 4200, 0.55, [(0, 0), (0.03, 1), (0.11, 0)])),
+           (0.11, noise_burst(0.12, 600, 2000, 0.50, [(0, 0), (0.03, 1), (0.12, 0)]))]
+    fall = glide(hz("G4"), hz("C4"), 0.17, shape=0.6, harmonics=(1.0, 0.12),
+                 vel=0.35, release=0.05)
+    land = marimba("C4", 0.24, 0.6, 0.4, damp=0.5)
+    return mix(air + [(0.05, fall), (0.20, land)], 0.05)
+
+
 # Kids: the same key, a toy's colours.
 
 def kids_correct():
@@ -426,6 +438,9 @@ SOUNDS = {
     "kids/lesson_complete.wav": (kids_lesson_complete, "A xylophone run, a slide whistle up, a final chord"),
     "kids/star.wav": (kids_star, "Four quick bell notes up with a twinkle"),
     "kids/bulbul.wav": (bulbul, "Two little bird chirps"),
+    # New ones go last: each sound draws from one seeded stream in this
+    # order, so a sound added before another would change that other's file.
+    "remove.wav": (remove, "A short swish falling, and a soft low knock"),
 }
 
 if __name__ == "__main__":
