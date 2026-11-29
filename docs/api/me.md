@@ -121,9 +121,15 @@ A wrong current password is `400 auth.current_password_invalid` (a 400, as the s
 
 ## `DELETE /api/v1/app/me`
 
-«حذف الحساب», which Google Play requires inside the app (and on a web page). A password account sends `{ "password": "…" }`, a wrong one being a `400` on `password`; a Google or Apple account signs in again first; how it proves that to the server isn't agreed (docs/api/auth.md, question 4), so the app's button for it opens a placeholder. Everything goes: progress in every track, saved words, test results. `204`, then the app ends the session. Proposed.
+«حذف الحساب», which Google Play requires inside the app and on a web page. Neither the call nor the web page is built on the server: both are v1.0 (B-38), and the backend asks that the app's side wait for them (2026-11-30). What is agreed, by the requirements (S §19.2, the server doc §19.8):
+
+- **A wait of 7 days**, a setting of the panel's, which signing in before it ends cancels. Then the account's personal data is deleted, and its answers stay with no one's name, for the questions' statistics.
+- **Proving it is the owner:** a password account by its password; a Google or Apple account by signing in again, a fresh `idToken` (`identityToken` for Apple).
+- **The screens change** (designs 12.06 and 12.07): 12.06 says «نهائيًا» and «لا يمكن التراجع», and will name the wait; 12.07 doesn't show signing in again yet.
+
+The app's two steps were built before this, on a proposed `{ "password": "…" }` answered by `204`, and say the deletion is final (STATUS D-091). They are left as they are until B-38 gives the contract and the designs change.
 
 ## Questions for the backend team
 
-1. The notifications' switch: where does the server keep it, so it follows the account to another phone? Confirm the deletion above and its error code for a wrong password.
+1. The notifications' switch: where does the server keep it, so it follows the account to another phone? The deletion's contract, its wrong password included, comes with B-38.
 2. Joining another track from «أنا» (`«انضم»`): `POST /api/v1/app/enrollments` (`JoinTrackRequest {trackId, start, levelId, child}`) enrols; the flow per entry method (the placement test, the grade step) still has no design.
