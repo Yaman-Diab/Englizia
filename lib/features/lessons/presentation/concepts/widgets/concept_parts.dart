@@ -81,10 +81,17 @@ class StationDots extends StatelessWidget {
 /// The five stations, each with its wait, the passed ones filled with a check
 /// and the line between them growing; the current one ringed (S §11.2).
 class StationTrack extends StatelessWidget {
-  const StationTrack({required this.passed, super.key});
+  const StationTrack({
+    required this.passed,
+    this.days = stationDays,
+    super.key,
+  });
 
   /// 0 to 5.
   final int passed;
+
+  /// Each station's wait, as the bank's rule has it.
+  final List<int> days;
 
   static const _circle = 28.0;
   static const _line = 2.0;
@@ -181,7 +188,7 @@ class StationTrack extends StatelessWidget {
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
-                              daysText(stationDays[i]),
+                              daysText(days[i]),
                               maxLines: 1,
                               textDirection: appDirection,
                               style: texts.caption.copyWith(

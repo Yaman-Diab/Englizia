@@ -44,18 +44,31 @@ final class PracticeState extends Equatable {
 /// «تدرّب» (requirements v3.0 §10.1, design "Practice"): the word bank, how firmly
 /// its words are kept, and what else there is to practise.
 class PracticeCubit extends Cubit<PracticeState> {
-  PracticeCubit(this._practice, {DateTime Function()? now})
-    : _now = now ?? DateTime.now,
-      super(const PracticeState());
+  PracticeCubit(
+    this._practice, {
+    DateTime Function()? now,
+    Future<int?> Function()? conceptsDue,
+  }) : _now = now ?? DateTime.now,
+       _conceptsDue = conceptsDue,
+       super(const PracticeState());
 
   final PracticeRepository _practice;
   final DateTime Function() _now;
+
+  /// The concepts due today, from the mistake bank, where the word bank
+  /// doesn't count them (the server's); null shows no row.
+  final Future<int?> Function()? _conceptsDue;
+
+  /// The last count, kept over a bank read again.
+  int? _concepts;
 
   void _show(WordBank bank) => emit(
     state.copyWith(
       load: LoadStatus.ready,
       failure: () => null,
-      bank: bank,
+      bank: _conceptsDue == null
+          ? bank
+          : bank.copyWith(conceptsDue: () => _concepts),
       due: bank.words.where((word) => isDue(word, _now())).length,
     ),
   );
@@ -75,8 +88,12 @@ class PracticeCubit extends Cubit<PracticeState> {
     if (_practice.keptBank case final kept? when state.bank != null) {
       _show(kept);
     }
-    final result = await _practice.getBank();
+    final (result, concepts) = await (
+      _practice.getBank(),
+      _conceptsDue?.call() ?? Future<int?>.value(),
+    ).wait;
     if (isClosed) return;
+    _concepts = concepts;
     switch (result) {
       case Ok(:final value):
         _show(value);

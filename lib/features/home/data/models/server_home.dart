@@ -48,26 +48,20 @@ String _signIn(Map<String, Object?> me) {
   return 'email';
 }
 
-/// The server's own count of a word's review, for the minutes of the words
-/// alone (the backend's note B-35: 15 seconds a word, rounded up).
-const _secondsAWord = 15;
-
-/// What is due today, as home's `review`. Only the word bank's: the concepts
-/// the server counts beside them open nothing in the app yet (docs/STATUS.md
-/// D-134), so the box and the badge leave them out, and the minutes it gives
-/// for both are counted again for the words. A child has no box.
+/// What is due today, as home's `review`: the word bank's words and the
+/// mistake bank's concepts, with the server's minutes for both. Nothing due
+/// is no box; a child has none.
 Map<String, Object?>? _review(
   Map<String, Object?>? review, {
   required bool kids,
 }) {
   final words = review?.readMap('words')?.readInt('due') ?? 0;
-  if (review == null || kids || words <= 0) return null;
-  final concepts = review.readMap('concepts')?.readInt('due') ?? 0;
+  final concepts = review?.readMap('concepts')?.readInt('due') ?? 0;
+  if (review == null || kids || words + concepts <= 0) return null;
   return {
     'wordsDue': words,
-    'minutes': concepts > 0
-        ? (words * _secondsAWord / Duration.secondsPerMinute).ceil()
-        : review.readInt('minutes') ?? 0,
+    'conceptsDue': concepts,
+    'minutes': review.readInt('minutes') ?? 0,
   };
 }
 

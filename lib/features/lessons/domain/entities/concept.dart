@@ -1,5 +1,6 @@
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/grammar_lesson.dart';
+import 'package:englizia/features/lessons/domain/services/concept_stations.dart';
 import 'package:equatable/equatable.dart';
 
 /// A pattern the learner got wrong, kept until it is mastered (S §11): never the
@@ -9,8 +10,8 @@ final class Concept extends Equatable {
     required this.id,
     required this.arabic,
     required this.english,
-    required this.why,
     required this.stations,
+    this.why,
     this.example = const [],
     this.wrongAnswer,
     this.wrongFrom,
@@ -24,13 +25,14 @@ final class Concept extends Equatable {
   final String arabic;
   final String english;
 
-  /// A short explanation, in Arabic.
-  final String why;
+  /// A short explanation, in Arabic; the team may have written none.
+  final String? why;
 
   /// A right example, the part that matters strong.
   final List<RulePart> example;
 
-  /// «أين أخطأت»: the learner's first answer that brought it here, and where.
+  /// «أين أخطأت»: the learner's answer that brought it here, and where. A
+  /// picture or a matching has no answer to show, only where.
   final String? wrongAnswer;
   final String? wrongFrom;
 
@@ -41,7 +43,7 @@ final class Concept extends Equatable {
   final int repeats;
   final DateTime? lastRightAt;
 
-  /// Today's new question; with none, the concept is only shown.
+  /// Today's new question; with none, its card is shown alone.
   final Exercise? question;
 
   /// «اشرح لي» under a wrong answer, by the track's settings.
@@ -89,11 +91,15 @@ final class ConceptBank extends Equatable {
     this.due = const [],
     this.later = const [],
     this.mastered = const [],
+    this.rule = const StationRule(),
   });
 
   final List<Concept> due;
   final List<ConceptName> later;
   final List<ConceptName> mastered;
+
+  /// The waits and the steps back the server keeps them by.
+  final StationRule rule;
 
   ConceptBank copyWith({
     List<Concept>? due,
@@ -103,8 +109,9 @@ final class ConceptBank extends Equatable {
     due: due ?? this.due,
     later: later ?? this.later,
     mastered: mastered ?? this.mastered,
+    rule: rule,
   );
 
   @override
-  List<Object?> get props => [due, later, mastered];
+  List<Object?> get props => [due, later, mastered, rule];
 }

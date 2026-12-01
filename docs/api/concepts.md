@@ -1,67 +1,86 @@
 # Concepts to strengthen (the mistakes' bank)
 
-Status: **proposed**. The app runs on this contract in mock mode (`assets/mock/practice/concepts.json`); nothing is confirmed by the backend team yet.
+Status: **live** for the bank and its answers (the backend's note B-34, 2026-11-29; tried on the dev server 2026-12-01). Mock mode runs on the app's own shape (`assets/mock/practice/concepts.json`). Reporting a question is proposed: the server takes no report yet, for a lesson's either.
 Requirements: student doc §11 (rules and screens), §10.1 (the row in «تدرّب» and its count in the tab's badge).
 
-A wrong answer records the **concept**, never the question: the wrong option's concept when it has one, else the question's (§11.1). The server keeps each concept's stations, makes a new question for each station ahead of time, and sends today's with the list, so a session runs offline. The interface shows only while the track's or level's "mistakes' bank interface" is on, and never in kids mode; then `conceptsDue` is absent from `GET /api/v1/app/word-bank` ([practice.md](practice.md)) and «تدرّب» has no row.
+A wrong answer in a lesson or a unit's test puts its **concept** in the bank, never the question, by the server alone: the app asks for nothing. The concept is due the next day at the first of five stations. The server keeps the stations and the days; the app moves a concept on the phone at once by the same rule, and takes the server's word when it next reads the bank. The bank is kept on the phone, so the list opens and a session runs offline; answers and reports wait there, in order.
 
-## `GET /api/v1/app/concepts`
+## `GET /api/v1/app/mistake-bank`
 
-### Response `200`
+Any session, a guest's too. Its questions are only of templates the `X-App-Version` sent shows, as a lesson's. Real answers: `test/fixtures/api/app_mistake_bank.json` (two concepts due, from a unit's test) and `app_mistake_bank_later.json` (the same after both were answered).
 
 ```json
-{
-  "statusCode": 200,
-  "message": "Data retrieved successfully",
-  "data": {
-    "due": [
-      {
-        "id": "c_present_s",
-        "ar": "إضافة s للفعل مع he/she/it",
-        "en": "Present simple: third person -s",
-        "why": "مع he وshe وit نضيف s إلى الفعل في المضارع البسيط.",
-        "example": [{ "text": "She " }, { "text": "goes", "strong": true }, { "text": " to school." }],
-        "wrong": { "answer": "She go to school every day.", "lessonTitle": "يوم في المزرعة" },
-        "stations": 0,
-        "repeats": 3,
-        "lastRightAt": null,
-        "explainEnabled": true,
-        "question": { "id": "cq_plays", "template": "fillTyped", "instructionAr": "اكتب الفعل بالشكل الصحيح", "prompt": { "en": "My brother ___ football on Fridays.", "baseWord": "play" }, "accepted": ["plays"] }
-      }
-    ],
-    "later": [{ "id": "c_plural_s", "ar": "الجمع بإضافة s", "dueAt": "2026-11-05T00:00:00" }],
-    "mastered": [{ "id": "c_articles", "ar": "أداة التعريف the", "en": "The article" }]
-  }
-}
+{ "today": "2026-12-01",
+  "stations": { "days": [1, 3, 7, 14, 30], "wrongBackTo": [1, 1, 1, 2, 3] },
+  "counts": { "dueToday": 2, "later": 0, "mastered": 0 },
+  "due": [ { "conceptId": "01a1f24f-…", "trackId": "01a1f24f-…", "nameAr": "a وan", "nameEn": "A and an",
+      "descriptionAr": null, "example": { "textEn": "It is an apple.", "highlight": null },
+      "station": 1, "stationsDone": 0, "errorCount": 1, "dueOn": "2026-11-27",
+      "lastMistake": { "text": null, "from": "اختبار الوحدة", "on": "2026-11-26" },
+      "question": { "versionId": "01a1f24f-…", "template": "multiple_choice", "instructionAr": "اختر الكلمة المناسبة",
+        "explanationAr": "…", "body": { "prompt": "This is ___ orange.", "options": [ { "id": "a", "text": "an" }, { "id": "b", "text": "a" } ] },
+        "answerKey": { "optionId": "a" } } } ],
+  "later": [ { "conceptId": "…", "nameAr": "ضمائر الفاعل", "nameEn": "Subject pronouns", "stationsDone": 0, "errorCount": 2, "dueOn": "2026-12-02" } ],
+  "mastered": [ { "conceptId": "…", "nameAr": "…", "nameEn": "…", "masteredOn": "2026-11-20" } ],
+  "silent": [], "media": {} }
 ```
 
-| Field | Type | Meaning |
+It is put in the app's own shape first (`server_mistake_bank.dart`), which the mock's has and the copy on the phone keeps:
+
+| Field | The app |
+|---|---|
+| `stations` | The rule a concept moves by on the phone: a right answer at station n waits `days[n]` for the next (3 days after the first), the fifth masters it; a wrong one goes back to station `wrongBackTo[n-1]` and comes back the next day. The stations drawn show `days` |
+| `due[]` | 10.01's «للمراجعة اليوم», in the order they came (the most mistakes first), and the session's concepts |
+| `nameAr`, `nameEn` | The concept's names |
+| `descriptionAr` | 10.02's explanation; null shows none |
+| `example` | 10.02's right example; `highlight`'s places (from 0, a word being what lies between two spaces) show strong. Null, or no places, shows it plain |
+| `stationsDone` | The stations passed, the dots of 10.01 and the track of 10.02. `station` (the current one) is `stationsDone + 1` and isn't read |
+| `errorCount` | «تكرر 3 مرات», from 2 |
+| `lastMistake` | «أين أخطأت»: `text`, struck through, is what the learner chose or wrote, null for a picture or a matching, which shows only where; `from` is the lesson's title, «اختبار الوحدة» or «مراجعة». `on` isn't read |
+| `question` | Today's question, in a lesson's own shape ([lessons.md](lessons.md)), its files in `media`: the lessons' own body and feedback, marked on the phone by `answerKey`, and offline. Its options are shuffled by a seed of its own, so they stay put. A concept with no question, or one of a template the app can't show, shows its card alone, with «المفهوم التالي» for «جرّب سؤالًا جديدًا» |
+| `later[]` | «لاحقًا · 2», each with when it comes (`dueOn`) |
+| `mastered[]` | «أتقنت 7 مفاهيم», by name |
+| `trackId`, `dueOn` of a due one, `counts`, `today`, `masteredOn` | Not read: the lists give the counts, and the server what is due |
+| `silent[]` | Not read yet (below) |
+
+It comes with an `ETag`, and `If-None-Match` answers `304` with no body when nothing changed (tried); the app asks for it whole each time. It is asked for as «تدرّب» opens (for its row), as the list opens, and as it comes back from a session, after the answers waiting are sent.
+
+**Silent concepts.** A child's, or one of a track whose map has `features.errorBankUi: false`, never shows: not on 9.01, 10.01, the counts or «راجع اليوم». When due, it comes in `silent` (`{conceptId, trackId, station, question}`, up to two a read), its question to be added at the end of the next lesson opened in `trackId`, with no card, no station and no place in the lesson's progress bar, and its answer sent in `reviews`. The app doesn't add them yet (STATUS D-141).
+
+## Answers: `POST /api/v1/app/sync`'s `reviews`
+
+Beside `attempts` (empty, when there are only these), up to 200, as the app sends them (`test/fixtures/api/app_sync_mistake_reviews.json`):
+
+```json
+{ "sentAt": "2026-12-01T19:20:00.000Z", "attempts": [],
+  "reviews": [ { "clientAttemptId": "a365a625-…", "conceptId": "01a1f24f-…", "questionVersionId": "01a1f24f-…",
+                 "answer": { "optionId": "a" }, "hintsUsed": 0, "clientCreatedAt": "2026-12-01T19:19:00.000Z" } ] }
+```
+
+| Field | The app |
+|---|---|
+| `clientAttemptId` | A UUID made at «التالي», the same on every send; sending it again answers `duplicate` with the concept as it is (tried, `app_sync_mistake_repeat.json`) |
+| `conceptId`, `questionVersionId` | The concept, and its question's `versionId` |
+| `answer` | As a lesson's answer to that template (`serverAnswerOf`): `{optionId}`, `{gaps}`, `{chips}`, `{text}`… |
+| `hintsUsed` | 0: a concept's question opens no hint |
+| `clientCreatedAt` | The phone's clock, corrected by `sentAt` as a lesson's |
+
+Each gets a result in their order, `{clientAttemptId, status, attemptId, isCorrect, typo, concept, error}`, `concept` being its state after the answer (`{status, station, stationsDone, dueOn, errorCount, masteredOn}`), and the reply's `concepts` lists every concept the batch changed. Tried:
+
+| `status` / `error.code` | When | The app |
 |---|---|---|
-| `due[]` | | Today's, by priority (a repeated mistake raises it), at most the panel's daily limit (default 10); the rest wait in `later` |
-| `due[].ar`, `en`, `why` | string | Its names and a short explanation |
-| `due[].example[]` | `{text, strong?}` | A right example, the part that matters strong |
-| `due[].wrong` | `{answer, lessonTitle}`? | «أين أخطأت»: the learner's first answer that recorded it, from their attempts |
-| `due[].stations` | 0–4 | Stations passed. The waits are 1, 3, 7, 14 and 30 days |
-| `due[].repeats` | int | «تكرر 3 مرات» from 2 |
-| `due[].lastRightAt` | ISO date-time? | «أجبت صحيحًا قبل 30 يومًا» |
-| `due[].question` | a lesson question | A **new** one, of another template where it can be (§11.1), in the same format as a lesson's ([lessons.md](lessons.md)). Only templates that mark themselves: multiple choice, filling blanks by choosing or typing, ordering words, correcting an error. Made by the AI ahead of time and checked, or written by the content team, or else the last question with its options shuffled. A concept with none isn't offered |
-| `due[].explainEnabled` | bool | «اشرح لي» under a wrong answer, by the track's settings |
-| `later[]`, `mastered[]` | `{id, ar, en?, dueAt?}` | Names only |
+| `accepted` | Taken: right moved it a station (due 3 days later), wrong kept it at the first and due the next day, `errorCount` up | Drops it from the phone |
+| `duplicate` | Sent before | Drops it |
+| `rejected` `mistake_bank.not_due` | A second answer in a day (on another phone, or after it moved) | Drops it and logs it |
+| `rejected` `mistake_bank.concept_not_found` | Not in the learner's bank | Drops it and logs it |
+| `rejected` `mistake_bank.question_not_for_concept`, `question.answer_invalid`, `question.version_unknown`, `validation.failed` | What was sent doesn't fit | Drops it and logs it |
 
-A concept that can't be read is left out, and the rest show.
-
-## `POST /api/v1/app/concepts/answers`
-
-```json
-{ "answerId": "8b2e…", "conceptId": "c_present_s", "questionId": "cq_plays", "correct": true, "answeredAt": "2026-11-02T09:14:00.000Z" }
-```
-
-Right moves the concept a station on; at the fifth it is mastered (about 55 days in all). Wrong at the first or second station starts the cycle again tomorrow; at the third to fifth it goes back two stations and keeps what came before (§11.1). The app shows the same while it waits; the next `GET` is the server's word. `answerId` makes repeating it harmless. It never counts as a mistake anywhere else.
+`413 sync.batch_too_large` halves the batch. The app takes no result's `concept`: the bank is read again as the list next opens, and the server's word replaces the phone's. An answer here never counts in a lesson, its stars or its completion. An answer kept by an earlier version of the app, in the shape it once proposed, is let go.
 
 ## `POST /api/v1/app/concepts/reports`
 
-«أبلغ عن مشكلة» on a concept's question: `{reportId, conceptId, questionId, reason}`, `reason` as in a lesson's report. A made question goes straight to the panel's review list (§11.2).
+«أبلغ عن مشكلة» on a concept's question: `{reportId, conceptId, questionId, reason}`, `reason` as in a lesson's report. Proposed; the server has no such call, so against it a report is refused and dropped (STATUS D-085).
 
 ## Refusals
 
-`400`, `404`, `409`, `410` and `422` drop an answer or a report, so it can't hold back the rest. Any other failure leaves it waiting.
+`400`, `404`, `409`, `410` and `422` to a whole batch or a report drop the first of them, so it can't hold back the rest. Any other failure leaves them waiting.

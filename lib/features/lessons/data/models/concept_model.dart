@@ -1,10 +1,11 @@
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
+import 'package:englizia/features/lessons/data/models/sync_model.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/grammar_lesson.dart';
-
-// ASSUMPTION(api): this whole file is proposed (docs/api/concepts.md).
+import 'package:englizia/features/lessons/domain/services/concept_stations.dart';
 
 String _required(String? value) =>
     value ?? (throw const FormatException('Concept: a field is missing'));
@@ -12,8 +13,9 @@ String _required(String? value) =>
 DateTime? _date(String? value) =>
     value == null ? null : DateTime.tryParse(value);
 
-/// `GET /api/v1/app/concepts`, and the copy kept on the phone, which is the
-/// same JSON.
+/// The bank in the app's own shape: the mock's, the copy kept on the phone,
+/// and the server's once `conceptBankFromServer` has put it so
+/// (docs/api/concepts.md).
 final class ConceptBankModel {
   const ConceptBankModel(this.json);
 
@@ -33,18 +35,43 @@ final class ConceptBankModel {
       for (final name in json.readList('mastered') ?? const <Object?>[])
         ?_name(asJsonMap(name)),
     ],
+    rule: _rule(json.readMap('stations')),
   );
+
+  /// The server's schedule; a bank that names none keeps the usual one.
+  static StationRule _rule(Map<String, Object?>? json) {
+    List<int>? five(String key) {
+      final values = [
+        for (final value in json?.readList(key) ?? const <Object?>[])
+          if (value is int) value,
+      ];
+      return values.length == stationCount ? values : null;
+    }
+
+    const usual = StationRule();
+    return StationRule(
+      days: five('days') ?? usual.days,
+      wrongBackTo: five('wrongBackTo') ?? usual.wrongBackTo,
+    );
+  }
+
+  /// The answer key of the question [conceptId] is asked with, in the app's
+  /// own shape, by which its answer is put in the server's terms.
+  Map<String, Object?>? questionOf(String conceptId) => [
+    for (final concept in json.readList('due') ?? const <Object?>[])
+      if (concept is Map && concept['id'] == conceptId)
+        concept.cast<String, Object?>().readMap('question'),
+  ].firstOrNull;
 
   static Concept? _concept(Map<String, Object?> json) {
     try {
       final id = _required(json.readString('id'));
       final wrong = json.readMap('wrong');
-      final question = json.readMap('question');
       return Concept(
         id: id,
         arabic: _required(json.readString('ar')),
         english: _required(json.readString('en')),
-        why: _required(json.readString('why')),
+        why: json.readString('why'),
         example: [
           for (final part in json.readList('example') ?? const <Object?>[])
             RulePart(
@@ -57,13 +84,22 @@ final class ConceptBankModel {
         stations: (json.readInt('stations') ?? 0).clamp(0, 4),
         repeats: json.readInt('repeats') ?? 1,
         lastRightAt: _date(json.readString('lastRightAt')),
-        question: question == null
-            ? null
-            : exerciseFromJson(question, seed: id),
+        question: _question(json.readMap('question'), id),
         explainEnabled: json.readBool('explainEnabled') ?? false,
       );
     } on FormatException catch (error, stackTrace) {
       AppLogger.error(error, stackTrace, 'A concept skipped');
+      return null;
+    }
+  }
+
+  /// A question that can't be shown leaves its concept's card alone.
+  static Exercise? _question(Map<String, Object?>? json, String seed) {
+    if (json == null) return null;
+    try {
+      return exerciseFromJson(json, seed: seed);
+    } on FormatException catch (error, stackTrace) {
+      AppLogger.error(error, stackTrace, 'A concept\'s question skipped');
       return null;
     }
   }
@@ -81,17 +117,36 @@ final class ConceptBankModel {
   }
 }
 
-/// One answer as it is sent: its id makes sending it twice harmless.
-Map<String, Object?> conceptAnswerToJson({
-  required String answerId,
+/// One answer as the sync's `reviews` take it, built once and kept as it is:
+/// its id and time never change however often it is sent. [answer] is the
+/// learner's, in the server's terms (`serverAnswerOf`).
+Map<String, Object?> conceptReviewToJson({
+  required String attemptId,
   required String conceptId,
-  required String? questionId,
-  required bool correct,
+  required String questionId,
+  required Map<String, Object?> answer,
   required DateTime at,
 }) => {
-  'answerId': answerId,
+  'clientAttemptId': attemptId,
   'conceptId': conceptId,
-  'questionId': ?questionId,
-  'correct': correct,
-  'answeredAt': at.toUtc().toIso8601String(),
+  'questionVersionId': questionId,
+  'answer': answer,
+  // A concept's question opens no hint.
+  'hintsUsed': 0,
+  'clientCreatedAt': syncTime(at),
 };
+
+/// What the server did with one answer of the bank's.
+final class ConceptReviewResult {
+  const ConceptReviewResult({required this.status, this.errorCode});
+
+  factory ConceptReviewResult.fromJson(Map<String, Object?> json) =>
+      ConceptReviewResult(
+        status: json.readString('status') ?? '',
+        errorCode: json.readMap('error')?.readString('code'),
+      );
+
+  /// `accepted`, `duplicate` or `rejected`.
+  final String status;
+  final String? errorCode;
+}

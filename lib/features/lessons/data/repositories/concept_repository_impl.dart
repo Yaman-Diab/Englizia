@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/logging/app_logger.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
+import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
@@ -9,6 +11,7 @@ import 'package:englizia/core/storage/send_queue.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/lessons/data/datasources/concept_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/concept_model.dart';
+import 'package:englizia/features/lessons/data/models/sync_model.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
@@ -23,27 +26,28 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     _queue = SendQueue(
       read: () => _settings.conceptsOutbox,
       write: _settings.setConceptsOutbox,
-      send: (entry) => switch (entry.readString('kind')) {
-        _reportKind => _remote.sendReport(asJsonMap(entry['request'])),
-        _ => _remote.sendAnswer(asJsonMap(entry['request'])),
-      },
+      sendRun: _sendRun,
     );
   }
 
   static const _answerKind = 'answer';
   static const _reportKind = 'report';
 
+  /// The most answers one sync carries (docs/api/concepts.md).
+  static const _reviewsLimit = 200;
+
   final ConceptRemoteDataSource _remote;
   final SettingsStorageService _settings;
   final DateTime Function() _now;
   late final SendQueue _queue;
 
-  /// The server's JSON as last received, so a session runs offline.
-  Map<String, Object?>? get _keptJson {
+  /// The bank as last received, in the app's own shape, so a session runs
+  /// offline.
+  ConceptBankModel? get _kept {
     final kept = _settings.concepts;
     if (kept == null) return null;
     try {
-      return asJsonMap(jsonDecode(kept));
+      return ConceptBankModel(asJsonMap(jsonDecode(kept)));
     } on FormatException catch (error, stackTrace) {
       AppLogger.error(error, stackTrace, 'The kept concepts are unreadable');
       return null;
@@ -51,12 +55,10 @@ final class ConceptRepositoryImpl implements ConceptRepository {
   }
 
   @override
-  ConceptBank? get keptBank {
-    final json = _keptJson;
-    return json == null
-        ? null
-        : _answeredAway(ConceptBankModel(json).toEntity());
-  }
+  ConceptBank? get keptBank => switch (_kept) {
+    final kept? => _answeredAway(kept.toEntity()),
+    null => null,
+  };
 
   /// Concepts answered and not yet heard of by the server are done for today.
   ConceptBank _answeredAway(ConceptBank bank) {
@@ -90,23 +92,38 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     }
   }
 
+  /// The station moves on the phone at once, as the server will move it. An
+  /// answer to a question the server doesn't mark has nothing to send.
   @override
   Future<ConceptOutcome> answer(
-    Concept concept, {
+    Concept concept,
+    ExerciseDraft draft, {
     required bool correct,
   }) async {
-    await _queue.add({
-      'kind': _answerKind,
-      'conceptId': concept.id,
-      'request': conceptAnswerToJson(
-        answerId: SettingsStorageService.randomId(),
-        conceptId: concept.id,
-        questionId: concept.question?.id,
-        correct: correct,
-        at: _now(),
-      ),
-    });
-    return outcomeOf(concept.stations, correct: correct);
+    final kept = _kept;
+    final question = kept?.questionOf(concept.id);
+    final questionId = question?.readString('id');
+    final answer = question == null ? null : serverAnswerOf(question, draft);
+    if (questionId != null && answer != null) {
+      await _queue.add({
+        'kind': _answerKind,
+        'conceptId': concept.id,
+        'request': conceptReviewToJson(
+          attemptId: SettingsStorageService.randomId(),
+          conceptId: concept.id,
+          questionId: questionId,
+          answer: answer,
+          at: _now(),
+        ),
+      });
+    } else {
+      AppLogger.warning('A concept\'s answer with nothing to send');
+    }
+    return outcomeOf(
+      concept.stations,
+      correct: correct,
+      rule: kept?.toEntity().rule ?? const StationRule(),
+    );
   }
 
   @override
@@ -122,4 +139,54 @@ final class ConceptRepositoryImpl implements ConceptRepository {
 
   @override
   Future<void> sendPending() => _queue.flush();
+
+  /// A report goes alone; the answers waiting at the front go together.
+  Future<int> _sendRun(List<Map<String, Object?>> waiting) async {
+    final first = waiting.first;
+    if (first.readString('kind') == _reportKind) {
+      await _remote.sendReport(asJsonMap(first['request']));
+      return 1;
+    }
+    final run = [
+      ...waiting
+          .takeWhile((entry) => entry.readString('kind') == _answerKind)
+          .take(_reviewsLimit),
+    ];
+    // An answer kept by an earlier version, in a shape the server never
+    // took, has nowhere to go.
+    if (asJsonMap(run.first['request'])['clientAttemptId'] == null) return 1;
+    return _sendReviews([
+      ...run.takeWhile(
+        (entry) => asJsonMap(entry['request'])['clientAttemptId'] != null,
+      ),
+    ]);
+  }
+
+  /// Sends [run], and says how many of them the server answered for. Each
+  /// result is final: one refused (a second answer in a day, a concept no
+  /// longer in the bank) isn't sent again. The bank is asked for again when
+  /// the list next opens, so no result is taken here.
+  Future<int> _sendReviews(List<Map<String, Object?>> run) async {
+    final List<ConceptReviewResult> results;
+    try {
+      results = await _remote.sendReviews([
+        for (final entry in run) asJsonMap(entry['request']),
+      ], sentAt: _now());
+    } on ApiException catch (error) {
+      // More than the server takes at once: half of them, then the rest.
+      if (error.code == ApiErrorCodes.syncBatchTooLarge && run.length > 1) {
+        return _sendReviews(run.sublist(0, run.length ~/ 2));
+      }
+      rethrow;
+    }
+    if (results.isEmpty) {
+      throw const FormatException('Concepts: no result for the answers sent');
+    }
+    for (final result in results) {
+      if (result.errorCode case final code?) {
+        AppLogger.warning('A concept\'s answer refused: $code');
+      }
+    }
+    return results.length < run.length ? results.length : run.length;
+  }
 }

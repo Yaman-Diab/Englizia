@@ -142,11 +142,11 @@ abstract final class ApiEndpoints {
   static String wordBankWord(String wordId) =>
       '/api/v1/app/word-bank/words/$wordId';
 
-  // ASSUMPTION(api): docs/api/concepts.md.
-  static const concepts = '/api/v1/app/concepts';
+  /// «مفاهيم للتقوية»: the bank, today's questions with their keys. Its
+  /// answers go through [sync].
+  static const mistakeBank = '/api/v1/app/mistake-bank';
 
-  static const conceptAnswers = '/api/v1/app/concepts/answers';
-
+  // ASSUMPTION(api): docs/api/concepts.md. The server takes no report yet.
   static const conceptReports = '/api/v1/app/concepts/reports';
 
   // ASSUMPTION(api): docs/api/explanations.md.

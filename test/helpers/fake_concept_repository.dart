@@ -29,6 +29,7 @@ class FakeConceptRepository implements ConceptRepository {
   /// What the server answers instead of the concepts.
   Failure? failure;
   final answers = <(String, bool)>[];
+  final drafts = <ExerciseDraft>[];
   final reports = <(String, ProblemReason)>[];
   var sends = 0;
 
@@ -44,11 +45,17 @@ class FakeConceptRepository implements ConceptRepository {
 
   @override
   Future<ConceptOutcome> answer(
-    Concept concept, {
+    Concept concept,
+    ExerciseDraft draft, {
     required bool correct,
   }) async {
     answers.add((concept.id, correct));
-    final outcome = outcomeOf(concept.stations, correct: correct);
+    drafts.add(draft);
+    final outcome = outcomeOf(
+      concept.stations,
+      correct: correct,
+      rule: bank!.rule,
+    );
     bank = bank!.copyWith(
       due: [...bank!.due.where((c) => c.id != concept.id)],
       mastered: outcome.kind == OutcomeKind.mastered

@@ -11,8 +11,13 @@ abstract interface class ConceptRepository {
 
   ConceptBank? get keptBank;
 
-  /// The answer to a concept's question: it moves at once, and goes when it can.
-  Future<ConceptOutcome> answer(Concept concept, {required bool correct});
+  /// The answer to a concept's question, [draft] as the learner gave it: it
+  /// moves at once by the bank's rule, and goes when it can.
+  Future<ConceptOutcome> answer(
+    Concept concept,
+    ExerciseDraft draft, {
+    required bool correct,
+  });
 
   /// «أبلغ عن مشكلة» on a question: a made one goes straight to review.
   Future<void> report(Concept concept, ProblemReason reason);

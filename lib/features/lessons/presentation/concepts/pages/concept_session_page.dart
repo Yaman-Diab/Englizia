@@ -118,7 +118,12 @@ class ConceptSessionPage extends StatelessWidget {
                       child: switch (state.stage) {
                         ConceptStage.card => _Card(
                           concept: concept!,
-                          onTry: cubit.tryQuestion,
+                          days: state.rule.days,
+                          // With no question, the card alone, then the next.
+                          onTry: concept.question == null
+                              ? null
+                              : cubit.tryQuestion,
+                          onNext: cubit.skip,
                         ),
                         ConceptStage.question => _Question(
                           state: state,
@@ -150,10 +155,19 @@ class ConceptSessionPage extends StatelessWidget {
 /// The concept before its question: what it is, a right example, where the
 /// learner went wrong, and the five stations.
 class _Card extends StatelessWidget {
-  const _Card({required this.concept, required this.onTry});
+  const _Card({
+    required this.concept,
+    required this.days,
+    required this.onTry,
+    required this.onNext,
+  });
 
   final Concept concept;
-  final VoidCallback onTry;
+  final List<int> days;
+
+  /// «جرّب سؤالًا جديدًا»; none when it has no question.
+  final VoidCallback? onTry;
+  final VoidCallback onNext;
 
   @override
   Widget build(BuildContext context) {
@@ -161,6 +175,8 @@ class _Card extends StatelessWidget {
     final texts = context.texts;
     final info = colors.info;
     final last = concept.lastRightAt;
+    final why = concept.why;
+    final onTry = this.onTry;
     final wrong = concept.wrongAnswer;
     final from = concept.wrongFrom;
     return Column(
@@ -249,11 +265,13 @@ class _Card extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        concept.why,
-                        style: texts.body.copyWith(color: colors.textPrimary),
-                      ),
+                      if (why != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          why,
+                          style: texts.body.copyWith(color: colors.textPrimary),
+                        ),
+                      ],
                       if (concept.example.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.md),
                         Container(
@@ -379,7 +397,7 @@ class _Card extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm + AppSpacing.xxs),
-                      StationTrack(passed: concept.stations),
+                      StationTrack(passed: concept.stations, days: days),
                     ],
                   ),
                 ),
@@ -394,11 +412,17 @@ class _Card extends StatelessWidget {
             AppSpacing.xl - AppSpacing.xs,
             AppSpacing.md,
           ),
-          child: AppButton(
-            label: 'concept_try'.tr(),
-            size: AppButtonSize.large,
-            onPressed: onTry,
-          ),
+          child: onTry == null
+              ? AppButton(
+                  label: 'concept_next'.tr(),
+                  size: AppButtonSize.large,
+                  onPressed: onNext,
+                )
+              : AppButton(
+                  label: 'concept_try'.tr(),
+                  size: AppButtonSize.large,
+                  onPressed: onTry,
+                ),
         ),
       ],
     );
