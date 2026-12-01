@@ -497,6 +497,13 @@ Map<String, Object?> lessonFromUnitTest(Map<String, Object?> json) {
   };
 }
 
+/// One question of the server's outside a lesson, as a concept's in the
+/// mistake bank: the lessons' own shape, its files by [url].
+Map<String, Object?> serverQuestion(
+  Map<String, Object?> json,
+  String? Function(String?) url,
+) => _question(json, url);
+
 /// A question's id is its version's: the server knows no other, and an answer
 /// names it (`questionVersionId`).
 Map<String, Object?> _question(

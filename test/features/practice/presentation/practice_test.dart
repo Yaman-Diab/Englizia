@@ -66,6 +66,26 @@ void main() {
       expect(subject.state.badge, 12);
     });
 
+    test('the server’s concepts, counted by the mistake bank, show on the '
+        'row and the badge; none to see is no row', () async {
+      int? concepts = 2;
+      final subject = PracticeCubit(
+        practice,
+        now: () => _today,
+        conceptsDue: () async => concepts,
+      );
+      addTearDown(subject.close);
+      await subject.start();
+
+      expect(subject.state.bank!.conceptsDue, 2);
+      expect(subject.state.badge, 11);
+
+      concepts = null;
+      await subject.refresh();
+      expect(subject.state.bank!.conceptsDue, isNull);
+      expect(subject.state.badge, 9);
+    });
+
     test('the kept bank shows at once; offline it stays', () async {
       practice.failure = const NetworkFailure();
       final subject = cubit();

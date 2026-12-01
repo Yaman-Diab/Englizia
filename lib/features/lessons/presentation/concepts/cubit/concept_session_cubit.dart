@@ -18,6 +18,7 @@ enum ConceptStage { card, question, result, done }
 final class ConceptSessionState extends Equatable {
   const ConceptSessionState({
     this.concepts = const [],
+    this.rule = const StationRule(),
     this.index = 0,
     this.stage = ConceptStage.card,
     this.draft,
@@ -31,6 +32,9 @@ final class ConceptSessionState extends Equatable {
   });
 
   final List<Concept> concepts;
+
+  /// The bank's waits, for the stations drawn.
+  final StationRule rule;
   final int index;
   final ConceptStage stage;
   final ExerciseDraft? draft;
@@ -52,6 +56,7 @@ final class ConceptSessionState extends Equatable {
 
   ConceptSessionState copyWith({
     List<Concept>? concepts,
+    StationRule? rule,
     int? index,
     ConceptStage? stage,
     ExerciseDraft? Function()? draft,
@@ -64,6 +69,7 @@ final class ConceptSessionState extends Equatable {
     int? playCount,
   }) => ConceptSessionState(
     concepts: concepts ?? this.concepts,
+    rule: rule ?? this.rule,
     index: index ?? this.index,
     stage: stage ?? this.stage,
     draft: draft != null ? draft() : this.draft,
@@ -79,6 +85,7 @@ final class ConceptSessionState extends Equatable {
   @override
   List<Object?> get props => [
     concepts,
+    rule,
     index,
     stage,
     draft,
@@ -110,14 +117,16 @@ class ConceptSessionCubit extends Cubit<ConceptSessionState> {
   final ClipPlayback _clip;
   final SoundPlayer _sounds;
 
-  void start() => emit(
-    ConceptSessionState(
-      concepts: [
-        for (final concept in _concepts.keptBank?.due ?? const <Concept>[])
-          if (concept.question != null) concept,
-      ],
-    ),
-  );
+  /// Today's concepts; one with no question shows its card alone.
+  void start() {
+    final bank = _concepts.keptBank;
+    emit(
+      ConceptSessionState(
+        concepts: bank?.due ?? const [],
+        rule: bank?.rule ?? const StationRule(),
+      ),
+    );
+  }
 
   /// «جرّب سؤالًا جديدًا».
   void tryQuestion() {
@@ -148,10 +157,12 @@ class ConceptSessionCubit extends Cubit<ConceptSessionState> {
   Future<void> answered() async {
     final concept = state.concept;
     final evaluation = state.evaluation;
-    if (concept == null || evaluation == null) return;
+    final draft = state.draft;
+    if (concept == null || evaluation == null || draft == null) return;
     await stopAudio();
     final outcome = await _concepts.answer(
       concept,
+      draft,
       correct: evaluation.correct,
     );
     if (isClosed) return;

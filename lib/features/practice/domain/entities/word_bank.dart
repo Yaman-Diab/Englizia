@@ -196,14 +196,15 @@ final class WordBank extends Equatable {
   /// Sentences saved for practising saying them.
   final int savedSentences;
 
-  WordBank copyWith({List<BankWord>? words}) => WordBank(
-    words: words ?? this.words,
-    sessionSize: sessionSize,
-    conceptsDue: conceptsDue,
-    savedSentences: savedSentences,
-    units: units,
-    kidsVoice: kidsVoice,
-  );
+  WordBank copyWith({List<BankWord>? words, int? Function()? conceptsDue}) =>
+      WordBank(
+        words: words ?? this.words,
+        sessionSize: sessionSize,
+        conceptsDue: conceptsDue != null ? conceptsDue() : this.conceptsDue,
+        savedSentences: savedSentences,
+        units: units,
+        kidsVoice: kidsVoice,
+      );
 
   @override
   List<Object?> get props => [

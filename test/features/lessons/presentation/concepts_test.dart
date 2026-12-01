@@ -222,6 +222,38 @@ void main() {
     const doesnt = ChoiceDraft('o2');
     const rained = SlotsDraft([WordChip(id: 'x', text: 'rained')]);
 
+    test('one with no question shows its card alone, and moving on counts '
+        'nothing', () async {
+      final bank = mockConcepts();
+      final first = bank.due.first;
+      concepts.bank = bank.copyWith(
+        due: [
+          Concept(
+            id: first.id,
+            arabic: first.arabic,
+            english: first.english,
+            stations: first.stations,
+          ),
+          ...bank.due.skip(1),
+        ],
+      );
+      final subject = cubit();
+
+      expect(subject.state.concepts, hasLength(3));
+      expect(subject.state.concept!.question, isNull);
+      subject.skip();
+
+      expect(subject.state.index, 1);
+      expect(concepts.answers, isEmpty);
+    });
+
+    test('the answer goes as the learner gave it', () async {
+      final subject = cubit();
+      await answer(subject, plays);
+
+      expect(concepts.drafts.single, plays);
+    });
+
     test('card, question, result, and on to the next', () async {
       final subject = cubit();
       expect(subject.state.stage, ConceptStage.card);
@@ -323,6 +355,29 @@ void main() {
       return subject;
     }
 
+    testWidgets('a card with no question offers the next concept, and no '
+        'explanation shows where none is written', (tester) async {
+      final first = mockConcepts().due.first;
+      concepts.bank = mockConcepts().copyWith(
+        due: [
+          Concept(
+            id: first.id,
+            arabic: first.arabic,
+            english: first.english,
+            stations: first.stations,
+          ),
+        ],
+      );
+      await pump(tester);
+
+      expect(said(first.arabic), findsOneWidget);
+      expect(said(first.why!), findsNothing);
+      expect(said('concept_try'.tr()), findsNothing);
+      await tester.tap(said('concept_next'.tr()));
+      await settle(tester);
+      expect(concepts.answers, isEmpty);
+    });
+
     testWidgets('the card: the concept, where it went wrong, the stations', (
       tester,
     ) async {
@@ -330,7 +385,7 @@ void main() {
       final first = mockConcepts().due.first;
 
       expect(said(first.arabic), findsOneWidget);
-      expect(said(first.why), findsOneWidget);
+      expect(said(first.why!), findsOneWidget);
       expect(said(first.wrongAnswer!), findsOneWidget);
       expect(
         said('concept_station_of'.tr(namedArgs: {'n': '1'})),

@@ -1428,11 +1428,16 @@ Widget _homeTab(
                   context.push<void>(_unitLessonPath(lesson, kids: kids)),
               openUnit: (unitId) =>
                   context.push<void>(AppRoutes.unitOf(unitId)),
-              openReview: () => context.push<void>(
-                context.read<HomeCubit>().state.kids
-                    ? AppRoutes.kidsReview
-                    : AppRoutes.practiceReview,
-              ),
+              openReview: () {
+                final home = context.read<HomeCubit>().state;
+                // With concepts alone due, their list; the words' review else.
+                final conceptsAlone = (home.home?.review?.wordsDue ?? 1) == 0;
+                context.push<void>(switch ((home.kids, conceptsAlone)) {
+                  (true, _) => AppRoutes.kidsReview,
+                  (false, true) => AppRoutes.practiceConcepts,
+                  (false, false) => AppRoutes.practiceReview,
+                });
+              },
               openPlacement: () =>
                   context.push<void>(AppRoutes.onboardingPlacement),
               openMe: () => context.go(AppRoutes.me),

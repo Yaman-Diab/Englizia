@@ -270,31 +270,23 @@ void main() {
   });
 
   group('what is due for review, as the dev server answered (2026-12-01)', () {
-    test('the words due today; the concepts counted beside them are left '
-        'out, and the minutes are the words’ own', () {
-      // 4 words and 2 concepts, «نحو 3 دقائق» for both.
+    test('the words and the concepts due today, with the server’s '
+        'minutes for both', () {
       final home = _home(review: _data('app_review_today'));
 
-      expect(home.review, const HomeReview(wordsDue: 4, minutes: 1));
-      expect(home.review!.total, 4);
-    });
-
-    test('with words alone, the minutes are the server’s', () {
-      final review = _data('app_review_today');
-      (review['concepts']! as Map<String, Object?>)['due'] = 0;
-      review['minutes'] = 1;
-      (review['words']! as Map<String, Object?>)['due'] = 12;
-      review['minutes'] = 3;
-
       expect(
-        _home(review: review).review,
-        const HomeReview(wordsDue: 12, minutes: 3),
+        home.review,
+        const HomeReview(wordsDue: 4, conceptsDue: 2, minutes: 3),
       );
+      expect(home.review!.total, 6);
     });
 
-    test('nothing due, or concepts alone: no review', () {
+    test('concepts alone are a review too; nothing due is none', () {
+      expect(
+        _home(review: _data('app_review_today_concepts')).review,
+        const HomeReview(wordsDue: 0, conceptsDue: 2, minutes: 2),
+      );
       expect(_home(review: _data('app_review_today_none')).review, isNull);
-      expect(_home(review: _data('app_review_today_concepts')).review, isNull);
     });
 
     test('a child has none', () {
@@ -490,7 +482,7 @@ void main() {
         client,
       ).getHome()).toEntity();
 
-      expect(home.review?.wordsDue, 4);
+      expect(home.review?.total, 6);
     });
 
     test('a test put off is asked about, for its card', () async {

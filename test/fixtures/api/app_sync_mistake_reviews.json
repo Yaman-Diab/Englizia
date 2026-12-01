@@ -1,0 +1,119 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [
+      {
+        "clientAttemptId": "a365a625-8d9d-44d8-8658-da5af9e00802",
+        "status": "accepted",
+        "attemptId": "01a23301-ee11-77c9-b503-cc4a51ec2121",
+        "isCorrect": true,
+        "typo": null,
+        "concept": {
+          "conceptId": "01a1f24f-eca9-7052-b613-88228c52567b",
+          "status": "active",
+          "station": 2,
+          "stationsDone": 1,
+          "dueOn": "2026-12-04",
+          "errorCount": 1,
+          "masteredOn": null
+        },
+        "error": null
+      },
+      {
+        "clientAttemptId": "9bda74d5-cf60-43da-907b-1ba9c60d0765",
+        "status": "accepted",
+        "attemptId": "01a23301-ee14-74c0-bc85-95924f96289d",
+        "isCorrect": false,
+        "typo": null,
+        "concept": {
+          "conceptId": "01a1f24f-ec9e-7d11-bdf7-9c5efac52bac",
+          "status": "active",
+          "station": 1,
+          "stationsDone": 0,
+          "dueOn": "2026-12-02",
+          "errorCount": 2,
+          "masteredOn": null
+        },
+        "error": null
+      },
+      {
+        "clientAttemptId": "30794510-b321-491a-b0c4-d5c4c25a22f7",
+        "status": "rejected",
+        "attemptId": null,
+        "isCorrect": null,
+        "typo": null,
+        "concept": null,
+        "error": {
+          "code": "mistake_bank.concept_not_found",
+          "message": "This concept is not in the learner's mistake bank.",
+          "details": null
+        }
+      },
+      {
+        "clientAttemptId": "32227182-e874-4e42-bb5d-887a345951c9",
+        "status": "rejected",
+        "attemptId": null,
+        "isCorrect": null,
+        "typo": null,
+        "concept": null,
+        "error": {
+          "code": "mistake_bank.not_due",
+          "message": "This concept is not due for review on that day.",
+          "details": null
+        }
+      },
+      {
+        "clientAttemptId": "2d6d906f-f2c2-4231-9d0f-5ee3f538377f",
+        "status": "rejected",
+        "attemptId": null,
+        "isCorrect": null,
+        "typo": null,
+        "concept": null,
+        "error": {
+          "code": "mistake_bank.question_not_for_concept",
+          "message": "This question does not target the concept.",
+          "details": null
+        }
+      }
+    ],
+    "concepts": [
+      {
+        "conceptId": "01a1f24f-eca9-7052-b613-88228c52567b",
+        "status": "active",
+        "station": 2,
+        "stationsDone": 1,
+        "dueOn": "2026-12-04",
+        "errorCount": 1,
+        "masteredOn": null
+      },
+      {
+        "conceptId": "01a1f24f-ec9e-7d11-bdf7-9c5efac52bac",
+        "status": "active",
+        "station": 1,
+        "stationsDone": 0,
+        "dueOn": "2026-12-02",
+        "errorCount": 2,
+        "masteredOn": null
+      }
+    ],
+    "activity": [],
+    "today": {
+      "localDate": "2026-12-01",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 0
+    },
+    "serverTime": "2026-12-01T19:08:14.165Z"
+  },
+  "error": null,
+  "traceId": "e3ce358f13ab840f849bc8205b589d3e"
+}
