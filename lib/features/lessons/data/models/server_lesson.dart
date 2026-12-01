@@ -574,6 +574,7 @@ Map<String, Object?> _question(
       // Sentences of the unit's readers, each with its words' times.
       'shadowing' => {
         'mode': ?body.readString('mode'),
+        'sourceLessonId': ?_oneSource(body.readList('sentences')),
         'sentences': [
           for (final (i, sentence)
               in (body.readList('sentences') ?? const <Object?>[]).indexed)
@@ -583,6 +584,20 @@ Map<String, Object?> _question(
       _ => const <String, Object?>{},
     },
   };
+}
+
+/// The lesson a shadowing question's sentences are all from; none when they
+/// are from more than one.
+String? _oneSource(List<Object?>? sentences) {
+  final lessons = {
+    for (final sentence in sentences ?? const <Object?>[])
+      if (sentence is Map)
+        sentence
+            .cast<String, Object?>()
+            .readMap('source')
+            ?.readString('lessonId'),
+  };
+  return lessons.length == 1 ? lessons.single : null;
 }
 
 /// One of a shadowing question's sentences: where it is in its lesson's

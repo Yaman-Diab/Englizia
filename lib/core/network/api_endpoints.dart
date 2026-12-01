@@ -129,6 +129,9 @@ abstract final class ApiEndpoints {
   static String lessonShadowing(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/shadowing';
 
+  /// A learner's best and last shadowing of each sentence, by `lessonId`.
+  static const shadowingBests = '/api/v1/app/shadowing';
+
   static const wordBank = '/api/v1/app/word-bank';
 
   static const wordBankReviews = '/api/v1/app/word-bank/reviews';

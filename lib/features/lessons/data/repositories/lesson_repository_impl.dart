@@ -665,15 +665,53 @@ final class LessonRepositoryImpl implements LessonRepository {
     );
   }
 
+  /// A lesson of the server's sends the try as a practice (docs/api/
+  /// lessons.md): the places of the sentence's words it caught, under an id
+  /// that makes sending it again harmless. One that names no words has
+  /// nothing the server takes.
   @override
   Future<void> saveShadowingScore(ShadowingScore score) async {
-    if (_fromServer(score.lessonId)) return;
-    await _enqueue(
-      _shadowingKind,
-      score.lessonId,
-      SettingsStorageService.randomId(),
-      shadowingScoreToJson(score),
-    );
+    final id = SettingsStorageService.randomId();
+    if (!_fromServer(score.lessonId)) {
+      return _enqueue(
+        _shadowingKind,
+        score.lessonId,
+        id,
+        shadowingScoreToJson(score),
+      );
+    }
+    final lesson = _opened[score.lessonId] ?? _keptModel(score.lessonId);
+    final version = lesson?.json.readString('versionId');
+    if (version == null || score.words.isEmpty) return;
+    await _enqueue(_shadowingKind, score.lessonId, id, {
+      'practiceId': id,
+      'lessonVersionId': version,
+      'itemId': score.sentenceId,
+      'heard': [
+        for (final (i, heard) in score.words.indexed)
+          if (heard) i,
+      ],
+      'practicedAt': syncTime(_now()),
+    });
+  }
+
+  @override
+  Future<List<ShadowingBest>> shadowingBests(String lessonId) async {
+    try {
+      return [
+        for (final row in await _remote.shadowingBests(lessonId))
+          if (row.readString('sentenceId') case final sentence?)
+            ShadowingBest(
+              sentenceId: sentence,
+              wordCount: row.readInt('wordCount') ?? 0,
+              best: row.readInt('bestHeard') ?? 0,
+              last: row.readInt('lastHeard') ?? 0,
+            ),
+      ];
+    } on Exception catch (error) {
+      AppLogger.warning('A lesson\'s shadowing wasn\'t given: $error');
+      return const [];
+    }
   }
 
   /// The server completes a lesson by its questions alone: reading, listening
@@ -747,6 +785,9 @@ final class LessonRepositoryImpl implements LessonRepository {
           _positionKind => _remote.sendPosition(request, sentAt: _now()),
           _wordKind => _remote.sendWord(lessonId, request),
           _contentDoneKind => _remote.sendContentDone(lessonId, request),
+          // A lesson of the server's sends it as a practice.
+          _shadowingKind when request.containsKey('practiceId') =>
+            _remote.sendPractice(request, sentAt: _now()),
           _shadowingKind => _remote.sendShadowing(lessonId, request),
           // A kind this version doesn't know has nowhere to go.
           _ => Future<void>.value(),

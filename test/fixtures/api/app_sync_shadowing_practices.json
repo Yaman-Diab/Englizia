@@ -1,0 +1,77 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [
+      {
+        "practiceId": "98a63f98-99da-4533-99dc-25511f6f35cb",
+        "status": "accepted",
+        "best": {
+          "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+          "sentenceId": "s2",
+          "wordCount": 6,
+          "bestHeard": 4,
+          "bestAt": "2026-12-01T16:40:56.772Z",
+          "lastHeard": 4,
+          "lastAt": "2026-12-01T16:40:56.772Z"
+        },
+        "error": null
+      },
+      {
+        "practiceId": "11c89c04-5c3a-405a-949e-10b82c0e74bd",
+        "status": "accepted",
+        "best": {
+          "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+          "sentenceId": "s2",
+          "wordCount": 6,
+          "bestHeard": 4,
+          "bestAt": "2026-12-01T16:40:56.772Z",
+          "lastHeard": 4,
+          "lastAt": "2026-12-01T16:40:56.772Z"
+        },
+        "error": null
+      },
+      {
+        "practiceId": "89f55c85-08d8-431b-97f9-90d7782ea603",
+        "status": "rejected",
+        "best": null,
+        "error": {
+          "code": "shadowing.sentence_unknown",
+          "message": "The lesson version has no sentence, span or vocabulary example with that id.",
+          "details": null
+        }
+      },
+      {
+        "practiceId": "cd31a458-ce93-49fd-bf53-e7e92a99793f",
+        "status": "rejected",
+        "best": null,
+        "error": {
+          "code": "shadowing.heard_invalid",
+          "message": "Each heard word is a different number from 0 to the sentence's word count minus one.",
+          "details": null
+        }
+      }
+    ],
+    "shadowingBests": [
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s2",
+        "wordCount": 6,
+        "bestHeard": 4,
+        "bestAt": "2026-12-01T16:40:56.772Z",
+        "lastHeard": 4,
+        "lastAt": "2026-12-01T16:40:56.772Z"
+      }
+    ],
+    "positions": [],
+    "reviews": [],
+    "concepts": [],
+    "serverTime": "2026-12-01T16:41:16.772Z"
+  },
+  "error": null,
+  "traceId": "2b4310be8f9b1ab53db7e50b0e5f525b"
+}

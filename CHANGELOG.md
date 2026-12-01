@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Shadowing remembers you on any phone: each sentence's best try is kept on the server, and your first try is set against your last, for «أفضل من محاولتك السابقة».
 - A vocabulary lesson comes from the server: its cards with their pictures and sounds, an example where a word has one, and the star, which saves the word to your words.
 - Six more kinds of question come from the server: writing what you hear, typing into a gap, putting sentences in order, spelling a word from its letters, saying a sentence, and shadowing a reader's sentences inside the lesson's questions. The app is version 0.4.0 with them.
 - Your words are kept on the server: the star on a word in a text saves it, «تدرّب» shows them on any phone, a review's answers move each card where the server says, and a word removed is removed everywhere. A sentence saved from a text is said by itself.

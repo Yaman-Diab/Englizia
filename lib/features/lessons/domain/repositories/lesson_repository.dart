@@ -95,6 +95,10 @@ abstract interface class LessonRepository {
   /// A sentence's best shadowing, kept and sent like an answer.
   Future<void> saveShadowingScore(ShadowingScore score);
 
+  /// What the server keeps of the lesson's sentences, from any phone. Never
+  /// fails: with none to be had, it is none.
+  Future<List<ShadowingBest>> shadowingBests(String lessonId);
+
   /// The lesson's content was finished. Kept and sent like an answer.
   Future<void> sendContentDone(String lessonId, int lessonVersion);
 

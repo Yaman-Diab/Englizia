@@ -178,6 +178,68 @@ void main() {
       expect(lessons.prefs.shadowingMode, ShadowingMode.hidden);
     });
 
+    test('the first try is set against the last one the server kept, '
+        'from any phone', () async {
+      final first = practised.first;
+      lessons.kept = {
+        'les': [
+          ShadowingBest(
+            sentenceId: first.id,
+            wordCount: first.words.length,
+            best: first.words.length,
+            last: 1,
+          ),
+        ],
+      };
+      final subject = cubit();
+      await subject.start();
+      await Future<void>.delayed(Duration.zero);
+
+      subject.heard(
+        '${first.words[0].text} ${first.words[1].text}',
+        length: const Duration(seconds: 2),
+      );
+
+      expect(subject.state.improvement, (1, 2));
+    });
+
+    test('a sentence whose words changed since has nothing kept that '
+        'counts', () async {
+      final first = practised.first;
+      lessons.kept = {
+        'les': [
+          ShadowingBest(
+            sentenceId: first.id,
+            wordCount: first.words.length + 1,
+            best: 1,
+            last: 1,
+          ),
+        ],
+      };
+      final subject = cubit();
+      await subject.start();
+      await Future<void>.delayed(Duration.zero);
+
+      subject.heard(sentence(0), length: const Duration(seconds: 2));
+
+      expect(subject.state.earlier, isEmpty);
+      expect(subject.state.improvement, isNull);
+    });
+
+    test('the best kept names which words it caught', () async {
+      final subject = cubit();
+      await subject.start();
+      final words = practised.first.words;
+      subject
+        ..heard(words.first.text, length: Duration.zero)
+        ..next();
+
+      expect(lessons.shadowingScores.single.words, [
+        true,
+        ...List.filled(words.length - 1, false),
+      ]);
+    });
+
     test('moving on keeps the best, and the last one finishes', () async {
       final subject = cubit();
       await subject.start();

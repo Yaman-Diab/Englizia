@@ -103,7 +103,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/word-bank/reviews` | POST | `{sentAt, reviews: [{reviewId, wordId, known, reviewedAt}]}` | one result for each (`accepted`, `duplicate`, `rejected`) with the word's new box and day, and `serverTime`; `413 word_bank.batch_too_large` | live, used: a review's answers, together |
 | `/api/v1/app/word-bank/words/{wordId}` | DELETE | — | — | live, used: «احذف من بنك الكلمات» |
 | `/api/v1/app/review/today` | GET | — | `ReviewTodayDto {today, words {due}, concepts {due}, total, minutes}` | live, **not used** (STATUS D-134) |
-| `/api/v1/app/shadowing` | GET | `?lessonId=` | each sentence's best: `{lessonId, sentenceId, wordCount, bestHeard, bestAt, lastHeard, lastAt}` | live, **not used** (STATUS D-134) |
+| `/api/v1/app/shadowing` | GET | `?lessonId=` | each sentence's best: `{lessonId, sentenceId, wordCount, bestHeard, bestAt, lastHeard, lastAt}` | live, used: what a first try at a sentence is set against ([lessons.md](lessons.md)) |
 | `/api/v1/app/lessons/{id}/answers/review` | POST | `{attemptId, lessonVersion, questionId, answer, hinted}` | `{correct}` ([lessons.md](lessons.md)) | proposed, mock; not needed on the server: word orders take saved alternatives only |
 | `/api/v1/app/lessons/{id}/words` | POST | `{wordId, saved, base?, kind?, ar?, sentence?}` | none: a vocabulary card's star, on the mock's lesson ([lessons.md](lessons.md)) | proposed; the server's is above |
 | `/api/v1/app/concepts` | GET | — | today's concepts with their new questions, those later and those mastered ([concepts.md](concepts.md)) | proposed; v0.5 |
@@ -117,7 +117,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/talk/conversations/{id}/turns` | POST | `{turnId, text, via}` | the reply, every task done so far, suggestions, turns left; safe to repeat | proposed; v0.5 |
 | `/api/v1/app/talk/conversations/{id}/end` | POST | `{tasksDone}` | none | proposed; v0.5 |
 | `/api/v1/app/talk/conversations/{id}/notes` | GET | — | the summary's notes: `ready`, `pending` or `failed` | proposed; v0.5 |
-| `/api/v1/app/lessons/{id}/shadowing` | POST | `{sentenceId, heard, total}` | none; the server keeps the best | proposed; v0.4 |
+| `/api/v1/app/lessons/{id}/shadowing` | POST | `{sentenceId, heard, total}` | none | proposed, the mock's lessons alone; the server's is the sync's `shadowing` ([lessons.md](lessons.md)) |
 | `/api/v1/app/lessons/{id}/content-done` | POST | `{lessonVersion}` | none; safe to repeat | proposed; the server plans it for v0.3 (a text, a video) and v0.4 (vocabulary) |
 | `/api/v1/app/lessons/{id}/watch` | POST | `{videoId, lessonVersion, positionSeconds, watched}` | none; only the latest counts | proposed; the server plans it for v0.2, with where a lesson stopped |
 | `/api/v1/app/lessons/{id}/questions` | GET | — | **Only the caller's** questions and replies ([lessons.md](lessons.md), ADR 14) | proposed; v1.0 |

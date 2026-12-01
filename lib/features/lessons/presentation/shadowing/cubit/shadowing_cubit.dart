@@ -60,6 +60,7 @@ final class ShadowingState extends Equatable {
     this.modelRun,
     this.attempt,
     this.counts = const [],
+    this.earlier = const {},
     this.compare,
     this.headphonesSeen = false,
     this.finished = false,
@@ -86,6 +87,10 @@ final class ShadowingState extends Equatable {
 
   /// How many words each try on this sentence caught, oldest first.
   final List<int> counts;
+
+  /// How many words of each sentence were heard the last time, on any phone,
+  /// by the sentence's id: what a first try here is better than, or not.
+  final Map<String, int> earlier;
   final ShadowingCompare? compare;
 
   /// «تابع بدونها» was pressed: no more asking for headphones.
@@ -102,12 +107,15 @@ final class ShadowingState extends Equatable {
   /// It is said with the model, not after it.
   bool get together => mode != ShadowingMode.repeat;
 
-  /// Better than the try before it: both counts, for «4 ← 6».
+  /// Better than the try before it: both counts, for «4 ← 6». The first try
+  /// here is set against the last one the server kept.
   (int, int)? get improvement {
-    if (counts.length < 2) return null;
-    final before = counts[counts.length - 2];
+    if (counts.isEmpty) return null;
+    final before = counts.length >= 2
+        ? counts[counts.length - 2]
+        : earlier[sentence?.id];
     final now = counts.last;
-    return now > before ? (before, now) : null;
+    return before != null && now > before ? (before, now) : null;
   }
 
   ShadowingState copyWith({
@@ -122,6 +130,7 @@ final class ShadowingState extends Equatable {
     SoundRun? Function()? modelRun,
     ShadowingTry? Function()? attempt,
     List<int>? counts,
+    Map<String, int>? earlier,
     ShadowingCompare? Function()? compare,
     bool? headphonesSeen,
     bool? finished,
@@ -137,6 +146,7 @@ final class ShadowingState extends Equatable {
     modelRun: modelRun != null ? modelRun() : this.modelRun,
     attempt: attempt != null ? attempt() : this.attempt,
     counts: counts ?? this.counts,
+    earlier: earlier ?? this.earlier,
     compare: compare != null ? compare() : this.compare,
     headphonesSeen: headphonesSeen ?? this.headphonesSeen,
     finished: finished ?? this.finished,
@@ -155,6 +165,7 @@ final class ShadowingState extends Equatable {
     modelRun,
     attempt,
     counts,
+    earlier,
     compare,
     headphonesSeen,
     finished,
@@ -214,6 +225,7 @@ class ShadowingCubit extends Cubit<ShadowingState> {
         ),
       );
       _arrive();
+      unawaited(_askEarlier(content.sourceLessonId));
       return;
     }
     emit(state.copyWith(load: LoadStatus.loading, failure: () => null));
@@ -247,9 +259,32 @@ class ShadowingCubit extends Cubit<ShadowingState> {
           ),
         );
         _arrive();
+        unawaited(_askEarlier(lessonId));
       case Err(:final failure):
         emit(state.copyWith(load: LoadStatus.failure, failure: () => failure));
     }
+  }
+
+  /// What the server kept of these sentences, from any phone. A sentence
+  /// whose words changed since has nothing kept that still counts.
+  Future<void> _askEarlier(String? ofLesson) async {
+    if (ofLesson == null) return;
+    final kept = await _lessons.shadowingBests(ofLesson);
+    final content = state.content;
+    if (isClosed || content == null || kept.isEmpty) return;
+    final words = {
+      for (final sentence in content.sentences)
+        sentence.id: sentence.words.length,
+    };
+    emit(
+      state.copyWith(
+        earlier: {
+          for (final row in kept)
+            if (words[row.sentenceId] == row.wordCount)
+              row.sentenceId: row.last,
+        },
+      ),
+    );
   }
 
   /// A sentence shows: after the model, it is heard once first.
@@ -416,10 +451,11 @@ class ShadowingCubit extends Cubit<ShadowingState> {
 
   void dismissHeadphones() => emit(state.copyWith(headphonesSeen: true));
 
-  /// The sentence's best goes to the server, once it is left.
+  /// The sentence's best goes to the server, once it is left. A question's
+  /// sentences go with its answer instead, which the server keeps them from.
   void _keepBest() {
     final sentence = state.sentence;
-    if (sentence == null || state.counts.isEmpty) return;
+    if (_given != null || sentence == null || state.counts.isEmpty) return;
     final best = state.counts.reduce((a, b) => a > b ? a : b);
     unawaited(
       _lessons.saveShadowingScore(
@@ -428,6 +464,7 @@ class ShadowingCubit extends Cubit<ShadowingState> {
           sentenceId: sentence.id,
           heard: best,
           total: sentence.words.length,
+          words: _bests[state.at] ?? const [],
         ),
       ),
     );
