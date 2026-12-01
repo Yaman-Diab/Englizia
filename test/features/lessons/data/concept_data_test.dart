@@ -37,6 +37,25 @@ Map<String, Object?> _mock() => asJsonMap(
   ),
 );
 
+/// The dev server's bank with its first concept silent, as a child's or one
+/// of a track with the bank's screens off would come: the server had none to
+/// show on the day it was tried.
+Map<String, Object?> _withSilent() {
+  final json = _live('app_mistake_bank');
+  final first = asJsonMap(json.readList('due')!.first);
+  json
+    ..['due'] = json.readList('due')!.skip(1).toList()
+    ..['silent'] = [
+      {
+        'conceptId': first['conceptId'],
+        'trackId': first['trackId'],
+        'station': 1,
+        'question': first['question'],
+      },
+    ];
+  return json;
+}
+
 ConceptBank _liveBank() => ConceptBankModel(
   conceptBankFromServer(_live('app_mistake_bank')),
 ).toEntity();
@@ -164,6 +183,18 @@ void main() {
 
       final strong = bank.due.first.example.where((part) => part.strong);
       expect(strong.single.text.trim(), 'goes');
+    });
+
+    test('a silent concept’s question, for a lesson of its track', () {
+      final bank = ConceptBankModel(
+        conceptBankFromServer(_withSilent()),
+      ).toEntity();
+
+      expect(bank.due, hasLength(1), reason: 'shown nowhere');
+      final silent = bank.silent.single;
+      expect(silent.conceptId, '01a1f24f-eca9-7052-b613-88228c52567b');
+      expect(silent.trackId, '01a1f24f-ea3e-7693-b3a7-a60061ac9a53');
+      expect(silent.question, isA<MultipleChoiceExercise>());
     });
 
     test('those answered, later: their days, by name', () {
@@ -489,6 +520,45 @@ void main() {
 
       expect(remote.batches, isEmpty);
       expect(settings.conceptsOutbox, '[]');
+    });
+
+    test('a silent question of its track; answered, it goes as a '
+        'concept’s answer and leaves the bank kept, for good', () async {
+      remote.bank = conceptBankFromServer(_withSilent());
+      final subject = repository();
+      await subject.getBank();
+      const track = '01a1f24f-ea3e-7693-b3a7-a60061ac9a53';
+
+      expect(subject.silentFor('another track'), isEmpty);
+      final silent = subject.silentFor(track).single;
+      remote.offline = true;
+      await subject.answerSilent(silent, const ChoiceDraft('a'), hinted: true);
+      await settle();
+
+      expect(subject.silentFor(track), isEmpty);
+      expect(repository().silentFor(track), isEmpty, reason: 'kept so');
+
+      remote.offline = false;
+      await subject.sendPending();
+      await settle();
+      final sent = remote.batches.single.single;
+      expect(sent['conceptId'], silent.conceptId);
+      expect(sent['questionVersionId'], silent.question.id);
+      expect(sent['answer'], {'optionId': 'a'});
+      expect(sent['hintsUsed'], 1);
+    });
+
+    test('a report on a silent question names its concept', () async {
+      remote.bank = conceptBankFromServer(_withSilent());
+      final subject = repository();
+      await subject.getBank();
+      final silent = subject.keptBank!.silent.single;
+
+      await subject.reportSilent(silent, ProblemReason.question);
+      await settle();
+
+      expect(remote.reports.single['conceptId'], silent.conceptId);
+      expect(remote.reports.single['questionId'], silent.question.id);
     });
 
     test('signing out forgets them', () async {

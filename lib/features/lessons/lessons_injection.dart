@@ -41,6 +41,7 @@ import 'package:englizia/features/lessons/presentation/shadowing/cubit/shadowing
 import 'package:englizia/features/lessons/presentation/unit/cubit/unit_cubit.dart';
 import 'package:englizia/features/lessons/presentation/unit_test/cubit/unit_test_cubit.dart';
 import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_lesson_cubit.dart';
+import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
@@ -164,8 +165,17 @@ void registerLessonDependencies(GetIt sl) {
     )
     ..registerLazySingleton(() => AnswersSync(sl(), sl(), sl()))
     ..registerFactoryParam<ExerciseCubit, String, void>(
-      (lessonId, _) =>
-          ExerciseCubit(sl(), sl(), sl(), sl(), lessonId: lessonId),
+      (lessonId, _) => ExerciseCubit(
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        lessonId: lessonId,
+        concepts: sl(),
+        // ASSUMPTION(api): a lesson opens from the active track's map;
+        // the server's lesson doesn't name its track.
+        trackId: () => sl<ProfileRepository>().keptProfile?.active?.trackId,
+      ),
     )
     ..registerFactoryParam<LessonCompleteCubit, LessonSummary, void>(
       (summary, _) => LessonCompleteCubit(sl(), sl(), sl(), summary: summary),

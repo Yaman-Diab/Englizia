@@ -35,8 +35,22 @@ final class ConceptBankModel {
       for (final name in json.readList('mastered') ?? const <Object?>[])
         ?_name(asJsonMap(name)),
     ],
+    silent: [
+      for (final item in json.readList('silent') ?? const <Object?>[])
+        ?_silent(asJsonMap(item)),
+    ],
     rule: _rule(json.readMap('stations')),
   );
+
+  static SilentQuestion? _silent(Map<String, Object?> json) {
+    final id = json.readString('id');
+    final track = json.readString('trackId');
+    final question = id == null
+        ? null
+        : _question(json.readMap('question'), id);
+    if (id == null || track == null || question == null) return null;
+    return SilentQuestion(conceptId: id, trackId: track, question: question);
+  }
 
   /// The server's schedule; a bank that names none keeps the usual one.
   static StationRule _rule(Map<String, Object?>? json) {
@@ -55,13 +69,14 @@ final class ConceptBankModel {
     );
   }
 
-  /// The answer key of the question [conceptId] is asked with, in the app's
-  /// own shape, by which its answer is put in the server's terms.
+  /// The question [conceptId] is asked with, due or silent, in the app's own
+  /// shape, by which its answer is put in the server's terms.
   Map<String, Object?>? questionOf(String conceptId) => [
-    for (final concept in json.readList('due') ?? const <Object?>[])
-      if (concept is Map && concept['id'] == conceptId)
-        concept.cast<String, Object?>().readMap('question'),
-  ].firstOrNull;
+    for (final key in const ['due', 'silent'])
+      for (final concept in json.readList(key) ?? const <Object?>[])
+        if (concept is Map && concept['id'] == conceptId)
+          concept.cast<String, Object?>().readMap('question'),
+  ].nonNulls.firstOrNull;
 
   static Concept? _concept(Map<String, Object?> json) {
     try {
@@ -126,13 +141,14 @@ Map<String, Object?> conceptReviewToJson({
   required String questionId,
   required Map<String, Object?> answer,
   required DateTime at,
+  bool hinted = false,
 }) => {
   'clientAttemptId': attemptId,
   'conceptId': conceptId,
   'questionVersionId': questionId,
   'answer': answer,
-  // A concept's question opens no hint.
-  'hintsUsed': 0,
+  // A concept's session opens no hint; a silent question in a lesson may.
+  'hintsUsed': hinted ? 1 : 0,
   'clientCreatedAt': syncTime(at),
 };
 

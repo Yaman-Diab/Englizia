@@ -84,6 +84,24 @@ final class ConceptName extends Equatable {
   List<Object?> get props => [id, arabic, english, dueAt];
 }
 
+/// A concept never shown, a child's or one of a track with the bank's screens
+/// off: its question is added to the end of the next lesson of its track,
+/// with no card and no station.
+final class SilentQuestion extends Equatable {
+  const SilentQuestion({
+    required this.conceptId,
+    required this.trackId,
+    required this.question,
+  });
+
+  final String conceptId;
+  final String trackId;
+  final Exercise question;
+
+  @override
+  List<Object?> get props => [conceptId, trackId, question];
+}
+
 /// «مفاهيم للتقوية»: those due today by priority, those coming, and those
 /// mastered.
 final class ConceptBank extends Equatable {
@@ -91,12 +109,16 @@ final class ConceptBank extends Equatable {
     this.due = const [],
     this.later = const [],
     this.mastered = const [],
+    this.silent = const [],
     this.rule = const StationRule(),
   });
 
   final List<Concept> due;
   final List<ConceptName> later;
   final List<ConceptName> mastered;
+
+  /// Due, and shown nowhere but at a lesson's end.
+  final List<SilentQuestion> silent;
 
   /// The waits and the steps back the server keeps them by.
   final StationRule rule;
@@ -105,13 +127,15 @@ final class ConceptBank extends Equatable {
     List<Concept>? due,
     List<ConceptName>? later,
     List<ConceptName>? mastered,
+    List<SilentQuestion>? silent,
   }) => ConceptBank(
     due: due ?? this.due,
     later: later ?? this.later,
     mastered: mastered ?? this.mastered,
+    silent: silent ?? this.silent,
     rule: rule,
   );
 
   @override
-  List<Object?> get props => [due, later, mastered, rule];
+  List<Object?> get props => [due, later, mastered, silent, rule];
 }

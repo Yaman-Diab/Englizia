@@ -9,8 +9,7 @@ import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 bool isServerMistakeBank(Map<String, Object?> json) =>
     json['stations'] is Map && json['due'] is List;
 
-/// The bank's concepts. `silent` isn't taken: its questions are for a
-/// lesson's end, which the app doesn't add them to yet (docs/STATUS.md).
+/// The bank's concepts, and the silent ones' questions for a lesson's end.
 Map<String, Object?> conceptBankFromServer(Map<String, Object?> json) {
   final media = json.readMap('media') ?? const <String, Object?>{};
   String? url(String? id) =>
@@ -33,6 +32,17 @@ Map<String, Object?> conceptBankFromServer(Map<String, Object?> json) {
     'mastered': [
       for (final concept in json.readList('mastered') ?? const <Object?>[])
         if (concept is Map) _name(concept.cast()),
+    ],
+    'silent': [
+      for (final concept in json.readList('silent') ?? const <Object?>[])
+        if (concept is Map)
+          if (concept.cast<String, Object?>().readMap('question')
+              case final question?)
+            {
+              'id': concept['conceptId'],
+              'trackId': concept['trackId'],
+              'question': serverQuestion(question, url),
+            },
     ],
   };
 }

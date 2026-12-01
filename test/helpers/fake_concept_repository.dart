@@ -32,12 +32,14 @@ class FakeConceptRepository implements ConceptRepository {
   final drafts = <ExerciseDraft>[];
   final reports = <(String, ProblemReason)>[];
   var sends = 0;
+  var fetches = 0;
 
   @override
   ConceptBank? get keptBank => bank;
 
   @override
   Future<Result<ConceptBank>> getBank() async {
+    fetches++;
     final failure = this.failure;
     if (failure != null) return Err(failure);
     return Ok(bank!);
@@ -71,6 +73,31 @@ class FakeConceptRepository implements ConceptRepository {
   @override
   Future<void> report(Concept concept, ProblemReason reason) async =>
       reports.add((concept.id, reason));
+
+  /// The silent questions kept, by track.
+  var silent = <SilentQuestion>[];
+  final silentAnswers = <(String, ExerciseDraft, bool)>[];
+
+  @override
+  List<SilentQuestion> silentFor(String trackId) => [
+    for (final question in silent)
+      if (question.trackId == trackId &&
+          !silentAnswers.any((answer) => answer.$1 == question.conceptId))
+        question,
+  ];
+
+  @override
+  Future<void> answerSilent(
+    SilentQuestion silent,
+    ExerciseDraft draft, {
+    bool hinted = false,
+  }) async => silentAnswers.add((silent.conceptId, draft, hinted));
+
+  @override
+  Future<void> reportSilent(
+    SilentQuestion silent,
+    ProblemReason reason,
+  ) async => reports.add((silent.conceptId, reason));
 
   @override
   Future<void> sendPending() async => sends++;
