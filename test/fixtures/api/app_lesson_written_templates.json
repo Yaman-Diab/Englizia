@@ -1,0 +1,204 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a22203-e087-7cf5-a0db-7c22fc5d1c28",
+    "versionId": "01a22203-e430-7969-a645-88a05343f40b",
+    "versionNo": 1,
+    "unitId": "01a1f24f-eda5-7458-8d96-85170e60ccd1",
+    "type": "grammar_video",
+    "titleAr": "يلعب ويعمل: s مع he وshe",
+    "titleEn": "He plays, she works",
+    "objectiveAr": "أن تكتب الفعل مع s بعد he وshe.",
+    "objectiveEn": null,
+    "minutes": 8,
+    "bookPages": null,
+    "publishedAt": "2026-11-28T11:56:50.031Z",
+    "presenter": null,
+    "content": {
+      "type": "grammar_video",
+      "withVideo": false,
+      "video": null,
+      "ruleCard": {
+        "summaryAr": "في المضارع البسيط نضيف s إلى الفعل مع he وshe وit: I play ← he plays.",
+        "forms": [
+          [
+            "I / you / we / they",
+            "play"
+          ],
+          [
+            "he / she / it",
+            "play[s]"
+          ]
+        ],
+        "examples": [
+          {
+            "textEn": "He plays football after school.",
+            "highlight": [
+              1
+            ],
+            "translationAr": "يلعب كرة القدم بعد المدرسة.",
+            "audioMediaId": "01a22203-e140-7e3e-ac1b-781de36947f0"
+          },
+          {
+            "textEn": "She reads every day.",
+            "highlight": [
+              1
+            ],
+            "translationAr": "تقرأ كل يوم.",
+            "audioMediaId": "01a22203-e21d-7ffc-b62d-f21f370f565e"
+          },
+          {
+            "textEn": "My father works in a bank.",
+            "highlight": [
+              2
+            ],
+            "translationAr": "أبي يعمل في مصرف.",
+            "audioMediaId": "01a22203-e22e-79f2-b7e1-7aa108c42015"
+          }
+        ]
+      }
+    },
+    "questions": [
+      {
+        "versionId": "01a22203-e402-7bc1-a001-0f6a8e826f9b",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "مع she نضيف s: She works in a shop.",
+        "bookPages": null,
+        "body": {
+          "prompt": "She ___ in a shop.",
+          "options": [
+            {
+              "id": "a",
+              "text": "works"
+            },
+            {
+              "id": "b",
+              "text": "work"
+            },
+            {
+              "id": "c",
+              "text": "working"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a22203-e40f-7112-8dc9-53a119154869",
+        "template": "listen_write",
+        "instructionAr": "اكتب ما تسمعه",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "سمعت He plays football after school، وplays فيها s لأن الفاعل he.",
+        "bookPages": null,
+        "body": {
+          "audioMediaId": "01a22203-e140-7e3e-ac1b-781de36947f0",
+          "transcript": "He plays football after school."
+        },
+        "answerKey": {
+          "answers": [
+            "He plays football after school."
+          ],
+          "typoTolerance": true
+        }
+      },
+      {
+        "versionId": "01a22203-e40f-71ba-9f09-88123616242e",
+        "template": "listen_write",
+        "instructionAr": "اكتب ما تسمعه",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "My father تعني he، فنقول works.",
+        "bookPages": null,
+        "body": {
+          "audioMediaId": "01a22203-e22e-79f2-b7e1-7aa108c42015",
+          "transcript": "My father works in a bank."
+        },
+        "answerKey": {
+          "answers": [
+            "My father works in a bank."
+          ],
+          "typoTolerance": true
+        }
+      },
+      {
+        "versionId": "01a22203-e40f-74a8-9f03-bce5eb0fbb7d",
+        "template": "gap_typing",
+        "instructionAr": "اكتب الفعل بالشكل الصحيح",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "مع she نضيف s إلى read: She reads every day.",
+        "bookPages": null,
+        "body": {
+          "sentence": "She ___ every day.",
+          "baseWord": "read"
+        },
+        "answerKey": {
+          "answers": [
+            "reads"
+          ],
+          "typoTolerance": false
+        }
+      },
+      {
+        "versionId": "01a22203-e40f-7ff2-b891-ab6f8e184465",
+        "template": "sentence_order",
+        "instructionAr": "رتّب الحوار",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "السؤال بـ does، ثم الجواب، ثم سؤال آخر وجوابه القصير.",
+        "bookPages": null,
+        "body": {
+          "sentences": [
+            "What does your father do?",
+            "He works in a bank.",
+            "Does he like his job?",
+            "Yes, he does."
+          ]
+        },
+        "answerKey": {
+          "sentences": [
+            "What does your father do?",
+            "He works in a bank.",
+            "Does he like his job?",
+            "Yes, he does."
+          ]
+        }
+      }
+    ],
+    "media": {
+      "01a22203-e140-7e3e-ac1b-781de36947f0": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-e140-7e3e-ac1b-781de36947f0.mp3",
+        "sizeBytes": 16370,
+        "video": null
+      },
+      "01a22203-e21d-7ffc-b62d-f21f370f565e": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-e21d-7ffc-b62d-f21f370f565e.mp3",
+        "sizeBytes": 12295,
+        "video": null
+      },
+      "01a22203-e22e-79f2-b7e1-7aa108c42015": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-e22e-79f2-b7e1-7aa108c42015.mp3",
+        "sizeBytes": 14333,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null,
+  "traceId": "c28ce8fd6fb99b1624e001de24be27f9"
+}

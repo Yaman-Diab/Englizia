@@ -103,6 +103,10 @@ sealed class Exercise extends Equatable {
   /// The clip to load, when the question has one.
   String? get clipUrl => null;
 
+  /// The clip's stretch of its file, when the file is a whole lesson's sound.
+  Duration? get clipFrom => null;
+  Duration? get clipTo => null;
+
   /// The clip the feedback plays.
   String? get answerClipUrl => answerAudioUrl ?? clipUrl;
 
@@ -409,6 +413,8 @@ final class RepeatSentenceExercise extends Exercise {
     required this.sentence,
     required this.audioUrl,
     required this.passPercent,
+    this.audioFrom,
+    this.audioTo,
     super.hint,
     super.bookReference,
     super.explanation,
@@ -418,6 +424,11 @@ final class RepeatSentenceExercise extends Exercise {
   final String sentence;
   final String audioUrl;
 
+  /// The sentence's stretch of [audioUrl], when it is a reader's sentence
+  /// and the file its lesson's whole sound.
+  final Duration? audioFrom;
+  final Duration? audioTo;
+
   /// Of the words heard, from the panel (S §7.3).
   final int passPercent;
 
@@ -425,6 +436,12 @@ final class RepeatSentenceExercise extends Exercise {
 
   @override
   String? get clipUrl => audioUrl;
+
+  @override
+  Duration? get clipFrom => audioFrom;
+
+  @override
+  Duration? get clipTo => audioTo;
 
   @override
   bool get autoplays => true;
@@ -439,7 +456,14 @@ final class RepeatSentenceExercise extends Exercise {
   bool get isSpeech => true;
 
   @override
-  List<Object?> get props => [...super.props, sentence, audioUrl, passPercent];
+  List<Object?> get props => [
+    ...super.props,
+    sentence,
+    audioUrl,
+    audioFrom,
+    audioTo,
+    passPercent,
+  ];
 }
 
 /// An answer typed by the learner, against saved accepted forms (S §7.4).
@@ -512,6 +536,8 @@ final class FillTypedExercise extends TypedExercise {
 
   final String before;
   final String after;
+
+  /// In its brackets, «(read)»; empty when the question gives none.
   final String baseWord;
 
   @override
@@ -558,6 +584,8 @@ final class SpellingExercise extends Exercise {
   });
 
   final String word;
+
+  /// Empty when the word has no picture.
   final String image;
   final String alt;
   final String? audioUrl;

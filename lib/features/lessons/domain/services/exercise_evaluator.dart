@@ -1,6 +1,7 @@
 import 'package:englizia/core/text/plain_words.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/services/text_answers.dart';
 
 /// Marks an answer on the phone, for instant feedback even offline (S §7.1).
 Evaluation evaluate(Exercise exercise, ExerciseDraft draft) => switch ((
@@ -28,9 +29,10 @@ Evaluation evaluate(Exercise exercise, ExerciseDraft draft) => switch ((
       for (final (i, sentence) in exercise.sentences.indexed)
         draft.chips[i]?.text == sentence,
     ]),
+  // Letter by letter, whatever the case (the server's rule).
   (final SpellingExercise exercise, final SlotsDraft draft) => SlotsEvaluation([
     for (var i = 0; i < exercise.word.length; i++)
-      draft.chips[i]?.text == exercise.word[i],
+      draft.chips[i]?.text.toLowerCase() == exercise.word[i].toLowerCase(),
   ]),
   (final TypedExercise exercise, final TextDraft draft) => _typed(
     exercise,
@@ -77,45 +79,12 @@ SequenceEvaluation _order(WordOrderExercise exercise, SequenceDraft draft) {
   );
 }
 
+/// A typed answer, by the server's own rule (text_answers.dart).
 TextEvaluation _typed(TypedExercise exercise, String text) {
-  final typed = plainWords(text);
-  final exact = [
-    for (final form in exercise.accepted) plainWords(form),
-  ].indexOf(typed);
-  if (exact >= 0) return TextEvaluation(correct: true, acceptedIndex: exact);
-  final minLetters = exercise.typoMinLetters;
-  if (minLetters != null) {
-    final words = typed.split(' ');
-    for (final (i, form) in exercise.accepted.indexed) {
-      final expected = plainWords(form).split(' ');
-      if (expected.length != words.length) continue;
-      final different = [
-        for (var w = 0; w < words.length; w++)
-          if (words[w] != expected[w]) w,
-      ];
-      if (different.length == 1 &&
-          expected[different.single].length >= minLetters &&
-          _oneEditApart(words[different.single], expected[different.single])) {
-        return TextEvaluation(
-          correct: true,
-          acceptedIndex: i,
-          fixedWord: different.single,
-        );
-      }
-    }
-  }
-  return const TextEvaluation(correct: false);
-}
-
-/// One letter changed, added or removed.
-bool _oneEditApart(String a, String b) {
-  if ((a.length - b.length).abs() > 1) return false;
-  var i = 0;
-  while (i < a.length && i < b.length && a[i] == b[i]) {
-    i++;
-  }
-  if (a.length == b.length) return a.substring(i + 1) == b.substring(i + 1);
-  return a.length > b.length
-      ? a.substring(i + 1) == b.substring(i)
-      : a.substring(i) == b.substring(i + 1);
+  final found = gradeText(text, exercise.accepted, exercise.typoMinLetters);
+  return TextEvaluation(
+    correct: found.correct,
+    acceptedIndex: found.matchedIndex,
+    typo: found.typo,
+  );
 }

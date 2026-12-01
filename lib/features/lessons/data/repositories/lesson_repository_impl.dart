@@ -114,7 +114,7 @@ final class LessonRepositoryImpl implements LessonRepository {
     // A lesson in progress carries on with the version it started on.
     if (cached != null && !progress(lessonId).isEmpty) return Ok(cached);
     final fetched = await guard(() async {
-      final model = await _withVideoExtras(
+      final model = await _withExtras(
         lessonId,
         await _remote.getLesson(lessonId),
       );
@@ -129,16 +129,17 @@ final class LessonRepositoryImpl implements LessonRepository {
     return fetched;
   }
 
-  /// A lesson of the server's with a video doesn't say how much of it is to
-  /// be watched, nor what the learner watched on another phone: both are
-  /// asked for beside it, and kept with it. Either may fail and be left out:
-  /// the lesson still opens, with nothing required and from its start.
-  Future<LessonModel> _withVideoExtras(
-    String lessonId,
-    LessonModel model,
-  ) async {
+  /// A lesson of the server's doesn't carry the numbers it is marked by (how
+  /// much of a video to watch, how long a word must be for a slip in it to be
+  /// forgiven, the share of a sentence's words to hear), nor what the learner
+  /// watched on another phone: they are asked for beside it, and kept with
+  /// it. Either may fail and be left out: the lesson still opens, with
+  /// nothing to watch, no slip forgiven, and from its start.
+  Future<LessonModel> _withExtras(String lessonId, LessonModel model) async {
     final json = model.json;
-    if (!isServerLesson(json) || serverVideoId(json) == null) return model;
+    if (!isServerLesson(json)) return model;
+    final video = serverVideoId(json) != null;
+    if (!video && !ServerLessonExtras.needsNumbers(json)) return model;
     Future<T?> ask<T>(Future<T?> Function() call, String what) async {
       try {
         return await call();
@@ -148,11 +149,16 @@ final class LessonRepositoryImpl implements LessonRepository {
       }
     }
 
-    final percent = await ask(_remote.videoWatchPercent, 'its watch share');
-    final resume = await ask(() => _remote.resume(lessonId), 'its resume');
+    final config = await ask(_remote.config, 'its numbers');
+    final resume = video
+        ? await ask(() => _remote.resume(lessonId), 'its resume')
+        : null;
     return LessonModel({
       ...json,
-      ServerLessonExtras.watchPercent: ?percent,
+      if (video)
+        ServerLessonExtras.watchPercent: ?config?.readInt('videoWatchPercent'),
+      ServerLessonExtras.typoMinLetters: ?config?.readInt('typoMinLetters'),
+      ServerLessonExtras.speechPercent: ?config?.readInt('speechAcceptPercent'),
       ServerLessonExtras.resume: ?resume,
     });
   }

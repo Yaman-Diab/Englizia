@@ -82,6 +82,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- A typed answer is marked as the server marks it: short forms count either way («I'm» and «I am», «don't» and «do not»), two letters changed over is one slip, and a slip is forgiven in one word only. «تخطَّ» on a sentence to say, and «لا أستطيع التحدث الآن», are told to the server so the lesson still completes.
 - «أنا» no longer has a row for the privacy policy and terms: they are in the settings, and where you create your account.
 - A lesson's video now comes from the server: it plays from an address given for a while, carries on from where it was left on any phone, and what was watched is kept there.
 - A new account tells the server its time zone by name, so the day and the streak keep their hour where clocks change.

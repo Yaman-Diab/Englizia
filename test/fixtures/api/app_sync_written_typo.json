@@ -1,0 +1,84 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [
+      {
+        "clientAttemptId": "c0e47fc9-1705-4485-9c4a-c0513db95e84",
+        "status": "accepted",
+        "attemptId": "01a22912-902d-7b0d-a2cf-5c30d1e35a89",
+        "isCorrect": true,
+        "typo": null,
+        "error": null
+      },
+      {
+        "clientAttemptId": "88f1bc47-60c1-4e2e-8150-dbbb2a8c5be7",
+        "status": "accepted",
+        "attemptId": "01a22912-9032-7424-9484-5ac534aa380d",
+        "isCorrect": true,
+        "typo": {
+          "written": "footbal",
+          "expected": "football"
+        },
+        "error": null
+      },
+      {
+        "clientAttemptId": "be8841c6-be36-4aa2-a3d3-8dd3666c3015",
+        "status": "accepted",
+        "attemptId": "01a22912-9032-7a49-b78c-083a642660d8",
+        "isCorrect": true,
+        "typo": {
+          "written": "fathe",
+          "expected": "father"
+        },
+        "error": null
+      },
+      {
+        "clientAttemptId": "78e05575-352b-4126-af0c-1948aca56f56",
+        "status": "accepted",
+        "attemptId": "01a22912-9032-758a-abe7-6f2539a191e7",
+        "isCorrect": false,
+        "typo": null,
+        "error": null
+      },
+      {
+        "clientAttemptId": "2cea517e-03c2-49b3-894a-0ed0080e1523",
+        "status": "accepted",
+        "attemptId": "01a22912-9033-7cf2-a424-907c2f2505d6",
+        "isCorrect": true,
+        "typo": null,
+        "error": null
+      }
+    ],
+    "lessons": [
+      {
+        "lessonId": "01a22203-e087-7cf5-a0db-7c22fc5d1c28",
+        "state": "completed",
+        "best": {
+          "firstTryCorrect": 4,
+          "questionCount": 5
+        }
+      }
+    ],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [],
+    "concepts": [
+      {
+        "conceptId": "01a22203-dc8c-750d-83bf-44985e7ccd5e",
+        "status": "active",
+        "station": 1,
+        "stationsDone": 0,
+        "dueOn": "2026-11-30",
+        "errorCount": 1,
+        "masteredOn": null
+      }
+    ],
+    "serverTime": "2026-11-29T20:50:12.135Z"
+  },
+  "error": null,
+  "traceId": "5a767178ac78310115874284a711c138"
+}

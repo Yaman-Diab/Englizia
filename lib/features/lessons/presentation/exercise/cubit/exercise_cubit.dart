@@ -455,7 +455,8 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   void retrySpeech() =>
       emit(state.copyWith(draft: () => null, evaluation: () => null));
 
-  /// «تخطَّ»: moves on with nothing counted or sent (S §7.5).
+  /// «تخطَّ»: moves on with nothing counted (S §7.5). The server is told it
+  /// was skipped, as it completes a lesson by an answer to each question.
   Future<void> skipQuestion() async {
     final question = state.question;
     if (question == null) return;
@@ -467,14 +468,48 @@ class ExerciseCubit extends Cubit<ExerciseState> {
       ),
     );
     await _saveProgress();
+    await _saveSkip(question);
     await _showFrom(state.index + 1);
   }
 
-  /// «لا أستطيع التحدث الآن»: skips the speech questions of this lesson only.
+  /// «لا أستطيع التحدث الآن»: skips the speech questions of this lesson only,
+  /// each told to the server as skipped.
   Future<void> skipSpeech() async {
     await stopAudio();
-    emit(state.copyWith(speechOff: true));
+    final skipped = [
+      for (final question in state.questions)
+        if (question.isSpeech && !state.done.contains(question.id)) question,
+    ];
+    emit(
+      state.copyWith(
+        speechOff: true,
+        done: {...state.done, for (final question in skipped) question.id},
+        uncounted: {
+          ...state.uncounted,
+          for (final question in skipped) question.id,
+        },
+      ),
+    );
+    await _saveProgress();
+    for (final question in skipped) {
+      await _saveSkip(question);
+    }
     await _showFrom(state.index + 1);
+  }
+
+  /// Only a question to say aloud is skipped to the server; any other kind
+  /// has no such answer there.
+  Future<void> _saveSkip(Exercise question) async {
+    if (!question.isSpeech) return;
+    await _lessons.saveAttempt(
+      ExerciseAttempt(
+        lessonId: lessonId,
+        lessonVersion: state.lessonVersion,
+        questionId: question.id,
+        draft: const SkippedDraft(),
+        hinted: state.hinted.contains(question.id),
+      ),
+    );
   }
 
   /// Sends a problem with this question, with the answer given (S §18).
@@ -544,6 +579,9 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     final outcome = await _clip.start(
       clip,
       speed: slow ? slowSpeed : 1,
+      // A question's own clip may be a stretch of a lesson's sound.
+      from: url == null ? question.clipFrom : null,
+      to: url == null ? question.clipTo : null,
       onEnd: () {
         if (!isClosed) {
           emit(state.copyWith(audio: ClipStatus.idle, slow: false));

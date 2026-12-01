@@ -1,0 +1,405 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a22203-fb7a-7393-b8dd-6a822790ec2c",
+    "versionId": "01a22203-fc8d-70b6-9718-b4c87991b5f2",
+    "versionNo": 1,
+    "unitId": "01a1f250-05f7-707c-a836-b42c56952530",
+    "type": "grammar_video",
+    "titleAr": "تحدّث مثل سارة",
+    "titleEn": "Speak like Sara",
+    "objectiveAr": "أن تقول جمل سارة بصوتك، ومعها المقارنة.",
+    "objectiveEn": null,
+    "minutes": 6,
+    "bookPages": null,
+    "publishedAt": "2026-11-28T11:56:56.330Z",
+    "presenter": null,
+    "content": {
+      "type": "grammar_video",
+      "withVideo": false,
+      "video": null,
+      "ruleCard": {
+        "summaryAr": "نسمع الجملة ثم نقولها بصوت واضح، ونقول than بعد صفة المقارنة: bigger than.",
+        "forms": [
+          [
+            "big",
+            "big[ger] than"
+          ],
+          [
+            "tall",
+            "tall[er] than"
+          ]
+        ],
+        "examples": [
+          {
+            "textEn": "My brother is taller than me.",
+            "highlight": [
+              3,
+              4
+            ],
+            "translationAr": "أخي أطول مني.",
+            "audioMediaId": "01a22203-fb98-7257-8276-8d014111691c"
+          },
+          {
+            "textEn": "The elephant is bigger than the lion.",
+            "highlight": [
+              3,
+              4
+            ],
+            "translationAr": "الفيل أكبر من الأسد.",
+            "audioMediaId": "01a22203-fbaf-70c1-90d5-99f60b7c730a"
+          }
+        ]
+      }
+    },
+    "questions": [
+      {
+        "versionId": "01a22203-fc8b-7e4d-a905-1d23f38edea7",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "bigger than: أكبر من.",
+        "bookPages": null,
+        "body": {
+          "prompt": "Her new school is ___ than her old school.",
+          "options": [
+            {
+              "id": "a",
+              "text": "bigger"
+            },
+            {
+              "id": "b",
+              "text": "big"
+            },
+            {
+              "id": "c",
+              "text": "more big"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a22203-fc8b-7d84-9301-feee6a951905",
+        "template": "shadowing",
+        "instructionAr": "اسمع الجملة كاملة، ثم قلها",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "قل جمل سارة مع الصوت، كلمة بكلمة.",
+        "bookPages": null,
+        "body": {
+          "sentences": [
+            {
+              "source": {
+                "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+                "itemId": "s1"
+              },
+              "textEn": "Sara wakes up early every morning.",
+              "textAr": "تستيقظ سارة باكرًا كل صباح.",
+              "audioMediaId": "01a2160b-dbc6-7a77-803e-98e1a72af617",
+              "startMs": 300,
+              "endMs": 3650,
+              "words": [
+                {
+                  "text": "Sara",
+                  "startMs": 300,
+                  "endMs": 791
+                },
+                {
+                  "text": "wakes",
+                  "startMs": 881,
+                  "endMs": 1449
+                },
+                {
+                  "text": "up",
+                  "startMs": 1539,
+                  "endMs": 1900
+                },
+                {
+                  "text": "early",
+                  "startMs": 1990,
+                  "endMs": 2375
+                },
+                {
+                  "text": "every",
+                  "startMs": 2465,
+                  "endMs": 2969
+                },
+                {
+                  "text": "morning.",
+                  "startMs": 3059,
+                  "endMs": 3650
+                }
+              ]
+            },
+            {
+              "source": {
+                "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+                "itemId": "s3"
+              },
+              "textEn": "Then she takes the bus to school.",
+              "textAr": "ثم تركب الحافلة إلى المدرسة.",
+              "audioMediaId": "01a2160b-dbc6-7a77-803e-98e1a72af617",
+              "startMs": 8565,
+              "endMs": 12261,
+              "words": [
+                {
+                  "text": "Then",
+                  "startMs": 8565,
+                  "endMs": 9084
+                },
+                {
+                  "text": "she",
+                  "startMs": 9174,
+                  "endMs": 9606
+                },
+                {
+                  "text": "takes",
+                  "startMs": 9696,
+                  "endMs": 10234
+                },
+                {
+                  "text": "the",
+                  "startMs": 10324,
+                  "endMs": 10674
+                },
+                {
+                  "text": "bus",
+                  "startMs": 10764,
+                  "endMs": 11185
+                },
+                {
+                  "text": "to",
+                  "startMs": 11275,
+                  "endMs": 11655
+                },
+                {
+                  "text": "school.",
+                  "startMs": 11745,
+                  "endMs": 12261
+                }
+              ]
+            },
+            {
+              "source": {
+                "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+                "itemId": "s5"
+              },
+              "textEn": "Please turn it off before you leave.",
+              "textAr": "من فضلك أطفئه قبل أن تغادر.",
+              "audioMediaId": "01a2160b-dbc6-7a77-803e-98e1a72af617",
+              "startMs": 18467,
+              "endMs": 22319,
+              "words": [
+                {
+                  "text": "Please",
+                  "startMs": 18467,
+                  "endMs": 19036
+                },
+                {
+                  "text": "turn",
+                  "startMs": 19125,
+                  "endMs": 19600
+                },
+                {
+                  "text": "it",
+                  "startMs": 19690,
+                  "endMs": 20008
+                },
+                {
+                  "text": "off",
+                  "startMs": 20098,
+                  "endMs": 20505
+                },
+                {
+                  "text": "before",
+                  "startMs": 20595,
+                  "endMs": 21207
+                },
+                {
+                  "text": "you",
+                  "startMs": 21297,
+                  "endMs": 21712
+                },
+                {
+                  "text": "leave.",
+                  "startMs": 21802,
+                  "endMs": 22319
+                }
+              ]
+            }
+          ],
+          "mode": "synced"
+        },
+        "answerKey": {
+          "wordCounts": [
+            6,
+            7,
+            7
+          ]
+        }
+      },
+      {
+        "versionId": "01a22203-fc8b-791e-9683-77fcd0b8461a",
+        "template": "repeat_sentence",
+        "instructionAr": "استمع ثم قل الجملة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "bigger than: مدرستها الجديدة أكبر من القديمة.",
+        "bookPages": null,
+        "body": {
+          "sentence": {
+            "source": {
+              "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+              "itemId": "s4"
+            },
+            "textEn": "Her new school is bigger than her old school.",
+            "textAr": null,
+            "audioMediaId": "01a2160b-dbc6-7a77-803e-98e1a72af617",
+            "startMs": 12911,
+            "endMs": 17817,
+            "words": [
+              {
+                "text": "Her",
+                "startMs": 12911,
+                "endMs": 13333
+              },
+              {
+                "text": "new",
+                "startMs": 13423,
+                "endMs": 13875
+              },
+              {
+                "text": "school",
+                "startMs": 13965,
+                "endMs": 14481
+              },
+              {
+                "text": "is",
+                "startMs": 14571,
+                "endMs": 14975
+              },
+              {
+                "text": "bigger",
+                "startMs": 15065,
+                "endMs": 15531
+              },
+              {
+                "text": "than",
+                "startMs": 15621,
+                "endMs": 16103
+              },
+              {
+                "text": "her",
+                "startMs": 16193,
+                "endMs": 16616
+              },
+              {
+                "text": "old",
+                "startMs": 16706,
+                "endMs": 17211
+              },
+              {
+                "text": "school.",
+                "startMs": 17300,
+                "endMs": 17817
+              }
+            ]
+          }
+        },
+        "answerKey": {
+          "wordCounts": [
+            9
+          ]
+        }
+      },
+      {
+        "versionId": "01a22203-fc8b-77d2-a2d8-c8f3ca35c88b",
+        "template": "repeat_sentence",
+        "instructionAr": "استمع ثم قل الجملة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "taller than: أخي أطول مني.",
+        "bookPages": null,
+        "body": {
+          "sentence": {
+            "source": null,
+            "textEn": "My brother is taller than me.",
+            "textAr": "أخي أطول مني.",
+            "audioMediaId": "01a22203-fb98-7257-8276-8d014111691c",
+            "startMs": null,
+            "endMs": null,
+            "words": [
+              {
+                "text": "My",
+                "startMs": null,
+                "endMs": null
+              },
+              {
+                "text": "brother",
+                "startMs": null,
+                "endMs": null
+              },
+              {
+                "text": "is",
+                "startMs": null,
+                "endMs": null
+              },
+              {
+                "text": "taller",
+                "startMs": null,
+                "endMs": null
+              },
+              {
+                "text": "than",
+                "startMs": null,
+                "endMs": null
+              },
+              {
+                "text": "me.",
+                "startMs": null,
+                "endMs": null
+              }
+            ]
+          }
+        },
+        "answerKey": {
+          "wordCounts": [
+            6
+          ]
+        }
+      }
+    ],
+    "media": {
+      "01a22203-fb98-7257-8276-8d014111691c": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-fb98-7257-8276-8d014111691c.mp3",
+        "sizeBytes": 13549,
+        "video": null
+      },
+      "01a22203-fbaf-70c1-90d5-99f60b7c730a": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-fbaf-70c1-90d5-99f60b7c730a.mp3",
+        "sizeBytes": 16684,
+        "video": null
+      },
+      "01a2160b-dbc6-7a77-803e-98e1a72af617": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a2160b-dbc6-7a77-803e-98e1a72af617.mp3",
+        "sizeBytes": 158059,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null,
+  "traceId": "ec0c9c034660d31ecb890132627fe9e5"
+}

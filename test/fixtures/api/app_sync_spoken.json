@@ -1,0 +1,88 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [
+      {
+        "clientAttemptId": "f5f36971-5a58-4a7c-a948-8a7c7698af20",
+        "status": "accepted",
+        "attemptId": "01a22912-a258-7e6c-8f32-15a524b756de",
+        "isCorrect": true,
+        "typo": null,
+        "error": null
+      },
+      {
+        "clientAttemptId": "95cf19ac-52c5-4a82-b0a3-9df851458fff",
+        "status": "accepted",
+        "attemptId": "01a22912-a25a-775a-b3ed-f7e6a7d8a1f7",
+        "isCorrect": true,
+        "typo": null,
+        "error": null
+      },
+      {
+        "clientAttemptId": "957a0b80-7a57-43da-b984-360df0f92883",
+        "status": "accepted",
+        "attemptId": "01a22912-a25a-74d3-a485-1c29df1118d8",
+        "isCorrect": false,
+        "typo": null,
+        "error": null
+      },
+      {
+        "clientAttemptId": "5359b888-e378-49a7-80d2-dbeff3103211",
+        "status": "accepted",
+        "attemptId": "01a22912-a25a-72a9-9229-b5a9902628ce",
+        "isCorrect": true,
+        "typo": null,
+        "error": null
+      }
+    ],
+    "lessons": [
+      {
+        "lessonId": "01a22203-fb7a-7393-b8dd-6a822790ec2c",
+        "state": "completed",
+        "best": {
+          "firstTryCorrect": 3,
+          "questionCount": 3
+        }
+      }
+    ],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s1",
+        "wordCount": 6,
+        "bestHeard": 6,
+        "bestAt": "2026-11-29T20:50:11.786Z",
+        "lastHeard": 6,
+        "lastAt": "2026-11-29T20:50:11.786Z"
+      },
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s3",
+        "wordCount": 7,
+        "bestHeard": 4,
+        "bestAt": "2026-11-29T20:50:11.786Z",
+        "lastHeard": 4,
+        "lastAt": "2026-11-29T20:50:11.786Z"
+      },
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s5",
+        "wordCount": 7,
+        "bestHeard": 7,
+        "bestAt": "2026-11-29T20:50:11.786Z",
+        "lastHeard": 7,
+        "lastAt": "2026-11-29T20:50:11.786Z"
+      }
+    ],
+    "positions": [],
+    "reviews": [],
+    "concepts": [],
+    "serverTime": "2026-11-29T20:50:16.786Z"
+  },
+  "error": null,
+  "traceId": "3e735730bf69cda59dba5d54c07a4ada"
+}

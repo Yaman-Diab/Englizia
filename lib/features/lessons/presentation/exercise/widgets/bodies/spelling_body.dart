@@ -104,15 +104,18 @@ class _SpellingBodyState extends State<SpellingBody> {
       key: _stage,
       builder: (context, stage) => Column(
         children: [
-          Semantics(
-            image: true,
-            label: exercise.alt,
-            child: SizedBox.square(
-              dimension: _picture,
-              child: LessonPicture(url: exercise.image),
+          // A word with no picture is spelled from its sound alone.
+          if (exercise.image.isNotEmpty) ...[
+            Semantics(
+              image: true,
+              label: exercise.alt,
+              child: SizedBox.square(
+                dimension: _picture,
+                child: LessonPicture(url: exercise.image),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           IconButton(
             onPressed: clip.onToggle,
             tooltip: 'lesson_listen_word'.tr(),

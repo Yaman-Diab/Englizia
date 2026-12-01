@@ -59,9 +59,9 @@ abstract interface class LessonRemoteDataSource {
   /// (`GET …/lessons/{id}/resume`).
   Future<Map<String, Object?>> resume(String lessonId);
 
-  /// The share of a video to watch (`system/config`'s `videoWatchPercent`);
-  /// null when the server names none.
-  Future<int?> videoWatchPercent();
+  /// `system/config`, for the numbers a lesson is marked by:
+  /// `videoWatchPercent`, `typoMinLetters` and `speechAcceptPercent`.
+  Future<Map<String, Object?>> config();
 
   /// Where a lesson stopped and how much of its video was watched, through
   /// the sync with no answers. [position] comes from `positionToJson`.
@@ -170,9 +170,8 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
       asJsonMap(await _client.get(ApiEndpoints.lessonResume(lessonId)));
 
   @override
-  Future<int?> videoWatchPercent() async => asJsonMap(
-    await _client.get(ApiEndpoints.systemConfig),
-  ).readInt('videoWatchPercent');
+  Future<Map<String, Object?>> config() async =>
+      asJsonMap(await _client.get(ApiEndpoints.systemConfig));
 
   /// The server wants `attempts` there, even with none.
   @override
@@ -357,7 +356,7 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
   Future<Map<String, Object?>> resume(String lessonId) async => const {};
 
   @override
-  Future<int?> videoWatchPercent() async => null;
+  Future<Map<String, Object?>> config() async => const {};
 
   @override
   Future<void> sendPosition(

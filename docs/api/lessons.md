@@ -128,6 +128,33 @@ The server's marking is the one that counts, and the phone marks by the same rul
 | `gap_choice` | Each gap holds its key's text, letter for letter: case counts, and nothing is trimmed |
 | `word_order` | The cards' words are the key's, or one alternative's, by the rule R45: each card split at its spaces, all punctuation (Unicode `P`) taken out, lower case, and what is left empty dropped. "have to" is two words, and "It's" is "its" |
 | `matching` | Every pair is the key's |
+| `listen_write`, `gap_typing` | The typed answer matches one of `answerKey.answers` by the rule below, the whole sentence or the gap's word alone |
+| `sentence_order` | Each slot holds its sentence, by its text as it came; two sentences alike change places freely |
+| `spelling` | The word letter for letter, whatever the case, with no slip forgiven |
+| `repeat_sentence` | The words heard, times 100, are at least `speechAcceptPercent` times the sentence's words (5 of 6 at 70%). Short of it the learner tries again, and only a try that passes is sent |
+
+### The templates of the app's 0.4.0 (live, five of the six read)
+
+From the backend's notes B-24a and B-24b (2026-11-27), tried on the dev server as version `0.4.0` (2026-11-29): `test/fixtures/api/app_lesson_written_templates.json`, `app_lesson_spelling.json`, `app_lesson_spoken_templates.json`, and what the server said of answers sent (`app_sync_written_typo.json`, `app_sync_spelling.json`, `app_sync_spoken.json`). The server sends none of them to a version under `0.4.0`, and the app's is `0.2.0` until the sixth is read ([README.md](README.md)), so **no learner meets them yet**.
+
+| Template | `body` | `answerKey` | The app |
+|---|---|---|---|
+| `listen_write` | `{audioMediaId, transcript}` | `{answers[], typoTolerance}` (on by default) | «استمع واكتب»: the sound, slower as the same file; the first answer shows to one who got it wrong. Sent as `{text}`, as written, 200 letters at most |
+| `gap_typing` | `{sentence, baseWord}`: one `___`; `baseWord` null is no brackets | `{answers[], typoTolerance}` (off by default) | «أكمل الفراغ بالكتابة», the base word in brackets after the gap. Sent as `{text}`, the gap's word alone |
+| `sentence_order` | `{sentences[]}`, 3 to 6, in their right order | `{sentences[]}` | The app puts them in the learner's own order. Sent as `{sentences[]}`, each slot's text as it came; another number of them, or a sentence not the question's, is `rejected` (`question.answer_invalid`) |
+| `spelling` | `{imageMediaId, audioMediaId, letterCount, letters[]}`: the word's letters and the extra ones, in an order that is the word's own | `{answers[], typoTolerance: false}` | The letters stay in the order they came. A word with no picture is spelled from its sound. Sent as `{text}`, the letters as placed |
+| `repeat_sentence` | `{sentence: {source, textEn, textAr, audioMediaId, startMs, endMs, words[]}}` | `{wordCounts[]}` | The sentence's words are its `textEn` split at its spaces. A reader's sentence (`source` set) is a stretch of its lesson's whole sound, played from `startMs` to `endMs`; one written for the question has its own file. Sent as `{heard: [[0, 1, 3]]}`, the places of the words heard, or `{skipped: true}` |
+| `shadowing` | `{mode, sentences[]}`, each as above | `{wordCounts[]}` | **Not read yet** (STATUS D-134): left out of a lesson, which so couldn't complete at `0.4.0` |
+
+**A typed answer** is marked by the backend's own rule (their grading document, B-20), written again in `text_answers.dart`. The contract is their cases file, kept as `test/fixtures/grading/text-answers.cases.json` (version 1) and run whole by a test: lower case, an apostrophe only between two letters, anything that isn't a letter or a digit a space; each of 49 short forms equal to its readings both ways (`I'm` = `I am`, `don't` = `do not` = `dont`, never `its`, `were` or `wont`); every answer tried for an exact match before any slip; then one slip (a letter added, dropped, changed, or two changed over) in one word of `typoMinLetters` letters or more, the apostrophe not counted, where the question's `typoTolerance` is on, and never in a unit's test. Dart has no NFKC, which the rule begins with: the app turns full-width letters and joined pairs alone (STATUS D-140).
+
+**The two numbers** come from `system/config` (`typoMinLetters` 5, `speechAcceptPercent` 70 on the dev server; `app_system_config_templates.json`), asked for beside a lesson that has such a question and kept with it. With none to be had no slip is forgiven on the phone, and a sentence to say, which then can't be judged, is left out.
+
+**The server's `typo`** is in each of the sync's results, `{written, expected}` or null. The app shows its own at once («انتبه للإملاء») and doesn't read the server's: the two follow one rule, and where the server's marking differs the lesson's count takes it as before, with nothing changed on the screen.
+
+**Skipping.** «تخطَّ» on a sentence to say and «لا أستطيع التحدث الآن» are told to the server as `{skipped: true}`: it takes one as wrong, counts it in no star (`best.questionCount` leaves it out), and the lesson completes. The app counts it for nothing either.
+
+**In a unit's test** the typed templates and spelling come with no key and no `transcript`, the sentences and the letters in the learner's own order, and no slip is forgiven; sentences to say never come. The app reads them so, and answers in the same shapes.
 
 ## The app's own shape (proposed)
 
@@ -479,7 +506,7 @@ On any failure the learner reads "we'll check it later, and it won't count as wr
 
 ## `POST /api/v1/app/sync` (live)
 
-The answers kept on the phone, together. An answer is marked on the phone at «تحقق», kept in a queue under a new id, and sent when the phone can; the server marks it again on the version the learner saw, and keeps it once however often it comes. Only lesson questions of the six templates go: an answer to any other template is neither kept nor sent, as the server would refuse it. Nothing of the placement test goes here.
+The answers kept on the phone, together. An answer is marked on the phone at «تحقق», kept in a queue under a new id, and sent when the phone can; the server marks it again on the version the learner saw, and keeps it once however often it comes. Only questions of the templates the server marks go (the six basic ones, and the five read of `0.4.0`'s, below): an answer to any other is neither kept nor sent, as the server would refuse it. Nothing of the placement test goes here.
 
 ```json
 { "sentAt": "2026-11-20T14:00:05.000Z",
@@ -492,7 +519,7 @@ The answers kept on the phone, together. An answer is marked on the phone at «�
 | `clientAttemptId` | A UUID made at «تحقق», the same on every send |
 | `lessonVersionId`, `questionVersionId` | The lesson's and the question's `versionId`, as the learner saw them. An old version is always taken, so a changed lesson never empties the queue |
 | `runId` | A UUID for one go at the lesson: made with its first answer, kept through a stop, and new once the lesson is finished. The server tells a first try by it |
-| `answer` | One field: `{optionId}`, `{gaps[]}` (each card's text as it came), `{chips[]}` (as placed) or `{pairs[]}` |
+| `answer` | One field: `{optionId}`, `{gaps[]}` (each card's text as it came), `{chips[]}` (as placed), `{pairs[]}`, and for `0.4.0`'s templates `{text}`, `{sentences[]}`, `{heard[[]]}` or `{skipped: true}` |
 | `hintsUsed` | 0 to 10. The app has one hint a question: 1 when it was opened |
 | `clientCreatedAt`, `sentAt` | The phone's clock in UTC, ending in `Z`; the server corrects a wrong clock by `sentAt` |
 

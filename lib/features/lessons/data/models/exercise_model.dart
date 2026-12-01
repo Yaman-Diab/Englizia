@@ -152,6 +152,8 @@ Exercise? _exercise(
       instruction: instruction,
       sentence: _required(json.readMap('source')?.readString('text')),
       audioUrl: _required(json.readMap('source')?.readString('audio')),
+      audioFrom: _ms(json.readMap('source')?.readInt('startMs')),
+      audioTo: _ms(json.readMap('source')?.readInt('endMs')),
       // The panel's value, or the question can't be judged (S §2 principle 6).
       passPercent: speechPassPercent ?? _missing<int>(),
       hint: hint,
@@ -262,6 +264,9 @@ const _templates = {
 
 T _missing<T>() => throw const FormatException('Exercise: a field is missing');
 
+Duration? _ms(int? value) =>
+    value == null ? null : Duration(milliseconds: value);
+
 List<String> _accepted(Map<String, Object?> json) {
   final accepted = _strings(json.readList('accepted'));
   if (accepted.isEmpty) {
@@ -296,7 +301,10 @@ FillTypedExercise _fillTyped(
     typoMinLetters: typoMinLetters,
     before: parts.first.trim(),
     after: parts.last.trim(),
-    baseWord: '(${_required(prompt.readString('baseWord'))})',
+    baseWord: switch (prompt.readString('baseWord')) {
+      final word? => '($word)',
+      null => '',
+    },
     hint: hint,
     bookReference: bookReference,
     explanation: explanation,
@@ -341,17 +349,22 @@ SpellingExercise _spelling(
   required String? explanation,
 }) {
   final word = _required(json.readString('word'));
+  // The server sends the letters in an order of the word's own, which is
+  // kept; the mock's are put in this learner's.
+  final letters = json.readList('letters');
   return SpellingExercise(
     id: id,
     instruction: instruction,
     word: word,
-    image: _required(json.readString('image')),
+    image: json.readString('image') ?? '',
     alt: json.readString('alt') ?? '',
     audioUrl: prompt.readString('audio'),
-    bank: _bank([
-      ...word.split(''),
-      ..._strings(json.readList('distractorLetters')),
-    ], key),
+    bank: letters != null
+        ? _bank(_strings(letters), '')
+        : _bank([
+            ...word.split(''),
+            ..._strings(json.readList('distractorLetters')),
+          ], key),
     hint: hint,
     bookReference: bookReference,
     explanation: explanation,
@@ -782,6 +795,7 @@ Map<String, Object?> answerToJson(ExerciseDraft draft) => switch (draft) {
     'replacement': replacement,
   },
   SpokenDraft(:final text, :final typed) => {'text': text, 'typed': typed},
+  SkippedDraft() => {'skipped': true},
 };
 
 /// Whether the server found a reviewed answer right.

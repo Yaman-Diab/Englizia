@@ -1,0 +1,245 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a22203-f910-702b-aa27-f378edb533e9",
+    "versionId": "01a22203-fa47-739e-a4e2-7bf7dcb87aca",
+    "versionNo": 1,
+    "unitId": "01a1f24f-f52a-7be8-b2e8-eacf638e789f",
+    "type": "grammar_video",
+    "titleAr": "تهجئة كلمات المزرعة",
+    "titleEn": "Spell the farm words",
+    "objectiveAr": "أن تكتب كلمات المزرعة حرفًا حرفًا.",
+    "objectiveEn": null,
+    "minutes": 5,
+    "bookPages": null,
+    "publishedAt": "2026-11-28T11:56:55.746Z",
+    "presenter": null,
+    "content": {
+      "type": "grammar_video",
+      "withVideo": false,
+      "video": null,
+      "ruleCard": {
+        "summaryAr": "نكتب الكلمة كما نسمعها حرفًا بعد حرف، ونرى معناها في جملة.",
+        "forms": [
+          [
+            "barn",
+            "حظيرة"
+          ],
+          [
+            "feed",
+            "يُطعم"
+          ],
+          [
+            "busy",
+            "مشغول"
+          ]
+        ],
+        "examples": [
+          {
+            "textEn": "The cows sleep in the barn.",
+            "highlight": [
+              5
+            ],
+            "translationAr": "تنام الأبقار في الحظيرة.",
+            "audioMediaId": "01a22203-f922-7d61-913c-327de0c9041f"
+          },
+          {
+            "textEn": "Sara feeds the chickens every morning.",
+            "highlight": [
+              1
+            ],
+            "translationAr": "تُطعم سارة الدجاج كل صباح.",
+            "audioMediaId": "01a22203-f92c-778b-9658-9c01910e7096"
+          },
+          {
+            "textEn": "My uncle is busy on the farm.",
+            "highlight": [
+              3
+            ],
+            "translationAr": "عمّي مشغول في المزرعة.",
+            "audioMediaId": "01a22203-f938-7970-9712-9641b065613b"
+          }
+        ]
+      }
+    },
+    "questions": [
+      {
+        "versionId": "01a22203-fa43-7a26-b83f-bea879d32f98",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "تنام الأبقار في الحظيرة: barn.",
+        "bookPages": null,
+        "body": {
+          "prompt": "The cows sleep in the ___.",
+          "options": [
+            {
+              "id": "a",
+              "text": "barn"
+            },
+            {
+              "id": "b",
+              "text": "field"
+            },
+            {
+              "id": "c",
+              "text": "bus"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a22203-fa44-7867-b23c-c2c010acbc7d",
+        "template": "spelling",
+        "instructionAr": "اكتب الكلمة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "barn: b ثم a ثم r ثم n.",
+        "bookPages": null,
+        "body": {
+          "imageMediaId": "01a21920-a476-743a-bf22-209c8eaee8dd",
+          "audioMediaId": "01a21920-a561-7479-97f0-075c3d98043e",
+          "letterCount": 4,
+          "letters": [
+            "k",
+            "e",
+            "n",
+            "b",
+            "r",
+            "a"
+          ]
+        },
+        "answerKey": {
+          "answers": [
+            "barn"
+          ],
+          "typoTolerance": false
+        }
+      },
+      {
+        "versionId": "01a22203-fa44-7ac5-afe5-9f9e5002325f",
+        "template": "spelling",
+        "instructionAr": "اكتب الكلمة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "feed فيها حرفا e متتاليان.",
+        "bookPages": null,
+        "body": {
+          "imageMediaId": "01a21920-a53a-7843-9d34-f705519b3f16",
+          "audioMediaId": "01a21920-a5e7-759b-9db9-a59071d2f2a9",
+          "letterCount": 4,
+          "letters": [
+            "a",
+            "e",
+            "d",
+            "e",
+            "f",
+            "i"
+          ]
+        },
+        "answerKey": {
+          "answers": [
+            "feed"
+          ],
+          "typoTolerance": false
+        }
+      },
+      {
+        "versionId": "01a22203-fa44-7d42-8dc4-33ccdab46dfd",
+        "template": "spelling",
+        "instructionAr": "اكتب الكلمة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "busy تُكتب بحرف u وتُلفظ مثل i.",
+        "bookPages": null,
+        "body": {
+          "imageMediaId": "01a21920-a553-7323-a150-c38651b84ab0",
+          "audioMediaId": "01a21920-a634-71e7-8d08-bf7dfc90daa2",
+          "letterCount": 4,
+          "letters": [
+            "s",
+            "b",
+            "e",
+            "u",
+            "y",
+            "i"
+          ]
+        },
+        "answerKey": {
+          "answers": [
+            "busy"
+          ],
+          "typoTolerance": false
+        }
+      }
+    ],
+    "media": {
+      "01a22203-f922-7d61-913c-327de0c9041f": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-f922-7d61-913c-327de0c9041f.mp3",
+        "sizeBytes": 13863,
+        "video": null
+      },
+      "01a22203-f92c-778b-9658-9c01910e7096": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-f92c-778b-9658-9c01910e7096.mp3",
+        "sizeBytes": 18251,
+        "video": null
+      },
+      "01a22203-f938-7970-9712-9641b065613b": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a22203-f938-7970-9712-9641b065613b.mp3",
+        "sizeBytes": 14803,
+        "video": null
+      },
+      "01a21920-a476-743a-bf22-209c8eaee8dd": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a476-743a-bf22-209c8eaee8dd.webp",
+        "sizeBytes": 3828,
+        "video": null
+      },
+      "01a21920-a561-7479-97f0-075c3d98043e": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a561-7479-97f0-075c3d98043e.mp3",
+        "sizeBytes": 7437,
+        "video": null
+      },
+      "01a21920-a53a-7843-9d34-f705519b3f16": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a53a-7843-9d34-f705519b3f16.webp",
+        "sizeBytes": 7020,
+        "video": null
+      },
+      "01a21920-a5e7-759b-9db9-a59071d2f2a9": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a5e7-759b-9db9-a59071d2f2a9.mp3",
+        "sizeBytes": 6810,
+        "video": null
+      },
+      "01a21920-a553-7323-a150-c38651b84ab0": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a553-7323-a150-c38651b84ab0.webp",
+        "sizeBytes": 6052,
+        "video": null
+      },
+      "01a21920-a634-71e7-8d08-bf7dfc90daa2": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a634-71e7-8d08-bf7dfc90daa2.mp3",
+        "sizeBytes": 6810,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null,
+  "traceId": "9a88dbbe22e34db99cb47748ab5818e3"
+}

@@ -16,6 +16,12 @@ const _templates = {
   'gap_choice': 'fillChoices',
   'word_order': 'wordOrder',
   'matching': 'matching',
+  // From the app's 0.4.0 (`system/config`'s `templateMinVersions`).
+  'listen_write': 'listenWrite',
+  'gap_typing': 'fillTyped',
+  'sentence_order': 'sentenceOrder',
+  'spelling': 'spelling',
+  'repeat_sentence': 'repeatSentence',
 };
 
 /// The keys the app adds to a lesson of the server's before it is read and
@@ -26,6 +32,25 @@ abstract final class ServerLessonExtras {
 
   /// `GET …/lessons/{id}/resume`, as it came.
   static const resume = 'appResume';
+
+  /// `system/config`'s `typoMinLetters`: how long a word must be for one
+  /// slip in it to be forgiven.
+  static const typoMinLetters = 'appTypoMinLetters';
+
+  /// `system/config`'s `speechAcceptPercent`: the share of a sentence's words
+  /// to hear.
+  static const speechPercent = 'appSpeechAcceptPercent';
+
+  /// The templates whose marking needs one of those numbers.
+  static const _numbered = {'listen_write', 'gap_typing', 'repeat_sentence'};
+
+  /// Whether [json], a lesson of the server's, has a question that needs
+  /// them.
+  static bool needsNumbers(Map<String, Object?> json) =>
+      (json.readList('questions') ?? const <Object?>[]).any(
+        (question) =>
+            question is Map && _numbered.contains(question['template']),
+      );
 }
 
 /// The video a lesson of the server's has: a grammar lesson's own, or an
@@ -69,6 +94,8 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     'version': json.readInt('versionNo'),
     'versionId': json.readString('versionId'),
     'title': json.readString('titleAr'),
+    'typoMinLetters': ?json.readInt(ServerLessonExtras.typoMinLetters),
+    'speechPassPercent': ?json.readInt(ServerLessonExtras.speechPercent),
     'bookRef': ?_bookPage(json.readMap('bookPages')),
     'content': ?_content(json.readMap('content'), url, video, watching),
     'reader': ?_reader(json.readMap('content'), url, video, watching),
@@ -368,6 +395,17 @@ Map<String, Object?> unitTestQuestion(
         for (var i = 0; i < (body.readList('left')?.length ?? 0); i++) i,
       ],
     },
+    // A typed answer has nothing to stand for its key.
+    'listen_write' || 'gap_typing' => {
+      'answers': const ['?'],
+      'typoTolerance': false,
+    },
+    // The sentences come in the learner's own order.
+    'sentence_order' => {'sentences': body.readList('sentences')},
+    // As many slots as the word has letters; which, the server knows.
+    'spelling' => {
+      'answers': ['?' * (body.readInt('letterCount') ?? 1)],
+    },
     _ => {'optionId': firstOption},
   };
   return {
@@ -434,10 +472,57 @@ Map<String, Object?> _question(
       'gap_choice' => _gaps(body, key),
       'word_order' => _order(body, key),
       'matching' => _pairs(body, key, url),
+      // The sentence said; its text shows after the answer only.
+      'listen_write' => {
+        'prompt': {
+          'audio': ?url(body.readString('audioMediaId')),
+          'transcript': ?body.readString('transcript'),
+        },
+        'accepted': _strings(key.readList('answers')),
+        'typoTolerance': key.readBool('typoTolerance') ?? true,
+      },
+      // One `___`, and the base word for its brackets, when there is one.
+      'gap_typing' => {
+        'prompt': {
+          'en': body.readString('sentence'),
+          'baseWord': ?body.readString('baseWord'),
+        },
+        'accepted': _strings(key.readList('answers')),
+        'typoTolerance': key.readBool('typoTolerance') ?? false,
+      },
+      // In their right order; the app shows them in the learner's own.
+      'sentence_order' => {
+        'sentences': _strings(
+          key.readList('sentences') ?? body.readList('sentences'),
+        ),
+      },
+      // The letters come in an order that is the word's own, and stay so.
+      'spelling' => {
+        'word': _strings(key.readList('answers')).firstOrNull,
+        'letters': _strings(body.readList('letters')),
+        'image': ?url(body.readString('imageMediaId')),
+        'prompt': {'audio': ?url(body.readString('audioMediaId'))},
+      },
+      'repeat_sentence' => _sentenceToSay(body.readMap('sentence'), url),
       _ => const <String, Object?>{},
     },
   };
 }
+
+/// A sentence to say: one written for the question, with its own sound, or a
+/// reader's, which is a stretch of its lesson's whole sound.
+Map<String, Object?> _sentenceToSay(
+  Map<String, Object?>? sentence,
+  String? Function(String?) url,
+) => {
+  'source': {
+    'text': sentence?.readString('textEn'),
+    'ar': ?sentence?.readString('textAr'),
+    'audio': ?url(sentence?.readString('audioMediaId')),
+    'startMs': ?sentence?.readInt('startMs'),
+    'endMs': ?sentence?.readInt('endMs'),
+  },
+};
 
 List<Map<String, Object?>> _options(
   Map<String, Object?> body,

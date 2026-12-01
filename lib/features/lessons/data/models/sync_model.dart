@@ -59,8 +59,33 @@ Map<String, Object?>? serverAnswerOf(
   },
   ('matching', final PairsDraft d) => {'pairs': _places(question, d)},
   ('matching', final LinksDraft d) => {'pairs': _linked(question, d)},
+  // As the learner wrote it: the server does the comparing.
+  ('listenWrite' || 'fillTyped', final TextDraft d) => {
+    'text': d.text.length > _maxText ? d.text.substring(0, _maxText) : d.text,
+  },
+  // Each slot's sentence, as it came.
+  ('sentenceOrder', final SlotsDraft d) => {
+    'sentences': [for (final chip in d.chips) chip?.text ?? ''],
+  },
+  ('spelling', final SlotsDraft d) => {
+    'text': [for (final chip in d.chips) chip?.text ?? ''].join(),
+  },
+  // The places, from 0, of the sentence's words that were heard: nothing the
+  // learner said leaves the phone.
+  ('repeatSentence', final SpeechDraft d) => {
+    'heard': [
+      [
+        for (final (i, heard) in d.heard.indexed)
+          if (heard) i,
+      ],
+    ],
+  },
+  ('repeatSentence', SkippedDraft()) => {'skipped': true},
   _ => null,
 };
+
+/// The longest typed answer the server takes.
+const _maxText = 200;
 
 /// For each word, in the order it came, the place of what the learner put it
 /// with, among what came on the other side.

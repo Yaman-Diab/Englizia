@@ -1,0 +1,70 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [
+      {
+        "clientAttemptId": "90b32ca4-3ef4-48dd-9855-96c3f83bfc3a",
+        "status": "accepted",
+        "attemptId": "01a22912-9bc0-7d49-aed5-8dd2858f5476",
+        "isCorrect": true,
+        "typo": null,
+        "error": null
+      },
+      {
+        "clientAttemptId": "a555cd8b-aa98-4d48-8aec-6cef858b5f2a",
+        "status": "accepted",
+        "attemptId": "01a22912-9bc0-76bb-a115-7c676b5978b8",
+        "isCorrect": true,
+        "typo": null,
+        "error": null
+      },
+      {
+        "clientAttemptId": "2ee4cb05-6df3-4700-8fc4-ae5c73711bfc",
+        "status": "accepted",
+        "attemptId": "01a22912-9bc0-73db-ad50-66c56d14be07",
+        "isCorrect": false,
+        "typo": null,
+        "error": null
+      },
+      {
+        "clientAttemptId": "db8c0aa2-a49f-47dd-b40b-864a02382bf8",
+        "status": "accepted",
+        "attemptId": "01a22912-9bc0-7836-8712-7fbba2d645e8",
+        "isCorrect": true,
+        "typo": null,
+        "error": null
+      }
+    ],
+    "lessons": [
+      {
+        "lessonId": "01a22203-f910-702b-aa27-f378edb533e9",
+        "state": "completed",
+        "best": {
+          "firstTryCorrect": 3,
+          "questionCount": 4
+        }
+      }
+    ],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [],
+    "concepts": [
+      {
+        "conceptId": "01a21920-9fd2-7c15-adf4-2e2b656bfb95",
+        "status": "active",
+        "station": 1,
+        "stationsDone": 0,
+        "dueOn": "2026-11-30",
+        "errorCount": 1,
+        "masteredOn": null
+      }
+    ],
+    "serverTime": "2026-11-29T20:50:15.099Z"
+  },
+  "error": null,
+  "traceId": "6b6671bf30eae8d767e473b4f8d4d849"
+}
