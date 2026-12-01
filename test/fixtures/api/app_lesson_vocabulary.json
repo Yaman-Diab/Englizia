@@ -1,0 +1,471 @@
+{
+ "statusCode": 200,
+ "message": "Data retrieved successfully",
+ "data": {
+  "id": "01a21920-a3d1-7134-abb7-a1a85b208832",
+  "versionId": "01a21920-a74a-78a0-abc8-fdce01eb20fb",
+  "versionNo": 1,
+  "unitId": "01a1f24f-f52a-7be8-b2e8-eacf638e789f",
+  "type": "vocabulary",
+  "titleAr": "كلمات المزرعة",
+  "titleEn": "Farm words",
+  "objectiveAr": "أن تعرف ست كلمات من المزرعة وتستعملها في جملة.",
+  "objectiveEn": null,
+  "minutes": 5,
+  "bookPages": null,
+  "publishedAt": "2026-11-26T18:31:40.041Z",
+  "presenter": null,
+  "content": {
+   "type": "vocabulary",
+   "items": [
+    {
+     "id": "01a21920-a662-7b27-8983-04c0a7eaf158",
+     "word": "barn",
+     "pos": "noun",
+     "textAr": "حظيرة",
+     "imageMediaId": "01a21920-a476-743a-bf22-209c8eaee8dd",
+     "wordAudioMediaId": "01a21920-a561-7479-97f0-075c3d98043e",
+     "introAudioMediaId": null,
+     "example": {
+      "textEn": "The cows sleep in the barn.",
+      "highlight": [
+       5
+      ],
+      "translationAr": "تنام الأبقار في الحظيرة.",
+      "audioMediaId": "01a21920-a5b2-7ea7-a4d7-9ceb807d4da9"
+     }
+    },
+    {
+     "id": "01a21920-a662-7c2b-b96a-fe98d860420f",
+     "word": "chicken",
+     "pos": "noun",
+     "textAr": "دجاجة",
+     "imageMediaId": "01a21920-a527-76a3-b816-e144748dbd87",
+     "wordAudioMediaId": "01a21920-a5c6-725b-aeaf-6893d70240a7",
+     "introAudioMediaId": null,
+     "example": {
+      "textEn": "The chicken lays an egg.",
+      "highlight": [
+       1
+      ],
+      "translationAr": "الدجاجة تبيض بيضة.",
+      "audioMediaId": "01a21920-a5d8-7c51-b84c-81c4972f23e7"
+     }
+    },
+    {
+     "id": "01a21920-a662-7408-831a-7c609df72e45",
+     "word": "feed",
+     "pos": "verb",
+     "textAr": "يُطعم",
+     "imageMediaId": "01a21920-a53a-7843-9d34-f705519b3f16",
+     "wordAudioMediaId": "01a21920-a5e7-759b-9db9-a59071d2f2a9",
+     "introAudioMediaId": null,
+     "example": {
+      "textEn": "Sara feeds the chickens every morning.",
+      "highlight": [
+       1
+      ],
+      "translationAr": "تُطعم سارة الدجاج كل صباح.",
+      "audioMediaId": "01a21920-a5f6-742b-8f85-79decaf2953f"
+     }
+    },
+    {
+     "id": "01a21920-a662-70b4-aa98-3ac2ee633c05",
+     "word": "field",
+     "pos": "noun",
+     "textAr": "حقل",
+     "imageMediaId": null,
+     "wordAudioMediaId": "01a21920-a608-79ae-956d-aee0936a1839",
+     "introAudioMediaId": null,
+     "example": {
+      "textEn": "The horses run in the field.",
+      "highlight": [
+       5
+      ],
+      "translationAr": "تجري الخيول في الحقل.",
+      "audioMediaId": "01a21920-a617-71e9-9b07-9fc043e39349"
+     }
+    },
+    {
+     "id": "01a21920-a662-7b7e-bf38-956cc9f27cc2",
+     "word": "early",
+     "pos": "adverb",
+     "textAr": "باكرًا",
+     "imageMediaId": "01a21920-a547-7a55-a876-9237b9ab845a",
+     "wordAudioMediaId": "01a21920-a624-70a5-a00d-dba8f9821ef1",
+     "introAudioMediaId": null,
+     "example": {
+      "textEn": "The farmer gets up early.",
+      "highlight": [
+       4
+      ],
+      "translationAr": "يستيقظ المزارع باكرًا.",
+      "audioMediaId": null
+     }
+    },
+    {
+     "id": "01a21920-a662-75ba-b2e4-b1c0708c9749",
+     "word": "busy",
+     "pos": "adjective",
+     "textAr": "مشغول",
+     "imageMediaId": "01a21920-a553-7323-a150-c38651b84ab0",
+     "wordAudioMediaId": "01a21920-a634-71e7-8d08-bf7dfc90daa2",
+     "introAudioMediaId": null,
+     "example": {
+      "textEn": "My uncle is busy on the farm.",
+      "highlight": [
+       3
+      ],
+      "translationAr": "عمّي مشغول في المزرعة.",
+      "audioMediaId": "01a21920-a642-7186-8f06-16cc7ed7b44a"
+     }
+    }
+   ]
+  },
+  "questions": [
+   {
+    "versionId": "01a21920-a71e-7c8e-8df9-d3510d8c1175",
+    "template": "picture_choice",
+    "instructionAr": "اختر الصورة المناسبة",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": null,
+    "bookPages": null,
+    "body": {
+     "prompt": "barn",
+     "promptAudioMediaId": "01a21920-a561-7479-97f0-075c3d98043e",
+     "options": [
+      {
+       "id": "a",
+       "imageMediaId": "01a21920-a476-743a-bf22-209c8eaee8dd"
+      },
+      {
+       "id": "b",
+       "imageMediaId": "01a21920-a527-76a3-b816-e144748dbd87"
+      },
+      {
+       "id": "c",
+       "imageMediaId": "01a21920-a53a-7843-9d34-f705519b3f16"
+      },
+      {
+       "id": "d",
+       "imageMediaId": "01a21920-a547-7a55-a876-9237b9ab845a"
+      }
+     ]
+    },
+    "answerKey": {
+     "optionId": "a"
+    }
+   },
+   {
+    "versionId": "01a21920-a72e-7738-9f8d-f92b9b4765a3",
+    "template": "picture_choice",
+    "instructionAr": "اختر الصورة المناسبة",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": null,
+    "bookPages": null,
+    "body": {
+     "prompt": "chicken",
+     "promptAudioMediaId": "01a21920-a5c6-725b-aeaf-6893d70240a7",
+     "options": [
+      {
+       "id": "a",
+       "imageMediaId": "01a21920-a53a-7843-9d34-f705519b3f16"
+      },
+      {
+       "id": "b",
+       "imageMediaId": "01a21920-a527-76a3-b816-e144748dbd87"
+      },
+      {
+       "id": "c",
+       "imageMediaId": "01a21920-a547-7a55-a876-9237b9ab845a"
+      },
+      {
+       "id": "d",
+       "imageMediaId": "01a21920-a553-7323-a150-c38651b84ab0"
+      }
+     ]
+    },
+    "answerKey": {
+     "optionId": "b"
+    }
+   },
+   {
+    "versionId": "01a21920-a72e-7311-b3d9-0de277011695",
+    "template": "listen_choose",
+    "instructionAr": "استمع واختر ما سمعته",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": null,
+    "bookPages": null,
+    "body": {
+     "audioMediaId": "01a21920-a561-7479-97f0-075c3d98043e",
+     "transcript": "barn",
+     "options": [
+      {
+       "id": "a",
+       "text": "barn"
+      },
+      {
+       "id": "b",
+       "text": "chicken"
+      },
+      {
+       "id": "c",
+       "text": "feed"
+      },
+      {
+       "id": "d",
+       "text": "field"
+      }
+     ]
+    },
+    "answerKey": {
+     "optionId": "a"
+    }
+   },
+   {
+    "versionId": "01a21920-a72e-74d5-808a-227642047d7d",
+    "template": "listen_choose",
+    "instructionAr": "استمع واختر ما سمعته",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": null,
+    "bookPages": null,
+    "body": {
+     "audioMediaId": "01a21920-a5c6-725b-aeaf-6893d70240a7",
+     "transcript": "chicken",
+     "options": [
+      {
+       "id": "a",
+       "text": "feed"
+      },
+      {
+       "id": "b",
+       "text": "chicken"
+      },
+      {
+       "id": "c",
+       "text": "field"
+      },
+      {
+       "id": "d",
+       "text": "early"
+      }
+     ]
+    },
+    "answerKey": {
+     "optionId": "b"
+    }
+   },
+   {
+    "versionId": "01a21920-a72e-738a-a6c3-b945efd72d57",
+    "template": "matching",
+    "instructionAr": "طابق كل كلمة بمعناها",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": null,
+    "bookPages": null,
+    "body": {
+     "rightKind": "text",
+     "left": [
+      "barn",
+      "chicken",
+      "feed",
+      "field",
+      "early"
+     ],
+     "right": [
+      {
+       "text": "حظيرة",
+       "imageMediaId": null
+      },
+      {
+       "text": "دجاجة",
+       "imageMediaId": null
+      },
+      {
+       "text": "يُطعم",
+       "imageMediaId": null
+      },
+      {
+       "text": "حقل",
+       "imageMediaId": null
+      },
+      {
+       "text": "باكرًا",
+       "imageMediaId": null
+      }
+     ]
+    },
+    "answerKey": {
+     "pairs": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   },
+   {
+    "versionId": "01a21920-a72e-7092-a69d-eca1f46e0f91",
+    "template": "matching",
+    "instructionAr": "طابق كل كلمة بمعناها",
+    "instructionIsDefault": true,
+    "instructionAudioMediaId": null,
+    "hintAr": null,
+    "explanationAr": null,
+    "bookPages": null,
+    "body": {
+     "rightKind": "text",
+     "left": [
+      "busy",
+      "barn",
+      "chicken",
+      "feed",
+      "field"
+     ],
+     "right": [
+      {
+       "text": "مشغول",
+       "imageMediaId": null
+      },
+      {
+       "text": "حظيرة",
+       "imageMediaId": null
+      },
+      {
+       "text": "دجاجة",
+       "imageMediaId": null
+      },
+      {
+       "text": "يُطعم",
+       "imageMediaId": null
+      },
+      {
+       "text": "حقل",
+       "imageMediaId": null
+      }
+     ]
+    },
+    "answerKey": {
+     "pairs": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  ],
+  "media": {
+   "01a21920-a476-743a-bf22-209c8eaee8dd": {
+    "kind": "image",
+    "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a476-743a-bf22-209c8eaee8dd.webp",
+    "sizeBytes": 3828,
+    "video": null
+   },
+   "01a21920-a561-7479-97f0-075c3d98043e": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a561-7479-97f0-075c3d98043e.mp3",
+    "sizeBytes": 7437,
+    "video": null
+   },
+   "01a21920-a5b2-7ea7-a4d7-9ceb807d4da9": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a5b2-7ea7-a4d7-9ceb807d4da9.mp3",
+    "sizeBytes": 13863,
+    "video": null
+   },
+   "01a21920-a527-76a3-b816-e144748dbd87": {
+    "kind": "image",
+    "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a527-76a3-b816-e144748dbd87.webp",
+    "sizeBytes": 4528,
+    "video": null
+   },
+   "01a21920-a5c6-725b-aeaf-6893d70240a7": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a5c6-725b-aeaf-6893d70240a7.mp3",
+    "sizeBytes": 7593,
+    "video": null
+   },
+   "01a21920-a5d8-7c51-b84c-81c4972f23e7": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a5d8-7c51-b84c-81c4972f23e7.mp3",
+    "sizeBytes": 12139,
+    "video": null
+   },
+   "01a21920-a53a-7843-9d34-f705519b3f16": {
+    "kind": "image",
+    "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a53a-7843-9d34-f705519b3f16.webp",
+    "sizeBytes": 7020,
+    "video": null
+   },
+   "01a21920-a5e7-759b-9db9-a59071d2f2a9": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a5e7-759b-9db9-a59071d2f2a9.mp3",
+    "sizeBytes": 6810,
+    "video": null
+   },
+   "01a21920-a5f6-742b-8f85-79decaf2953f": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a5f6-742b-8f85-79decaf2953f.mp3",
+    "sizeBytes": 18251,
+    "video": null
+   },
+   "01a21920-a608-79ae-956d-aee0936a1839": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a608-79ae-956d-aee0936a1839.mp3",
+    "sizeBytes": 7437,
+    "video": null
+   },
+   "01a21920-a617-71e9-9b07-9fc043e39349": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a617-71e9-9b07-9fc043e39349.mp3",
+    "sizeBytes": 13236,
+    "video": null
+   },
+   "01a21920-a547-7a55-a876-9237b9ab845a": {
+    "kind": "image",
+    "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a547-7a55-a876-9237b9ab845a.webp",
+    "sizeBytes": 5324,
+    "video": null
+   },
+   "01a21920-a624-70a5-a00d-dba8f9821ef1": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a624-70a5-a00d-dba8f9821ef1.mp3",
+    "sizeBytes": 6339,
+    "video": null
+   },
+   "01a21920-a553-7323-a150-c38651b84ab0": {
+    "kind": "image",
+    "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a553-7323-a150-c38651b84ab0.webp",
+    "sizeBytes": 6052,
+    "video": null
+   },
+   "01a21920-a634-71e7-8d08-bf7dfc90daa2": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a634-71e7-8d08-bf7dfc90daa2.mp3",
+    "sizeBytes": 6810,
+    "video": null
+   },
+   "01a21920-a642-7186-8f06-16cc7ed7b44a": {
+    "kind": "audio",
+    "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a642-7186-8f06-16cc7ed7b44a.mp3",
+    "sizeBytes": 14803,
+    "video": null
+   }
+  },
+  "hiddenQuestionCount": 0
+ },
+ "error": null,
+ "traceId": "f223557c1437b0255016fe2efe87e672"
+}

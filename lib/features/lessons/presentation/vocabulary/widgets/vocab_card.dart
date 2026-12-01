@@ -21,6 +21,9 @@ String vocabKindName(VocabKind kind) => switch (kind) {
   VocabKind.verb => 'vocab_kind_verb'.tr(),
   VocabKind.adjective => 'vocab_kind_adjective'.tr(),
   VocabKind.adverb => 'vocab_kind_adverb'.tr(),
+  VocabKind.preposition => 'vocab_kind_preposition'.tr(),
+  VocabKind.pronoun => 'vocab_kind_pronoun'.tr(),
+  VocabKind.conjunction => 'vocab_kind_conjunction'.tr(),
   VocabKind.phrase => 'vocab_kind_phrase'.tr(),
 };
 
@@ -130,14 +133,16 @@ class VocabCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Semantics(
-                            button: true,
-                            label: 'reader_listen_to'.tr(
-                              namedArgs: {'text': word.word},
-                            ),
+                            button: word.audioUrl != null,
+                            label: word.audioUrl == null
+                                ? word.word
+                                : 'reader_listen_to'.tr(
+                                    namedArgs: {'text': word.word},
+                                  ),
                             excludeSemantics: true,
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
-                              onTap: onSayWord,
+                              onTap: word.audioUrl == null ? null : onSayWord,
                               child: Text(
                                 word.word,
                                 textAlign: TextAlign.center,
@@ -149,12 +154,15 @@ class VocabCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.md),
-                        _SayWordButton(
-                          run: view.wordRun,
-                          failed: view.audioFailed,
-                          onTap: onSayWord,
-                        ),
+                        // A word with no sound has no button for it.
+                        if (word.audioUrl != null) ...[
+                          const SizedBox(width: AppSpacing.md),
+                          _SayWordButton(
+                            run: view.wordRun,
+                            failed: view.audioFailed,
+                            onTap: onSayWord,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -177,77 +185,85 @@ class VocabCard extends StatelessWidget {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.lg,
-                AppSpacing.xl - AppSpacing.xs,
-                0,
+            // «في جملة», for a card that has an example.
+            if (word.example case final example?) ...[
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.lg,
+                  AppSpacing.xl - AppSpacing.xs,
+                  0,
+                ),
+                child: Divider(height: 1, color: context.scheme.outlineVariant),
               ),
-              child: Divider(height: 1, color: context.scheme.outlineVariant),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.md + AppSpacing.xxs,
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.xl - AppSpacing.xs,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'vocab_in_sentence'.tr(),
-                    style: texts.caption.copyWith(color: colors.textSecondary),
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: VocabExampleText(
-                            example: word.example,
-                            run: view.exampleRun,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        if (word.example.audioUrl != null)
-                          _SayExampleButton(
-                            playing: view.exampleRun != null,
-                            failed: view.audioFailed,
-                            onTap: onSayExample,
-                          ),
-                      ],
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.md + AppSpacing.xxs,
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.xl - AppSpacing.xs,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'vocab_in_sentence'.tr(),
+                      style: texts.caption.copyWith(
+                        color: colors.textSecondary,
+                      ),
                     ),
-                  ),
-                  SmoothSize(
-                    child: view.revealed
-                        ? Padding(
-                            padding: const EdgeInsetsDirectional.only(
-                              top: AppSpacing.sm + AppSpacing.xxs,
+                    const SizedBox(height: AppSpacing.xxs),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: VocabExampleText(
+                              example: example,
+                              run: view.exampleRun,
                             ),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: Text(
-                                word.example.arabic,
-                                textDirection: TextDirection.rtl,
-                                style: texts.body.copyWith(
-                                  color: colors.textSecondary,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          if (example.audioUrl != null)
+                            _SayExampleButton(
+                              playing: view.exampleRun != null,
+                              failed: view.audioFailed,
+                              onTap: onSayExample,
+                            ),
+                        ],
+                      ),
+                    ),
+                    SmoothSize(
+                      child: view.revealed
+                          ? Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                top: AppSpacing.sm + AppSpacing.xxs,
+                              ),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  example.arabic ?? '',
+                                  textDirection: TextDirection.rtl,
+                                  style: texts.body.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
                                 ),
                               ),
-                            ),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
-                  if (!view.revealed && onReveal != null) ...[
-                    const SizedBox(height: AppSpacing.sm + AppSpacing.xxs),
-                    _RevealButton(onTap: onReveal!),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
+                    // An example with no translation offers none.
+                    if (!view.revealed &&
+                        onReveal != null &&
+                        example.arabic != null) ...[
+                      const SizedBox(height: AppSpacing.sm + AppSpacing.xxs),
+                      _RevealButton(onTap: onReveal!),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
