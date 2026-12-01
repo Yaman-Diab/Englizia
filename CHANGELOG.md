@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A word's note from the content team shows on its card's back and in its details, as it does in a text.
 - Home's «راجع اليوم» comes from the server: the words due today, about how long they take, and the same count on «تدرّب»'s badge; it shows as soon as words are due, and a review just finished is counted at once.
 - Shadowing remembers you on any phone: each sentence's best try is kept on the server, and your first try is set against your last, for «أفضل من محاولتك السابقة».
 - A vocabulary lesson comes from the server: its cards with their pictures and sounds, an example where a word has one, and the star, which saves the word to your words.
@@ -86,6 +87,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- In «كلماتي», «تتعلّمها» holds every word not yet in the fifth box, and «ثابتة» the fifth box alone, as the server counts them.
 - A typed answer is marked as the server marks it: short forms count either way («I'm» and «I am», «don't» and «do not»), two letters changed over is one slip, and a slip is forgiven in one word only. «تخطَّ» on a sentence to say, and «لا أستطيع التحدث الآن», are told to the server so the lesson still completes.
 - «أنا» no longer has a row for the privacy policy and terms: they are in the settings, and where you create your account.
 - A lesson's video now comes from the server: it plays from an address given for a while, carries on from where it was left on any phone, and what was watched is kept there.

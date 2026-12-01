@@ -38,6 +38,7 @@ final class BankWord extends Equatable {
     this.sentenceArabic = '',
     this.unitId,
     this.kind,
+    this.note,
     this.highlighted = const {},
     this.imageUrl,
     this.audioUrl,
@@ -56,6 +57,9 @@ final class BankWord extends Equatable {
 
   /// Its meaning in the sentence it was saved from.
   final String arabic;
+
+  /// The content team's note on a span, in Arabic; most have none.
+  final String? note;
 
   /// The lesson's sentence with it; a kids' word has none.
   final String sentence;
@@ -95,6 +99,7 @@ final class BankWord extends Equatable {
     word: word,
     kind: kind,
     arabic: arabic,
+    note: note,
     sentence: sentence,
     sentenceArabic: sentenceArabic,
     unitId: unitId,
@@ -118,6 +123,7 @@ final class BankWord extends Equatable {
     word,
     kind,
     arabic,
+    note,
     sentence,
     sentenceArabic,
     highlighted,

@@ -43,12 +43,12 @@ The whole bank in one answer, the last saved first (`test/fixtures/api/app_word_
 
 | Field | The app |
 |---|---|
-| `today`, `counts`, `due` | Not read. The phone counts its own words, by its own day, so the numbers hold with no connection: what is due is every card whose `dueOn` isn't after today. The two agree while the phone's time zone is the account's, which the app sends as the phone's own ([auth.md](auth.md)) |
+| `today`, `counts`, `due` | Not read. The phone counts its own words, by its own day, so the numbers hold with no connection: what is due is every card whose `dueOn` isn't after today. The two agree while the phone's time zone is the account's, which the app sends as the phone's own ([auth.md](auth.md)). «تتعلّمها» in «كلماتي» is a card of boxes 1 to 4 and «ثابتة» one of the fifth, as `counts.learning` and `counts.mastered` are (the server's rule R218; the owner, 2026-12-01) |
 | `id` | The card's, for a review and a deletion |
 | `source` | `kind` is `vocabulary` or `span`. `lessonTitleAr` is «من: يوم في المزرعة»; `lessonId` and `itemId` give the lesson its star |
 | `text` | The word, or a span's base form («turn off», and «big» for a sentence's «bigger») |
 | `pos`, `spanKind` | The badge: a vocabulary word's `pos` (`noun`, `verb`, `adjective`, `adverb`…), or a span's `word`, `phrasal_verb`, `expression` («تعبير»). Another shows none |
-| `textAr`, `noteAr` | The meaning; either may be null. `noteAr`, a span's note («bigger صيغة المقارنة من big.»), isn't shown: the card's back has no place drawn for it |
+| `textAr`, `noteAr` | The meaning; either may be null. `noteAr` is the content team's note on a span («bigger صيغة المقارنة من big.»), mostly null: shown on the card's back (9.03) and in the word's details (9.06) in the reader's grey box (6.04), under the meaning and the kind and over the sentence, and nowhere when null. Neither screen draws it yet; the backend is asking the designer to |
 | `imageUrl`, `audioUrl` | The word's picture and sound. A span has no sound of its own, and a picture only from a kids' story. With no picture the card shows the word's first letter |
 | `sentence` | The example, or the span's sentence; `highlight` counts its words from 0, a word being what lies between two spaces. A vocabulary word's `audioUrl` is the example alone. A span's is its **lesson's whole sound**, played from `startMs` to `endMs`. A span of an interactive video has none |
 | `box`, `dueOn` | 1 to 5, and the learner's day it is next due, a date with no time |
@@ -68,7 +68,7 @@ A review is every card due, the longest waiting first, the fifth box's among the
 | «عرفتها» | The next; the fifth stays | Today and the new box's days (1, 3, 7, 14, 30) |
 | «لم أعرفها» | The first | Tomorrow |
 
-**«راجع على أي حال»** (S §10.1), with nothing due, is practice alone: the server counts an answer only on a card's day (`word_bank.not_due`), so those cards keep their box and day, nothing is sent, each answer's line says when the card really comes («تراها بعد 3 أيام»), and the end says how many were seen and no more.
+**«راجع على أي حال»** (S §10.1), with nothing due, is practice alone, as the backend means it (2026-12-01): a card moves only on its day (R217, R218), as reviewing early does nothing for the boxes and would carry a word to the fifth in a day. So those cards keep their box and day, nothing is sent (the server would answer `word_bank.not_due` to each), each answer's line says when the card really comes («تراها بعد 3 أيام»), and the end says how many were seen, with no counts of words up or back (9.04). 9.01 draws no empty state with the button: the backend keeps it and is asking the designer for one.
 
 ## `POST /api/v1/app/word-bank/reviews`
 
@@ -103,6 +103,6 @@ The whole request is refused only when it can't be read (`400 validation.failed`
 
 ## Questions for the backend team
 
-1. «راجع على أي حال» (S §10.1, design 9.01): with nothing due, should those answers count? Today the server refuses them (`word_bank.not_due`), so the app keeps them to the phone and moves no card.
-2. «تتعلّمها» and «ثابتة» in «كلماتي» (design 9.05): the requirements have the first two boxes as «تتعلّمها» (S §10.4), which the app filters by; `counts.learning` is boxes 1 to 4 and `counts.mastered` the fifth. Which is meant?
-3. `noteAr`: where should a span's note show on the card (design 9.03 has no place for it)?
+1. Answered (2026-12-01): «راجع على أي حال» counts nothing and sends nothing (above).
+2. Answered (2026-12-01): «تتعلّمها» is boxes 1 to 4 and «ثابتة» the fifth, by the server's rule; the owner took it, and S §10.4 says so now. The backend asked which file had «the first two boxes»: the student app's requirements, §10.4.
+3. Answered (2026-12-01): `noteAr` shows in the reader's grey box on 9.03 and 9.06 (above).

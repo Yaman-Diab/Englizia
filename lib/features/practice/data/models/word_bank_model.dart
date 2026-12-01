@@ -66,6 +66,7 @@ final class WordBankModel {
         word: _required(json.readString('base')),
         kind: _kinds[json.readString('kind')],
         arabic: _required(json.readString('ar')),
+        note: json.readString('note'),
         sentence: sentence.readString('en') ?? '',
         sentenceArabic: sentence.readString('ar') ?? '',
         unitId: json.readString('unitId'),
@@ -121,6 +122,7 @@ final class WordBankModel {
           'base': word.word,
           'kind': ?word.kind?.name,
           'ar': word.arabic,
+          'note': ?word.note,
           'sentence': {
             'en': word.sentence,
             'ar': word.sentenceArabic,

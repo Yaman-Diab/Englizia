@@ -193,6 +193,11 @@ void main() {
       expect(turnOff.sentenceTo, const Duration(milliseconds: 22319));
       expect(turnOff.sourceLessonId, '01a2160b-d9a5-7a4c-a3a5-47829fa48bc0');
       expect(turnOff.sourceItemId, 'sp4');
+      expect(turnOff.note, isNull, reason: 'most have none');
+      expect(
+        words.firstWhere((w) => w.note != null).note,
+        'bigger صيغة المقارنة من big.',
+      );
       expect(
         words.firstWhere((w) => w.word == 'have breakfast').kind,
         WordKind.idiom,
@@ -316,12 +321,13 @@ void main() {
       expect(daysUntilDue(at(2, DateTime(2026, 11, 2)), now), 1);
     });
 
-    test('boxes count their words, and the first two are still learning', () {
+    test('boxes count their words; all but the fifth are still learning', () {
       final bank = WordBank(words: [at(1, now), at(2, now), at(5, now)]);
 
       expect(boxCounts(bank), [1, 1, 0, 0, 1]);
-      expect(isLearning(at(2, now)), isTrue);
-      expect(isLearning(at(3, now)), isFalse);
+      expect(isLearning(at(1, now)), isTrue);
+      expect(isLearning(at(4, now)), isTrue);
+      expect(isLearning(at(5, now)), isFalse);
     });
   });
 

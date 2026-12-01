@@ -36,6 +36,8 @@ Map<String, Object?> wordFromServer(Map<String, Object?> json) {
         ?(_spanKinds[json.readString('spanKind')] ?? json.readString('pos')),
     // A span may come with no meaning written.
     'ar': json.readString('textAr') ?? '',
+    // A span's note, shown on the card's back and in the word's details.
+    'note': ?json.readString('noteAr'),
     if (sentence != null)
       'sentence': {
         'en': sentence.readString('textEn') ?? '',

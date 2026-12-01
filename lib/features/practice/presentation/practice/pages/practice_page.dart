@@ -189,6 +189,8 @@ class _BankCard extends StatelessWidget {
                 onPressed: onReview,
               )
             else ...[
+              // ASSUMPTION(design): 9.01 draws no empty state; the backend
+              // keeps this button and is asking the designer for one.
               _NothingDue(bank: bank),
               const SizedBox(height: AppSpacing.md),
               AppButton(
