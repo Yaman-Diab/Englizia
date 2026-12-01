@@ -22,6 +22,21 @@ abstract interface class ConceptRepository {
   /// «أبلغ عن مشكلة» on a question: a made one goes straight to review.
   Future<void> report(Concept concept, ProblemReason reason);
 
+  /// The silent questions of [trackId] kept on the phone, those answered
+  /// already left out.
+  List<SilentQuestion> silentFor(String trackId);
+
+  /// A silent question's answer: sent as a concept's, and moving it the same
+  /// way, with nothing on the screen.
+  Future<void> answerSilent(
+    SilentQuestion silent,
+    ExerciseDraft draft, {
+    bool hinted = false,
+  });
+
+  /// «أبلغ عن مشكلة» on a silent question.
+  Future<void> reportSilent(SilentQuestion silent, ProblemReason reason);
+
   /// Sends what is waiting. Never fails.
   Future<void> sendPending();
 }

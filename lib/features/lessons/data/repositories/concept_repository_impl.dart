@@ -60,7 +60,8 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     null => null,
   };
 
-  /// Concepts answered and not yet heard of by the server are done for today.
+  /// Concepts answered and not yet heard of by the server are done for today,
+  /// silent ones too.
   ConceptBank _answeredAway(ConceptBank bank) {
     final answered = {
       for (final entry in _queue.entries)
@@ -70,6 +71,9 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     if (answered.isEmpty) return bank;
     return bank.copyWith(
       due: [...bank.due.where((concept) => !answered.contains(concept.id))],
+      silent: [
+        ...bank.silent.where((silent) => !answered.contains(silent.conceptId)),
+      ],
     );
   }
 
@@ -101,24 +105,7 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     required bool correct,
   }) async {
     final kept = _kept;
-    final question = kept?.questionOf(concept.id);
-    final questionId = question?.readString('id');
-    final answer = question == null ? null : serverAnswerOf(question, draft);
-    if (questionId != null && answer != null) {
-      await _queue.add({
-        'kind': _answerKind,
-        'conceptId': concept.id,
-        'request': conceptReviewToJson(
-          attemptId: SettingsStorageService.randomId(),
-          conceptId: concept.id,
-          questionId: questionId,
-          answer: answer,
-          at: _now(),
-        ),
-      });
-    } else {
-      AppLogger.warning('A concept\'s answer with nothing to send');
-    }
+    await _enqueueAnswer(kept, concept.id, draft);
     return outcomeOf(
       concept.stations,
       correct: correct,
@@ -126,13 +113,86 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     );
   }
 
+  /// An answer to the question [conceptId] is asked with. One to a question
+  /// the server doesn't mark has nothing to send.
+  Future<void> _enqueueAnswer(
+    ConceptBankModel? kept,
+    String conceptId,
+    ExerciseDraft draft, {
+    bool hinted = false,
+  }) async {
+    final question = kept?.questionOf(conceptId);
+    final questionId = question?.readString('id');
+    final answer = question == null ? null : serverAnswerOf(question, draft);
+    if (questionId == null || answer == null) {
+      AppLogger.warning('A concept\'s answer with nothing to send');
+      return;
+    }
+    await _queue.add({
+      'kind': _answerKind,
+      'conceptId': conceptId,
+      'request': conceptReviewToJson(
+        attemptId: SettingsStorageService.randomId(),
+        conceptId: conceptId,
+        questionId: questionId,
+        answer: answer,
+        at: _now(),
+        hinted: hinted,
+      ),
+    });
+  }
+
   @override
-  Future<void> report(Concept concept, ProblemReason reason) => _queue.add({
+  List<SilentQuestion> silentFor(String trackId) => [
+    for (final silent in keptBank?.silent ?? const <SilentQuestion>[])
+      if (silent.trackId == trackId) silent,
+  ];
+
+  /// Its question leaves the bank kept on the phone, so no lesson asks it
+  /// again before the server's next word.
+  @override
+  Future<void> answerSilent(
+    SilentQuestion silent,
+    ExerciseDraft draft, {
+    bool hinted = false,
+  }) async {
+    final kept = _kept;
+    await _enqueueAnswer(kept, silent.conceptId, draft, hinted: hinted);
+    if (kept == null) return;
+    try {
+      await _settings.setConcepts(
+        jsonEncode({
+          ...kept.json,
+          'silent': [
+            for (final item
+                in kept.json.readList('silent') ?? const <Object?>[])
+              if (item is! Map || item['id'] != silent.conceptId) item,
+          ],
+        }),
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(error, stackTrace, 'Keeping the concepts failed');
+    }
+  }
+
+  @override
+  Future<void> report(Concept concept, ProblemReason reason) =>
+      _report(concept.id, concept.question?.id, reason);
+
+  @override
+  Future<void> reportSilent(SilentQuestion silent, ProblemReason reason) =>
+      _report(silent.conceptId, silent.question.id, reason);
+
+  Future<void> _report(
+    String conceptId,
+    String? questionId,
+    ProblemReason reason,
+  ) => _queue.add({
     'kind': _reportKind,
     'request': {
       'reportId': SettingsStorageService.randomId(),
-      'conceptId': concept.id,
-      'questionId': ?concept.question?.id,
+      'conceptId': conceptId,
+      'questionId': ?questionId,
       'reason': reason.name,
     },
   });

@@ -41,11 +41,18 @@ It is put in the app's own shape first (`server_mistake_bank.dart`), which the m
 | `later[]` | «لاحقًا · 2», each with when it comes (`dueOn`) |
 | `mastered[]` | «أتقنت 7 مفاهيم», by name |
 | `trackId`, `dueOn` of a due one, `counts`, `today`, `masteredOn` | Not read: the lists give the counts, and the server what is due |
-| `silent[]` | Not read yet (below) |
+| `silent[]` | Added to the end of a lesson (below) |
 
 It comes with an `ETag`, and `If-None-Match` answers `304` with no body when nothing changed (tried); the app asks for it whole each time. It is asked for as «تدرّب» opens (for its row), as the list opens, and as it comes back from a session, after the answers waiting are sent.
 
-**Silent concepts.** A child's, or one of a track whose map has `features.errorBankUi: false`, never shows: not on 9.01, 10.01, the counts or «راجع اليوم». When due, it comes in `silent` (`{conceptId, trackId, station, question}`, up to two a read), its question to be added at the end of the next lesson opened in `trackId`, with no card, no station and no place in the lesson's progress bar, and its answer sent in `reviews`. The app doesn't add them yet (STATUS D-141).
+**Silent concepts.** A child's, or one of a track whose map has `features.errorBankUi: false`, never shows: not on 9.01, 10.01, the counts or «راجع اليوم». When due, it comes in `silent` (`{conceptId, trackId, station, question}`, up to two a read). The app asks for the bank as a lesson opens, in the background, and once the lesson's own questions are done it adds the silent questions of the lesson's track, as the bank kept has them, before the lesson's end:
+
+- No card and no station: the question with the lessons' own body and feedback, «اشرح لي» left out, as the question isn't the lesson's.
+- No place in the lesson: the progress bar counts the lesson's questions and stays full; the lesson's counts, its stars and what completes it leave them out, and nothing goes to `attempts`.
+- Its answer goes in `reviews` with its `conceptId`, as a concept's, its hint counted if opened, and the question leaves the bank kept on the phone, so no lesson asks it again before the server's next word. Skipped, it is left: the bank brings it back another day. A report on it names its concept.
+- `ASSUMPTION(api)`: the lesson's track is the active one, as a lesson opens from the active track's map; the server's lesson names only its `unitId`.
+
+A child's lessons don't open from the server yet (STATUS D-133), so a child's silent questions wait for them (STATUS D-141).
 
 ## Answers: `POST /api/v1/app/sync`'s `reviews`
 

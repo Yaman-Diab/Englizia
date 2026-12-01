@@ -120,7 +120,7 @@ class ExercisePage extends StatelessWidget {
                   height: _topBarHeight,
                   child: ExerciseTopBar(
                     position: state.position,
-                    total: state.questions.length,
+                    total: state.lessonCount,
                     hasHint: state.question?.hint != null,
                     hintOpen: state.hintOpen,
                     hintUsed: state.hintUsed,
@@ -204,7 +204,7 @@ class _Footer extends StatelessWidget {
         draft: state.draft,
         hinted: state.hintUsed,
         xp: state.xpPerAnswer,
-        explainEnabled: state.explainEnabled,
+        explainEnabled: state.explains,
         clip: FeedbackClip(
           playing: state.audio == ClipStatus.playing,
           onToggle: cubit.toggleAnswerClip,

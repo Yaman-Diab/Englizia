@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Where the mistake bank's screens are off, a concept to strengthen comes as one more question at the end of your next lesson, without moving its progress bar or its count.
 - «مفاهيم للتقوية» comes from the server: a mistake in a lesson or a unit's test brings its concept here the next day, with a new question each time, on any phone; «تدرّب» counts them on its row and badge, and home's «راجع اليوم» names them beside the words.
 - A word's note from the content team shows on its card's back and in its details, as it does in a text.
 - Home's «راجع اليوم» comes from the server: the words due today, about how long they take, and the same count on «تدرّب»'s badge; it shows as soon as words are due, and a review just finished is counted at once.

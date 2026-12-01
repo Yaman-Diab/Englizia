@@ -8,9 +8,11 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/state/load_status.dart';
+import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
+import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dart';
 import 'package:equatable/equatable.dart';
@@ -33,6 +35,8 @@ final class ExerciseState extends Equatable {
     this.right = const {},
     this.uncounted = const {},
     this.pending = const {},
+    this.silent = const {},
+    this.silentDone = const {},
     this.outline = const LessonOutline(),
     this.audio = ClipStatus.idle,
     this.slow = false,
@@ -73,6 +77,13 @@ final class ExerciseState extends Equatable {
 
   /// Waiting for the server to judge them.
   final Set<String> pending;
+
+  /// The mistake bank's silent questions added after the lesson's own: no
+  /// part of its bar, its counts or what completes it.
+  final Set<String> silent;
+
+  /// Silent questions answered or skipped.
+  final Set<String> silentDone;
   final LessonOutline outline;
   final ClipStatus audio;
 
@@ -96,6 +107,15 @@ final class ExerciseState extends Equatable {
 
   bool get hintUsed => hinted.contains(question?.id);
 
+  /// The lesson's own questions, the bar's length.
+  int get lessonCount => questions.length - silent.length;
+
+  /// Showing a silent question.
+  bool get atSilent => silent.contains(question?.id);
+
+  /// «اشرح لي» under a wrong answer: a silent question isn't the lesson's.
+  bool get explains => explainEnabled && !atSilent;
+
   bool get checked => evaluation != null;
 
   bool get canCheck => (draft?.isComplete ?? false) && !checked;
@@ -110,8 +130,8 @@ final class ExerciseState extends Equatable {
       };
 
   /// How far along the bar: this question counts once moved past, not when it
-  /// is merely answered.
-  int get position => finished ? questions.length : index;
+  /// is merely answered. The silent questions keep it full.
+  int get position => finished || index > lessonCount ? lessonCount : index;
 
   ExerciseState copyWith({
     LoadStatus? load,
@@ -129,6 +149,8 @@ final class ExerciseState extends Equatable {
     Set<String>? right,
     Set<String>? uncounted,
     Set<String>? pending,
+    Set<String>? silent,
+    Set<String>? silentDone,
     LessonOutline? outline,
     ClipStatus? audio,
     bool? slow,
@@ -153,6 +175,8 @@ final class ExerciseState extends Equatable {
     right: right ?? this.right,
     uncounted: uncounted ?? this.uncounted,
     pending: pending ?? this.pending,
+    silent: silent ?? this.silent,
+    silentDone: silentDone ?? this.silentDone,
     outline: outline ?? this.outline,
     audio: audio ?? this.audio,
     slow: slow ?? this.slow,
@@ -180,6 +204,8 @@ final class ExerciseState extends Equatable {
     right,
     uncounted,
     pending,
+    silent,
+    silentDone,
     outline,
     audio,
     slow,
@@ -203,7 +229,11 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     this._connectivity,
     this._sounds, {
     required this.lessonId,
+    ConceptRepository? concepts,
+    String? Function()? trackId,
   }) : _clip = ClipPlayback(player),
+       _concepts = concepts,
+       _trackId = trackId,
        super(const ExerciseState());
 
   /// "Slower" plays the same file at this speed (S §7.3).
@@ -214,6 +244,15 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   final ConnectivityService _connectivity;
   final SoundPlayer _sounds;
   final String lessonId;
+
+  /// The mistake bank, whose silent questions of this lesson's track come at
+  /// its end (docs/api/concepts.md).
+  final ConceptRepository? _concepts;
+
+  /// The lesson's track: the active one, as a lesson opens from its map.
+  final String? Function()? _trackId;
+  final _silentById = <String, SilentQuestion>{};
+  var _silentAdded = false;
   StreamSubscription<bool>? _connection;
   StreamSubscription<AttemptVerdict>? _verdicts;
   final _clock = Stopwatch();
@@ -221,7 +260,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
 
   int get _seconds => _secondsBefore + _clock.elapsed.inSeconds;
 
-  /// What the lesson's end starts from.
+  /// What the lesson's end starts from: its own questions alone.
   LessonSummary get summary => LessonSummary(
     lessonId: lessonId,
     lessonVersion: state.lessonVersion,
@@ -235,6 +274,9 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   Future<void> start() async {
     _connection ??= _connectivity.onlineChanges.listen(_setOnline);
     _verdicts ??= _lessons.verdicts.listen(_takeVerdict);
+    // Today's silent questions, before the lesson's end needs them; the bank
+    // kept serves when there is no connection.
+    if (_concepts case final concepts?) unawaited(concepts.getBank());
     final online = await _connectivity.isOnline();
     if (isClosed) return;
     emit(
@@ -292,11 +334,13 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     );
   }
 
-  /// The first question from [from] not done yet, or the lesson's end.
+  /// The first question from [from] not done yet, then the silent ones, or
+  /// the lesson's end.
   Future<void> _showFrom(int from) async {
     for (var i = from; i < state.questions.length; i++) {
       final candidate = state.questions[i];
       if (!state.done.contains(candidate.id) &&
+          !state.silentDone.contains(candidate.id) &&
           !(state.speechOff && candidate.isSpeech)) {
         emit(
           state.copyWith(
@@ -314,8 +358,41 @@ class ExerciseCubit extends Cubit<ExerciseState> {
         return;
       }
     }
+    if (_addSilent()) return _showFrom(state.lessonCount);
     await _lessons.clearProgress(lessonId);
     if (!isClosed) emit(state.copyWith(finished: true));
+  }
+
+  /// Once, after the lesson's own questions: the silent ones of its track,
+  /// as the bank kept has them. True when there were any.
+  bool _addSilent() {
+    if (_silentAdded) return false;
+    _silentAdded = true;
+    final track = _trackId?.call();
+    final concepts = _concepts;
+    if (track == null || concepts == null) return false;
+    final known = {for (final question in state.questions) question.id};
+    final added = [
+      for (final silent in concepts.silentFor(track))
+        if (!known.contains(silent.question.id)) silent,
+    ];
+    if (added.isEmpty) return false;
+    for (final silent in added) {
+      _silentById[silent.question.id] = silent;
+    }
+    emit(
+      state.copyWith(
+        questions: [
+          ...state.questions,
+          for (final silent in added) silent.question,
+        ],
+        silent: {
+          ...state.silent,
+          for (final silent in added) silent.question.id,
+        },
+      ),
+    );
+    return true;
   }
 
   /// The answer changed. Locked once checked.
@@ -346,6 +423,9 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     final draft = state.draft;
     if (question == null || draft == null || !state.canCheck) return;
     await stopAudio();
+    if (_silentById[question.id] case final silent?) {
+      return _checkSilent(silent, draft);
+    }
     if (question is SpeakAnswerExercise) return _reviewSpoken(question, draft);
     final found = evaluate(question, draft);
     // Not heard enough isn't wrong, and isn't done: there is another try.
@@ -394,6 +474,20 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     );
     if (judged is! ReviewLater) _sayVerdict(judged);
     await _saveProgress();
+  }
+
+  /// A silent question is marked as any, and its answer goes to the mistake
+  /// bank: nothing of it counts in the lesson.
+  Future<void> _checkSilent(SilentQuestion silent, ExerciseDraft draft) async {
+    final found = evaluate(silent.question, draft);
+    emit(
+      state.copyWith(
+        evaluation: () => found,
+        silentDone: {...state.silentDone, silent.question.id},
+      ),
+    );
+    _sayVerdict(found);
+    await _concepts?.answerSilent(silent, draft, hinted: state.hintUsed);
   }
 
   /// The server's AI judges the learner's own words. Answering something else
@@ -489,6 +583,11 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     final question = state.question;
     if (question == null) return;
     await stopAudio();
+    // A silent one skipped is simply left: the bank keeps it for another day.
+    if (state.atSilent) {
+      emit(state.copyWith(silentDone: {...state.silentDone, question.id}));
+      return _showFrom(state.index + 1);
+    }
     emit(
       state.copyWith(
         done: {...state.done, question.id},
@@ -544,6 +643,9 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   Future<void> report(ProblemReason reason) async {
     final question = state.question;
     if (question == null) return;
+    if (_silentById[question.id] case final silent?) {
+      return _concepts?.reportSilent(silent, reason);
+    }
     await _lessons.saveReport(
       ExerciseReport(
         lessonId: lessonId,

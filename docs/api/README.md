@@ -106,7 +106,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/shadowing` | GET | `?lessonId=` | each sentence's best: `{lessonId, sentenceId, wordCount, bestHeard, bestAt, lastHeard, lastAt}` | live, used: what a first try at a sentence is set against ([lessons.md](lessons.md)) |
 | `/api/v1/app/lessons/{id}/answers/review` | POST | `{attemptId, lessonVersion, questionId, answer, hinted}` | `{correct}` ([lessons.md](lessons.md)) | proposed, mock; not needed on the server: word orders take saved alternatives only |
 | `/api/v1/app/lessons/{id}/words` | POST | `{wordId, saved, base?, kind?, ar?, sentence?}` | none: a vocabulary card's star, on the mock's lesson ([lessons.md](lessons.md)) | proposed; the server's is above |
-| `/api/v1/app/mistake-bank` | GET | — | `MistakeBankDto {today, stations, counts, due[] with their questions and keys, later[], mastered[], silent[], media}` ([concepts.md](concepts.md)) | live, used; `silent` not read |
+| `/api/v1/app/mistake-bank` | GET | — | `MistakeBankDto {today, stations, counts, due[] with their questions and keys, later[], mastered[], silent[], media}` ([concepts.md](concepts.md)) | live, used; `silent` at a lesson's end |
 | `/api/v1/app/concepts/reports` | POST | `{reportId, conceptId, questionId, reason}` | none; safe to repeat | proposed; not planned on the server |
 | `/api/v1/app/explanations` | POST | `{questionId, lessonId or conceptId, answer}` | the explanation and the explanations left today, or `quotaOut` ([explanations.md](explanations.md)) | proposed; v0.5 |
 | `/api/v1/app/explanations/{id}/rating` | POST | `{helpful}` | none | proposed; v0.5 |
