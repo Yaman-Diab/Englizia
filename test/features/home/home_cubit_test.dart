@@ -326,6 +326,12 @@ void main() {
       homes.home = _home(HomeMockScenario.v01);
       await subject.refresh();
       expect(subject.state.badge, 0);
+      // The server's frame: no week and no streak, and words due.
+      homes.home = _home(
+        HomeMockScenario.v01,
+      ).copyWith(review: () => const HomeReview(wordsDue: 4, minutes: 1));
+      await subject.refresh();
+      expect(subject.state.badge, 4);
     });
   });
 

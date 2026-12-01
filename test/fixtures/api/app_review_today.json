@@ -1,0 +1,17 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "today": "2026-12-01",
+    "words": {
+      "due": 4
+    },
+    "concepts": {
+      "due": 2
+    },
+    "total": 6,
+    "minutes": 3
+  },
+  "error": null,
+  "traceId": "22a07096666438a7e75e6020f999fcf6"
+}

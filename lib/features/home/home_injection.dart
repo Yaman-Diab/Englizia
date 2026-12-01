@@ -7,6 +7,7 @@ import 'package:englizia/features/home/domain/repositories/home_repository.dart'
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
+import 'package:englizia/features/practice/domain/repositories/practice_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
@@ -34,6 +35,10 @@ void registerHomeDependencies(GetIt sl) {
             ? sl<HomeMockControls>()
             : HomeRemoteDataSourceImpl(sl()),
         settings: sl(),
+        // The mock's review is its own; the server's follows the answers.
+        sendWaiting: AppConfig.isMock
+            ? null
+            : () => sl<PracticeRepository>().sendPending(),
       ),
     )
     ..registerFactory(

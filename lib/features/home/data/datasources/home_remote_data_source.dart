@@ -24,7 +24,8 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   final ApiClient _client;
 
   /// The server has no call for home: it is put together from the account,
-  /// the joined tracks and the active track's map (docs/api/home.md).
+  /// the joined tracks, the active track's map and what is due for review
+  /// (docs/api/home.md).
   @override
   Future<HomeModel> getHome() async {
     final enrollments = await EnrollmentsReader(_client).all();
@@ -38,9 +39,10 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         code: ApiErrorCodes.noTrackJoined,
       );
     }
-    final [me, map] = await Future.wait([
+    final [me, map, review] = await Future.wait([
       _client.get(ApiEndpoints.me),
       _client.get(ApiEndpoints.levelMap(trackId)),
+      _reviewToday(),
     ]);
     return HomeModel(
       homeFromServer(
@@ -50,8 +52,20 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         placement: (active.readBool('placementPending') ?? false)
             ? await _placement(trackId)
             : null,
+        review: review == null ? null : asJsonMap(review),
       ),
     );
+  }
+
+  /// What is due for review today. Home shows without it.
+  Future<Object?> _reviewToday() async {
+    try {
+      return await _client.get(ApiEndpoints.reviewToday);
+    } on ApiException {
+      return null;
+    } on NetworkException {
+      return null;
+    }
   }
 
   /// The test's state, for its card. Home shows without it.

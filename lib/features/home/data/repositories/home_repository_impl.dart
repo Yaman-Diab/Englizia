@@ -12,11 +12,19 @@ import 'package:englizia/features/home/domain/repositories/home_repository.dart'
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 
 final class HomeRepositoryImpl implements HomeRepository {
-  HomeRepositoryImpl(this._remote, {required SettingsStorageService settings})
-    : _settings = settings;
+  HomeRepositoryImpl(
+    this._remote, {
+    required SettingsStorageService settings,
+    Future<void> Function()? sendWaiting,
+  }) : _settings = settings,
+       _sendWaiting = sendWaiting;
 
   final HomeRemoteDataSource _remote;
   final SettingsStorageService _settings;
+
+  /// Sends what the phone still holds that home's counts depend on (a
+  /// review's answers), so the server counts what is due after them.
+  final Future<void> Function()? _sendWaiting;
 
   @override
   HomeSnapshot? get keptHome {
@@ -32,6 +40,11 @@ final class HomeRepositoryImpl implements HomeRepository {
 
   @override
   Future<Result<HomeSnapshot>> getHome() => guard(() async {
+    try {
+      await _sendWaiting?.call();
+    } catch (error, stackTrace) {
+      AppLogger.error(error, stackTrace, 'Sending before home failed');
+    }
     final model = await _remote.getHome();
     final home = model.toEntity();
     try {

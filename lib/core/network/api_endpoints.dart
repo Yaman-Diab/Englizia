@@ -136,6 +136,9 @@ abstract final class ApiEndpoints {
 
   static const wordBankReviews = '/api/v1/app/word-bank/reviews';
 
+  /// What is due for review today, for home's box and «تدرّب»'s badge.
+  static const reviewToday = '/api/v1/app/review/today';
+
   static String wordBankWord(String wordId) =>
       '/api/v1/app/word-bank/words/$wordId';
 

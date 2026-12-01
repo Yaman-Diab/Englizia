@@ -2,11 +2,11 @@ import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/data/models/server_unit.dart';
 
 /// Home put together from what the server has (docs/api/home.md): the account
-/// (`GET /app/me`), the joined tracks (`GET /app/enrollments`) and the active
-/// track's map (`GET /app/enrollments/{trackId}/map`), in the shape
-/// `HomeModel` reads. What the server doesn't say yet is left out, and home
-/// draws without it: the week and the streak, the review, the one-time
-/// notices, the level after this one.
+/// (`GET /app/me`), the joined tracks (`GET /app/enrollments`), the active
+/// track's map (`GET /app/enrollments/{trackId}/map`) and what is due for
+/// review (`GET /app/review/today`), in the shape `HomeModel` reads. What the
+/// server doesn't say yet is left out, and home draws without it: the week
+/// and the streak, the one-time notices.
 
 const _cefr = {
   'pre_a1': 'preA1',
@@ -48,13 +48,38 @@ String _signIn(Map<String, Object?> me) {
   return 'email';
 }
 
+/// The server's own count of a word's review, for the minutes of the words
+/// alone (the backend's note B-35: 15 seconds a word, rounded up).
+const _secondsAWord = 15;
+
+/// What is due today, as home's `review`. Only the word bank's: the concepts
+/// the server counts beside them open nothing in the app yet (docs/STATUS.md
+/// D-134), so the box and the badge leave them out, and the minutes it gives
+/// for both are counted again for the words. A child has no box.
+Map<String, Object?>? _review(
+  Map<String, Object?>? review, {
+  required bool kids,
+}) {
+  final words = review?.readMap('words')?.readInt('due') ?? 0;
+  if (review == null || kids || words <= 0) return null;
+  final concepts = review.readMap('concepts')?.readInt('due') ?? 0;
+  return {
+    'wordsDue': words,
+    'minutes': concepts > 0
+        ? (words * _secondsAWord / Duration.secondsPerMinute).ceil()
+        : review.readInt('minutes') ?? 0,
+  };
+}
+
 /// [enrollments] are `GET /app/enrollments`'s items, [map] the active one's,
-/// and [placement] the test's state when the track still waits for it.
+/// [placement] the test's state when the track still waits for it, and
+/// [review] `GET /app/review/today`'s answer when it came.
 Map<String, Object?> homeFromServer({
   required Map<String, Object?> me,
   required List<Map<String, Object?>> enrollments,
   required Map<String, Object?> map,
   Map<String, Object?>? placement,
+  Map<String, Object?>? review,
 }) {
   final trackId = map.readString('trackId');
   final active = enrollments
@@ -151,6 +176,7 @@ Map<String, Object?> homeFromServer({
             },
         },
     ],
+    'review': ?_review(review, kids: map.readBool('kidsMode') ?? false),
     'cards': {
       'placement': ?_placementCard(active, placement),
       // The server's own shape: `{id, direction, percent, level, suggestedLevel}`.

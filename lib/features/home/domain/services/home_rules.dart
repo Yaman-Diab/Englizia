@@ -239,7 +239,6 @@ abstract final class HomeRules {
       (home.review?.total ?? 0) > 0 &&
       !reviewFirst(home) &&
       !home.kids &&
-      !home.v01 &&
       home.currentUnit != null;
 
   /// One card at most, by priority: a one-time notice not [seen], the
