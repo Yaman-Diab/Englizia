@@ -78,7 +78,7 @@ From the backend's note B-21 (2026-11-24). Published on the dev server: «يوم
 | `spans[]` | What can be pressed (0 to 10 a sentence): `tokenIds` in the sentence's order, side by side or not (`turn … off`), a word in one span at most. `kind`: `word`, `phrasal_verb`, `expression` (the app's `idiom`, «تعبير»). `lemma`, `textAr` (the meaning here) and `noteAr` fill its card. A word of no span opens nothing, and is meant to: a word that needs a meaning is marked by the content team as a span of one word, and no dictionary of single words is planned for v1 |
 | A span's sound | From its first word's start to its last word's end, what lies between included (the backend's rule R197) |
 
-Reading, listening, «كرّر بعدي» and opening a span send the server nothing: the lesson completes by its questions, through the sync, as any lesson. So for a lesson of the server's the app sends no `content-done` and no `shadowing` (both proposed, below). A span's card has its star, which saves the span to the word bank by its id ([practice.md](practice.md)). The lesson's sound isn't kept for offline use (downloads are v1.0, [downloads.md](downloads.md)).
+Reading, listening, «كرّر بعدي» and opening a span send the server nothing: the lesson completes by its questions, through the sync, as any lesson. So for a lesson of the server's the app sends no `content-done` (proposed, below); a sentence said after it in «كرّر بعدي» is kept as its shadowing (below), which counts for nothing in the lesson. A span's card has its star, which saves the span to the word bank by its id ([practice.md](practice.md)). The lesson's sound isn't kept for offline use (downloads are v1.0, [downloads.md](downloads.md)).
 
 ### A vocabulary lesson's `content` (live)
 
@@ -443,9 +443,33 @@ Saving sends the span whole, so changing it in the panel later doesn't change wh
 
 A vocabulary card sends `wordId` instead of `spanId`, with `base` its word, `kind` its `pos`, and `sentence` its example; taking it back sends `{wordId, saved: false}`.
 
+## Shadowing's bests (live)
+
+The backend's note B-24b (2026-11-27), tried on the dev server (2026-12-01): `test/fixtures/api/app_shadowing_bests.json`, `app_sync_shadowing_practices.json`. The server keeps one row for each learner, lesson and sentence: the most of its words heard (`bestHeard`, the earliest on a tie) and how many the last time (`lastHeard`).
+
+**`GET /api/v1/app/shadowing?lessonId=`** gives a lesson's rows in `items[]`, `{lessonId, sentenceId, wordCount, bestHeard, bestAt, lastHeard, lastAt}`; with no `lessonId`, all the learner's; a lesson with none, an empty list. The app asks for a lesson's as its shadowing opens, and for a shadowing question's as the lesson its sentences are from. A first try here is set against `lastHeard`, for «أفضل من محاولتك السابقة (4 ← 6)», on any phone and after a new install; a row whose `wordCount` isn't the sentence's (the team changed it since) counts for nothing. With none to be had the line simply doesn't show.
+
+**A row is written two ways.** A `shadowing` question's answer writes its sentences' rows by itself, and the reply names them in `shadowingBests`; a `repeat_sentence` writes none. A try outside the questions, in the shadowing after a reader (6.10), goes in the sync's `shadowing` list beside `attempts`:
+
+```json
+{ "sentAt": "2026-12-01T16:40:56.000Z", "attempts": [],
+  "shadowing": [ { "practiceId": "98a63f98-…", "lessonVersionId": "01a2160b-…", "itemId": "s2",
+                   "heard": [0, 1, 2, 3], "practicedAt": "2026-12-01T16:40:36.000Z" } ] }
+```
+
+| Field | The app |
+|---|---|
+| `practiceId` | A UUID made when the sentence is left; the same on every send, and sending it again answers `accepted` with the same row (tried) |
+| `lessonVersionId` | The reader's `versionId`, as the learner saw it |
+| `itemId` | The sentence's id (`s2`). A span's id (its sentence) and a vocabulary word's (its example) are taken too; the app sends neither yet |
+| `heard` | The places from 0 of the sentence's words heard on the sentence's best try of that visit, each once. Nothing said leaves the phone |
+| `practicedAt` | The phone's clock, corrected by `sentAt` as an answer's |
+
+Each gets a result, in their order: `{practiceId, status, best, error}`, `best` being the sentence's row after the whole batch. `rejected` is `shadowing.sentence_unknown` (the version has no such sentence), `shadowing.heard_invalid` (a place twice, or outside the sentence), `shadowing.lesson_unknown` (no such version, or a track not joined) or `validation.failed`; one bad try doesn't stop the others. Up to 200 in a batch, beside up to 200 answers. The app sends one sentence's try at a time, as it is left, kept on the phone until it goes; one refused is logged and not sent again. It reads no result: the rows are asked for when shadowing next opens.
+
 ## `POST /api/v1/app/lessons/{lessonId}/shadowing`
 
-A sentence's best shadowing, sent once the learner leaves it, kept on the phone and sent like an answer. Proposed.
+The app's own earlier call, which only the mock's lessons still send: a sentence's best shadowing, sent once the learner leaves it, kept on the phone and sent like an answer. Proposed; the server's is above.
 
 ```json
 { "sentenceId": "s1", "heard": 6, "total": 8 }
@@ -596,7 +620,7 @@ Each answer is kept under its account's id (`user.id` of the sign-in's `TokenRes
 - Carrying on from another phone, and a reader's place: under the resume above. Not built yet (STATUS D-137).
 - **Hidden questions:** a lesson completes by the questions shown to the version of the app that sent the answers, and `best.questionCount` counts those. A lesson completed stays so after the update (the backend's rule R120). The backend suggested a line in the lesson when `hiddenQuestionCount` is above 0, «حدّث التطبيق لترى 3 تمارين جديدة»; the owner chose instead that an update is asked for by the version policy alone, the reminder on home and the update screen (ADR 24), which the backend agreed to (2026-11-29): `hiddenQuestionCount` stays in the answer, unread. So the app shows no line.
 - **Every question hidden** (the backend, 2026-11-29): the lesson comes with `questions: []` and `hiddenQuestionCount` above 0. It doesn't complete in that version, as no answer can be given and none counts (R229), so nothing goes to the sync for it, and in a track taken in order **the lesson after it stays locked** until the learner updates; then its questions come and it completes as any. A unit's test the same: no questions, nothing to hand in (R230). **The server is to change this** (the backend's second answer, 2026-11-29): a lesson of which a version can be shown no question won't be in that version's map at all, the lesson after it opening when the one before is done and the unit completing without it; a unit's test the same (`units[i].test` null); after the update the lesson shows in its place as a new one. No field changes: the map comes without the lesson. Until that reaches the dev server the rule above holds, and the app has nothing of its own for it (STATUS D-138). None such on the dev server at `0.2.0` (tried 2026-11-29: «He plays, she works» sends 1 of 5, «Spell the farm words» 1 of 4).
-- **The rest is live on the dev server**, its shapes in Scalar and its notes sent (2026-11-29: the word bank N-5, the written templates B-24a with their marking cases, the spoken ones and shadowing B-24b, the day's review B-35, the vocabulary lesson N-1c, and the mistake bank B-34): the word bank (`GET /app/word-bank`, `POST /app/word-bank/reviews`, `DELETE /app/word-bank/words/{wordId}`, and `POST /app/lessons/{lessonId}/words` with `saved: true/false`), the six templates of `0.4.0` (`listen_write`, `gap_typing`, `sentence_order`, `shadowing`, `repeat_sentence`, `spelling`) with `typo` in the sync's result and `typoMinLetters` in `system/config`, shadowing (`shadowing` in the sync, `GET /app/shadowing?lessonId=`), `GET /app/review/today`, and the vocabulary lesson (`content` of `type: "vocabulary"`). None is read yet (STATUS D-134).
+- **The rest is live on the dev server**, its shapes in Scalar and its notes sent (2026-11-29: the word bank N-5, the written templates B-24a with their marking cases, the spoken ones and shadowing B-24b, the day's review B-35, the vocabulary lesson N-1c, and the mistake bank B-34): the word bank (`GET /app/word-bank`, `POST /app/word-bank/reviews`, `DELETE /app/word-bank/words/{wordId}`, and `POST /app/lessons/{lessonId}/words` with `saved: true/false`), the six templates of `0.4.0` (`listen_write`, `gap_typing`, `sentence_order`, `shadowing`, `repeat_sentence`, `spelling`) with `typo` in the sync's result and `typoMinLetters` in `system/config`, shadowing (`shadowing` in the sync, `GET /app/shadowing?lessonId=`), `GET /app/review/today`, and the vocabulary lesson (`content` of `type: "vocabulary"`). The app reads them all but the day's review and the mistake bank (STATUS D-134).
 
 ## Questions for the backend team
 
@@ -608,5 +632,5 @@ Each answer is kept under its account's id (`user.id` of the sign-in's `TokenRes
 6. The kids' story's questions are `picture_choice`, `listen_choose`, `matching` and `multiple_choice`. The kids' screens (design `Kid Lesson`) ask by a sound and answer by pictures or by matching; a written gap («The ball is ___ the box.») has no kids' screen. Will kids' lessons keep to the templates those screens show, or is a written question meant for kids too?
 7. Answered (the note N-1c): a `vocabulary` lesson's `content` is read (above). The kids' «Fruits» has the same shape, with each word's `introAudioMediaId`; a child's screens don't open it yet (STATUS D-133).
 8. Answered (2026-11-29): a lesson with hidden questions completes by those it was sent (above). The app says nothing of them in the lesson (ADR 24).
-9. The six templates of `0.4.0`, the word bank and the vocabulary lesson are read. Shadowing's bests (`GET /app/shadowing`, the sync's `shadowing`) and the day's review aren't yet (STATUS D-134).
+9. The six templates of `0.4.0`, the word bank, the vocabulary lesson and shadowing's bests are read. The day's review and the mistake bank aren't yet (STATUS D-134).
 10. Answered (2026-11-29): a lesson whose questions are all hidden doesn't complete, and keeps the next one locked (above). «He plays, she works» was named here by mistake: it sends 1 of its 5 at `0.2.0`.

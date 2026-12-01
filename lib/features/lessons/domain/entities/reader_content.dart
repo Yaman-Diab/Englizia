@@ -152,6 +152,7 @@ final class ReaderContent extends Equatable {
     this.spans = const [],
     this.shadowingMode = ShadowingMode.repeat,
     this.savesWords = true,
+    this.sourceLessonId,
   });
 
   /// A text's sound.
@@ -168,6 +169,10 @@ final class ReaderContent extends Equatable {
 
   /// Whether a span's word can be saved to the word bank: the star shows.
   final bool savesWords;
+
+  /// The lesson these sentences are from, when they are shown outside it: a
+  /// shadowing question's, whose earlier tries are kept under that lesson.
+  final String? sourceLessonId;
 
   bool get hasShadowing => sentences.any((s) => s.shadowing);
 
@@ -205,6 +210,7 @@ final class ReaderContent extends Equatable {
     spans,
     shadowingMode,
     savesWords,
+    sourceLessonId,
   ];
 }
 
@@ -283,6 +289,7 @@ final class ShadowingScore extends Equatable {
     required this.sentenceId,
     required this.heard,
     required this.total,
+    this.words = const [],
   });
 
   final String lessonId;
@@ -290,8 +297,33 @@ final class ShadowingScore extends Equatable {
   final int heard;
   final int total;
 
+  /// Which of the sentence's words that try caught, in their order: what the
+  /// server takes of it. Never what was said.
+  final List<bool> words;
+
   @override
-  List<Object?> get props => [lessonId, sentenceId, heard, total];
+  List<Object?> get props => [lessonId, sentenceId, heard, total, words];
+}
+
+/// What the server keeps of a sentence's shadowing, from any phone: the most
+/// words heard of it, and how many the last time.
+final class ShadowingBest extends Equatable {
+  const ShadowingBest({
+    required this.sentenceId,
+    required this.wordCount,
+    required this.best,
+    required this.last,
+  });
+
+  final String sentenceId;
+
+  /// The words the sentence had then: a sentence changed since starts anew.
+  final int wordCount;
+  final int best;
+  final int last;
+
+  @override
+  List<Object?> get props => [sentenceId, wordCount, best, last];
 }
 
 /// A span kept in the learner's word bank, whole: changing it in the panel later

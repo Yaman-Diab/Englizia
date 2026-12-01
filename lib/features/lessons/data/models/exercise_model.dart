@@ -339,6 +339,7 @@ ShadowingExercise _shadowing(
       shadowingMode:
           _shadowingModes[json.readString('mode')] ?? ShadowingMode.repeat,
       savesWords: false,
+      sourceLessonId: json.readString('sourceLessonId'),
     ),
   );
 }

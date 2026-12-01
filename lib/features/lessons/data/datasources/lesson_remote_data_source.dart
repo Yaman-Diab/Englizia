@@ -43,8 +43,20 @@ abstract interface class LessonRemoteDataSource {
   /// [request] comes from `savedWordToJson`.
   Future<void> sendWord(String lessonId, Map<String, Object?> request);
 
-  /// A sentence's best shadowing. Proposed.
+  /// A sentence's best shadowing. Proposed: the mock's lessons alone.
   Future<void> sendShadowing(String lessonId, Map<String, Object?> request);
+
+  /// A try at a sentence outside the questions, through the sync with no
+  /// answers (`shadowing`). Harmless to repeat; one the server refuses is
+  /// logged, and isn't sent again.
+  Future<void> sendPractice(
+    Map<String, Object?> practice, {
+    required DateTime sentAt,
+  });
+
+  /// The rows the server keeps of a lesson's sentences
+  /// (`GET /api/v1/app/shadowing?lessonId=`).
+  Future<List<Map<String, Object?>>> shadowingBests(String lessonId);
 
   Future<void> sendContentDone(String lessonId, Map<String, Object?> request);
 
@@ -142,6 +154,45 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   @override
   Future<void> sendShadowing(String lessonId, Map<String, Object?> request) =>
       _client.post(ApiEndpoints.lessonShadowing(lessonId), data: request);
+
+  /// The server wants `attempts` there, even with none.
+  @override
+  Future<void> sendPractice(
+    Map<String, Object?> practice, {
+    required DateTime sentAt,
+  }) async {
+    final answer = asJsonMap(
+      await _client.post(
+        ApiEndpoints.sync,
+        data: {
+          'sentAt': syncTime(sentAt),
+          'attempts': const <Object?>[],
+          'shadowing': [practice],
+        },
+      ),
+    );
+    for (final result in answer.readList('shadowing') ?? const <Object?>[]) {
+      if (result is Map && result['status'] == 'rejected') {
+        AppLogger.warning(
+          'A shadowing try refused: '
+          '${result.cast<String, Object?>().readMap('error')?.readString('code')}',
+        );
+      }
+    }
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> shadowingBests(String lessonId) async => [
+    for (final row
+        in asJsonMap(
+              await _client.get(
+                ApiEndpoints.shadowingBests,
+                query: {'lessonId': lessonId},
+              ),
+            ).readList('items') ??
+            const <Object?>[])
+      if (row is Map) row.cast<String, Object?>(),
+  ];
 
   @override
   Future<void> sendContentDone(String lessonId, Map<String, Object?> request) =>
@@ -333,6 +384,16 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
   @override
   Future<void> sendShadowing(String lessonId, Map<String, Object?> request) =>
       Future<void>.delayed(latency);
+
+  @override
+  Future<void> sendPractice(
+    Map<String, Object?> practice, {
+    required DateTime sentAt,
+  }) => Future<void>.delayed(latency);
+
+  @override
+  Future<List<Map<String, Object?>>> shadowingBests(String lessonId) async =>
+      const [];
 
   @override
   Future<void> sendContentDone(String lessonId, Map<String, Object?> request) =>

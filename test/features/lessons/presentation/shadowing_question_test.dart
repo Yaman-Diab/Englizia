@@ -62,6 +62,11 @@ void main() {
       expect(question.isSpeech, isTrue);
       expect(question.content.audioUrl, startsWith('https://'));
       expect(question.content.shadowingMode, ShadowingMode.together);
+      expect(
+        question.content.sourceLessonId,
+        '01a2160b-d9a5-7a4c-a3a5-47829fa48bc0',
+        reason: 'the reader they are from',
+      );
       final first = question.sentences.first;
       expect(first.english, 'Sara wakes up early every morning.');
       expect(first.arabic, 'تستيقظ سارة باكرًا كل صباح.');
@@ -155,6 +160,33 @@ void main() {
       expect(subject.state.order, [0, 1, 2]);
       expect(subject.state.mode, ShadowingMode.together);
       expect(subject.state.sentence?.id, 's1');
+    });
+
+    test('its tries go with its answer, not as practices, and the first '
+        'is set against what was kept of the reader’s sentence', () async {
+      final question = _question();
+      final lessons = FakeLessonRepository(exercises: const [])
+        ..kept = {
+          question.content.sourceLessonId!: const [
+            ShadowingBest(sentenceId: 's1', wordCount: 6, best: 6, last: 2),
+          ],
+        };
+      final subject = ShadowingCubit(
+        lessons,
+        FakeVideoEngine(),
+        lessonId: 'les',
+        content: question.content,
+      );
+      addTearDown(subject.close);
+      await subject.start();
+      await Future<void>.delayed(Duration.zero);
+
+      subject
+        ..heard('Sara wakes up', length: const Duration(seconds: 1))
+        ..next();
+
+      expect(subject.state.earlier, {'s1': 2});
+      expect(lessons.shadowingScores, isEmpty);
     });
 
     test('each sentence’s best try is its answer; one never tried has '

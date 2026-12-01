@@ -1,0 +1,46 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "items": [
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s1",
+        "wordCount": 6,
+        "bestHeard": 6,
+        "bestAt": "2026-11-29T20:50:11.786Z",
+        "lastHeard": 6,
+        "lastAt": "2026-11-29T20:50:11.786Z"
+      },
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s2",
+        "wordCount": 6,
+        "bestHeard": 4,
+        "bestAt": "2026-12-01T16:40:56.772Z",
+        "lastHeard": 4,
+        "lastAt": "2026-12-01T16:40:56.772Z"
+      },
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s3",
+        "wordCount": 7,
+        "bestHeard": 4,
+        "bestAt": "2026-11-29T20:50:11.786Z",
+        "lastHeard": 4,
+        "lastAt": "2026-11-29T20:50:11.786Z"
+      },
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s5",
+        "wordCount": 7,
+        "bestHeard": 7,
+        "bestAt": "2026-11-29T20:50:11.786Z",
+        "lastHeard": 7,
+        "lastAt": "2026-11-29T20:50:11.786Z"
+      }
+    ]
+  },
+  "error": null,
+  "traceId": "a87dbf95d6852fd9b9d232f924557a70"
+}

@@ -55,6 +55,26 @@ class _Remote implements LessonRemoteDataSource {
   final watched = <Map<String, Object?>>[];
   final words = <Map<String, Object?>>[];
   final shadowing = <Map<String, Object?>>[];
+
+  /// Tries at a sentence, as the sync takes them, and the rows it keeps.
+  final practices = <Map<String, Object?>>[];
+  var bests = <Map<String, Object?>>[];
+
+  @override
+  Future<void> sendPractice(
+    Map<String, Object?> practice, {
+    required DateTime sentAt,
+  }) async {
+    if (offline) throw const NetworkException('connectionError');
+    practices.add(practice);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> shadowingBests(String lessonId) async {
+    if (offline) throw const NetworkException('connectionError');
+    return bests;
+  }
+
   final contentDone = <Map<String, Object?>>[];
   var reviewSays = true;
   var offline = false;
@@ -1614,6 +1634,74 @@ void main() {
     );
   });
 
+  group('shadowing, as the dev server answered (2026-12-01)', () {
+    LessonRemoteDataSourceImpl source(FakeHttpAdapter adapter) =>
+        LessonRemoteDataSourceImpl(
+          ApiClient(
+            Dio(BaseOptions(baseUrl: 'https://api.test'))
+              ..httpClientAdapter = adapter,
+          ),
+        );
+
+    test('the rows kept of a lesson’s sentences are asked by its id', () async {
+      final adapter = FakeHttpAdapter(
+        (_) => FakeResponse(200, body: apiFixture('app_shadowing_bests')),
+      );
+
+      final rows = await source(adapter).shadowingBests('reader');
+
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.path, '/api/v1/app/shadowing');
+      expect(request.query, {'lessonId': 'reader'});
+      expect(rows.map((row) => row['sentenceId']), ['s1', 's2', 's3', 's5']);
+      expect(rows[2], containsPair('bestHeard', 4));
+      expect(rows[2], containsPair('wordCount', 7));
+    });
+
+    test('a try goes through the sync with no answers; one refused is '
+        'no failure', () async {
+      final adapter = FakeHttpAdapter(
+        (_) =>
+            FakeResponse(200, body: apiFixture('app_sync_shadowing_practices')),
+      );
+
+      await source(adapter).sendPractice({
+        'practiceId': 'p1',
+        'itemId': 's2',
+      }, sentAt: DateTime.utc(2026, 12, 1, 16, 40));
+
+      expect(adapter.requests.single.path, '/api/v1/app/sync');
+      expect(adapter.requests.single.data, {
+        'sentAt': '2026-12-01T16:40:00.000Z',
+        'attempts': const <Object?>[],
+        'shadowing': [
+          {'practiceId': 'p1', 'itemId': 's2'},
+        ],
+      });
+      // What the server said of four tries: two taken, with the sentence's
+      // row after them all; one of a sentence it doesn't have; one whose
+      // places aren't the sentence's.
+      final said = [
+        for (final result in asJsonMap(
+          ApiClient.unwrap(apiFixture('app_sync_shadowing_practices')),
+        ).readList('shadowing')!)
+          asJsonMap(result),
+      ];
+      expect(said.map((result) => result['status']), [
+        'accepted',
+        'accepted',
+        'rejected',
+        'rejected',
+      ]);
+      expect(asJsonMap(said.first['best'])['bestHeard'], 4);
+      expect(said.skip(2).map((result) => asJsonMap(result['error'])['code']), [
+        'shadowing.sentence_unknown',
+        'shadowing.heard_invalid',
+      ]);
+    });
+  });
+
   group('the repository', () {
     late _Remote remote;
     late SettingsStorageService settings;
@@ -2014,6 +2102,88 @@ void main() {
           'text': ['sp9'],
           'other': ['x'],
         });
+      });
+    });
+
+    group('shadowing a lesson of the server’s', () {
+      late LessonRepositoryImpl texts;
+      late String version;
+
+      setUp(() async {
+        remote.lesson = asJsonMap(
+          ApiClient.unwrap(apiFixture('app_lesson_interactive_text')),
+        );
+        version = remote.lesson['versionId']! as String;
+        texts = LessonRepositoryImpl(remote, settings: settings);
+        addTearDown(texts.dispose);
+        await texts.getLesson('text');
+      });
+
+      test('a sentence’s best try goes as the places of its words heard, '
+          'under the lesson’s version', () async {
+        await texts.saveShadowingScore(
+          const ShadowingScore(
+            lessonId: 'text',
+            sentenceId: 's2',
+            heard: 4,
+            total: 6,
+            words: [true, true, false, true, true, false],
+          ),
+        );
+        await settle();
+
+        final practice = remote.practices.single;
+        expect(practice['practiceId'], isNotEmpty);
+        expect(practice['lessonVersionId'], version);
+        expect(practice['itemId'], 's2');
+        expect(practice['heard'], [0, 1, 3, 4]);
+        expect(practice['practicedAt'], endsWith('Z'));
+        expect(remote.shadowing, isEmpty, reason: 'not the mock’s own call');
+        expect(unsent(), isEmpty);
+      });
+
+      test('offline it waits, and goes when it can', () async {
+        remote.offline = true;
+        await texts.saveShadowingScore(
+          const ShadowingScore(
+            lessonId: 'text',
+            sentenceId: 's1',
+            heard: 1,
+            total: 6,
+            words: [true, false, false, false, false, false],
+          ),
+        );
+        await settle();
+        expect(remote.practices, isEmpty);
+
+        remote.offline = false;
+        await texts.sendSaved();
+        await settle();
+
+        expect(remote.practices.single['heard'], [0]);
+      });
+
+      test('what the server keeps of its sentences, from any phone', () async {
+        remote.bests = [
+          for (final row in asJsonMap(
+            ApiClient.unwrap(apiFixture('app_shadowing_bests')),
+          ).readList('items')!)
+            asJsonMap(row),
+        ];
+
+        final kept = await texts.shadowingBests('text');
+
+        expect(kept, hasLength(4));
+        expect(
+          kept[2],
+          const ShadowingBest(sentenceId: 's3', wordCount: 7, best: 4, last: 4),
+        );
+      });
+
+      test('with none to be had, it is none', () async {
+        remote.offline = true;
+
+        expect(await texts.shadowingBests('text'), isEmpty);
       });
     });
 

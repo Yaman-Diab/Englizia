@@ -167,6 +167,13 @@ class FakeLessonRepository implements LessonRepository {
   Future<void> saveShadowingScore(ShadowingScore score) async =>
       shadowingScores.add(score);
 
+  /// What the server keeps of each lesson's sentences.
+  var kept = <String, List<ShadowingBest>>{};
+
+  @override
+  Future<List<ShadowingBest>> shadowingBests(String lessonId) async =>
+      kept[lessonId] ?? const [];
+
   @override
   Future<void> sendContentDone(String lessonId, int lessonVersion) async =>
       contentDone++;
