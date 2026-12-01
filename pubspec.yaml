@@ -2,7 +2,7 @@ name: englizia
 description: "Engleazia — English learning app for Arabic speakers (student app)."
 publish_to: 'none'
 
-version: 0.2.0+2
+version: 0.4.0+3
 
 environment:
   sdk: ^3.11.4

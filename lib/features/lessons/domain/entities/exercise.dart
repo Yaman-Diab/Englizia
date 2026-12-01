@@ -466,6 +466,38 @@ final class RepeatSentenceExercise extends Exercise {
   ];
 }
 
+/// Sentences of the unit's lessons, each said after its model or with it
+/// (S §9): the shadowing step, as a question. It runs on the shadowing
+/// screens, and its answer is each sentence's best try.
+final class ShadowingExercise extends Exercise {
+  const ShadowingExercise({
+    required super.id,
+    required super.instruction,
+    required this.content,
+    required this.passPercent,
+    super.hint,
+    super.bookReference,
+  });
+
+  /// The sentences as a reader's, each marked for shadowing, with the one
+  /// sound they are stretches of and the way of saying them to start with.
+  final ReaderContent content;
+
+  /// Of all the sentences' words heard, from the panel.
+  final int passPercent;
+
+  List<ReaderSentence> get sentences => content.sentences;
+
+  @override
+  bool get checksItself => true;
+
+  @override
+  bool get isSpeech => true;
+
+  @override
+  List<Object?> get props => [...super.props, content, passPercent];
+}
+
 /// An answer typed by the learner, against saved accepted forms (S §7.4).
 sealed class TypedExercise extends Exercise {
   const TypedExercise({

@@ -451,6 +451,34 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     );
   }
 
+  /// Back from a shadowing question's sentences with each one's best try.
+  /// It is done whatever was heard: each sentence had its tries there, and
+  /// the server counts it right or not by the share of the words heard.
+  Future<void> answerShadowing(ShadowingDraft draft) async {
+    final question = state.question;
+    if (question is! ShadowingExercise || state.done.contains(question.id)) {
+      return;
+    }
+    final found = evaluate(question, draft);
+    emit(
+      state.copyWith(
+        done: {...state.done, question.id},
+        right: found.correct ? {...state.right, question.id} : null,
+      ),
+    );
+    await _saveProgress();
+    await _lessons.saveAttempt(
+      ExerciseAttempt(
+        lessonId: lessonId,
+        lessonVersion: state.lessonVersion,
+        questionId: question.id,
+        draft: draft,
+        hinted: state.hintUsed,
+      ),
+    );
+    await _showFrom(state.index + 1);
+  }
+
   /// «أعد المحاولة» on a sentence not heard well enough, or an answer off topic.
   void retrySpeech() =>
       emit(state.copyWith(draft: () => null, evaluation: () => null));

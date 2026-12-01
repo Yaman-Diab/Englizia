@@ -477,6 +477,11 @@
   "lesson_mic_listening": "Recording",
   "lesson_mic_not_heard": "We didn't hear you. Move closer to the phone and try again.",
   "lesson_mic_cant": "I can't speak now",
+  "lesson_shadow_q_start": "Start speaking",
+  "lesson_shadow_q_count": {
+    "one": "One sentence to say after you hear it",
+    "other": "{} sentences to say after you hear them"
+  },
   "lesson_mic_denied": "The microphone is off. Turn it on in the phone settings",
   "lesson_mic_open_settings": "Open settings",
   "lesson_mic_skip_speech": "Skip speaking questions",

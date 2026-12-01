@@ -46,6 +46,7 @@ List<AnswerPart> correctAnswerParts(Exercise exercise) => switch (exercise) {
   final WordOrderExercise e => [AnswerPart(e.answer)],
   MatchingExercise() ||
   RepeatSentenceExercise() ||
+  ShadowingExercise() ||
   SpeakAnswerExercise() => const [],
   final ListenWriteExercise e => [AnswerPart(e.accepted.first)],
   final FillTypedExercise e => [

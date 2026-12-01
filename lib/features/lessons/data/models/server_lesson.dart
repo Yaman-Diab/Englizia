@@ -22,7 +22,13 @@ const _templates = {
   'sentence_order': 'sentenceOrder',
   'spelling': 'spelling',
   'repeat_sentence': 'repeatSentence',
+  'shadowing': 'shadowing',
 };
+
+/// The server's templates the app reads. Its version (`pubspec.yaml`) must
+/// reach each one's least version, and stay under that of any other: a test
+/// holds it to both.
+Set<String> get serverTemplates => _templates.keys.toSet();
 
 /// The keys the app adds to a lesson of the server's before it is read and
 /// kept: what the lesson itself doesn't carry, asked for beside it.
@@ -42,7 +48,12 @@ abstract final class ServerLessonExtras {
   static const speechPercent = 'appSpeechAcceptPercent';
 
   /// The templates whose marking needs one of those numbers.
-  static const _numbered = {'listen_write', 'gap_typing', 'repeat_sentence'};
+  static const _numbered = {
+    'listen_write',
+    'gap_typing',
+    'repeat_sentence',
+    'shadowing',
+  };
 
   /// Whether [json], a lesson of the server's, has a question that needs
   /// them.
@@ -504,10 +515,42 @@ Map<String, Object?> _question(
         'prompt': {'audio': ?url(body.readString('audioMediaId'))},
       },
       'repeat_sentence' => _sentenceToSay(body.readMap('sentence'), url),
+      // Sentences of the unit's readers, each with its words' times.
+      'shadowing' => {
+        'mode': ?body.readString('mode'),
+        'sentences': [
+          for (final (i, sentence)
+              in (body.readList('sentences') ?? const <Object?>[]).indexed)
+            if (sentence is Map) _shadowed(sentence.cast(), i, url),
+        ],
+      },
       _ => const <String, Object?>{},
     },
   };
 }
+
+/// One of a shadowing question's sentences: where it is in its lesson's
+/// sound, and each word's time there, by which it is lit.
+Map<String, Object?> _shadowed(
+  Map<String, Object?> sentence,
+  int place,
+  String? Function(String?) url,
+) => {
+  'id': sentence.readMap('source')?.readString('itemId') ?? 's$place',
+  'ar': ?sentence.readString('textAr'),
+  'audio': ?url(sentence.readString('audioMediaId')),
+  'words': [
+    for (final (i, word)
+        in (sentence.readList('words') ?? const <Object?>[]).indexed)
+      if (word is Map)
+        {
+          'id': 'w$i',
+          'text': word['text'],
+          'startMs': word['startMs'],
+          'endMs': word['endMs'],
+        },
+  ],
+};
 
 /// A sentence to say: one written for the question, with its own sound, or a
 /// reader's, which is a stretch of its lesson's whole sound.

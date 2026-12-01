@@ -12,6 +12,7 @@ import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/m
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/reading_body.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/repeat_sentence_body.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/sentence_order_body.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/shadowing_question_body.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/speak_answer_body.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/spelling_body.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/translation_body.dart';
@@ -26,7 +27,13 @@ Widget exerciseBody(
   BodyAnswer answer,
   BodyClip clip, {
   required VoidCallback onSkipSpeech,
+  VoidCallback? onShadowing,
 }) => switch (exercise) {
+  final ShadowingExercise exercise => ShadowingQuestionBody(
+    exercise: exercise,
+    onStart: onShadowing,
+    onSkipSpeech: onSkipSpeech,
+  ),
   final MultipleChoiceExercise exercise => MultipleChoiceBody(
     exercise: exercise,
     answer: answer,

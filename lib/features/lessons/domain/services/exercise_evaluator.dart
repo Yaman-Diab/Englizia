@@ -45,6 +45,23 @@ Evaluation evaluate(Exercise exercise, ExerciseDraft draft) => switch ((
           draft.heard.where((word) => word).length * 100 >=
           exercise.passPercent * draft.heard.length,
     ),
+  // All the sentences together, by the same share (the server's rule).
+  (final ShadowingExercise exercise, final ShadowingDraft draft) =>
+    SpeechEvaluation(
+      heard: [for (final sentence in draft.heard) ...sentence],
+      correct:
+          exercise.sentences.isNotEmpty &&
+          draft.heard
+                      .expand((sentence) => sentence)
+                      .where((word) => word)
+                      .length *
+                  100 >=
+              exercise.passPercent *
+                  exercise.sentences.fold<int>(
+                    0,
+                    (words, sentence) => words + sentence.words.length,
+                  ),
+    ),
   (final ErrorCorrectionExercise exercise, final CorrectionDraft draft) =>
     CorrectionEvaluation(
       wordRight: draft.tokenId == exercise.wrongTokenId,

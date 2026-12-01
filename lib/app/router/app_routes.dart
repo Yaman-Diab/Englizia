@@ -41,6 +41,10 @@ abstract final class AppRoutes {
   static const lessonVocabulary = '/lessons/:lessonId/vocabulary';
   static const lessonShadowing = '/lessons/:lessonId/shadowing';
   static const lessonExercises = '/lessons/:lessonId/exercises';
+
+  /// A shadowing question's sentences; the question travels as `extra`.
+  static const lessonShadowingQuestion =
+      '/lessons/:lessonId/exercises/shadowing';
   static const unitTest = '/unit-tests/:testId';
   static const lessonKids = '/lessons/:lessonId/kids';
   static const lessonComplete = '/lessons/:lessonId/complete';
@@ -81,6 +85,9 @@ abstract final class AppRoutes {
       '/lessons/$lessonId/vocabulary';
 
   static String shadowingOf(String lessonId) => '/lessons/$lessonId/shadowing';
+
+  static String shadowingQuestionOf(String lessonId) =>
+      '/lessons/$lessonId/exercises/shadowing';
 
   static String talkScenarioOf(String scenarioId) =>
       '/talk/scenarios/$scenarioId';

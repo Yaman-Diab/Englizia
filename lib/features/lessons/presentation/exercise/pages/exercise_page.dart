@@ -34,6 +34,7 @@ class ExercisePage extends StatelessWidget {
     required this.onExit,
     required this.onFinished,
     required this.onExplain,
+    this.onShadowing,
     super.key,
   });
 
@@ -44,6 +45,11 @@ class ExercisePage extends StatelessWidget {
 
   /// «اشرح لي».
   final ValueChanged<ExplainRequest> onExplain;
+
+  /// Opens a shadowing question's sentences, and comes back with what was
+  /// heard of each, with its skipping, or with nothing when it was left.
+  final Future<ExerciseDraft?> Function(ShadowingExercise question)?
+  onShadowing;
 
   static const _topBarHeight = 56.0;
   static const _sheetGuide = 96.0;
@@ -156,7 +162,11 @@ class ExercisePage extends StatelessWidget {
             child: SlideSwap(
               child: KeyedSubtree(
                 key: ValueKey(question!.stayKey),
-                child: _Question(state: state, question: question),
+                child: _Question(
+                  state: state,
+                  question: question,
+                  onShadowing: onShadowing,
+                ),
               ),
             ),
           ),
@@ -251,10 +261,16 @@ class _Footer extends StatelessWidget {
 }
 
 class _Question extends StatelessWidget {
-  const _Question({required this.state, required this.question});
+  const _Question({
+    required this.state,
+    required this.question,
+    required this.onShadowing,
+  });
 
   final ExerciseState state;
   final Exercise question;
+  final Future<ExerciseDraft?> Function(ShadowingExercise question)?
+  onShadowing;
 
   static const _padding = AppSpacing.xl;
 
@@ -305,6 +321,18 @@ class _Question extends StatelessWidget {
       ),
       clip,
       onSkipSpeech: cubit.skipSpeech,
+      onShadowing: switch ((question, onShadowing)) {
+        (final ShadowingExercise question, final open?) => () async {
+          switch (await open(question)) {
+            case final ShadowingDraft draft:
+              await cubit.answerShadowing(draft);
+            case SkippedDraft():
+              await cubit.skipQuestion();
+            default:
+          }
+        },
+        _ => null,
+      },
     );
     final pinned = exercisePinned(
       question,

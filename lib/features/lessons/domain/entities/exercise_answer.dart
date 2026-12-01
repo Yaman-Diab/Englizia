@@ -107,6 +107,20 @@ final class TextDraft extends ExerciseDraft {
   List<Object?> get props => [text];
 }
 
+/// A shadowing question's sentences, in order: which words of each were heard
+/// on its best try.
+final class ShadowingDraft extends ExerciseDraft {
+  const ShadowingDraft(this.heard);
+
+  final List<List<bool>> heard;
+
+  @override
+  bool get isComplete => true;
+
+  @override
+  List<Object?> get props => [heard];
+}
+
 /// «تخطَّ» or «لا أستطيع التحدث الآن» on a question to say aloud: the server
 /// takes it as an answer, counts it for nothing, and the lesson completes.
 final class SkippedDraft extends ExerciseDraft {

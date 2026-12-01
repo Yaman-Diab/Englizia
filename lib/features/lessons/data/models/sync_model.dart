@@ -80,7 +80,17 @@ Map<String, Object?>? serverAnswerOf(
       ],
     ],
   },
-  ('repeatSentence', SkippedDraft()) => {'skipped': true},
+  // A list for each sentence, in their order.
+  ('shadowing', final ShadowingDraft d) => {
+    'heard': [
+      for (final sentence in d.heard)
+        [
+          for (final (i, heard) in sentence.indexed)
+            if (heard) i,
+        ],
+    ],
+  },
+  ('repeatSentence' || 'shadowing', SkippedDraft()) => {'skipped': true},
   _ => null,
 };
 

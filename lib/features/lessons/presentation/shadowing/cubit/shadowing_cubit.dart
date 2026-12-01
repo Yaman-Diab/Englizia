@@ -166,8 +166,13 @@ final class ShadowingState extends Equatable {
 /// and how many words were heard. Tries are unlimited and count for nothing but
 /// the sentence's best; the microphone is its own cubit.
 class ShadowingCubit extends Cubit<ShadowingState> {
-  ShadowingCubit(this._lessons, this.engine, {required this.lessonId})
-    : super(const ShadowingState());
+  ShadowingCubit(
+    this._lessons,
+    this.engine, {
+    required this.lessonId,
+    ReaderContent? content,
+  }) : _given = content,
+       super(const ShadowingState());
 
   static const slow = .75;
 
@@ -176,12 +181,41 @@ class ShadowingCubit extends Cubit<ShadowingState> {
   /// For a video's picture; the cubit only tells it what to do.
   final VideoEngine engine;
   final String lessonId;
+
+  /// A shadowing question's sentences, given instead of the lesson's own.
+  final ReaderContent? _given;
+
+  /// Each sentence's best try, by its place among those practised.
+  final _bests = <int, List<bool>>{};
   bool _opened = false;
   var _runs = 0;
   Timer? _modelEnd;
   Timer? _compareStep;
 
+  /// Which words of each sentence were heard on its best try, in the order
+  /// they are practised: a shadowing question's answer. A sentence never
+  /// tried has none.
+  List<List<bool>> get bests => [
+    for (final (place, index) in state.order.indexed)
+      _bests[place] ??
+          List.filled(state.content!.sentences[index].words.length, false),
+  ];
+
   Future<void> start() async {
+    if (_given case final content?) {
+      // A question's own way of saying them, which the learner may change.
+      emit(
+        state.copyWith(
+          load: LoadStatus.ready,
+          failure: () => null,
+          content: content,
+          order: [for (var i = 0; i < content.sentences.length; i++) i],
+          mode: content.shadowingMode,
+        ),
+      );
+      _arrive();
+      return;
+    }
     emit(state.copyWith(load: LoadStatus.loading, failure: () => null));
     final result = await _lessons.getLesson(lessonId);
     if (isClosed) return;
@@ -303,6 +337,10 @@ class ShadowingCubit extends Cubit<ShadowingState> {
       length: length,
       levels: levels,
     );
+    final best = _bests[state.at];
+    if (best == null || attempt.count > best.where((word) => word).length) {
+      _bests[state.at] = attempt.heard;
+    }
     emit(
       state.copyWith(
         attempt: () => attempt,
