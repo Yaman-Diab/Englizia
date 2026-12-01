@@ -3,6 +3,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/widgets/letter_panel.dart';
+import 'package:englizia/core/design_system/widgets/note_box.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/domain/services/review_schedule.dart';
 import 'package:flutter/material.dart';
@@ -142,7 +143,8 @@ class KindBadge extends StatelessWidget {
   );
 }
 
-/// The back of a card, and the word's details: its meaning, its kind, and the
+/// The back of a card, and the word's details: its meaning, its kind, the
+/// content team's note when it has one (the backend, 2026-12-01), and the
 /// sentence it was saved from with the word marked in it.
 class WordBack extends StatelessWidget {
   const WordBack({
@@ -203,6 +205,12 @@ class WordBack extends StatelessWidget {
         if (kind != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Center(child: KindBadge(kind: kind)),
+        ],
+        // ASSUMPTION(design): the reader's box (6.04), which 9.03 and 9.06
+        // don't draw yet.
+        if (word.note case final note?) ...[
+          const SizedBox(height: AppSpacing.md),
+          NoteBox(note: note),
         ],
         Padding(
           padding: const EdgeInsetsDirectional.only(

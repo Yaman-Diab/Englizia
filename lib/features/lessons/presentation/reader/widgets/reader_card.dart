@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/note_box.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/presentation/reader/widgets/reader_sentence.dart';
 import 'package:englizia/features/lessons/presentation/widgets/save_star.dart';
@@ -196,26 +197,11 @@ class ReaderCard extends StatelessWidget {
           ),
           if (note != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            Container(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: AppSpacing.sm,
-              ),
-              decoration: BoxDecoration(
-                color: colors.background,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    note,
-                    textDirection: TextDirection.rtl,
-                    style: texts.caption.copyWith(color: colors.textSecondary),
-                  ),
-                  if (span.noteExample.isNotEmpty)
-                    Text.rich(
+            NoteBox(
+              note: note,
+              example: span.noteExample.isEmpty
+                  ? null
+                  : Text.rich(
                       locale: const Locale('en'),
                       textDirection: TextDirection.ltr,
                       TextSpan(
@@ -236,8 +222,6 @@ class ReaderCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                ],
-              ),
             ),
           ],
           const SizedBox(height: AppSpacing.md),

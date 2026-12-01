@@ -49,5 +49,6 @@ List<int> boxCounts(WordBank bank) {
   return counts;
 }
 
-/// «تتعلّمها»: the first two boxes; «ثابتة»: the rest (S §10.4).
-bool isLearning(BankWord word) => word.box <= 2;
+/// «تتعلّمها»: boxes 1 to 4; «ثابتة»: the fifth, as the server counts
+/// `learning` and `mastered` (its rule R218, S §10.4).
+bool isLearning(BankWord word) => word.box < boxCount;

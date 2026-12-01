@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/app/shell/tab_shell.dart';
 import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/design_system/widgets/note_box.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
@@ -473,6 +474,77 @@ void main() {
     });
   });
 
+  group('a word’s back', () {
+    final word = BankWord(
+      id: 'bw_bigger',
+      word: 'bigger',
+      arabic: 'أكبر',
+      kind: WordKind.word,
+      note: 'bigger صيغة المقارنة من big.',
+      sentence: 'The barn is bigger than the house.',
+      highlighted: const {3},
+      box: 1,
+      dueAt: _today,
+    );
+
+    Future<void> pump(
+      WidgetTester tester,
+      BankWord word, {
+      Locale locale = const Locale('ar'),
+      Size size = defaultViewport,
+      ThemeMode themeMode = ThemeMode.light,
+    }) => tester.pumpLocalized(
+      Scaffold(
+        body: SingleChildScrollView(
+          child: WordBack(word: word, onSayWord: () {}, onSaySentence: () {}),
+        ),
+      ),
+      locale: locale,
+      size: size,
+      themeMode: themeMode,
+    );
+
+    testWidgets('the team’s note, under the meaning and over the sentence', (
+      tester,
+    ) async {
+      await pump(tester, word);
+
+      expect(find.byType(NoteBox), findsOneWidget);
+      final note = tester.getRect(said(word.note!));
+      expect(note.top, greaterThan(tester.getRect(said('أكبر')).bottom));
+      expect(
+        note.bottom,
+        lessThan(tester.getRect(find.byType(RichText).last).top),
+      );
+    });
+
+    testWidgets('none written, no box', (tester) async {
+      await pump(
+        tester,
+        BankWord(
+          id: word.id,
+          word: word.word,
+          arabic: word.arabic,
+          box: word.box,
+          dueAt: word.dueAt,
+        ),
+      );
+
+      expect(find.byType(NoteBox), findsNothing);
+    });
+
+    testLayouts('with its note it fits', (tester, layout) async {
+      await pump(
+        tester,
+        word,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('my words', () {
     MyWordsCubit cubit() {
       final subject = MyWordsCubit(practice, player, now: () => _today)
@@ -488,9 +560,10 @@ void main() {
       subject.setFilter(WordFilter.due);
       expect(subject.shown, hasLength(9));
       subject.setFilter(WordFilter.learning);
-      expect(subject.shown.every((w) => w.box <= 2), isTrue);
+      expect(subject.shown, hasLength(11));
+      expect(subject.shown.every((w) => w.box <= 4), isTrue);
       subject.setFilter(WordFilter.firm);
-      expect(subject.shown.every((w) => w.box >= 3), isTrue);
+      expect(subject.shown.single.box, 5);
 
       subject
         ..setFilter(WordFilter.all)
