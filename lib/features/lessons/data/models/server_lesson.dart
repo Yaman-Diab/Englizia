@@ -110,6 +110,7 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     'bookRef': ?_bookPage(json.readMap('bookPages')),
     'content': ?_content(json.readMap('content'), url, video, watching),
     'reader': ?_reader(json.readMap('content'), url, video, watching),
+    'vocabulary': ?_vocabulary(json.readMap('content'), url),
     'exercises': [
       for (final question in json.readList('questions') ?? const <Object?>[])
         if (question is Map) _question(question.cast(), url),
@@ -255,6 +256,61 @@ Map<String, Object?>? _content(
     },
     if (!withVideo) ...{'requiredWatchPercent': 0, 'exercisesOpen': true},
     if (withVideo && video != null) ...{'video': video, ...watching},
+  };
+}
+
+/// A vocabulary lesson's cards (the backend's note N-1c), in their order: a
+/// word, its kind, meaning, picture and sound, and an example where it has
+/// one. A kids' `introAudioMediaId` isn't taken: the kids' screens run on the
+/// mock.
+Map<String, Object?>? _vocabulary(
+  Map<String, Object?>? content,
+  String? Function(String?) url,
+) {
+  if (content?.readString('type') != 'vocabulary') return null;
+  return {
+    'words': [
+      for (final item in content?.readList('items') ?? const <Object?>[])
+        if (item is Map)
+          {
+            'id': item['id'],
+            'word': item['word'],
+            'pos': ?item['pos'],
+            'ar': item['textAr'],
+            'image': ?url(
+              item.cast<String, Object?>().readString('imageMediaId'),
+            ),
+            'audio': ?url(
+              item.cast<String, Object?>().readString('wordAudioMediaId'),
+            ),
+            'example': ?_vocabularyExample(
+              item.cast<String, Object?>().readMap('example'),
+              url,
+            ),
+          },
+    ],
+  };
+}
+
+/// The example's words are what lies between its spaces, counted from 0:
+/// `highlight` names those that are the word.
+Map<String, Object?>? _vocabularyExample(
+  Map<String, Object?>? example,
+  String? Function(String?) url,
+) {
+  final text = example?.readString('textEn');
+  if (example == null || text == null) return null;
+  return {
+    'tokens': [
+      for (final (i, word) in text.split(' ').indexed)
+        {'id': 't$i', 'text': word},
+    ],
+    'ar': ?example.readString('translationAr'),
+    'audio': ?url(example.readString('audioMediaId')),
+    'highlight': [
+      for (final index in example.readList('highlight') ?? const <Object?>[])
+        if (index is int) 't$index',
+    ],
   };
 }
 

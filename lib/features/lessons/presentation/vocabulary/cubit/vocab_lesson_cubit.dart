@@ -213,7 +213,7 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
 
   /// The example said, its words marked as they go.
   Future<void> sayExample() async {
-    final url = state.word?.example.audioUrl;
+    final url = state.word?.example?.audioUrl;
     if (url == null) return;
     _stopSounds();
     final outcome = await _clip.start(

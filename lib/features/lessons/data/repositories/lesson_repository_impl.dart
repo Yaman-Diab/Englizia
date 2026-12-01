@@ -634,12 +634,14 @@ final class LessonRepositoryImpl implements LessonRepository {
     String lessonId,
     VocabWord word, {
     required bool saved,
-  }) => _keepWord(
-    lessonId,
-    word.id,
-    vocabWordToJson(word, saved: saved),
-    saved: saved,
-  );
+  }) => _fromServer(lessonId)
+      ? _star(lessonId, word.id, saved: saved)
+      : _keepWord(
+          lessonId,
+          word.id,
+          vocabWordToJson(word, saved: saved),
+          saved: saved,
+        );
 
   Future<void> _keepWord(
     String lessonId,

@@ -26,7 +26,7 @@ The published lesson, whole, with its questions and their keys: «تحقق» has
 |---|---|
 | `versionId` | The version the learner sees; every answer names it (`lessonVersionId`). A lesson in progress carries on with the version it started on, kept on the phone |
 | `versionNo` | The version as a number, for what the app still sends to proposed endpoints |
-| `type` | `grammar_video`, `interactive_video`, `interactive_text`, `vocabulary`, `conversation`. `grammar_video` and `interactive_text` are published and read; the app reads the others from the mock, in its own shape (below) |
+| `type` | `grammar_video`, `interactive_video`, `interactive_text`, `vocabulary`, `conversation`. `grammar_video`, `interactive_text`, `interactive_video` and `vocabulary` are published and read; a conversation is read from the mock, in the app's own shape (below) |
 | `titleAr`, `titleEn` | The app shows `titleAr` in both languages for now (D-123) |
 | `content.ruleCard` | The rule's summary: `summaryAr`; `forms`, rows whose first cell says who and whose others are joined, the letters between `[` and `]` marked; `examples`, where `highlight` counts the words of `textEn` from 0, split at its spaces |
 | `content.withVideo`, `video` | With no video the exercises are open at once. With one, `video` names it (below); said to have one that isn't there yet (`video: null`), the lesson's content can't be shown, and the page says so |
@@ -79,6 +79,31 @@ From the backend's note B-21 (2026-11-24). Published on the dev server: «يوم
 | A span's sound | From its first word's start to its last word's end, what lies between included (the backend's rule R197) |
 
 Reading, listening, «كرّر بعدي» and opening a span send the server nothing: the lesson completes by its questions, through the sync, as any lesson. So for a lesson of the server's the app sends no `content-done` and no `shadowing` (both proposed, below). A span's card has its star, which saves the span to the word bank by its id ([practice.md](practice.md)). The lesson's sound isn't kept for offline use (downloads are v1.0, [downloads.md](downloads.md)).
+
+### A vocabulary lesson's `content` (live)
+
+The backend's note N-1c (2026-11-26), read from the dev server's «كلمات المزرعة» (`test/fixtures/api/app_lesson_vocabulary.json`, 2026-12-01): six cards, one with no picture and one whose example has no sound.
+
+```json
+{ "type": "vocabulary",
+  "items": [ { "id": "01a21920-…", "word": "barn", "pos": "noun", "textAr": "حظيرة",
+               "imageMediaId": "…", "wordAudioMediaId": "…", "introAudioMediaId": null,
+               "example": { "textEn": "The cows sleep in the barn.", "highlight": [5],
+                            "translationAr": "تنام الأبقار في الحظيرة.", "audioMediaId": "…" } } ] }
+```
+
+| Field | The app |
+|---|---|
+| `items[]` | 1 to 20 cards, in their order; the counter is their number. With none the page says the lesson can't be read |
+| `id` | The card's, for its star ([practice.md](practice.md)) |
+| `pos` | The badge under the word: `noun`, `verb`, `adjective`, `adverb`, `preposition`, `pronoun`, `conjunction`, `phrase`. Null, or another, shows none |
+| `textAr` | The meaning, always there |
+| `imageMediaId` | The picture; with none the card shows the word's first letter |
+| `wordAudioMediaId` | Said as the card shows, and from its button and the review's tile; with none there is no button |
+| `example` | «في جملة», or null for a card with none: `textEn`; `highlight`, the places from 0 of its words that are the word, a word being what lies between two spaces («barn.»), up to five or none; `translationAr`, behind «اضغط لترى الترجمة», which isn't offered with none; `audioMediaId`, with no button when null. Its words are lit as it is said by their share of its length, as the server gives them no times |
+| `introAudioMediaId` | A child's card only («هذه تفاحة»), played as it shows. Not read: a kids' lesson runs on the mock's screens (STATUS D-133) |
+
+Browsing the cards, the review and their sounds send the server nothing: the lesson completes by its questions (`picture_choice`, `listen_choose`, `matching`), through the sync, as any lesson.
 
 ### A lesson's video (live)
 
@@ -408,7 +433,7 @@ Asks the server to judge an order in `reviewOrders`, with `{attemptId, lessonVer
 
 ## `POST /api/v1/app/lessons/{lessonId}/words`
 
-The star. **Live** as `{itemId, saved}`, which a reader of the server's sends ([practice.md](practice.md)). What follows is the app's own earlier shape, which only the mock's lessons still send: a reader's and a vocabulary card's, kept on the phone and sent like an answer.
+The star. **Live** as `{itemId, saved}`, which a reader of the server's sends ([practice.md](practice.md)). A reader's span and a vocabulary card of the server's both send it. What follows is the app's own earlier shape, which only the mock's lessons still send, kept on the phone and sent like an answer.
 
 ```json
 { "spanId": "turnoff", "saved": true, "base": "turn off", "kind": "phrasalVerb", "ar": "...", "note": "...", "sentence": { "en": "...", "ar": "..." } }
@@ -581,7 +606,7 @@ Each answer is kept under its account's id (`user.id` of the sign-in's `TokenRes
 4. Answered (2026-11-26): a sentence's picture has no text of its own, and a word of no span opens nothing (above).
 5. Answered (2026-11-26): in the kids' story (design 13.08) each sentence is a page: its picture, its text and translation, its sound the lesson's from the sentence's `startMs` to its `endMs`, its words lit by their times, its spans the dotted words, and «كرّر بعدي» where `shadowing` is true. A story has 3 to 6 sentences, each with a picture (the server refuses to publish one without). A dotted word's card is the reader's (6.09: the word, its meaning, its kind, the star, its sound cut from the lesson's), with no picture of its own; the page's picture may be used. The big card with a picture for each word is the kids' vocabulary lesson's (13.02), which comes later. The dev server's story is saved (`test/fixtures/api/app_lesson_kids_story.json`); the kids' screens don't read it yet (STATUS D-133).
 6. The kids' story's questions are `picture_choice`, `listen_choose`, `matching` and `multiple_choice`. The kids' screens (design `Kid Lesson`) ask by a sound and answer by pictures or by matching; a written gap («The ball is ___ the box.») has no kids' screen. Will kids' lessons keep to the templates those screens show, or is a written question meant for kids too?
-7. A `vocabulary` lesson is published on the kids' demo track («Fruits»: `content.items[]` of `{id, word, pos, textAr, imageMediaId, wordAudioMediaId, introAudioMediaId, example}`). The app doesn't read it: no note describes it yet.
+7. Answered (the note N-1c): a `vocabulary` lesson's `content` is read (above). The kids' «Fruits» has the same shape, with each word's `introAudioMediaId`; a child's screens don't open it yet (STATUS D-133).
 8. Answered (2026-11-29): a lesson with hidden questions completes by those it was sent (above). The app says nothing of them in the lesson (ADR 24).
-9. The six templates of `0.4.0`, shadowing, the word bank, the day's review and the vocabulary lesson are live, and their notes came (above); none is read yet (STATUS D-134).
+9. The six templates of `0.4.0`, the word bank and the vocabulary lesson are read. Shadowing's bests (`GET /app/shadowing`, the sync's `shadowing`) and the day's review aren't yet (STATUS D-134).
 10. Answered (2026-11-29): a lesson whose questions are all hidden doesn't complete, and keeps the next one locked (above). «He plays, she works» was named here by mistake: it sends 1 of its 5 at `0.2.0`.

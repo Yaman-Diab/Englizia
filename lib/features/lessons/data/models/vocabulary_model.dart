@@ -2,13 +2,17 @@ import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 
-// ASSUMPTION(api): this whole file is proposed (docs/api/lessons.md).
+// The cards in the app's own shape: the mock's, and the server's once
+// `lessonFromServer` has put them so (docs/api/lessons.md).
 
 const _kinds = {
   'noun': VocabKind.noun,
   'verb': VocabKind.verb,
   'adjective': VocabKind.adjective,
   'adverb': VocabKind.adverb,
+  'preposition': VocabKind.preposition,
+  'pronoun': VocabKind.pronoun,
+  'conjunction': VocabKind.conjunction,
   'phrase': VocabKind.phrase,
 };
 
@@ -36,8 +40,20 @@ VocabContent? vocabularyFromJson(Map<String, Object?> lesson) {
   }
 }
 
-VocabWord _word(Map<String, Object?> json) {
-  final example = asJsonMap(json['example']);
+VocabWord _word(Map<String, Object?> json) => VocabWord(
+  id: _required(json.readString('id')),
+  word: _required(json.readString('word')),
+  kind: _kinds[json.readString('pos')],
+  arabic: _required(json.readString('ar')),
+  imageUrl: json.readString('image'),
+  audioUrl: json.readString('audio'),
+  example: switch (json.readMap('example')) {
+    final example? => _example(example),
+    null => null,
+  },
+);
+
+VocabExample _example(Map<String, Object?> example) {
   final tokens = [
     for (final token in example.readList('tokens') ?? const <Object?>[])
       VocabToken(
@@ -50,22 +66,14 @@ VocabWord _word(Map<String, Object?> json) {
   if (tokens.isEmpty) {
     throw const FormatException('Vocabulary: an example is empty');
   }
-  return VocabWord(
-    id: _required(json.readString('id')),
-    word: _required(json.readString('word')),
-    kind: _kinds[json.readString('pos')],
-    arabic: _required(json.readString('ar')),
-    imageUrl: json.readString('image'),
-    audioUrl: json.readString('audio'),
-    example: VocabExample(
-      tokens: tokens,
-      arabic: _required(example.readString('ar')),
-      audioUrl: example.readString('audio'),
-      highlighted: {
-        for (final id in example.readList('highlight') ?? const <Object?>[])
-          if (id is String) id,
-      },
-    ),
+  return VocabExample(
+    tokens: tokens,
+    arabic: example.readString('ar'),
+    audioUrl: example.readString('audio'),
+    highlighted: {
+      for (final id in example.readList('highlight') ?? const <Object?>[])
+        if (id is String) id,
+    },
   );
 }
 
@@ -77,6 +85,7 @@ Map<String, Object?> vocabWordToJson(VocabWord word, {required bool saved}) => {
     'base': word.word,
     'kind': ?word.kind?.name,
     'ar': word.arabic,
-    'sentence': {'en': word.example.english, 'ar': word.example.arabic},
+    if (word.example case final example?)
+      'sentence': {'en': example.english, 'ar': ?example.arabic},
   },
 };

@@ -1183,8 +1183,8 @@ void main() {
       expect(feed.word, 'feed');
       expect(feed.kind, VocabKind.verb);
       expect(feed.imageUrl, isNotNull);
-      expect(feed.example.english, 'Sara feeds the chickens every morning.');
-      expect(feed.example.highlighted, {'w2t1'});
+      expect(feed.example!.english, 'Sara feeds the chickens every morning.');
+      expect(feed.example!.highlighted, {'w2t1'});
       expect(content.words.last.imageUrl, isNull);
     });
 
@@ -1192,7 +1192,7 @@ void main() {
       final phrase = content.words.firstWhere(
         (word) => word.kind == VocabKind.phrase,
       );
-      expect(phrase.example.highlighted, hasLength(3));
+      expect(phrase.example!.highlighted, hasLength(3));
     });
 
     test(
@@ -2013,6 +2013,30 @@ void main() {
         expect(jsonDecode(settings.wordBankSources!), {
           'text': ['sp9'],
           'other': ['x'],
+        });
+      });
+    });
+
+    group('a star on a vocabulary card of the server’s', () {
+      test('goes as the card’s id, and shows from the bank after', () async {
+        remote.lesson = asJsonMap(
+          ApiClient.unwrap(apiFixture('app_lesson_vocabulary')),
+        );
+        final cards = LessonRepositoryImpl(remote, settings: settings);
+        addTearDown(cards.dispose);
+        final barn = ((await cards.getLesson('farm')) as Ok<Lesson>)
+            .value
+            .vocabulary!
+            .words
+            .first;
+
+        await cards.setVocabSaved('farm', barn, saved: true);
+        await settle();
+
+        expect(remote.words.single, {'itemId': barn.id, 'saved': true});
+        expect(cards.savedWords('farm'), {barn.id});
+        expect(jsonDecode(settings.wordBankSources!), {
+          'farm': [barn.id],
         });
       });
     });

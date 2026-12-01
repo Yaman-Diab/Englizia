@@ -1,7 +1,16 @@
 import 'package:equatable/equatable.dart';
 
 /// What kind of word a card teaches (S §8.5). An unknown kind shows no badge.
-enum VocabKind { noun, verb, adjective, adverb, phrase }
+enum VocabKind {
+  noun,
+  verb,
+  adjective,
+  adverb,
+  preposition,
+  pronoun,
+  conjunction,
+  phrase,
+}
 
 /// A word of the example, its punctuation stuck to it, and when it is said in the
 /// example's sound, if the server knows.
@@ -26,13 +35,15 @@ final class VocabToken extends Equatable {
 final class VocabExample extends Equatable {
   const VocabExample({
     required this.tokens,
-    required this.arabic,
+    this.arabic,
     this.highlighted = const {},
     this.audioUrl,
   });
 
   final List<VocabToken> tokens;
-  final String arabic;
+
+  /// Its translation; with none, none is offered.
+  final String? arabic;
 
   /// Ids of the tokens that are the word: one, or a phrase's several.
   final Set<String> highlighted;
@@ -75,7 +86,7 @@ final class VocabWord extends Equatable {
     required this.id,
     required this.word,
     required this.arabic,
-    required this.example,
+    this.example,
     this.kind,
     this.imageUrl,
     this.audioUrl,
@@ -88,8 +99,12 @@ final class VocabWord extends Equatable {
 
   /// With none, the card shows the word's first letter.
   final String? imageUrl;
+
+  /// With none, the card has no button to hear it.
   final String? audioUrl;
-  final VocabExample example;
+
+  /// «في جملة»; a card may have none.
+  final VocabExample? example;
 
   @override
   List<Object?> get props => [

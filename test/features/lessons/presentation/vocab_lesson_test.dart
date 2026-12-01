@@ -8,6 +8,7 @@ import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/vocabulary_model.dart';
+import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/vocabulary/pages/vocab_lesson_page.dart';
 import 'package:englizia/features/lessons/presentation/vocabulary/widgets/vocab_card.dart';
@@ -153,7 +154,7 @@ void main() {
       await subject.start();
 
       await subject.sayExample();
-      expect(player.loaded.last, _content.words.first.example.audioUrl);
+      expect(player.loaded.last, _content.words.first.example!.audioUrl);
       expect(subject.state.exampleRun, isNotNull);
       expect(subject.state.wordRun, isNull);
 
@@ -223,6 +224,61 @@ void main() {
       return subject;
     }
 
+    testLayouts('a card with no example and no sound shows neither', (
+      tester,
+      layout,
+    ) async {
+      lessons.vocabulary = const VocabContent(
+        words: [
+          VocabWord(
+            id: 'w',
+            word: 'between',
+            arabic: 'بين',
+            kind: VocabKind.preposition,
+          ),
+        ],
+      );
+
+      await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+
+      expect(find.text('between'), findsWidgets);
+      expect(find.text('vocab_kind_preposition'.tr()), findsOneWidget);
+      expect(find.text('vocab_in_sentence'.tr()), findsNothing);
+      expect(find.text('vocab_reveal'.tr()), findsNothing);
+      expect(find.byTooltip('vocab_listen_word'.tr()), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an example with no translation offers none', (tester) async {
+      lessons.vocabulary = const VocabContent(
+        words: [
+          VocabWord(
+            id: 'w',
+            word: 'barn',
+            arabic: 'حظيرة',
+            example: VocabExample(
+              tokens: [
+                VocabToken(id: 't0', text: 'The'),
+                VocabToken(id: 't1', text: 'barn.'),
+              ],
+              highlighted: {'t1'},
+            ),
+          ),
+        ],
+      );
+
+      await pump(tester);
+
+      expect(find.text('vocab_in_sentence'.tr()), findsOneWidget);
+      expect(find.text('barn.'), findsOneWidget);
+      expect(find.text('vocab_reveal'.tr()), findsNothing);
+    });
+
     Future<void> settle(WidgetTester tester) async {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
@@ -250,7 +306,7 @@ void main() {
       expect(said('vocab_kind_noun'.tr()), findsWidgets);
       expect(said(first.arabic), findsWidgets);
       expect(said('vocab_reveal'.tr()), findsOneWidget);
-      expect(said(first.example.arabic), findsNothing);
+      expect(said(first.example!.arabic!), findsNothing);
       expect(
         said('vocab_counter'.tr(namedArgs: {'at': '1', 'of': '6'})),
         findsOneWidget,
@@ -264,7 +320,7 @@ void main() {
       await tester.tap(said('vocab_reveal'.tr()));
       await settle(tester);
 
-      expect(said(_content.words.first.example.arabic), findsOneWidget);
+      expect(said(_content.words.first.example!.arabic!), findsOneWidget);
       expect(said('vocab_reveal'.tr()), findsNothing);
       await leave(tester);
     });

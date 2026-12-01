@@ -23,7 +23,7 @@ One bank per learner across all their tracks (§10.2). Words reach it through th
 
 A word deleted and saved again starts anew: box 1, due tomorrow, a new copy of the lesson.
 
-**The app:** a star on a reader's span of a lesson of the server's waits on the phone and goes when it can. Either request is harmless to repeat, so only the last one wanted for an item waits. A lesson's answer doesn't say which of its items are saved: that is read from the bank, each card naming its `source.lessonId` and `source.itemId`. The app keeps those by lesson each time the bank comes, and a lesson's stars are that, with what the learner did since that hasn't been sent. A `404` drops the star, and it shows unsaved again. The card the star answers with isn't used: «تدرّب» reads the bank when it opens. The vocabulary lesson's star still goes the mock's way, as that lesson isn't read from the server yet (STATUS D-134).
+**The app:** a star on a reader's span or a vocabulary card of a lesson of the server's waits on the phone and goes when it can. Either request is harmless to repeat, so only the last one wanted for an item waits. A lesson's answer doesn't say which of its items are saved: that is read from the bank, each card naming its `source.lessonId` and `source.itemId`. The app keeps those by lesson each time the bank comes, and a lesson's stars are that, with what the learner did since that hasn't been sent. A `404` drops the star, and it shows unsaved again. The card the star answers with isn't used: «تدرّب» reads the bank when it opens.
 
 ## `GET /api/v1/app/word-bank`
 
