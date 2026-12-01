@@ -1,4 +1,5 @@
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
+import 'package:englizia/features/lessons/domain/services/text_answers.dart';
 import 'package:equatable/equatable.dart';
 
 /// The answer as it stands, before checking. One per way of answering, not per
@@ -104,6 +105,32 @@ final class TextDraft extends ExerciseDraft {
 
   @override
   List<Object?> get props => [text];
+}
+
+/// A shadowing question's sentences, in order: which words of each were heard
+/// on its best try.
+final class ShadowingDraft extends ExerciseDraft {
+  const ShadowingDraft(this.heard);
+
+  final List<List<bool>> heard;
+
+  @override
+  bool get isComplete => true;
+
+  @override
+  List<Object?> get props => [heard];
+}
+
+/// «تخطَّ» or «لا أستطيع التحدث الآن» on a question to say aloud: the server
+/// takes it as an answer, counts it for nothing, and the lesson completes.
+final class SkippedDraft extends ExerciseDraft {
+  const SkippedDraft();
+
+  @override
+  bool get isComplete => true;
+
+  @override
+  List<Object?> get props => const [];
 }
 
 /// Which words of the sentence were heard, in order. Only that, as nothing the
@@ -242,21 +269,19 @@ final class PairsEvaluation extends Evaluation {
 }
 
 /// A typed answer. Right may mean [acceptedIndex], another accepted form, or
-/// [fixedWord], one wrong letter in that word of it, shown corrected.
+/// [typo], the one slip in a word of it, shown corrected.
 final class TextEvaluation extends Evaluation {
-  const TextEvaluation({
-    required this.correct,
-    this.acceptedIndex,
-    this.fixedWord,
-  });
+  const TextEvaluation({required this.correct, this.acceptedIndex, this.typo});
 
   @override
   final bool correct;
   final int? acceptedIndex;
-  final int? fixedWord;
+
+  /// The one word misspelled and forgiven, as written and as it should be.
+  final TypoNote? typo;
 
   @override
-  List<Object?> get props => [correct, acceptedIndex, fixedWord];
+  List<Object?> get props => [correct, acceptedIndex, typo];
 }
 
 /// Which words were heard. Short of the panel's share it isn't wrong, only "let's

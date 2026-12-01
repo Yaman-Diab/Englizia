@@ -96,6 +96,39 @@ void main() {
   }
 
   group('repeating a sentence', () {
+    test('a reader’s sentence plays as its stretch of the lesson’s '
+        'sound', () async {
+      final player = FakeClipPlayer();
+      lessons.exercises = const [
+        RepeatSentenceExercise(
+          id: 'r',
+          instruction: 'i',
+          sentence: 'Her new school',
+          audioUrl: 'https://example.com/lesson.mp3',
+          passPercent: 70,
+          audioFrom: Duration(milliseconds: 12911),
+          audioTo: Duration(milliseconds: 17817),
+        ),
+      ];
+      final subject = ExerciseCubit(
+        lessons,
+        player,
+        FakeConnectivityService(),
+        sounds,
+        lessonId: 'les',
+      );
+
+      await subject.start();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(player.loaded.single, 'https://example.com/lesson.mp3');
+      expect(player.stretches.single, (
+        const Duration(milliseconds: 12911),
+        const Duration(milliseconds: 17817),
+      ));
+      await subject.close();
+    });
+
     testWidgets('no check button: the end of the recording is the check', (
       tester,
     ) async {
@@ -150,7 +183,8 @@ void main() {
       await leave(tester);
     });
 
-    testWidgets('skipping moves on, counted nowhere', (tester) async {
+    testWidgets('skipping moves on, counted nowhere, and told as '
+        'skipped', (tester) async {
       final subject = await pump(
         tester,
         exercise: first<RepeatSentenceExercise>(),
@@ -163,7 +197,8 @@ void main() {
       await tester.settleEntrance(_settled);
 
       expect(subject.state.index, 1);
-      expect(lessons.attempts, isEmpty);
+      expect(lessons.attempts.single.draft, const SkippedDraft());
+      expect(subject.state.uncounted, hasLength(1));
       await leave(tester);
     });
 
@@ -233,8 +268,17 @@ void main() {
       await tester.settleEntrance(_settled);
 
       expect(subject.state.question, all.first);
-      expect(lessons.attempts, isEmpty);
-      expect(lessons.saved['les']?.done ?? const <String>{}, isEmpty);
+      // Each is told to the server as skipped, which completes the lesson
+      // by an answer to every question.
+      expect(lessons.attempts, isNotEmpty);
+      expect(lessons.attempts.map((attempt) => attempt.draft).toSet(), {
+        const SkippedDraft(),
+      });
+      expect(lessons.attempts.map((attempt) => attempt.questionId).toSet(), {
+        repeat.id,
+      });
+      expect(lessons.saved['les']?.done, {repeat.id});
+      expect(subject.state.uncounted, {repeat.id});
       await leave(tester);
     });
 

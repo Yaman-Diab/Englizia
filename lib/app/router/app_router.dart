@@ -53,6 +53,8 @@ import 'package:englizia/features/home/presentation/home/pages/home_page.dart';
 import 'package:englizia/features/launch/presentation/splash/cubit/splash_cubit.dart';
 import 'package:englizia/features/launch/presentation/splash/pages/splash_page.dart';
 import 'package:englizia/features/launch/presentation/update_reminder/update_reminder.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/presentation/complete/cubit/lesson_complete_cubit.dart';
@@ -819,6 +821,42 @@ GoRouter createAppRouter(
               onExplain: (request) => showExplainSheet(
                 context,
                 cubit: () => sl<ExplainCubit>(param1: request),
+              ),
+              onShadowing: (question) => context.push<ExerciseDraft>(
+                AppRoutes.shadowingQuestionOf(lessonId),
+                extra: question,
+              ),
+            ),
+          );
+        },
+      ),
+      // A shadowing question, on the shadowing screens: it answers with each
+      // sentence's best try, or as skipped.
+      GoRoute(
+        path: AppRoutes.lessonShadowingQuestion,
+        redirect: (context, state) => state.extra is ShadowingExercise
+            ? null
+            : AppRoutes.exercisesOf(state.pathParameters['lessonId']!),
+        builder: (context, state) {
+          final lessonId = state.pathParameters['lessonId']!;
+          final question = state.extra! as ShadowingExercise;
+          return MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) => sl<ShadowingCubit>(
+                  param1: lessonId,
+                  param2: question.content,
+                )..start(),
+              ),
+              BlocProvider(create: (_) => sl<MicCubit>()),
+            ],
+            child: Builder(
+              builder: (context) => ShadowingPage(
+                onExit: () => context.pop(),
+                onDone: () => context.pop(
+                  ShadowingDraft(context.read<ShadowingCubit>().bests),
+                ),
+                onSkip: () => context.pop(const SkippedDraft()),
               ),
             ),
           );

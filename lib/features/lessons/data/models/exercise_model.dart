@@ -9,6 +9,7 @@ import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/data/models/vocabulary_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 
 // The app's own shape of a lesson. The server's lesson is put in it first
 // (server_lesson.dart); the templates and lesson types the server doesn't
@@ -152,7 +153,18 @@ Exercise? _exercise(
       instruction: instruction,
       sentence: _required(json.readMap('source')?.readString('text')),
       audioUrl: _required(json.readMap('source')?.readString('audio')),
+      audioFrom: _ms(json.readMap('source')?.readInt('startMs')),
+      audioTo: _ms(json.readMap('source')?.readInt('endMs')),
       // The panel's value, or the question can't be judged (S §2 principle 6).
+      passPercent: speechPassPercent ?? _missing<int>(),
+      hint: hint,
+      bookReference: bookReference,
+    ),
+    'shadowing' => _shadowing(
+      json,
+      id: id,
+      instruction: instruction,
+      // The panel's value, or the question can't be judged.
       passPercent: speechPassPercent ?? _missing<int>(),
       hint: hint,
       bookReference: bookReference,
@@ -250,6 +262,7 @@ const _templates = {
   'wordOrder',
   'matching',
   'repeatSentence',
+  'shadowing',
   'listenWrite',
   'fillTyped',
   'sentenceOrder',
@@ -261,6 +274,74 @@ const _templates = {
 };
 
 T _missing<T>() => throw const FormatException('Exercise: a field is missing');
+
+Duration? _ms(int? value) =>
+    value == null ? null : Duration(milliseconds: value);
+
+/// The server's ways of saying a sentence, by the app's names.
+const _shadowingModes = {
+  'repeat_after_me': ShadowingMode.repeat,
+  'synced': ShadowingMode.together,
+  'no_text': ShadowingMode.hidden,
+};
+
+/// A shadowing question's sentences as a reader's content, which the
+/// shadowing screens take. They are stretches of one sound, each word with
+/// its time there: a question that isn't so can't be run.
+ShadowingExercise _shadowing(
+  Map<String, Object?> json, {
+  required String id,
+  required String instruction,
+  required int passPercent,
+  required String? hint,
+  required BookReference? bookReference,
+}) {
+  final sentences = <ReaderSentence>[];
+  final sounds = <String>{};
+  for (final entry in json.readList('sentences') ?? const <Object?>[]) {
+    final sentence = asJsonMap(entry);
+    final sentenceId = _required(sentence.readString('id'));
+    sounds.add(_required(sentence.readString('audio')));
+    sentences.add(
+      ReaderSentence(
+        id: sentenceId,
+        arabic: sentence.readString('ar'),
+        shadowing: true,
+        words: [
+          for (final word in sentence.readList('words') ?? const <Object?>[])
+            ReaderWord(
+              id: '$sentenceId${_required(asJsonMap(word).readString('id'))}',
+              text: _required(asJsonMap(word).readString('text')),
+              start: _ms(asJsonMap(word).readInt('startMs')) ?? _missing(),
+              end: _ms(asJsonMap(word).readInt('endMs')) ?? _missing(),
+            ),
+        ],
+      ),
+    );
+  }
+  if (sentences.isEmpty ||
+      sounds.length != 1 ||
+      sentences.any((sentence) => sentence.words.isEmpty)) {
+    throw const FormatException('Shadowing: not sentences of one sound');
+  }
+  return ShadowingExercise(
+    id: id,
+    instruction: instruction,
+    passPercent: passPercent,
+    hint: hint,
+    bookReference: bookReference,
+    content: ReaderContent(
+      audioUrl: sounds.single,
+      duration: sentences
+          .map((sentence) => sentence.end)
+          .reduce((a, b) => a > b ? a : b),
+      sentences: sentences,
+      shadowingMode:
+          _shadowingModes[json.readString('mode')] ?? ShadowingMode.repeat,
+      savesWords: false,
+    ),
+  );
+}
 
 List<String> _accepted(Map<String, Object?> json) {
   final accepted = _strings(json.readList('accepted'));
@@ -296,7 +377,10 @@ FillTypedExercise _fillTyped(
     typoMinLetters: typoMinLetters,
     before: parts.first.trim(),
     after: parts.last.trim(),
-    baseWord: '(${_required(prompt.readString('baseWord'))})',
+    baseWord: switch (prompt.readString('baseWord')) {
+      final word? => '($word)',
+      null => '',
+    },
     hint: hint,
     bookReference: bookReference,
     explanation: explanation,
@@ -341,17 +425,22 @@ SpellingExercise _spelling(
   required String? explanation,
 }) {
   final word = _required(json.readString('word'));
+  // The server sends the letters in an order of the word's own, which is
+  // kept; the mock's are put in this learner's.
+  final letters = json.readList('letters');
   return SpellingExercise(
     id: id,
     instruction: instruction,
     word: word,
-    image: _required(json.readString('image')),
+    image: json.readString('image') ?? '',
     alt: json.readString('alt') ?? '',
     audioUrl: prompt.readString('audio'),
-    bank: _bank([
-      ...word.split(''),
-      ..._strings(json.readList('distractorLetters')),
-    ], key),
+    bank: letters != null
+        ? _bank(_strings(letters), '')
+        : _bank([
+            ...word.split(''),
+            ..._strings(json.readList('distractorLetters')),
+          ], key),
     hint: hint,
     bookReference: bookReference,
     explanation: explanation,
@@ -782,6 +871,11 @@ Map<String, Object?> answerToJson(ExerciseDraft draft) => switch (draft) {
     'replacement': replacement,
   },
   SpokenDraft(:final text, :final typed) => {'text': text, 'typed': typed},
+  SkippedDraft() => {'skipped': true},
+  ShadowingDraft(:final heard) => {
+    'heardWords': heard.expand((sentence) => sentence).where((w) => w).length,
+    'totalWords': heard.expand((sentence) => sentence).length,
+  },
 };
 
 /// Whether the server found a reviewed answer right.

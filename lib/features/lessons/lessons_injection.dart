@@ -20,6 +20,7 @@ import 'package:englizia/features/lessons/data/repositories/unit_repository_impl
 import 'package:englizia/features/lessons/data/repositories/unit_test_repository_impl.dart';
 import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
+import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/explain_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
@@ -113,12 +114,14 @@ void registerLessonDependencies(GetIt sl) {
     ..registerFactoryParam<VocabLessonCubit, String, void>(
       (lessonId, _) => VocabLessonCubit(sl(), sl(), sl(), lessonId: lessonId),
     )
-    ..registerFactoryParam<ShadowingCubit, String, void>(
-      (lessonId, _) => ShadowingCubit(
+    // With a shadowing question's own sentences, or the lesson's.
+    ..registerFactoryParam<ShadowingCubit, String, ReaderContent?>(
+      (lessonId, content) => ShadowingCubit(
         sl(),
         // The mock's sound is silent, but its time passes (D-050).
         AppConfig.isMock ? SilentAudioEngine() : sl<VideoEngine>(),
         lessonId: lessonId,
+        content: content,
       ),
     )
     ..registerLazySingleton<ConceptRemoteDataSource>(

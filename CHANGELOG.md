@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Six more kinds of question come from the server: writing what you hear, typing into a gap, putting sentences in order, spelling a word from its letters, saying a sentence, and shadowing a reader's sentences inside the lesson's questions. The app is version 0.4.0 with them.
 - Your words are kept on the server: the star on a word in a text saves it, «تدرّب» shows them on any phone, a review's answers move each card where the server says, and a word removed is removed everywhere. A sentence saved from a text is said by itself.
 - A lesson's video from the server offers its qualities, with «تلقائية» first, and plays the one you chose; when its address runs out it is asked for again by itself and the video carries on from the same second.
 - More sounds where something happens: removing a word from your words, taking its star back and removing a download; a piece placed in filling blanks, ordering sentences and spelling; a unit's test passed; a review session finished; and the banner that drops in while the app is open.
@@ -82,11 +83,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- A typed answer is marked as the server marks it: short forms count either way («I'm» and «I am», «don't» and «do not»), two letters changed over is one slip, and a slip is forgiven in one word only. «تخطَّ» on a sentence to say, and «لا أستطيع التحدث الآن», are told to the server so the lesson still completes.
 - «أنا» no longer has a row for the privacy policy and terms: they are in the settings, and where you create your account.
 - A lesson's video now comes from the server: it plays from an address given for a while, carries on from where it was left on any phone, and what was watched is kept there.
 - A new account tells the server its time zone by name, so the day and the streak keep their hour where clocks change.
 - An interactive text now comes from the server: one recording for the lesson with every word lit as it is said, its marked words and expressions with their cards, pictures under sentences and who speaks. A sentence with no translation offers none.
-- The app is version 0.2.0, the version whose questions it shows: the server sends a lesson's questions by the app's version. It reads its versions from the server's system settings; the server refusing an old version shows the update screen.
+- The app's version is the one whose questions it shows: the server sends a lesson's questions by the app's version. It reads its versions from the server's system settings; the server refusing an old version shows the update screen.
 - A picture with no text is read by its place to a screen reader («الصورة 1 من 4»).
 - Home names the next level from the server, and «ابدأ B1» follows the server's own move to it; a grade is still the learner's choice. The learner's day starts at midnight.
 - «أنا» reads the server: your name, account number, tracks with their level and unit, lessons done and the days you learned.

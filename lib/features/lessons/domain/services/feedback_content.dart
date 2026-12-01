@@ -1,6 +1,7 @@
 import 'package:englizia/core/text/plain_words.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/services/text_answers.dart';
 
 /// A piece of a sentence shown in the feedback; [strong] for what was at stake.
 final class AnswerPart {
@@ -45,6 +46,7 @@ List<AnswerPart> correctAnswerParts(Exercise exercise) => switch (exercise) {
   final WordOrderExercise e => [AnswerPart(e.answer)],
   MatchingExercise() ||
   RepeatSentenceExercise() ||
+  ShadowingExercise() ||
   SpeakAnswerExercise() => const [],
   final ListenWriteExercise e => [AnswerPart(e.accepted.first)],
   final FillTypedExercise e => [
@@ -118,9 +120,14 @@ String? otherRightForm(
 /// how it was accepted (S §7.2).
 List<AnswerPart>? spellingParts(Exercise exercise, Evaluation evaluation) {
   if (exercise is! TypedExercise || evaluation is! TextEvaluation) return null;
-  final fixed = evaluation.fixedWord;
-  if (fixed == null) return null;
+  final typo = evaluation.typo;
+  if (typo == null) return null;
   final words = exercise.accepted[evaluation.acceptedIndex ?? 0].split(' ');
+  // The word as it is written there; none is marked where the answer has it
+  // in a short form and the learner wrote it out.
+  final fixed = words.indexWhere(
+    (word) => normalizeAnswer(word) == typo.expected,
+  );
   return [
     for (final (i, word) in words.indexed)
       AnswerPart(

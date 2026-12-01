@@ -9,6 +9,7 @@ import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
+import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/settings/data/datasources/settings_remote_data_source.dart';
 import 'package:englizia/features/settings/data/models/effective_settings_model.dart';
 import 'package:englizia/features/settings/data/models/support_links_model.dart';
@@ -373,9 +374,14 @@ void main() {
           recommended: AppVersion(0, 2),
         ),
       );
-      // The six templates the app reads from the server need 0.2.0, the
-      // version in pubspec.yaml: below it a lesson comes with no questions.
-      final least = asJsonMap(config['templateMinVersions']);
+      // Each template the app reads from the server has a least version, and
+      // the one in pubspec.yaml must reach it: below it the server leaves
+      // that template's questions out.
+      final least = asJsonMap(
+        asJsonMap(
+          ApiClient.unwrap(apiFixture('app_system_config_templates')),
+        )['templateMinVersions'],
+      );
       final version = RegExp(
         r'^version: (\d+\.\d+\.\d+)',
         multiLine: true,
@@ -388,12 +394,6 @@ void main() {
         'word_order',
         'matching',
         'listen_choose',
-      ]) {
-        final needed = AppVersion.tryParse(least.readString(template))!;
-        expect(own.compareTo(needed) >= 0, isTrue, reason: template);
-      }
-      // Those it doesn't read yet must stay hidden from it.
-      for (final template in const [
         'listen_write',
         'gap_typing',
         'sentence_order',
@@ -402,6 +402,14 @@ void main() {
         'spelling',
       ]) {
         final needed = AppVersion.tryParse(least.readString(template))!;
+        expect(own.compareTo(needed) >= 0, isTrue, reason: template);
+      }
+      // A template the server adds is one the app doesn't read: its least
+      // version must be above the app's own, or its questions would come
+      // and be left out, and such a lesson couldn't complete.
+      for (final MapEntry(key: template, value: version) in least.entries) {
+        final needed = AppVersion.tryParse(version! as String)!;
+        if (serverTemplates.contains(template)) continue;
         expect(own.compareTo(needed) < 0, isTrue, reason: template);
       }
     });

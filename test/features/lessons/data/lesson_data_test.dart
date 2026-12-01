@@ -87,9 +87,13 @@ class _Remote implements LessonRemoteDataSource {
   }
 
   @override
-  Future<int?> videoWatchPercent() async {
+  Future<Map<String, Object?>> config() async {
     if (extrasFail) throw const NetworkException('connectionError');
-    return watchPercent;
+    return {
+      'videoWatchPercent': ?watchPercent,
+      'typoMinLetters': 5,
+      'speechAcceptPercent': 70,
+    };
   }
 
   @override
@@ -666,7 +670,7 @@ void main() {
     test('one letter out in a long word: right, and which word', () {
       final result = mark(write, 'We usually eat diner at seven');
       expect(result.correct, isTrue);
-      expect(result.fixedWord, 3);
+      expect(result.typo, (written: 'diner', expected: 'dinner'));
     });
 
     test('one letter out in a short word is wrong', () {
@@ -2013,6 +2017,37 @@ void main() {
       });
     });
 
+    group('a lesson of the server’s with typed questions', () {
+      late LessonRepositoryImpl typed;
+
+      setUp(() {
+        remote.lesson = asJsonMap(
+          ApiClient.unwrap(apiFixture('app_lesson_written_templates')),
+        );
+        typed = LessonRepositoryImpl(remote, settings: settings);
+        addTearDown(typed.dispose);
+      });
+
+      Future<List<Exercise>> open() async =>
+          ((await typed.getLesson('typed')) as Ok<Lesson>).value.exercises;
+
+      test('opens with how long a word must be for a slip in it to be '
+          'forgiven', () async {
+        final listen = (await open())[1] as ListenWriteExercise;
+
+        expect(listen.typoMinLetters, 5);
+      });
+
+      test('still opens when that can’t be asked, forgiving none', () async {
+        remote.extrasFail = true;
+
+        final exercises = await open();
+
+        expect(exercises, hasLength(5));
+        expect((exercises[1] as ListenWriteExercise).typoMinLetters, isNull);
+      });
+    });
+
     group('a lesson of the server’s with a video', () {
       var now = DateTime.utc(2026, 11, 29, 13);
       late LessonRepositoryImpl videos;
@@ -2892,8 +2927,8 @@ void main() {
           const ExerciseAttempt(
             lessonId: 'les',
             lessonVersion: 3,
-            questionId: 'q9',
-            draft: SpeechDraft([true]),
+            questionId: 'q14',
+            draft: TextDraft('I go to work by bus every day.'),
             hinted: false,
           ),
         );
@@ -2901,6 +2936,34 @@ void main() {
 
         expect(remote.batches, isEmpty);
         expect(unsent(), isEmpty);
+      });
+
+      test('a sentence said goes as the places of its words heard, and one '
+          'skipped as skipped', () async {
+        for (final draft in <ExerciseDraft>[
+          const SpeechDraft([true, false, true]),
+          const SkippedDraft(),
+        ]) {
+          await repository.saveAttempt(
+            ExerciseAttempt(
+              lessonId: 'les',
+              lessonVersion: 3,
+              questionId: 'q9',
+              draft: draft,
+              hinted: false,
+            ),
+          );
+        }
+        await settle();
+
+        expect(remote.sent.map((attempt) => attempt['answer']), [
+          {
+            'heard': [
+              [0, 2],
+            ],
+          },
+          {'skipped': true},
+        ]);
       });
 
       test('a lesson never opened has no answer to keep', () async {
