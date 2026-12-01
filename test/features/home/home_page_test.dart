@@ -21,6 +21,7 @@ import 'package:englizia/features/home/presentation/home/widgets/map/back_to_les
 import 'package:englizia/features/home/presentation/home/widgets/map/island_banner.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/kid_say_bubble.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/lesson_bubble.dart';
+import 'package:englizia/features/home/presentation/home/widgets/map/review_box.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/stone.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/stone_card.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/compact_island.dart';
@@ -130,6 +131,12 @@ void main() {
       ('level complete', () => _home(scenario: HomeMockScenario.levelComplete)),
       ('ten lessons', () => _home(scenario: HomeMockScenario.lessons10)),
       ('three lessons', _threeLessons),
+      (
+        'the server’s frame with words due',
+        () => _home(
+          scenario: HomeMockScenario.v01,
+        ).copyWith(review: () => const HomeReview(wordsDue: 4, minutes: 1)),
+      ),
     ]) {
       // The app's largest text scale (lib/app/app.dart) as well.
       for (final scale in const [1.0, 1.3]) {
@@ -157,6 +164,24 @@ void main() {
   });
 
   group('the stage', () {
+    testWidgets('the review box shows in the server’s frame, and opens the '
+        'review', (tester) async {
+      final actions = RecordedActions();
+      await pumpHome(
+        tester,
+        _home(
+          scenario: HomeMockScenario.v01,
+        ).copyWith(review: () => const HomeReview(wordsDue: 4, minutes: 1)),
+        size: _design,
+        actions: actions,
+      );
+      await _steps(tester, const Duration(milliseconds: 1500));
+
+      expect(tester.takeException(), isNull);
+      tester.widget<ReviewBox>(find.byType(ReviewBox)).onPressed();
+      expect(actions.reviews, 1);
+    });
+
     testWidgets('opens on today\'s island with the header open', (
       tester,
     ) async {

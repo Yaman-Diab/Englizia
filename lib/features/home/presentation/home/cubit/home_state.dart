@@ -83,7 +83,7 @@ final class HomeState extends Equatable {
   /// «تدرّب»'s badge: what is due for review.
   int get badge {
     final home = this.home;
-    if (home == null || kids || v01) return 0;
+    if (home == null || kids) return 0;
     return home.review?.total ?? 0;
   }
 

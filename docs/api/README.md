@@ -71,7 +71,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | [`talk.md`](talk.md) | «تحدّث»: the scenarios, the intro, a conversation's turns and its summary's notes | mock |
 | [`practice.md`](practice.md) | The «تدرّب» tab, a review of the word bank, «كلماتي», the star | live; a child's «كلماتي» on the mock |
 | [`me.md`](me.md) | «أنا» and the settings: the profile, its name, the active track and the grade, the goal and the reminder, the password and deleting the account | live, the profile and deletion mock |
-| [`home.md`](home.md) | The «تعلّم» tab and a unit's screen: put together from the account, the joined tracks and the active track's map; today, the review, the cards and one-time notices in mock mode only | live in part |
+| [`home.md`](home.md) | The «تعلّم» tab and a unit's screen: put together from the account, the joined tracks, the active track's map and the day's review; today, the streak and one-time notices in mock mode only | live in part |
 | [`notifications.md`](notifications.md) | Notifications: the push token, what the server sends and what a tap opens (ADR 21) | proposed, mock |
 | [`downloads.md`](downloads.md) | Lessons downloaded to open with no connection: a lesson's files, and the panel's limits (ADR 22) | proposed, mock |
 | [`settings.md`](settings.md) | Onboarding reminder step (reminder times, the reminder's text), the splash's version gate, later every screen that reads a setting | mock |
@@ -102,7 +102,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/lessons/{id}/words` | POST | `SaveWordRequest {itemId, saved}` | `SavedWordDto`; `404 lesson.not_found`, `word_bank.item_not_found` | live, used: the star on a reader's span and on a vocabulary card ([practice.md](practice.md)) |
 | `/api/v1/app/word-bank/reviews` | POST | `{sentAt, reviews: [{reviewId, wordId, known, reviewedAt}]}` | one result for each (`accepted`, `duplicate`, `rejected`) with the word's new box and day, and `serverTime`; `413 word_bank.batch_too_large` | live, used: a review's answers, together |
 | `/api/v1/app/word-bank/words/{wordId}` | DELETE | — | — | live, used: «احذف من بنك الكلمات» |
-| `/api/v1/app/review/today` | GET | — | `ReviewTodayDto {today, words {due}, concepts {due}, total, minutes}` | live, **not used** (STATUS D-134) |
+| `/api/v1/app/review/today` | GET | — | `ReviewTodayDto {today, words {due}, concepts {due}, total, minutes}` | live, used: home's review box and «تدرّب»'s badge, the words alone ([home.md](home.md)) |
 | `/api/v1/app/shadowing` | GET | `?lessonId=` | each sentence's best: `{lessonId, sentenceId, wordCount, bestHeard, bestAt, lastHeard, lastAt}` | live, used: what a first try at a sentence is set against ([lessons.md](lessons.md)) |
 | `/api/v1/app/lessons/{id}/answers/review` | POST | `{attemptId, lessonVersion, questionId, answer, hinted}` | `{correct}` ([lessons.md](lessons.md)) | proposed, mock; not needed on the server: word orders take saved alternatives only |
 | `/api/v1/app/lessons/{id}/words` | POST | `{wordId, saved, base?, kind?, ar?, sentence?}` | none: a vocabulary card's star, on the mock's lesson ([lessons.md](lessons.md)) | proposed; the server's is above |

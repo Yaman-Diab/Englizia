@@ -10,6 +10,7 @@ import 'package:englizia/features/home/data/datasources/home_remote_data_source.
 import 'package:englizia/features/home/data/models/home_model.dart';
 import 'package:englizia/features/home/data/models/server_home.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
+import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/server_unit.dart';
 import 'package:englizia/features/lessons/data/models/unit_plan_model.dart';
@@ -43,6 +44,7 @@ HomeSnapshot _home({
   void Function(Map<String, Object?> map)? change,
   List<Map<String, Object?>>? enrollments,
   Map<String, Object?>? placement,
+  Map<String, Object?>? review,
 }) {
   final json = _data(map);
   change?.call(json);
@@ -52,6 +54,7 @@ HomeSnapshot _home({
       enrollments: enrollments ?? _enrollments(),
       map: json,
       placement: placement,
+      review: review,
     ),
   ).toEntity();
 }
@@ -266,6 +269,53 @@ void main() {
     });
   });
 
+  group('what is due for review, as the dev server answered (2026-12-01)', () {
+    test('the words due today; the concepts counted beside them are left '
+        'out, and the minutes are the words’ own', () {
+      // 4 words and 2 concepts, «نحو 3 دقائق» for both.
+      final home = _home(review: _data('app_review_today'));
+
+      expect(home.review, const HomeReview(wordsDue: 4, minutes: 1));
+      expect(home.review!.total, 4);
+    });
+
+    test('with words alone, the minutes are the server’s', () {
+      final review = _data('app_review_today');
+      (review['concepts']! as Map<String, Object?>)['due'] = 0;
+      review['minutes'] = 1;
+      (review['words']! as Map<String, Object?>)['due'] = 12;
+      review['minutes'] = 3;
+
+      expect(
+        _home(review: review).review,
+        const HomeReview(wordsDue: 12, minutes: 3),
+      );
+    });
+
+    test('nothing due, or concepts alone: no review', () {
+      expect(_home(review: _data('app_review_today_none')).review, isNull);
+      expect(_home(review: _data('app_review_today_concepts')).review, isNull);
+    });
+
+    test('a child has none', () {
+      final home = _home(
+        review: _data('app_review_today'),
+        change: (map) => map['kidsMode'] = true,
+      );
+
+      expect(home.review, isNull);
+    });
+
+    test('the box and the badge’s count show in the frame the server '
+        'gives, with no week and no streak', () {
+      final home = _home(review: _data('app_review_today'));
+
+      expect(home.v01, isTrue);
+      expect(HomeRules.reviewBox(home), isTrue);
+      expect(HomeRules.reviewFirst(home), isFalse);
+    });
+  });
+
   group('a level suggested on the map (the dev server’s maps)', () {
     test('up, after a first try passed well', () {
       final suggestion = _home(
@@ -424,8 +474,23 @@ void main() {
         '/api/v1/app/enrollments',
         '/api/v1/app/me',
         '/api/v1/app/enrollments/$_track/map',
+        '/api/v1/app/review/today',
       });
       expect(home.units, hasLength(2));
+      expect(home.review, isNull, reason: 'the call failed: home without it');
+    });
+
+    test('what is due for review comes with it', () async {
+      answers['/api/v1/app/review/today'] = FakeResponse(
+        200,
+        body: _body('app_review_today'),
+      );
+
+      final home = (await HomeRemoteDataSourceImpl(
+        client,
+      ).getHome()).toEntity();
+
+      expect(home.review?.wordsDue, 4);
     });
 
     test('a test put off is asked about, for its card', () async {

@@ -221,8 +221,9 @@ final class HomeModel {
     );
   }
 
-  // ASSUMPTION(api): `review {wordsDue, conceptsDue, minutes}` —
-  // docs/api/home.md.
+  // The app's own shape, `review {wordsDue, conceptsDue, minutes}`: the
+  // mock's, and what `homeFromServer` makes of `GET /app/review/today`
+  // (docs/api/home.md).
   static HomeReview? _review(Map<String, Object?>? json) {
     final words = json?.readInt('wordsDue');
     if (json == null || words == null) return null;

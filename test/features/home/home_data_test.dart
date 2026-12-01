@@ -33,9 +33,11 @@ class _Remote implements HomeRemoteDataSource {
 
   Map<String, Object?> json;
   bool offline = false;
+  void Function()? onAsked;
 
   @override
   Future<HomeModel> getHome() async {
+    onAsked?.call();
     if (offline) throw const NetworkException('connectionError');
     return HomeModel(json);
   }
@@ -330,6 +332,27 @@ void main() {
       final result = await repository.getHome();
       expect(result, isA<Ok<HomeSnapshot>>());
       expect(repository.keptHome, (result as Ok<HomeSnapshot>).value);
+    });
+
+    test('what the phone still holds goes first, so the server counts '
+        'after it; that failing is no failure of home', () async {
+      final order = <String>[];
+      remote.onAsked = () => order.add('home');
+      final sending = HomeRepositoryImpl(
+        remote,
+        settings: settings,
+        sendWaiting: () async => order.add('sent'),
+      );
+
+      expect(await sending.getHome(), isA<Ok<HomeSnapshot>>());
+      expect(order, ['sent', 'home']);
+
+      final failing = HomeRepositoryImpl(
+        remote,
+        settings: settings,
+        sendWaiting: () async => throw StateError('offline'),
+      );
+      expect(await failing.getHome(), isA<Ok<HomeSnapshot>>());
     });
 
     test('offline: a failure, and what was kept stays', () async {
