@@ -34,6 +34,7 @@ final class SettingsStorageService {
   static const _wordBankOutboxKey = 'account.word_bank_outbox';
   static const _conceptsKey = 'account.concepts';
   static const _conceptsOutboxKey = 'account.concepts_outbox';
+  static const _learningTimeOutboxKey = 'account.learning_time_outbox';
   static const _talkKey = 'account.talk';
   static const _unitsKey = 'account.units';
   static const _unitsSeenKey = 'account.units_seen';
@@ -236,6 +237,13 @@ final class SettingsStorageService {
     await _prefs.setString(_conceptsOutboxKey, json);
   }
 
+  /// Stretches of learning time not yet sent, oldest first, as JSON.
+  String? get learningTimeOutbox => _prefs.getString(_learningTimeOutboxKey);
+
+  Future<void> setLearningTimeOutbox(String json) async {
+    await _prefs.setString(_learningTimeOutboxKey, json);
+  }
+
   /// «تحدّث»'s scenarios as last received, so the tab shows offline.
   String? get talk => _prefs.getString(_talkKey);
 
@@ -381,6 +389,7 @@ final class SettingsStorageService {
       await _prefs.remove(_wordBankOutboxKey);
       await _prefs.remove(_conceptsKey);
       await _prefs.remove(_conceptsOutboxKey);
+      await _prefs.remove(_learningTimeOutboxKey);
       await _prefs.remove(_talkKey);
       await _prefs.remove(_unitsKey);
       await _prefs.remove(_unitsSeenKey);

@@ -1447,6 +1447,7 @@
     "other": "{min} of {} minutes today"
   },
   "home_head_semantics": "{greeting}. {today}. {streak}.",
+  "home_head_semantics_today": "{greeting}. {today}.",
   "home_say_goal": "You reached your goal today!",
   "home_say_left": "{} left to your goal",
   "home_listen": "Listen",

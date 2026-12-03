@@ -68,6 +68,29 @@ void main() {
       expect(profile.placement, isNull);
     });
 
+    test('the week and the points, as the dev server answered '
+        '(2026-12-03): today is the phone\u2019s day', () async {
+      SharedPreferences.setMockInitialValues({});
+      final source = ProfileRemoteDataSourceImpl(
+        ApiClient(
+          Dio(BaseOptions(baseUrl: 'https://api.test'))
+            ..httpClientAdapter = FakeHttpAdapter(
+              (_) => FakeResponse(200, body: apiFixture('app_me_profile_week')),
+            ),
+        ),
+        now: () => DateTime(2026, 12, 2, 23, 50),
+      );
+
+      final profile = (await source.getProfile()).toEntity();
+
+      expect(profile.points, const Points(total: 0, week: 0));
+      final week = profile.week!;
+      expect(week.goalMinutes, 10);
+      expect(week.days.map((day) => day.date.day), [28, 29, 30, 1, 2, 3, 4]);
+      expect(week.today, 4);
+      expect(week.days[5].minutes, 63);
+    });
+
     test('a school student\u2019s track reads as one', () async {
       final body = apiFixture('app_me_profile_guest');
       final tracks = (body['data']! as Map)['tracks'] as List;

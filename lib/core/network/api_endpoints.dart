@@ -136,6 +136,9 @@ abstract final class ApiEndpoints {
 
   static const wordBankReviews = '/api/v1/app/word-bank/reviews';
 
+  /// Today against the goal, the week day by day, and the points.
+  static const progressSummary = '/api/v1/app/progress/summary';
+
   /// What is due for review today, for home's box and «تدرّب»'s badge.
   static const reviewToday = '/api/v1/app/review/today';
 

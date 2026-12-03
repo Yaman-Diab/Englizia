@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/widgets/goal_ring.dart';
+import 'package:englizia/core/design_system/widgets/streak_flame.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/features/home/data/datasources/home_mock_scenarios.dart';
 import 'package:englizia/features/home/data/models/home_model.dart';
@@ -132,6 +134,22 @@ void main() {
       ('ten lessons', () => _home(scenario: HomeMockScenario.lessons10)),
       ('three lessons', _threeLessons),
       (
+        'the server’s week with no streak',
+        () {
+          final home = _home();
+          return HomeSnapshot(
+            learner: home.learner,
+            enrollment: home.enrollment,
+            enrollments: home.enrollments,
+            level: home.level,
+            units: home.units,
+            week: home.week,
+            review: home.review,
+            cards: home.cards,
+          );
+        },
+      ),
+      (
         'the server’s frame with words due',
         () => _home(
           scenario: HomeMockScenario.v01,
@@ -164,6 +182,31 @@ void main() {
   });
 
   group('the stage', () {
+    testWidgets('the server’s week with no streak: the ring and today’s '
+        'minutes, and no flame', (tester) async {
+      final home = _home();
+      await pumpHome(
+        tester,
+        HomeSnapshot(
+          learner: home.learner,
+          enrollment: home.enrollment,
+          enrollments: home.enrollments,
+          level: home.level,
+          units: home.units,
+          week: home.week,
+        ),
+        size: _design,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(StreakFlame), findsNothing);
+      expect(find.byType(GoalRing), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, home, size: _design);
+      expect(find.byType(StreakFlame), findsOneWidget);
+    });
+
     testWidgets('the review box shows in the server’s frame, and opens the '
         'review', (tester) async {
       final actions = RecordedActions();

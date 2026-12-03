@@ -1,12 +1,14 @@
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/data/models/server_unit.dart';
+import 'package:englizia/features/me/data/models/server_week.dart';
 
 /// Home put together from what the server has (docs/api/home.md): the account
 /// (`GET /app/me`), the joined tracks (`GET /app/enrollments`), the active
-/// track's map (`GET /app/enrollments/{trackId}/map`) and what is due for
-/// review (`GET /app/review/today`), in the shape `HomeModel` reads. What the
-/// server doesn't say yet is left out, and home draws without it: the week
-/// and the streak, the one-time notices.
+/// track's map (`GET /app/enrollments/{trackId}/map`), today and the week
+/// (`GET /app/progress/summary`) and what is due for review
+/// (`GET /app/review/today`), in the shape `HomeModel` reads. What the
+/// server doesn't say yet is left out, and home draws without it: the
+/// streak and the one-time notices.
 
 const _cefr = {
   'pre_a1': 'preA1',
@@ -67,13 +69,15 @@ Map<String, Object?>? _review(
 
 /// [enrollments] are `GET /app/enrollments`'s items, [map] the active one's,
 /// [placement] the test's state when the track still waits for it, and
-/// [review] `GET /app/review/today`'s answer when it came.
+/// [review] and [summary] `GET /app/review/today`'s and
+/// `GET /app/progress/summary`'s answers when they came.
 Map<String, Object?> homeFromServer({
   required Map<String, Object?> me,
   required List<Map<String, Object?>> enrollments,
   required Map<String, Object?> map,
   Map<String, Object?>? placement,
   Map<String, Object?>? review,
+  Map<String, Object?>? summary,
 }) {
   final trackId = map.readString('trackId');
   final active = enrollments
@@ -170,6 +174,10 @@ Map<String, Object?> homeFromServer({
             },
         },
     ],
+    'week': ?weekFromServer(
+      summary?.readMap('week'),
+      today: summary?.readMap('today')?.readString('localDate'),
+    ),
     'review': ?_review(review, kids: map.readBool('kidsMode') ?? false),
     'cards': {
       'placement': ?_placementCard(active, placement),
