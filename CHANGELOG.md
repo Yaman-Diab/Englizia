@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- «راسلنا عبر البريد» in the settings, beside WhatsApp, when the team has set a support address.
 - A lesson's end shows the points it earned, as the server counts them.
 - Your streak comes from the server: the flame on home with its count, your freezes on «أنا», and a card once when a freeze was used or the streak broke. The lessons you have done count across every level and track.
 - Your learning time counts toward your daily goal on the server: home's ring fills with today's minutes, «أنا» shows your week and your points, on any phone. The daily goals and the streak challenges come from the server with their names.

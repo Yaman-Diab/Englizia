@@ -1151,6 +1151,7 @@ GoRouter createAppRouter(
               actions: SettingsActions(
                 onBack: () => _back(context),
                 onWhatsApp: _openWhatsApp,
+                onEmail: _openEmail,
                 onPrivacy: () => _openLegal(context, privacy: true),
                 onTerms: () => _openLegal(context, privacy: false),
                 onShare: (link, origin) => _shareApp(context, link, origin),
@@ -1430,6 +1431,10 @@ Future<void> _openWhatsApp(String number) async {
     Uri.https('wa.me', support.replaceAll(RegExp('[^0-9]'), '')),
   );
 }
+
+/// A message to support, in the phone's mail app.
+Future<void> _openEmail(String address) =>
+    sl<ExternalLink>().open(Uri(scheme: 'mailto', path: address));
 
 void _back(BuildContext context) =>
     context.canPop() ? context.pop() : context.go(AppRoutes.home);
