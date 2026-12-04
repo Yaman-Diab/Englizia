@@ -20,16 +20,57 @@ void main() {
     String location, {
     LaunchStatus launch = LaunchStatus.ready,
     bool needsSetup = false,
+    bool suspended = false,
   }) => AppRedirect(
     status: () => status,
     launch: () => launch,
     policyFor: (pattern) => policies[pattern] ?? RoutePolicy.requiresSession,
     needsSetup: () => needsSetup,
+    suspended: () => suspended,
     splashLocation: '/splash',
     homeLocation: '/',
     signedOutLocation: '/welcome',
     setupLocation: '/onboarding/audience',
+    suspendedLocation: '/account-suspended',
   ).resolve(location: location, routePattern: location);
+
+  group('a guest suspended from the panel', () {
+    String? kept(String location) =>
+        resolve(SessionStatus.guest, location, suspended: true);
+
+    test('opens nothing of the app but the screen that says so', () {
+      expect(kept('/'), '/account-suspended');
+      expect(kept('/settings'), '/account-suspended');
+      expect(kept('/sign-in'), '/account-suspended');
+      expect(kept('/splash'), '/account-suspended');
+      expect(kept('/account-suspended'), isNull);
+    });
+
+    test('public routes stay open to it', () {
+      expect(kept('/about'), isNull);
+    });
+
+    test('still waits on the splash for the opening', () {
+      expect(
+        resolve(
+          SessionStatus.guest,
+          '/',
+          suspended: true,
+          launch: LaunchStatus.starting,
+        ),
+        '/splash',
+      );
+    });
+
+    test('nobody else is held by it', () {
+      expect(resolve(SessionStatus.member, '/', suspended: true), isNull);
+      expect(
+        resolve(SessionStatus.signedOut, '/', suspended: true),
+        '/welcome',
+      );
+      expect(resolve(SessionStatus.guest, '/'), isNull);
+    });
+  });
 
   group('an account that has joined no track', () {
     String? setup(String location) =>

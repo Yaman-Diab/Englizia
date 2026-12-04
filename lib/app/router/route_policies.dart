@@ -25,6 +25,9 @@ const routePolicies = <String, RoutePolicy>{
   AppRoutes.onboardingPreparing: RoutePolicy.public,
   AppRoutes.onboardingKidWelcome: RoutePolicy.public,
   AppRoutes.signIn: RoutePolicy.withoutAccount,
+  // A suspended guest is kept on it by the guard; a suspended member comes
+  // from sign-in, signed out.
+  AppRoutes.accountSuspended: RoutePolicy.public,
   AppRoutes.signInWithProvider: RoutePolicy.withoutAccount,
   // A recovery link can open these on a phone that is signed in.
   AppRoutes.forgotPassword: RoutePolicy.public,

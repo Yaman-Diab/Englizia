@@ -96,6 +96,21 @@ The `403` and `409` answers are from the document, not yet seen on the dev serve
 
 Live (docs/api/openapi.json): `{refreshToken}`, sent without the access token. The app calls it on sign-out and never waits on it: signing out works offline, and a failure only means the server forgets the session later. Signing out as a guest loses the account; the app warns first («ستفقد تقدّمك لأنه غير محفوظ في حساب»).
 
+## A suspended account
+
+From the backend's note B-37a (2026-12-03): an admin can suspend an account from the panel (A16.08), and restore it. No request, field or code is new; what each account meets differs.
+
+| Account | Sign-in (`login`, `google`, `apple`) | `POST /api/v1/auth/refresh` | The app |
+|---|---|---|---|
+| A member | `403 auth.account_disabled` | `401 auth.refresh_token_invalid`: every session was closed | Signed out as for any ended session; sign-in then opens «حسابك موقوف» |
+| A guest | none: a guest never signs in | `403 auth.account_disabled`, and the refresh token **stays good** | Keeps the tokens, which are the guest's only way back, and is kept on «حسابك موقوف» |
+
+A living access token works for its 15 minutes at most. Once restored, a member signs in again and a guest carries on with the same refresh token.
+
+The app's side: on a guest's `403 auth.account_disabled` from the refresh, `AuthInterceptor` keeps the tokens and raises `AccountSuspension`; the request that asked ends with that `403`, and so does every later one of the account's, without reaching the server. The guard keeps the guest on the screen, which shows `supportWhatsapp` and `supportEmail` from `system/config` (read without the account) and «تحقّق مرة أخرى», which sends one request of the account's own (`GET /api/v1/app/me`) to learn whether the server lets it in again. The suspension is kept for the run only, so the next open asks again. Any other `403` of a guest's refresh, and any of a member's, ends the session as before.
+
+Not seen on the dev server: suspending is the panel's, and the app never calls the Admin API. The `403` in the tests is in the server's envelope, written from the note (STATUS D-144). The note adds that an account both suspended and waiting to be deleted is still deleted on its date, and that signing in during the wait answers `403` and doesn't cancel the deletion.
+
 ## A trial account: `POST /api/v1/auth/trial` (not used yet)
 
 From the backend's answers of 2026-11-26; its full note (N-4a, 2026-11-23) hasn't reached the app's side, and the screen has no design yet (STATUS D-130).

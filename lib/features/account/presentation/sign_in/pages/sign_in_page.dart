@@ -13,6 +13,7 @@ import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/features/account/domain/entities/social_provider.dart';
 import 'package:englizia/features/account/presentation/sign_in/cubit/sign_in_cubit.dart';
@@ -37,6 +38,7 @@ class SignInPage extends StatefulWidget {
     required this.onForgotPassword,
     required this.onCreateAccount,
     required this.onBack,
+    this.onSuspended,
     this.lastProvider,
     super.key,
   });
@@ -58,6 +60,10 @@ class SignInPage extends StatefulWidget {
   final ValueChanged<String> onForgotPassword;
   final VoidCallback onCreateAccount;
   final VoidCallback onBack;
+
+  /// The account was suspended from the panel: opens the screen that says
+  /// so, with the ways to reach support. With none, the band says it.
+  final VoidCallback? onSuspended;
 
   /// The provider used last on this phone, badged «آخر دخول لك».
   final SocialProvider? lastProvider;
@@ -134,15 +140,22 @@ class _SignInPageState extends State<SignInPage> {
         BlocListener<SignInCubit, SignInState>(
           listenWhen: (before, now) =>
               now.failure != null && now.failure != before.failure,
-          listener: (context, state) => showFailureSnackBar(
-            context,
-            state.failure,
-            // An account that can't be joined or is disabled stays so.
-            onRetry: switch (state.failure) {
-              ConflictFailure() || ForbiddenFailure() => null,
-              _ => context.read<SignInCubit>().retry,
-            },
-          ),
+          listener: (context, state) {
+            if (state.failure case ForbiddenFailure(
+              code: ApiErrorCodes.accountDisabled,
+            )) {
+              if (widget.onSuspended case final open?) return open();
+            }
+            showFailureSnackBar(
+              context,
+              state.failure,
+              // An account that can't be joined or is disabled stays so.
+              onRetry: switch (state.failure) {
+                ConflictFailure() || ForbiddenFailure() => null,
+                _ => context.read<SignInCubit>().retry,
+              },
+            );
+          },
         ),
       ],
       child: BlocBuilder<SignInCubit, SignInState>(builder: _build),

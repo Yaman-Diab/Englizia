@@ -1,7 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:englizia/core/logging/app_logger.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
+import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/token_refresh_service.dart';
+import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/storage/token_storage.dart';
 
@@ -10,18 +13,21 @@ typedef RequestRetrier = Future<Response<Object?>> Function(RequestOptions);
 /// Attaches the bearer token and keeps it valid: refreshes it shortly before
 /// it expires, and recovers from a 401 anyway — one shared refresh for all
 /// concurrent requests, one retry per request, and a session expiry only
-/// when the server rejects the refresh token.
+/// when the server rejects the refresh token. A suspended guest keeps its
+/// tokens ([AccountSuspension]): its requests end with the server's refusal.
 class AuthInterceptor extends Interceptor {
   AuthInterceptor({
     required TokenStorage tokens,
     required TokenRefresher refresher,
     required RequestRetrier retry,
     required Future<void> Function() onSessionExpired,
+    AccountSuspension? suspension,
     DateTime Function()? now,
   }) : _tokens = tokens,
        _refresher = refresher,
        _retry = retry,
        _onSessionExpired = onSessionExpired,
+       _suspension = suspension,
        _now = now ?? DateTime.now;
 
   /// Set `extra[skipAuthKey] = true` for public endpoints (login, register).
@@ -35,9 +41,13 @@ class AuthInterceptor extends Interceptor {
   final TokenRefresher _refresher;
   final RequestRetrier _retry;
   final Future<void> Function() _onSessionExpired;
+  final AccountSuspension? _suspension;
   final DateTime Function() _now;
 
   Future<_RefreshOutcome>? _inFlight;
+
+  /// The server's answer to a suspended guest's refresh.
+  DioException? _refusal;
 
   @override
   Future<void> onRequest(
@@ -46,17 +56,26 @@ class AuthInterceptor extends Interceptor {
   ) async {
     if (options.extra[skipAuthKey] != true) {
       var tokens = await _tokens.read();
-      if (tokens != null &&
-          tokens.expiresSoon(_now().toUtc(), margin: refreshMargin)) {
-        switch (await _refreshShared(tokens)) {
-          case _Refreshed(tokens: final fresh):
-            tokens = fresh;
-          case _Rejected():
-            await _onSessionExpired();
-            tokens = null;
-          case _Unavailable():
-            // Send the current token; a 401 takes the usual recovery path.
-            break;
+      if (tokens != null) {
+        if (_refusedFor(tokens) case final refusal?) {
+          handler.reject(_refusalOf(options, refusal));
+          return;
+        }
+        if (tokens.expiresSoon(_now().toUtc(), margin: refreshMargin)) {
+          switch (await _refreshShared(tokens)) {
+            case _Refreshed(tokens: final fresh):
+              tokens = fresh;
+            case _Rejected():
+              await _onSessionExpired();
+              tokens = null;
+            case _Suspended(:final refusal):
+              handler.reject(_refusalOf(options, refusal));
+              return;
+            case _Unavailable():
+              // Send the current token; a 401 takes the usual recovery
+              // path.
+              break;
+          }
         }
       }
       if (tokens != null) {
@@ -95,16 +114,38 @@ class AuthInterceptor extends Interceptor {
       case _Rejected():
         await _onSessionExpired();
         handler.next(err);
+      case _Suspended(:final refusal):
+        handler.next(_refusalOf(request, refusal));
       case _Unavailable():
         handler.next(err);
     }
   }
+
+  /// The refusal a suspended guest's request ends with, the server not
+  /// asked again; null for any other account.
+  DioException? _refusedFor(AuthTokens tokens) =>
+      tokens.kind == AccountKind.guest && (_suspension?.refuses ?? false)
+      ? _refusal
+      : null;
+
+  /// [refusal] as [request]'s own answer, so its caller reads the
+  /// suspension, not a session that ended.
+  static DioException _refusalOf(
+    RequestOptions request,
+    DioException refusal,
+  ) => DioException(
+    requestOptions: request,
+    response: refusal.response,
+    type: DioExceptionType.badResponse,
+    error: refusal.error,
+  );
 
   /// Joins an in-flight refresh, or reuses tokens another request already
   /// rotated since this one was sent.
   Future<_RefreshOutcome> _refreshOnce(Object? sentAuthorization) async {
     final current = await _tokens.read();
     if (current == null) return const _Rejected();
+    if (_refusedFor(current) case final refusal?) return _Suspended(refusal);
     if (sentAuthorization != 'Bearer ${current.accessToken}') {
       return _Refreshed(current);
     }
@@ -118,9 +159,22 @@ class AuthInterceptor extends Interceptor {
     try {
       final next = await _refresher.refresh(current);
       await _tokens.write(next);
+      _refusal = null;
       return _Refreshed(next);
     } on DioException catch (error) {
       final status = error.response?.statusCode;
+      // A suspended guest's refresh token stays good on the server, and is
+      // its only way back to the account once it is restored: the tokens
+      // are kept, and the next open asks again (the backend's note B-37a).
+      // A suspended member is answered 401, and signs in again.
+      if (status == ApiStatusCodes.forbidden &&
+          current.kind == AccountKind.guest &&
+          _codeOf(error) == ApiErrorCodes.accountDisabled) {
+        AppLogger.info('Refresh refused: the guest account is suspended');
+        _refusal = error;
+        _suspension?.raise();
+        return _Suspended(error);
+      }
       // Signing out is irreversible for the user, so only a definitive
       // rejection of the refresh token ends the session. A 5xx/429 or no
       // response says nothing about the token; the next refresh retries.
@@ -144,6 +198,11 @@ class AuthInterceptor extends Interceptor {
   }
 }
 
+String? _codeOf(DioException error) => ApiException.fromResponse(
+  statusCode: error.response?.statusCode ?? 0,
+  body: error.response?.data,
+).code;
+
 sealed class _RefreshOutcome {
   const _RefreshOutcome();
 }
@@ -157,6 +216,14 @@ final class _Refreshed extends _RefreshOutcome {
 /// The server refused the refresh token: the session is over.
 final class _Rejected extends _RefreshOutcome {
   const _Rejected();
+}
+
+/// The server refused a suspended guest: the session stays, and the request
+/// ends with [refusal].
+final class _Suspended extends _RefreshOutcome {
+  const _Suspended(this.refusal);
+
+  final DioException refusal;
 }
 
 /// No usable answer (offline, timeout, 5xx, malformed response): keep the

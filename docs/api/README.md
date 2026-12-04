@@ -87,7 +87,7 @@ One file per endpoint group, with request, response and example; the matching mo
 |---|---|---|---|---|
 | `/api/v1/auth/register` | POST | `RegisterRequest {email, password, displayName, deviceId, platform}` | `TokenResponse` (201); 409 when the email has an account | live, used (email sign-up) |
 | `/api/v1/auth/login` | POST | `LoginRequest {email, password, deviceId, platform}` | `TokenResponse`; 401 for wrong credentials, 429 for too many tries | live, used (sign-in) |
-| `/api/v1/auth/refresh` | POST | `RefreshRequest {refreshToken}` | `TokenResponse` | live, used |
+| `/api/v1/auth/refresh` | POST | `RefreshRequest {refreshToken}` | `TokenResponse`; `401 auth.refresh_token_invalid` ends the session; `403 auth.account_disabled` for a suspended guest keeps it ([auth.md](auth.md)) | live, used |
 | `/api/v1/auth/logout` | POST | `LogoutRequest {refreshToken}` | — | live, used (sign-out, never waited on) |
 | `/api/v1/app/me` | GET | — | `UserDto`; the goal and the reminder ([me.md](me.md)) | live, used |
 | `/api/v1/app/me` | PUT | `UpdateMeRequest {displayName, timeZone, uiLanguage}` | `UserDto` | live, used (the name) |

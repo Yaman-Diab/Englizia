@@ -22,6 +22,7 @@ import 'package:englizia/core/links/external_link.dart';
 import 'package:englizia/core/links/share_sheet.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/router/app_redirect.dart';
+import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
@@ -41,6 +42,8 @@ import 'package:englizia/features/account/presentation/sign_in/cubit/sign_in_cub
 import 'package:englizia/features/account/presentation/sign_in/pages/sign_in_page.dart';
 import 'package:englizia/features/account/presentation/sign_up/cubit/sign_up_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_up/pages/sign_up_page.dart';
+import 'package:englizia/features/account/presentation/suspended/cubit/suspended_cubit.dart';
+import 'package:englizia/features/account/presentation/suspended/pages/account_suspended_page.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/email_link_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/verify_email_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/pages/email_link_page.dart';
@@ -158,16 +161,19 @@ import 'package:go_router/go_router.dart';
 GoRouter createAppRouter(
   AppSessionController session, {
   required SplashCubit launch,
+  AccountSuspension? suspension,
 }) {
   final redirect = AppRedirect(
     status: () => session.status,
     launch: () => launch.state.launch,
     policyFor: policyFor,
     needsSetup: () => session.needsSetup,
+    suspended: () => suspension?.raised ?? false,
     splashLocation: AppRoutes.splash,
     homeLocation: AppRoutes.home,
     signedOutLocation: AppRoutes.welcome,
     setupLocation: AppRoutes.onboardingAudience,
+    suspendedLocation: AppRoutes.accountSuspended,
   );
 
   // "Preparing" and the kids' welcome start the new account's session, and
@@ -210,7 +216,11 @@ GoRouter createAppRouter(
 
   return GoRouter(
     initialLocation: AppRoutes.splash,
-    refreshListenable: Listenable.merge([session, _LaunchRefresh(launch)]),
+    refreshListenable: Listenable.merge([
+      session,
+      _LaunchRefresh(launch),
+      ?suspension,
+    ]),
     debugLogDiagnostics: kDebugMode,
     redirect: redirect.call,
     observers: [pages],
@@ -616,9 +626,22 @@ GoRouter createAppRouter(
                   ? context.pop()
                   : context.push(AppRoutes.onboardingLanguage),
               onBack: () => context.pop(),
+              onSuspended: () => context.push<void>(AppRoutes.accountSuspended),
             ),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.accountSuspended,
+        builder: (context, _) => BlocProvider(
+          create: (_) => sl<SuspendedCubit>()..start(),
+          child: AccountSuspendedPage(
+            onWhatsApp: _openWhatsApp,
+            onEmail: _openEmail,
+            onLifted: () => context.go(AppRoutes.home),
+            onBack: () => _back(context),
+          ),
+        ),
       ),
       // Apple sign-in is not built yet.
       GoRoute(

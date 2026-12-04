@@ -12,6 +12,7 @@ import 'package:englizia/core/network/connectivity_service.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
 import 'package:englizia/core/notifications/push_message.dart';
 import 'package:englizia/core/router/app_redirect.dart';
+import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/settings/settings_cubit.dart';
 import 'package:englizia/core/settings/settings_state.dart';
@@ -40,6 +41,7 @@ class _AppState extends State<App> {
   late final GoRouter _router = createAppRouter(
     sl<AppSessionController>(),
     launch: _launch,
+    suspension: sl<AccountSuspension>(),
   );
   late final AnswersSync _answers;
 

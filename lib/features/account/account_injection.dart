@@ -1,6 +1,7 @@
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
 import 'package:englizia/core/result/result.dart';
+import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/device_platform.dart';
 import 'package:englizia/core/session/phone_time_zone.dart';
@@ -16,6 +17,7 @@ import 'package:englizia/features/account/presentation/forgot_password/cubit/for
 import 'package:englizia/features/account/presentation/new_password/cubit/new_password_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_in/cubit/sign_in_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_up/cubit/sign_up_cubit.dart';
+import 'package:englizia/features/account/presentation/suspended/cubit/suspended_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/email_link_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/verify_email_cubit.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
@@ -50,6 +52,19 @@ void registerAccountDependencies(GetIt sl) {
           SignUpCubit(sl(), upgradesGuest: upgradesGuest, answers: answers),
     )
     ..registerFactory(() => AccountCubit(sl(), sl()))
+    ..registerFactory(() {
+      final suspension = sl<AccountSuspension>();
+      return SuspendedCubit(
+        sl<SettingsRepository>(),
+        // Only a guest is still signed in to ask with: any request of the
+        // account's own tells whether the server lets it in again.
+        askAgain: suspension.raised
+            ? () => suspension.askAgain(
+                () async => await sl<AccountRepository>().getEmail() is Ok,
+              )
+            : null,
+      );
+    })
     ..registerFactoryParam<ForgotPasswordCubit, String, void>(
       (email, _) => ForgotPasswordCubit(sl(), email: email),
     )

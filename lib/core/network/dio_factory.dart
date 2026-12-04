@@ -5,6 +5,7 @@ import 'package:englizia/core/network/redacting_log_interceptor.dart';
 import 'package:englizia/core/network/server_clock.dart';
 import 'package:englizia/core/network/token_refresh_service.dart';
 import 'package:englizia/core/network/update_required.dart';
+import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/storage/token_storage.dart';
 import 'package:flutter/foundation.dart';
 
@@ -27,6 +28,7 @@ abstract final class DioFactory {
     required TokenStorage tokens,
     required TokenRefresher refresher,
     required Future<void> Function() onSessionExpired,
+    AccountSuspension? suspension,
     UpdateRequiredSignal? updateRequired,
     ServerClock? clock,
   }) {
@@ -40,6 +42,7 @@ abstract final class DioFactory {
         refresher: refresher,
         retry: dio.fetch<Object?>,
         onSessionExpired: onSessionExpired,
+        suspension: suspension,
       ),
       if (kDebugMode) RedactingLogInterceptor(),
     ]);
