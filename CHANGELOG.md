@@ -87,6 +87,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Download buttons no longer show where a download can't be had yet.
 - «اعرض» after saving a word shows that word, and a word you delete there loses its star in the lesson.
 - A concept you answered isn't asked again the same day when the app has no connection.
+- The unit's screen no longer stays on an old level after you move up: it takes you home, where the new level is.
+- «أنا» shows what you changed in the settings as soon as you come back, and home no longer shows the old track's map after a switch.
 - «راجع» on home opened an empty review, or an old one, when «تدرّب» hadn't been opened on this phone: it asks for your words first now.
 - A lesson finished with no connection counts as done on the phone and opens the next one; its answers go when the connection is back.
 - Reviews of your words and answers to concepts given offline are no longer lost when you sign out: they are sent first. A session that ends by itself keeps your unsent work for when you sign in again.

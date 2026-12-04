@@ -110,6 +110,21 @@ void main() {
       expect(subject.state.load, LoadStatus.failure);
     });
 
+    test('gone from the map while it shows (the level changed): it says so; '
+        'any other failure leaves the unit as it is', () async {
+      final subject = cubit();
+      await subject.start();
+
+      units.failure = const ServerFailure();
+      await subject.returned();
+      expect(subject.state.gone, isFalse);
+
+      units.failure = const NotFoundFailure();
+      await subject.returned();
+      expect(subject.state.gone, isTrue);
+      expect(subject.state.plan, isNotNull);
+    });
+
     test('kids: the guide says the unit, a card its lesson', () async {
       units.unit = mockUnit(UnitFakeDataSource.kids);
       final subject = cubit(UnitFakeDataSource.kids);
@@ -130,6 +145,7 @@ void main() {
     late List<(String, bool)> opened;
     late List<String> unitsOpened;
     late List<UnitPlan> shown;
+    late int gone;
 
     Future<UnitCubit> pump(
       WidgetTester tester, {
@@ -141,6 +157,7 @@ void main() {
       opened = [];
       unitsOpened = [];
       shown = [];
+      gone = 0;
       units.unit = mockUnit(unitId);
       final subject = cubit(unitId);
       await tester.pumpLocalized(
@@ -148,6 +165,7 @@ void main() {
           value: subject,
           child: UnitPage(
             onBack: () {},
+            onGone: () => gone++,
             onOpen: (lesson, {required kids}) => opened.add((lesson.id, kids)),
             onUnit: (unit) => unitsOpened.add(unit.id),
             // As big as the downloads the app puts there.
@@ -168,6 +186,20 @@ void main() {
       await settle(tester);
       return subject;
     }
+
+    testWidgets('a unit gone from the map: the way out is taken', (
+      tester,
+    ) async {
+      final subject = await pump(tester);
+      expect(gone, 0);
+
+      units.failure = const NotFoundFailure();
+      await subject.refresh();
+      await tester.pump();
+      await tester.pump();
+
+      expect(gone, 1);
+    });
 
     testWidgets('the header, the timeline and «ابدأ»', (tester) async {
       final subject = await pump(tester);

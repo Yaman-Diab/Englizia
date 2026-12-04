@@ -1092,7 +1092,14 @@ GoRouter createAppRouter(
                   ),
                 ),
                 actions: MeActions(
-                  onSettings: () => context.push<void>(AppRoutes.meSettings),
+                  // What the settings changed (the goal, the name) shows
+                  // on the way back.
+                  onSettings: () async {
+                    await context.push<void>(AppRoutes.meSettings);
+                    if (context.mounted) {
+                      unawaited(context.read<MeCubit>().refresh());
+                    }
+                  },
                   onWhatsApp: _openWhatsApp,
                   onPractice: () => context.go(AppRoutes.practice),
                   onCreateAccount: () => context.push<void>(AppRoutes.signUp),
@@ -1226,6 +1233,8 @@ GoRouter createAppRouter(
               sl<UnitCubit>(param1: state.pathParameters['unitId'])..start(),
           child: UnitPage(
             onBack: () => _back(context),
+            // Home plays the level's change, and has the map as it is now.
+            onGone: () => context.go(AppRoutes.home),
             onOpen: (lesson, {required kids}) =>
                 context.push(_unitLessonPath(lesson, kids: kids)),
             onUnit: (unit) =>
