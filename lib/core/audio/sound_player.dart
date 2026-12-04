@@ -22,6 +22,23 @@ abstract interface class SoundPlayer {
   /// the microphone records, so no sound gets into what it hears, and while
   /// a video or a clip speaks.
   VoidCallback holdQuiet();
+
+  /// Whether anything holds it quiet now: a video or a clip is playing, or
+  /// the microphone records.
+  ValueListenable<bool> get held;
+}
+
+class _NeverHeld implements ValueListenable<bool> {
+  const _NeverHeld();
+
+  @override
+  bool get value => false;
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }
 
 /// Plays nothing: for tests, and for a build that must be silent.
@@ -39,4 +56,7 @@ final class SilentSoundPlayer implements SoundPlayer {
 
   @override
   VoidCallback holdQuiet() => () {};
+
+  @override
+  ValueListenable<bool> get held => const _NeverHeld();
 }

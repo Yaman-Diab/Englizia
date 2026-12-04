@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A lesson's end shows the points it earned, as the server counts them.
 - Your streak comes from the server: the flame on home with its count, your freezes on «أنا», and a card once when a freeze was used or the streak broke. The lessons you have done count across every level and track.
 - Your learning time counts toward your daily goal on the server: home's ring fills with today's minutes, «أنا» shows your week and your points, on any phone. The daily goals and the streak challenges come from the server with their names.
 - Where the mistake bank's screens are off, a concept to strengthen comes as one more question at the end of your next lesson, without moving its progress bar or its count.
@@ -91,6 +92,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- Learning time stops counting after a minute with no touch, unless a video or a sound is playing or you are speaking.
+- A child's daily goal is the school's own: the settings no longer offer one to choose.
 - A concept's card no longer says «أجبت صحيحًا قبل…»: its stations already show how far it has come.
 - «أبلغ عن مشكلة» is hidden on a question where a report has nowhere to go yet.
 - A concept answered wrongly comes back the next day, whatever its station, as the server schedules it.

@@ -11,6 +11,7 @@ import 'package:englizia/app/shell/learning_timed.dart';
 import 'package:englizia/app/shell/pending_page.dart';
 import 'package:englizia/app/shell/tab_shell.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
+import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/config/app_info.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
@@ -196,6 +197,8 @@ GoRouter createAppRouter(
   GoRouterWidgetBuilder timed(LearningKind kind, GoRouterWidgetBuilder page) =>
       (context, state) => LearningTimed(
         pages: pages,
+        idleAfter: learningIdleLimit,
+        busy: sl<SoundPlayer>().held,
         onSpent: (time) =>
             unawaited(sl<LearningTimeRepository>().add(kind, time)),
         child: page(context, state),

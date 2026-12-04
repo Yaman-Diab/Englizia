@@ -1,5 +1,6 @@
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
+import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/device_platform.dart';
 import 'package:englizia/core/session/phone_time_zone.dart';
@@ -18,6 +19,7 @@ import 'package:englizia/features/account/presentation/sign_up/cubit/sign_up_cub
 import 'package:englizia/features/account/presentation/verify_email/cubit/email_link_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/verify_email_cubit.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
+import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
@@ -83,6 +85,11 @@ void registerAccountDependencies(GetIt sl) {
         saveDeviceId: sl<SettingsStorageService>().setDeviceId,
         devicePlatform: devicePlatform(),
         google: sl(),
+        defaultGoal: () async =>
+            switch (await sl<SettingsRepository>().getSettings()) {
+              Ok(:final value) => value.dailyGoal.defaultMinutes,
+              Err() => null,
+            },
       ),
     );
 }

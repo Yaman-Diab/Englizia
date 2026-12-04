@@ -17,7 +17,7 @@ abstract interface class LessonRemoteDataSource {
 
   /// The answers kept on the phone, 200 at most, the oldest first: each
   /// comes from `syncAttemptToJson`. One result for each, in their order.
-  Future<List<SyncResultModel>> sync(
+  Future<SyncReplyModel> sync(
     List<Map<String, Object?>> attempts, {
     required DateTime sentAt,
   });
@@ -96,10 +96,10 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
       LessonModel(asJsonMap(await _client.get(ApiEndpoints.lesson(lessonId))));
 
   @override
-  Future<List<SyncResultModel>> sync(
+  Future<SyncReplyModel> sync(
     List<Map<String, Object?>> attempts, {
     required DateTime sentAt,
-  }) async => syncResultsFromJson(
+  }) async => SyncReplyModel.fromJson(
     asJsonMap(
       await _client.post(
         ApiEndpoints.sync,
@@ -306,18 +306,18 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
 
   /// Takes every answer, and marks none: the phone's marking stands.
   @override
-  Future<List<SyncResultModel>> sync(
+  Future<SyncReplyModel> sync(
     List<Map<String, Object?>> attempts, {
     required DateTime sentAt,
   }) async {
     await Future<void>.delayed(latency);
-    return [
+    return SyncReplyModel([
       for (final attempt in attempts)
         SyncResultModel(
           attemptId: '${attempt['clientAttemptId']}',
           status: SyncStatus.accepted,
         ),
-    ];
+    ]);
   }
 
   @override

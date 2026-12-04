@@ -20,6 +20,7 @@ import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
 import 'package:englizia/features/account/domain/repositories/account_repository.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
+import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 
 final class AccountRepositoryImpl implements AccountRepository {
   AccountRepositoryImpl(
@@ -32,7 +33,9 @@ final class AccountRepositoryImpl implements AccountRepository {
     String Function()? language,
     PhoneTimeZone? timeZone,
     Duration Function()? utcOffset,
+    Future<int?> Function()? defaultGoal,
   }) : _tokens = tokens,
+       _defaultGoal = defaultGoal,
        _google = google,
        _language = language ?? (() => 'ar'),
        _zone = timeZone,
@@ -43,6 +46,10 @@ final class AccountRepositoryImpl implements AccountRepository {
 
   /// Null where Google's sign-in is not offered.
   final GoogleIdentitySource? _google;
+
+  /// The goals' default, for a child: a child chooses no goal (theirs is the
+  /// panel's `kidsDailyGoalMinutes`), and the server still wants one sent.
+  final Future<int?> Function()? _defaultGoal;
 
   /// The app's language, and the phone's time zone, for a new account.
   final String Function() _language;
@@ -130,7 +137,11 @@ final class AccountRepositoryImpl implements AccountRepository {
     return taken;
   }
 
-  Future<bool> _submitAnswers(OnboardingPath answers, String token) async {
+  Future<bool> _submitAnswers(OnboardingPath path, String token) async {
+    final answers =
+        path.dailyGoalMinutes == null && path.audience == TrackAudience.child
+        ? path.copyWith(dailyGoalMinutes: await _defaultGoal?.call())
+        : path;
     try {
       await _remote.submitOnboarding(
         OnboardingModel.request(

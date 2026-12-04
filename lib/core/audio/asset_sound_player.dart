@@ -70,13 +70,20 @@ final class AssetSoundPlayer implements SoundPlayer {
   @override
   VoidCallback holdQuiet() {
     _holds++;
+    _held.value = true;
     var released = false;
     return () {
       if (released) return;
       released = true;
       _holds--;
+      _held.value = _holds > 0;
     };
   }
+
+  final _held = ValueNotifier(false);
+
+  @override
+  ValueListenable<bool> get held => _held;
 
   Future<void> _quietly(Future<void> Function() work) async {
     try {

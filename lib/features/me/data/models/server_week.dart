@@ -76,8 +76,13 @@ List<Map<String, Object?>> streakEventsFromServer(
       'id': '$type:$on',
       'kind': kind,
       'on': on,
-      // The streak kept by the freeze, or the one lost.
-      'streak': event.readInt('brokenLength') ?? event.readInt('count') ?? 0,
+      // The streak lost, or the one a freeze kept, which is the streak as
+      // it stands (`count` is the frozen days in a row, not its length).
+      'streak':
+          (kind == 'streakBroken'
+              ? event.readInt('brokenLength')
+              : streak?.readInt('current')) ??
+          0,
       'freezesLeft': ?streak?.readMap('freezes')?.readInt('available'),
     },
   ];

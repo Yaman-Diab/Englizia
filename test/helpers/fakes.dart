@@ -209,8 +209,15 @@ class FakeSoundPlayer implements SoundPlayer {
   @override
   VoidCallback holdQuiet() {
     holds++;
-    return () => holds--;
+    held.value = true;
+    return () {
+      holds--;
+      held.value = holds > 0;
+    };
   }
+
+  @override
+  final ValueNotifier<bool> held = ValueNotifier(false);
 }
 
 /// Hears what it is told to, when it is told to.

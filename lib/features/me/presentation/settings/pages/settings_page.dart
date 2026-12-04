@@ -15,6 +15,7 @@ import 'package:englizia/features/me/presentation/settings/cubit/preferences_cub
 import 'package:englizia/features/me/presentation/settings/widgets/settings_parts.dart';
 import 'package:englizia/features/onboarding/presentation/reminder/widgets/reminder_time_sheet.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
+import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -297,13 +298,16 @@ class _SettingsPageState extends State<SettingsPage> {
       SettingsGroup(
         title: 'settings_learning'.tr(),
         rows: [
-          SettingsRow(
-            label: 'settings_goal'.tr(),
-            value: 'settings_goal_value'.tr(
-              args: ['${preferences.dailyGoalMinutes}'],
+          // A child's goal is the panel's, with no choice (the backend,
+          // 2026-12-04).
+          if (me.profile?.active?.audience != TrackAudience.child)
+            SettingsRow(
+              label: 'settings_goal'.tr(),
+              value: 'settings_goal_value'.tr(
+                args: ['${preferences.dailyGoalMinutes}'],
+              ),
+              onPressed: state.goals == null ? null : () => _goal(state),
             ),
-            onPressed: state.goals == null ? null : () => _goal(state),
-          ),
           SettingsRow(
             label: 'settings_reminder'.tr(),
             value: hour == null

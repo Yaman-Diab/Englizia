@@ -318,7 +318,8 @@ void main() {
       expect(used.id, 'freeze_used:2026-12-03');
       expect(used.kind, HomeEventKind.freezeUsed);
       expect(used.on, DateTime(2026, 12, 3));
-      expect((used.streak, used.freezesLeft), (12, 1));
+      // `count` is the frozen days in a row: the streak kept is the streak.
+      expect((used.streak, used.freezesLeft), (1, 1));
 
       final broken = _home(
         summary: summary({
@@ -341,6 +342,25 @@ void main() {
         ).events,
         isEmpty,
       );
+    });
+
+    test('back after a while: three days or more since the last day with '
+        'learning, once the summary says it', () {
+      Map<String, Object?> summary(String? last) =>
+          _data('app_progress_summary_streak')..['lastActiveOn'] = last;
+
+      expect(_home(summary: summary(null)).learner.welcomeBack, isFalse);
+      expect(
+        _home(summary: summary('2026-12-03')).learner.welcomeBack,
+        isFalse,
+      );
+      expect(
+        _home(summary: summary('2026-12-02')).learner.welcomeBack,
+        isFalse,
+        reason: 'two days',
+      );
+      expect(_home(summary: summary('2026-12-01')).learner.welcomeBack, isTrue);
+      expect(_home().learner.welcomeBack, isFalse);
     });
 
     test('a frozen day of the week is one', () {

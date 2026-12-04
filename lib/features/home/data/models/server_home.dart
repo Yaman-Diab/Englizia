@@ -49,6 +49,26 @@ String _signIn(Map<String, Object?> me) {
   return 'email';
 }
 
+/// «رجعت بعد غياب»: this many days with no learning (S §6.1).
+const _awayDays = 3;
+
+/// Back after a while: the last day with learning before today
+/// (`lastActiveOn`, which the backend is adding to the summary) is
+/// [_awayDays] or more behind the learner's today. False without it.
+bool _back(Map<String, Object?>? summary) {
+  final last = DateTime.tryParse(summary?.readString('lastActiveOn') ?? '');
+  final today = DateTime.tryParse(
+    summary?.readMap('today')?.readString('localDate') ?? '',
+  );
+  if (last == null || today == null) return false;
+  return DateTime.utc(
+        today.year,
+        today.month,
+        today.day,
+      ).difference(DateTime.utc(last.year, last.month, last.day)).inDays >=
+      _awayDays;
+}
+
 /// What is due today, as home's `review`: the word bank's words and the
 /// mistake bank's concepts, with the server's minutes for both. Nothing due
 /// is no box; a child has none.
@@ -118,6 +138,7 @@ Map<String, Object?> homeFromServer({
                 test: false,
               ).where((lesson) => lesson['done'] == true),
           ].length,
+      'welcomeBack': _back(summary),
       // A child's stars are their points (the backend, 2026-12-04).
       if (kids) 'stars': ?summary?.readMap('points')?.readInt('total'),
       'emailVerified': me.readBool('emailVerified') ?? false,

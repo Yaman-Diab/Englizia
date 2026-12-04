@@ -32,6 +32,9 @@ class _SlowStart implements SoundPlayer {
     holds++;
     return () => holds--;
   }
+
+  @override
+  ValueListenable<bool> get held => ValueNotifier(holds > 0);
 }
 
 void main() {

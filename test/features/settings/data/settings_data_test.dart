@@ -337,6 +337,29 @@ void main() {
       expect(goal.defaultMinutes, 25);
     });
 
+    test('the config\u2019s own English name, once it sends one', () async {
+      answers['/api/v1/app/system/config'] = const FakeResponse(
+        200,
+        body: {
+          'statusCode': 200,
+          'data': {
+            'dailyGoalOptions': [
+              {
+                'minutes': 10,
+                'labelAr': 'قياسي',
+                'labelEn': 'Regular',
+                'isDefault': true,
+              },
+            ],
+          },
+        },
+      );
+
+      final goal = (await source().getSettings()).entity.dailyGoal;
+
+      expect(goal.options.single.label.en, 'Regular');
+    });
+
     test('another failure is still one', () async {
       answers['/api/v1/app/settings'] = const FakeResponse(500, body: {});
 

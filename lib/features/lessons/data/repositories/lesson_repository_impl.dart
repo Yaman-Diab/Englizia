@@ -418,9 +418,10 @@ final class LessonRepositoryImpl implements LessonRepository {
       };
 
   /// The server completes a lesson by its answers, with no call of its own:
-  /// the end only waits for them to be there. Its numbers are the phone's,
-  /// which the server's markings have set right as they came; points, the
-  /// goal and the streak aren't the server's to give yet.
+  /// the end only waits for them to be there. Its counts are the phone's,
+  /// which the server's markings have set right as they came; its points are
+  /// the server's: each answer's of this run, and the completion's the first
+  /// time (docs/api/progress.md). The goal and the streak aren't read here.
   Future<Result<LessonResult>> _endOnServer(LessonSummary summary) async {
     final lessonId = summary.lessonId;
     await sendSaved();
@@ -429,8 +430,12 @@ final class LessonRepositoryImpl implements LessonRepository {
     );
     if (waiting) return const Err(NetworkFailure());
     _completedHere.add(lessonId);
+    final store = _store();
+    final xp = store.points.remove(lessonId)?.readInt('xp');
+    if (xp != null) await _keep(store);
     return Ok(
       LessonResult(
+        xp: xp,
         rightFirstTime: summary.rightFirstTime,
         counted: summary.counted,
         seconds: summary.seconds,
@@ -817,9 +822,9 @@ final class LessonRepositoryImpl implements LessonRepository {
     while (!_syncBroken) {
       final batch = await _nextBatch();
       if (batch.isEmpty) return;
-      final List<SyncResultModel> results;
+      final SyncReplyModel reply;
       try {
-        results = await _remote.sync([
+        reply = await _remote.sync([
           for (final entry in batch) asJsonMap(entry['request']),
         ], sentAt: _now());
       } on ApiException catch (error, stackTrace) {
@@ -837,7 +842,7 @@ final class LessonRepositoryImpl implements LessonRepository {
         if (_syncBroken) return;
         rethrow;
       }
-      if (await _settle(batch, results) == 0) {
+      if (await _settle(batch, reply) == 0) {
         throw const FormatException('Sync: no result for the answers sent');
       }
     }
@@ -917,9 +922,9 @@ final class LessonRepositoryImpl implements LessonRepository {
   /// the two differ.
   Future<int> _settle(
     List<Map<String, Object?>> batch,
-    List<SyncResultModel> results,
+    SyncReplyModel reply,
   ) async {
-    final byId = {for (final result in results) result.attemptId: result};
+    final byId = {for (final result in reply.results) result.attemptId: result};
     final store = _store();
     final settled = <Object?>{};
     final verdicts = <AttemptVerdict>[];
@@ -930,6 +935,14 @@ final class LessonRepositoryImpl implements LessonRepository {
       settled.add(entry['id']);
       switch (result.status) {
         case SyncStatus.accepted || SyncStatus.duplicate:
+          // The answer's points, for its run's end.
+          if (result.xp case final xp? when xp > 0) {
+            store.addPoints(
+              entry['lessonId']! as String,
+              request.readString('runId'),
+              xp,
+            );
+          }
           final correct = result.correct;
           if (correct == null) continue;
           final verdict = AttemptVerdict(
@@ -944,6 +957,10 @@ final class LessonRepositoryImpl implements LessonRepository {
         case SyncStatus.unknown:
           AppLogger.warning('Sync: unknown status ${result.statusName}');
       }
+    }
+    // A lesson's completion, the first time: its points join its run's.
+    for (final MapEntry(key: lessonId, value: xp) in reply.lessonXp.entries) {
+      store.addPoints(lessonId, null, xp);
     }
     await _keep(store);
     await _keepAnswers(

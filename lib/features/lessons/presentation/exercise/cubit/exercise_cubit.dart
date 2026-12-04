@@ -256,8 +256,12 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   /// its end (docs/api/concepts.md).
   final ConceptRepository? _concepts;
 
-  /// The lesson's track: the active one, as a lesson opens from its map.
+  /// The lesson's track where the lesson doesn't name its own: the one whose
+  /// map it opens from, the active one.
   final String? Function()? _trackId;
+
+  /// The lesson's own word for its track.
+  String? _lessonTrack;
   final _silentById = <String, SilentQuestion>{};
   var _silentAdded = false;
   StreamSubscription<bool>? _connection;
@@ -299,6 +303,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
       case Ok(value: final lesson):
         final progress = _lessons.progress(lessonId);
         _secondsBefore = progress.seconds;
+        _lessonTrack = lesson.trackId;
         _clock.start();
         emit(
           state.copyWith(
@@ -376,7 +381,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   bool _addSilent() {
     if (_silentAdded) return false;
     _silentAdded = true;
-    final track = _trackId?.call();
+    final track = _lessonTrack ?? _trackId?.call();
     final concepts = _concepts;
     if (track == null || concepts == null) return false;
     final known = {for (final question in state.questions) question.id};

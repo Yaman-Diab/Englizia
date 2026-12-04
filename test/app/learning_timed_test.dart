@@ -8,12 +8,14 @@ void main() {
   late RouteObserver<PageRoute<dynamic>> pages;
   late DateTime clock;
   late List<Duration> spent;
+  late ValueNotifier<bool> busy;
   final navigator = GlobalKey<NavigatorState>();
 
   setUp(() {
     pages = RouteObserver<PageRoute<dynamic>>();
     clock = DateTime(2026, 12, 3, 9);
     spent = [];
+    busy = ValueNotifier(false);
   });
 
   void pass(Duration time) => clock = clock.add(time);
@@ -22,6 +24,8 @@ void main() {
     builder: (_) => LearningTimed(
       pages: pages,
       onSpent: spent.add,
+      idleAfter: const Duration(seconds: 60),
+      busy: busy,
       now: () => clock,
       child: const SizedBox.expand(),
     ),
@@ -118,6 +122,67 @@ void main() {
     navigator.currentState!.pop();
 
     expect(spent, [const Duration(seconds: 23), const Duration(seconds: 4)]);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('left alone for a minute, the count stops there', (tester) async {
+    await pumpApp(tester);
+    pass(const Duration(minutes: 5));
+
+    navigator.currentState!.pop();
+
+    expect(spent, [const Duration(seconds: 60)]);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a touch keeps it counting, and one after being left alone '
+      'starts it again from there', (tester) async {
+    await pumpApp(tester);
+    pass(const Duration(seconds: 50));
+    await tester.tapAt(const Offset(100, 100));
+    pass(const Duration(seconds: 50));
+    await tester.tapAt(const Offset(100, 100));
+    expect(spent, isEmpty, reason: 'never a minute with no touch');
+
+    pass(const Duration(minutes: 4));
+    await tester.tapAt(const Offset(100, 100));
+    expect(spent, [const Duration(seconds: 160)], reason: '100, and a minute');
+
+    pass(const Duration(seconds: 12));
+    navigator.currentState!.pop();
+    expect(spent.last, const Duration(seconds: 12));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a video, a sound or the microphone keeps it counting with no '
+      'touch, and the minute starts when it stops', (tester) async {
+    await pumpApp(tester);
+    pass(const Duration(seconds: 10));
+    busy.value = true;
+    pass(const Duration(minutes: 8));
+    busy.value = false;
+    pass(const Duration(seconds: 30));
+    await tester.tapAt(const Offset(100, 100));
+    expect(spent, isEmpty);
+
+    pass(const Duration(minutes: 3));
+    navigator.currentState!.pop();
+
+    expect(spent, [const Duration(seconds: 10 + 480 + 30 + 60)]);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a video starting after the page was left alone counts from '
+      'its start', (tester) async {
+    await pumpApp(tester);
+    pass(const Duration(minutes: 3));
+    busy.value = true;
+    expect(spent, [const Duration(seconds: 60)]);
+
+    pass(const Duration(minutes: 2));
+    navigator.currentState!.pop();
+
+    expect(spent.last, const Duration(minutes: 2), reason: 'still playing');
     await tester.pumpAndSettle();
   });
 

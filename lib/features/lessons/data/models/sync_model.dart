@@ -195,6 +195,7 @@ final class SyncResultModel {
     this.statusName,
     this.correct,
     this.errorCode,
+    this.xp,
   });
 
   factory SyncResultModel.fromJson(Map<String, Object?> json) {
@@ -210,6 +211,7 @@ final class SyncResultModel {
       statusName: name,
       correct: json.readBool('isCorrect'),
       errorCode: json.readMap('error')?.readString('code'),
+      xp: json.readInt('xp'),
     );
   }
 
@@ -221,10 +223,33 @@ final class SyncResultModel {
   /// The server's marking; null when it kept none.
   final bool? correct;
   final String? errorCode;
+
+  /// The points the answer earned: 2 right at the first try, 1 after a
+  /// mistake or a hint, by `system/config`'s `xpValues`.
+  final int? xp;
 }
 
-/// The reply's results, one for each answer sent. What else it carries
-/// (`lessons`, `units`, `levels`, and whatever is added later) is left alone.
+/// A sync's reply: what it says of each answer, and the points of each
+/// lesson the batch completed for the first time (`lessons[].xp`, the
+/// completion's alone; null on any later batch).
+final class SyncReplyModel {
+  const SyncReplyModel(this.results, {this.lessonXp = const {}});
+
+  factory SyncReplyModel.fromJson(Map<String, Object?> json) => SyncReplyModel(
+    syncResultsFromJson(json),
+    lessonXp: {
+      for (final lesson in json.readList('lessons') ?? const <Object?>[])
+        if (lesson is Map)
+          if (lesson['lessonId'] case final String id)
+            if (lesson['xp'] case final int xp) id: xp,
+    },
+  );
+
+  final List<SyncResultModel> results;
+  final Map<String, int> lessonXp;
+}
+
+/// The reply's results, one for each answer sent.
 List<SyncResultModel> syncResultsFromJson(Map<String, Object?> json) => [
   for (final result in json.readList('attempts') ?? const <Object?>[])
     if (result is Map) SyncResultModel.fromJson(result.cast()),
