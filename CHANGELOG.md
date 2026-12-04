@@ -91,6 +91,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- A concept's card no longer says «أجبت صحيحًا قبل…»: its stations already show how far it has come.
 - «أبلغ عن مشكلة» is hidden on a question where a report has nowhere to go yet.
 - A concept answered wrongly comes back the next day, whatever its station, as the server schedules it.
 - In «كلماتي», «تتعلّمها» holds every word not yet in the fifth box, and «ثابتة» the fifth box alone, as the server counts them.

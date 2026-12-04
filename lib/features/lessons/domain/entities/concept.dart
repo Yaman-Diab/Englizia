@@ -16,7 +16,6 @@ final class Concept extends Equatable {
     this.wrongAnswer,
     this.wrongFrom,
     this.repeats = 1,
-    this.lastRightAt,
     this.question,
     this.explainEnabled = false,
   });
@@ -41,7 +40,6 @@ final class Concept extends Equatable {
 
   /// «تكرر 3 مرات»: getting it wrong again raises it in the list.
   final int repeats;
-  final DateTime? lastRightAt;
 
   /// Today's new question; with none, its card is shown alone.
   final Exercise? question;
@@ -60,7 +58,6 @@ final class Concept extends Equatable {
     wrongFrom,
     stations,
     repeats,
-    lastRightAt,
     question,
     explainEnabled,
   ];

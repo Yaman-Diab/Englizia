@@ -862,7 +862,6 @@
   "concept_end": "End",
   "concept_progress": "Strengthening progress",
   "concept_counter": "{at} of {of}",
-  "concept_right_before": "You answered right {days} ago",
   "concept_where_wrong": "Where you went wrong",
   "concept_wrong_said": "Your earlier answer: {answer}",
   "concept_from": "From: {title}",

@@ -67,7 +67,6 @@
         },
         "stations": 4,
         "repeats": 1,
-        "lastRightAt": "2026-10-03T09:00:00Z",
         "explainEnabled": true,
         "question": {
           "id": "cq_doesnt",
@@ -119,7 +118,6 @@
         },
         "stations": 3,
         "repeats": 2,
-        "lastRightAt": "2026-10-26T09:00:00Z",
         "explainEnabled": true,
         "question": {
           "id": "cq_rains",

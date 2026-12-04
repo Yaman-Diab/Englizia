@@ -394,20 +394,6 @@ void main() {
       expect(find.byType(StationTrack), findsOneWidget);
     });
 
-    testWidgets('a station passed earlier says when', (tester) async {
-      final subject = await pump(tester);
-      await answer(subject, plays);
-      subject.nextConcept();
-      await settle(tester);
-
-      expect(
-        find.textContaining(
-          'concept_right_before'.tr(namedArgs: {'days': ''}).trim(),
-        ),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('the question: its chip, its body, «تحقق» then the feedback', (
       tester,
     ) async {
