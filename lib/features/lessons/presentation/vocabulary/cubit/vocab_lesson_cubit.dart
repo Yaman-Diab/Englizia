@@ -265,6 +265,12 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
   void reveal() =>
       emit(state.copyWith(revealed: {...state.revealed, state.index}));
 
+  /// Back from «كلماتي»: a word taken out of the bank there has no star here.
+  void wordsShown() {
+    if (state.load != LoadStatus.ready) return;
+    emit(state.copyWith(saved: _lessons.savedWords(lessonId)));
+  }
+
   Future<void> toggleSaved() async {
     final word = state.word;
     if (word == null) return;

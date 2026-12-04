@@ -664,6 +664,67 @@ void main() {
       expect(practice.removed, [barn.id]);
     });
 
+    test('the bank kept on the phone at once, then the server\u2019s, after '
+        'what the phone still holds has gone', () async {
+      final all = practice.bank!;
+      practice
+        ..server = all
+        ..bank = all.copyWith(words: all.words.take(3).toList());
+      final order = <String>[];
+      final subject = MyWordsCubit(
+        practice,
+        player,
+        now: () => _today,
+        sendFirst: () async => order.add('sent'),
+      );
+      addTearDown(subject.close);
+
+      final started = subject.start();
+      expect(subject.state.words, hasLength(3));
+      expect(subject.state.loading, isFalse);
+      await started;
+
+      expect(order, ['sent']);
+      expect(subject.state.words, hasLength(12));
+    });
+
+    test('nothing kept: it waits for the server\u2019s', () async {
+      practice.nothingKept = true;
+      final subject = MyWordsCubit(practice, player, now: () => _today);
+      addTearDown(subject.close);
+
+      final started = subject.start();
+      expect(subject.state.loading, isTrue);
+      await started;
+
+      expect(subject.state.loading, isFalse);
+      expect(subject.state.words, hasLength(12));
+    });
+
+    test('no connection: the kept one stays', () async {
+      practice.failure = const NetworkFailure();
+      final subject = MyWordsCubit(practice, player, now: () => _today);
+      addTearDown(subject.close);
+
+      await subject.start();
+
+      expect(subject.state.loading, isFalse);
+      expect(subject.state.words, hasLength(12));
+    });
+
+    test('a word taken out while the bank was on its way stays out', () async {
+      practice.server = practice.bank;
+      final subject = MyWordsCubit(practice, player, now: () => _today);
+      addTearDown(subject.close);
+
+      final started = subject.start();
+      final barn = subject.state.words.firstWhere((w) => w.word == 'barn');
+      await subject.remove(barn);
+      await started;
+
+      expect(subject.state.words.map((w) => w.word), isNot(contains('barn')));
+    });
+
     Future<MyWordsCubit> pump(
       WidgetTester tester, {
       Locale locale = const Locale('ar'),

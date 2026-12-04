@@ -53,6 +53,10 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
         jsonDecode(await bundle.loadString(SettingsFakeDataSource.asset)),
       ),
     );
+    // The bundled file turns downloads on for the mock's own lessons. The
+    // server has no call for a lesson's files yet (docs/api/downloads.md), so
+    // against it nothing about downloads shows.
+    json.remove('downloads');
     final config = await getSystemConfig();
     final motivation = json.readMap('motivation');
     if (motivation != null) {

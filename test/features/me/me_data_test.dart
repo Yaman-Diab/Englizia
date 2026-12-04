@@ -132,6 +132,23 @@ void main() {
       expect(request.path, '/api/v1/app/enrollments/trk_emar/active');
     });
 
+    test('the home kept on the phone goes with the track or the level left, '
+        'and stays when the server refused', () async {
+      await answer(() => const FakeResponse(200));
+      await settings.setHome('{}');
+      await repository.switchTrack('trk_emar');
+      expect(settings.home, isNull);
+
+      await settings.setHome('{}');
+      await repository.changeLevel('trk_emar', 'lvl_2');
+      expect(settings.home, isNull);
+
+      await answer(() => const FakeResponse(500, body: {}));
+      await settings.setHome('{}');
+      expect(await repository.switchTrack('trk_emar'), isA<Err<void>>());
+      expect(settings.home, '{}');
+    });
+
     test('PUT /api/v1/app/enrollments/{trackId}/level', () async {
       await answer(() => const FakeResponse(200));
       await repository.changeLevel('trk_emar', 'lvl_emar_08');

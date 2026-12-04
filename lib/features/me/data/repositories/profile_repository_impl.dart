@@ -56,11 +56,24 @@ final class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<Result<void>> switchTrack(String trackId) =>
-      guard(() => _remote.switchTrack(trackId));
+      _leavingMap(() => _remote.switchTrack(trackId));
 
   @override
   Future<Result<void>> changeLevel(String trackId, String levelId) =>
-      guard(() => _remote.changeLevel(trackId, levelId));
+      _leavingMap(() => _remote.changeLevel(trackId, levelId));
+
+  /// The home kept on the phone is the map of the track and level left: it
+  /// goes once the server has changed them, so none shows the old map under
+  /// the new name, with no connection or after a read that failed.
+  Future<Result<void>> _leavingMap(Future<void> Function() change) =>
+      guard(() async {
+        await change();
+        try {
+          await _settings.removeHome();
+        } catch (error, stackTrace) {
+          AppLogger.error(error, stackTrace, 'Dropping the kept home failed');
+        }
+      });
 
   @override
   Future<Result<Preferences>> getPreferences() => guard(() async {

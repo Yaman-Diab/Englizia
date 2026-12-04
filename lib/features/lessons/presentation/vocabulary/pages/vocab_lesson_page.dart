@@ -34,7 +34,9 @@ class VocabLessonPage extends StatefulWidget {
 
   final VoidCallback onExit;
   final VoidCallback onStartExercises;
-  final VoidCallback onShowWords;
+
+  /// «اعرض»: done when «كلماتي» has closed.
+  final Future<void> Function() onShowWords;
 
   @override
   State<VocabLessonPage> createState() => _VocabLessonPageState();
@@ -45,6 +47,11 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
   static const _ahead = 2;
 
   late final _cubit = context.read<VocabLessonCubit>();
+
+  Future<void> _showWords() async {
+    await widget.onShowWords();
+    if (mounted) _cubit.wordsShown();
+  }
 
   /// The next cards' pictures, so a slow connection doesn't hold them up.
   void _loadAhead(VocabLessonState state) {
@@ -125,7 +132,7 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
               start: AppSpacing.xl - AppSpacing.xs,
               end: AppSpacing.xl - AppSpacing.xs,
               bottom: AppSpacing.sm,
-              child: _Notices(onShowWords: widget.onShowWords),
+              child: _Notices(onShowWords: _showWords),
             ),
           ],
         ),

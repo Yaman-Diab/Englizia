@@ -53,7 +53,7 @@ The whole bank in one answer, the last saved first (`test/fixtures/api/app_word_
 | `sentence` | The example, or the span's sentence; `highlight` counts its words from 0, a word being what lies between two spaces. A vocabulary word's `audioUrl` is the example alone. A span's is its **lesson's whole sound**, played from `startMs` to `endMs`. A span of an interactive video has none |
 | `box`, `dueOn` | 1 to 5, and the learner's day it is next due, a date with no time |
 
-It comes with an `ETag`, and `If-None-Match` answers `304` when nothing changed (tried); the app asks for it whole each time (STATUS D-139). A new day changes it, as what is due is counted on `today`.
+It comes with an `ETag`, and `If-None-Match` answers `304` when nothing changed (tried); the app asks for it whole each time (STATUS D-139): when «تدرّب» opens, when home's «راجع» does, and when «كلماتي» opens from a lesson, after the lesson's own items (a star just saved among them) have gone. A new day changes it, as what is due is counted on `today`.
 
 ### A child's «كلماتي» (S §13.4)
 

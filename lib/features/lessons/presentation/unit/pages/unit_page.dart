@@ -26,6 +26,7 @@ class UnitPage extends StatefulWidget {
     required this.onBack,
     required this.onOpen,
     required this.onUnit,
+    this.onGone,
     this.lessonTrailing,
     this.aboveLessons,
     this.onShown,
@@ -33,6 +34,10 @@ class UnitPage extends StatefulWidget {
   });
 
   final VoidCallback onBack;
+
+  /// The unit is no longer in the learner's map: the way out of a screen
+  /// that has nothing true to show.
+  final VoidCallback? onGone;
 
   /// Opens a lesson; [kids] opens it as a kids' lesson.
   final void Function(UnitLesson lesson, {required bool kids}) onOpen;
@@ -91,8 +96,19 @@ class _UnitPageState extends State<UnitPage> {
     super.didChangeDependencies();
     // Back on top after a lesson: what it changed shows.
     final onTop = ModalRoute.isCurrentOf(context) ?? true;
-    if (onTop && !_wasOnTop) unawaited(_cubit.returned());
+    final cameBack = onTop && !_wasOnTop;
     _wasOnTop = onTop;
+    if (!cameBack) return;
+    _cubit.state.gone ? _leave() : unawaited(_cubit.returned());
+  }
+
+  /// Out of a unit that left the map, once this screen is the one in front:
+  /// never from under a lesson or a test still open over it.
+  void _leave() {
+    if (!_wasOnTop) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onGone?.call();
+    });
   }
 
   @override
@@ -172,8 +188,10 @@ class _UnitPageState extends State<UnitPage> {
       child: BlocConsumer<UnitCubit, UnitState>(
         listenWhen: (previous, current) =>
             previous.settling != current.settling ||
-            previous.plan != current.plan,
+            previous.plan != current.plan ||
+            previous.gone != current.gone,
         listener: (context, state) {
+          if (state.gone) return _leave();
           if (state.plan case final plan? when plan != _shown) {
             _shown = plan;
             widget.onShown?.call(plan);

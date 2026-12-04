@@ -1,6 +1,6 @@
 # Downloads
 
-Status: **proposed** — the app runs on this contract in mock mode (`assets/mock/downloads/manifest.json`, with made-up files); nothing is confirmed by the backend team yet.
+Status: **proposed** — the app runs on this contract in mock mode (`assets/mock/downloads/manifest.json`, with made-up files); nothing is confirmed by the backend team yet. Against the server the app shows nothing about downloads: the call below isn't there, so the limits the app would otherwise read from its bundled settings are left out ([settings.md](settings.md)).
 Decision: ADR 22 (the owner, 2026-11-18), which overrides student doc §21.
 
 A learner downloads a lesson, or a unit's lessons, to open with no connection. The app keeps the files sealed in its own folder and plays them itself; the server says what a lesson's files are and for how long, through the panel's limits.

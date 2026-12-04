@@ -732,9 +732,8 @@ GoRouter createAppRouter(
             child: InteractiveTextPage(
               onExit: () =>
                   context.canPop() ? context.pop() : context.go(AppRoutes.home),
-              onContinue: (shadowing) => shadowing
-                  ? context.push(AppRoutes.shadowingOf(lessonId))
-                  : context.pushReplacement(AppRoutes.exercisesOf(lessonId)),
+              onContinue: (shadowing) =>
+                  continueFromReader(context, lessonId, shadowing: shadowing),
               onShowWords: () => context.push(AppRoutes.savedWords),
             ),
           );
@@ -749,9 +748,8 @@ GoRouter createAppRouter(
             child: InteractiveVideoPage(
               onExit: () =>
                   context.canPop() ? context.pop() : context.go(AppRoutes.home),
-              onContinue: (shadowing) => shadowing
-                  ? context.push(AppRoutes.shadowingOf(lessonId))
-                  : context.pushReplacement(AppRoutes.exercisesOf(lessonId)),
+              onContinue: (shadowing) =>
+                  continueFromReader(context, lessonId, shadowing: shadowing),
               onShowWords: () => context.push(AppRoutes.savedWords),
             ),
           );
@@ -803,8 +801,12 @@ GoRouter createAppRouter(
         path: AppRoutes.lessonShadowing,
         builder: timed(LearningKind.shadowing, (context, state) {
           final lessonId = state.pathParameters['lessonId']!;
-          void toExercises() =>
-              context.pushReplacement(AppRoutes.exercisesOf(lessonId));
+          // Opened by a reader (`extra`), it hands back to it, and the reader
+          // goes on to the exercises in its own place; opened alone, it goes
+          // on by itself.
+          void toExercises() => state.extra == true
+              ? context.pop(true)
+              : context.pushReplacement(AppRoutes.exercisesOf(lessonId));
           return MultiBlocProvider(
             providers: [
               BlocProvider(
@@ -1090,7 +1092,14 @@ GoRouter createAppRouter(
                   ),
                 ),
                 actions: MeActions(
-                  onSettings: () => context.push<void>(AppRoutes.meSettings),
+                  // What the settings changed (the goal, the name) shows
+                  // on the way back.
+                  onSettings: () async {
+                    await context.push<void>(AppRoutes.meSettings);
+                    if (context.mounted) {
+                      unawaited(context.read<MeCubit>().refresh());
+                    }
+                  },
                   onWhatsApp: _openWhatsApp,
                   onPractice: () => context.go(AppRoutes.practice),
                   onCreateAccount: () => context.push<void>(AppRoutes.signUp),
@@ -1224,6 +1233,8 @@ GoRouter createAppRouter(
               sl<UnitCubit>(param1: state.pathParameters['unitId'])..start(),
           child: UnitPage(
             onBack: () => _back(context),
+            // Home plays the level's change, and has the map as it is now.
+            onGone: () => context.go(AppRoutes.home),
             onOpen: (lesson, {required kids}) =>
                 context.push(_unitLessonPath(lesson, kids: kids)),
             onUnit: (unit) =>

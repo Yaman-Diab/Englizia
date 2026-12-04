@@ -33,7 +33,9 @@ class InteractiveTextPage extends StatefulWidget {
 
   /// Whether the text has sentences to practise saying.
   final ValueChanged<bool> onContinue;
-  final VoidCallback onShowWords;
+
+  /// «اعرض»: done when «كلماتي» has closed.
+  final Future<void> Function() onShowWords;
 
   @override
   State<InteractiveTextPage> createState() => _InteractiveTextPageState();
@@ -48,6 +50,11 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
   final _scroll = ScrollController();
   final _end = GlobalKey();
   late final _cubit = context.read<InteractiveTextCubit>();
+
+  Future<void> _showWords() async {
+    await widget.onShowWords();
+    if (mounted) _cubit.wordsShown();
+  }
 
   @override
   void dispose() {
@@ -249,7 +256,7 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
                   const SizedBox(height: AppSpacing.sm),
                   ReaderSavedNotice(
                     text: 'reader_saved_notice'.tr(),
-                    onShow: widget.onShowWords,
+                    onShow: _showWords,
                   ),
                 ],
               ],

@@ -1,6 +1,7 @@
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
+import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/practice/data/datasources/practice_remote_data_source.dart';
 import 'package:englizia/features/practice/data/repositories/practice_repository_impl.dart';
 import 'package:englizia/features/practice/domain/repositories/practice_repository.dart';
@@ -29,7 +30,13 @@ void registerPracticeDependencies(GetIt sl) {
       ),
     )
     ..registerFactory(() => ReviewCubit(sl(), sl(), sounds: sl()))
-    ..registerFactory(() => MyWordsCubit(sl(), sl()))
+    ..registerFactory(
+      () => MyWordsCubit(
+        sl(),
+        sl(),
+        sendFirst: () async => sl<LessonRepository>().sendSaved(),
+      ),
+    )
     ..registerFactory(() => KidWordsCubit(sl(), sl()));
 }
 

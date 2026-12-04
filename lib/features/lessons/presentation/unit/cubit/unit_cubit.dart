@@ -21,6 +21,7 @@ final class UnitState extends Equatable {
     this.goalsOpen = false,
     this.settling,
     this.speaking = false,
+    this.gone = false,
   });
 
   final LoadStatus load;
@@ -35,6 +36,10 @@ final class UnitState extends Equatable {
 
   /// Kids: the guide says the unit's name.
   final bool speaking;
+
+  /// The unit shown is no longer in the learner's map (the level changed):
+  /// what shows is another level's, and nothing of it is true any more.
+  final bool gone;
 
   UnitLessonStatus status(int index) {
     final plan = this.plan!;
@@ -57,6 +62,7 @@ final class UnitState extends Equatable {
     bool? goalsOpen,
     String? Function()? settling,
     bool? speaking,
+    bool? gone,
   }) => UnitState(
     load: load ?? this.load,
     failure: failure != null ? failure() : this.failure,
@@ -65,6 +71,7 @@ final class UnitState extends Equatable {
     goalsOpen: goalsOpen ?? this.goalsOpen,
     settling: settling != null ? settling() : this.settling,
     speaking: speaking ?? this.speaking,
+    gone: gone ?? this.gone,
   );
 
   @override
@@ -76,6 +83,7 @@ final class UnitState extends Equatable {
     goalsOpen,
     settling,
     speaking,
+    gone,
   ];
 }
 
@@ -130,6 +138,10 @@ class UnitCubit extends Cubit<UnitState> {
           emit(
             state.copyWith(load: LoadStatus.failure, failure: () => failure),
           );
+        } else if (failure is NotFoundFailure) {
+          // The level moved on (its last test passed, «انتقل»): the map has
+          // other units now.
+          emit(state.copyWith(gone: true));
         }
     }
   }

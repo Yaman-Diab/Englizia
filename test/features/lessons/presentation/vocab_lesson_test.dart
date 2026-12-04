@@ -211,7 +211,7 @@ void main() {
           child: VocabLessonPage(
             onExit: () => exits++,
             onStartExercises: () => started++,
-            onShowWords: () => words++,
+            onShowWords: () async => words++,
           ),
         ),
         locale: locale,
@@ -392,6 +392,21 @@ void main() {
 
       expect(subject.state.index, 0);
       expect(tester.getTopLeft(top()).dx, moreOrLessEquals(20, epsilon: 1));
+      await leave(tester);
+    });
+
+    testWidgets('back from «كلماتي», a word taken out of the bank there has '
+        'no star here', (tester) async {
+      final subject = await pump(tester);
+      await tester.tap(find.bySemanticsLabel('reader_save'.tr()));
+      await settle(tester);
+      expect(subject.state.saved, isNotEmpty);
+
+      // The bank names no word of this lesson any more.
+      await tester.tap(said('reader_saved_show'.tr()));
+      await settle(tester);
+
+      expect(subject.state.saved, isEmpty);
       await leave(tester);
     });
 

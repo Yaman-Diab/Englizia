@@ -38,7 +38,9 @@ class InteractiveVideoPage extends StatefulWidget {
 
   /// Whether the video has sentences to practise saying.
   final ValueChanged<bool> onContinue;
-  final VoidCallback onShowWords;
+
+  /// «اعرض»: done when «كلماتي» has closed.
+  final Future<void> Function() onShowWords;
 
   @override
   State<InteractiveVideoPage> createState() => _InteractiveVideoPageState();
@@ -57,6 +59,11 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
   final _end = GlobalKey();
   late final _cubit = context.read<InteractiveVideoCubit>();
   bool _fullscreen = false;
+
+  Future<void> _showWords() async {
+    await widget.onShowWords();
+    if (mounted) _cubit.wordsShown();
+  }
 
   /// The list comes back from its top after the phone turns upright.
   bool _returnToCurrent = false;
@@ -317,7 +324,7 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
                 const SizedBox(height: AppSpacing.sm),
                 ReaderSavedNotice(
                   text: 'reader_saved_with_time'.tr(),
-                  onShow: widget.onShowWords,
+                  onShow: _showWords,
                 ),
               ],
             ],
