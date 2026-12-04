@@ -62,8 +62,13 @@ final class AccountRepositoryImpl implements AccountRepository {
       await _zone?.name() ?? OnboardingModel.timeZoneOf(_utcOffset());
 
   /// A new account the server made whose onboarding answers didn't reach it:
-  /// a retry of the same way gives them, and makes no second account.
-  ({_NewAccountWay way, AuthTokens account})? _withoutAnswers;
+  /// a retry of the same way gives them, and makes no second account. By
+  /// email it is the same try only for the same address ([email], as the
+  /// server compares it): another one typed is another account. Google's
+  /// retry shows no sheet, so no other account was picked.
+  ({_NewAccountWay way, String? email, AuthTokens account})? _withoutAnswers;
+
+  static String _address(String email) => email.trim().toLowerCase();
 
   /// The id the server gave this phone, or null before the first time.
   final String? Function() savedDeviceId;
@@ -98,6 +103,7 @@ final class AccountRepositoryImpl implements AccountRepository {
     () => _newAccount(
       _NewAccountWay.email,
       answers,
+      email: _address(account.email),
       () async => _remembered(
         await _remote.createAccount(
           RegisterModel.request(
@@ -115,13 +121,16 @@ final class AccountRepositoryImpl implements AccountRepository {
   Future<AuthTokens> _newAccount(
     _NewAccountWay way,
     OnboardingPath? answers,
-    Future<AuthTokens> Function() create,
-  ) async {
+    Future<AuthTokens> Function() create, {
+    String? email,
+  }) async {
     final made = _withoutAnswers;
-    final account = made != null && made.way == way
+    final account = made != null && made.way == way && made.email == email
         ? made.account
         : await create();
-    if (answers != null) await _giveAnswers(way, account, answers);
+    if (answers != null) {
+      await _giveAnswers(way, account, answers, email: email);
+    }
     return account;
   }
 
@@ -129,9 +138,10 @@ final class AccountRepositoryImpl implements AccountRepository {
   Future<bool> _giveAnswers(
     _NewAccountWay way,
     AuthTokens account,
-    OnboardingPath answers,
-  ) async {
-    _withoutAnswers = (way: way, account: account);
+    OnboardingPath answers, {
+    String? email,
+  }) async {
+    _withoutAnswers = (way: way, email: email, account: account);
     final taken = await _submitAnswers(answers, account.accessToken);
     _withoutAnswers = null;
     return taken;
@@ -193,6 +203,7 @@ final class AccountRepositoryImpl implements AccountRepository {
     // A new account whose answers didn't reach it: only they are sent again.
     if (_withoutAnswers case (
       way: _NewAccountWay.google,
+      email: _,
       :final account,
     ) when answers != null) {
       await _giveAnswers(_NewAccountWay.google, account, answers);

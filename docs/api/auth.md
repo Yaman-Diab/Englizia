@@ -25,7 +25,7 @@ Onboarding's answers for a new account, sent right after it is made, whichever w
 | `dailyGoalMinutes`, `streakGoalDays` | The goal and the streak challenge |
 | `reminderTime` | `"HH:mm:ss"`, phone time, or null for none |
 
-Answers `200 OnboardingResultDto { user, enrollment }`; the app doesn't read it yet. If the answers fail, a retry of the same way sends only them and makes no second account; a `409 onboarding.already_done` is taken as answered already, as the backend confirms.
+Answers `200 OnboardingResultDto { user, enrollment }`; the app doesn't read it yet. If the answers fail, a retry of the same way sends only them and makes no second account (by email, for the same address only: another one typed registers anew); a `409 onboarding.already_done` is taken as answered already, as the backend confirms.
 
 ## Upgrading a guest
 

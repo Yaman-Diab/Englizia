@@ -458,6 +458,29 @@ void main() {
       expect(source.onboardings, hasLength(1));
     });
 
+    test('by email, a retry is the same account only for the same '
+        'address', () async {
+      NewAccount typed(String email) =>
+          NewAccount(name: 'Learner', email: email, password: 'password1');
+
+      final same = _RecordingDataSource(answersFail: 1);
+      final again = repository(same);
+      await again.createAccount(typed('user@example.com'), answers: adult);
+      await again.createAccount(typed(' User@Example.com'), answers: adult);
+      expect(same.requests, hasLength(1));
+      expect(same.onboardings, hasLength(1));
+
+      final other = _RecordingDataSource(answersFail: 1);
+      final corrected = repository(other);
+      await corrected.createAccount(typed('user@example.com'), answers: adult);
+      await corrected.createAccount(typed('other@example.com'), answers: adult);
+      expect(other.requests.map((request) => request['email']), [
+        'user@example.com',
+        'other@example.com',
+      ]);
+      expect(other.onboardings, hasLength(1));
+    });
+
     test('answered already is answered', () async {
       final source = _RecordingDataSource(answersConflict: true);
       final result = await repository(
