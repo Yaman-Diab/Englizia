@@ -17,6 +17,15 @@ import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
 import 'package:englizia/features/lessons/domain/services/concept_stations.dart';
 
+/// A change to the bank in the app's own shape, kept or just read.
+typedef _BankChange = Map<String, Object?> Function(Map<String, Object?> bank);
+
+/// A day as the bank writes it (`yyyy-mm-dd`).
+String _dayOf(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
+
 final class ConceptRepositoryImpl implements ConceptRepository {
   ConceptRepositoryImpl(
     this._remote,
@@ -77,27 +86,91 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     );
   }
 
+  /// Reads of the bank on their way, and what was answered meanwhile: a
+  /// read's answer, taken before those, is changed as the kept bank was.
+  var _reads = 0;
+  final _meanwhile = <_BankChange>[];
+
   @override
   Future<Result<ConceptBank>> getBank() async {
-    await sendPending();
-    final result = await guard(() async => (await _remote.getBank()).json);
-    switch (result) {
-      case Ok(:final value):
-        try {
-          await _settings.setConcepts(jsonEncode(value));
-        } catch (error, stackTrace) {
-          AppLogger.error(error, stackTrace, 'Keeping the concepts failed');
-        }
-        return Ok(_answeredAway(ConceptBankModel(value).toEntity()));
-      case Err(:final failure):
-        final kept = keptBank;
-        if (failure is NetworkFailure && kept != null) return Ok(kept);
-        return Err(failure);
+    _reads++;
+    try {
+      await sendPending();
+      final result = await guard(() async => (await _remote.getBank()).json);
+      switch (result) {
+        case Ok(:final value):
+          final bank = _meanwhile.fold(value, (bank, change) => change(bank));
+          await _keepBank(bank);
+          return Ok(_answeredAway(ConceptBankModel(bank).toEntity()));
+        case Err(:final failure):
+          final kept = keptBank;
+          if (failure is NetworkFailure && kept != null) return Ok(kept);
+          return Err(failure);
+      }
+    } finally {
+      if (--_reads == 0) _meanwhile.clear();
     }
   }
 
-  /// The station moves on the phone at once, as the server will move it. An
-  /// answer to a question the server doesn't mark has nothing to send.
+  Future<void> _keepBank(Map<String, Object?> bank) async {
+    try {
+      await _settings.setConcepts(jsonEncode(bank));
+    } catch (error, stackTrace) {
+      AppLogger.error(error, stackTrace, 'Keeping the concepts failed');
+    }
+  }
+
+  /// Changes the bank kept on the phone as the server will change its own,
+  /// so the list is right until its next word, the answer gone or not.
+  Future<void> _change(_BankChange change) async {
+    if (_reads > 0) _meanwhile.add(change);
+    if (_kept case final kept?) await _keepBank(change(kept.json));
+  }
+
+  static List<Object?> _without(
+    Map<String, Object?> bank,
+    String list,
+    String conceptId,
+  ) => [
+    for (final item in bank.readList(list) ?? const <Object?>[])
+      if (item is! Map || item['id'] != conceptId) item,
+  ];
+
+  /// [concept] out of today's, to wait for [day] among the later ones in
+  /// their order, or among the mastered with no day.
+  static _BankChange _moved(Concept concept, String? day) => (bank) {
+    final name = {
+      'id': concept.id,
+      'ar': concept.arabic,
+      'en': concept.english,
+    };
+    final later = _without(bank, 'later', concept.id);
+    if (day != null) {
+      final after = later.indexWhere(
+        (item) =>
+            item is Map &&
+            switch (item['dueAt']) {
+              final String due => due.compareTo(day) > 0,
+              _ => false,
+            },
+      );
+      later.insert(after < 0 ? later.length : after, {...name, 'dueAt': day});
+    }
+    return {
+      ...bank,
+      'due': _without(bank, 'due', concept.id),
+      'later': later,
+      'mastered': [
+        ..._without(bank, 'mastered', concept.id),
+        if (day == null) name,
+      ],
+    };
+  };
+
+  /// The station moves on the phone at once, as the server will move it, and
+  /// the concept leaves today's list for its next day. An answer to a
+  /// question the server doesn't mark has nothing to send, and moves nothing
+  /// in the list: the server never hears of it.
   @override
   Future<ConceptOutcome> answer(
     Concept concept,
@@ -105,17 +178,27 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     required bool correct,
   }) async {
     final kept = _kept;
-    await _enqueueAnswer(kept, concept.id, draft);
-    return outcomeOf(
+    final sent = await _enqueueAnswer(kept, concept.id, draft);
+    final outcome = outcomeOf(
       concept.stations,
       correct: correct,
       rule: kept?.toEntity().rule ?? const StationRule(),
     );
+    if (sent) {
+      final now = _now();
+      await _change(
+        _moved(concept, switch (outcome.wait) {
+          final wait? => _dayOf(DateTime(now.year, now.month, now.day + wait)),
+          null => null,
+        }),
+      );
+    }
+    return outcome;
   }
 
   /// An answer to the question [conceptId] is asked with. One to a question
-  /// the server doesn't mark has nothing to send.
-  Future<void> _enqueueAnswer(
+  /// the server doesn't mark has nothing to send: false then.
+  Future<bool> _enqueueAnswer(
     ConceptBankModel? kept,
     String conceptId,
     ExerciseDraft draft, {
@@ -126,7 +209,7 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     final answer = question == null ? null : serverAnswerOf(question, draft);
     if (questionId == null || answer == null) {
       AppLogger.warning('A concept\'s answer with nothing to send');
-      return;
+      return false;
     }
     await _queue.add({
       'kind': _answerKind,
@@ -140,6 +223,7 @@ final class ConceptRepositoryImpl implements ConceptRepository {
         hinted: hinted,
       ),
     });
+    return true;
   }
 
   @override
@@ -158,21 +242,9 @@ final class ConceptRepositoryImpl implements ConceptRepository {
   }) async {
     final kept = _kept;
     await _enqueueAnswer(kept, silent.conceptId, draft, hinted: hinted);
-    if (kept == null) return;
-    try {
-      await _settings.setConcepts(
-        jsonEncode({
-          ...kept.json,
-          'silent': [
-            for (final item
-                in kept.json.readList('silent') ?? const <Object?>[])
-              if (item is! Map || item['id'] != silent.conceptId) item,
-          ],
-        }),
-      );
-    } catch (error, stackTrace) {
-      AppLogger.error(error, stackTrace, 'Keeping the concepts failed');
-    }
+    await _change(
+      (bank) => {...bank, 'silent': _without(bank, 'silent', silent.conceptId)},
+    );
   }
 
   @override

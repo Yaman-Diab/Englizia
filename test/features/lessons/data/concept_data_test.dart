@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -69,6 +70,9 @@ class _Remote implements ConceptRemoteDataSource {
   final batches = <List<Map<String, Object?>>>[];
   final reports = <Map<String, Object?>>[];
 
+  /// Holds the bank's answer back until it completes.
+  Completer<void>? gate;
+
   void _reach() {
     if (offline) throw const NetworkException('connectionError');
     if (refuses case final status?) {
@@ -79,7 +83,9 @@ class _Remote implements ConceptRemoteDataSource {
   @override
   Future<ConceptBankModel> getBank() async {
     if (offline) throw const NetworkException('connectionError');
-    return ConceptBankModel(bank);
+    final answer = ConceptBankModel(bank);
+    await gate?.future;
+    return answer;
   }
 
   @override
@@ -425,6 +431,87 @@ void main() {
         expect(settings.conceptsOutbox, '[]');
       },
     );
+
+    test('answered, a concept changes place in the bank kept on the phone, '
+        'and stays there once its answer has gone', () async {
+      remote.bank = conceptBankFromServer(_live('app_mistake_bank'));
+      final subject = repository();
+      await subject.getBank();
+      final [articles, pronouns] = subject.keptBank!.due;
+
+      await subject.answer(articles, const ChoiceDraft('a'), correct: true);
+      await subject.answer(
+        pronouns,
+        const SlotsDraft([WordChip(id: 'is', text: 'is')]),
+        correct: false,
+      );
+      await settle();
+      await subject.sendPending();
+      await settle();
+
+      expect(settings.conceptsOutbox, '[]');
+      // The app started again, with no word from the server since.
+      final kept = repository().keptBank!;
+      expect(kept.due, isEmpty);
+      // Wrong comes back the next day; right at the first station, in three.
+      expect(
+        [for (final name in kept.later) (name.id, name.dueAt)],
+        [
+          (pronouns.id, DateTime(2026, 12, 2)),
+          (articles.id, DateTime(2026, 12, 4)),
+        ],
+      );
+      expect(kept.later.first.arabic, pronouns.arabic);
+      expect(kept.mastered, isEmpty);
+    });
+
+    test('the fifth station passed: among the mastered', () async {
+      final json = _live('app_mistake_bank');
+      final due = json.readList('due')!;
+      json['due'] = [
+        {...asJsonMap(due.first), 'stationsDone': 4},
+        ...due.skip(1),
+      ];
+      remote.bank = conceptBankFromServer(json);
+      final subject = repository();
+      await subject.getBank();
+      final articles = subject.keptBank!.due.first;
+
+      final outcome = await subject.answer(
+        articles,
+        const ChoiceDraft('a'),
+        correct: true,
+      );
+      await settle();
+
+      expect(outcome.kind, OutcomeKind.mastered);
+      final kept = repository().keptBank!;
+      expect(kept.due, hasLength(1));
+      expect(kept.later, isEmpty);
+      expect(kept.mastered.single.id, articles.id);
+    });
+
+    test('answered while the bank was on its way: its answer, read before, '
+        'doesn\u2019t bring the concept back', () async {
+      remote.bank = conceptBankFromServer(_live('app_mistake_bank'));
+      final subject = repository();
+      await subject.getBank();
+      final articles = subject.keptBank!.due.first;
+
+      remote.gate = Completer<void>();
+      final read = subject.getBank();
+      await settle();
+      await subject.answer(articles, const ChoiceDraft('a'), correct: true);
+      await settle();
+      expect(settings.conceptsOutbox, '[]', reason: 'gone before the answer');
+      remote.gate!.complete();
+      final bank = ((await read) as Ok<ConceptBank>).value;
+
+      expect(bank.due.map((c) => c.id), isNot(contains(articles.id)));
+      final kept = repository().keptBank!;
+      expect(kept.due.map((c) => c.id), isNot(contains(articles.id)));
+      expect(kept.later.single.id, articles.id);
+    });
 
     test('answers waiting go together, in their order', () async {
       remote.bank = conceptBankFromServer(_live('app_mistake_bank'));
