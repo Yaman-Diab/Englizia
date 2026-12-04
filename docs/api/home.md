@@ -57,7 +57,7 @@ The backend's note B-35 (2026-11-28), tried on the dev server (2026-12-01) with 
 
 **What the app shows:** the words and the concepts due, «4 كلمات و2 مفاهيم، نحو 3 دقائق», and their sum on «تدرّب»'s badge. Nothing due is no box and no badge. A child has no box (the map's `kidsMode`). The box and the badge follow the review alone, whatever the week and the streak. «راجع» opens a review of the word bank, built on the phone from the bank it asks for first (`GET /app/word-bank`; the one kept serves after two seconds, or with no connection), with no call of its own; with concepts alone due it opens their list ([concepts.md](concepts.md)). `ASSUMPTION(design)`: the backend's note has «راجع» open «تدرّب» itself.
 
-**When:** with home, so as home opens, when the app comes back, at a new day and back from a page over it. The review's answers still on the phone are sent first, so a review just done is counted. Offline, the home last kept shows its review.
+**When:** with home, so as home opens, when the app comes back, at a new day and back from a page over it. Everything still on the phone is sent first (learning time, the word bank's and the mistake bank's answers, the lessons' answers), so what was just done is counted. Offline, the home last kept shows its review.
 
 Not used yet: `features`, `lessons[].best` and `versionId`, `taglineAr`, and the English names of the level and the lessons (STATUS D-124).
 

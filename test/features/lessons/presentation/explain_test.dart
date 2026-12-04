@@ -52,6 +52,9 @@ class _Explain implements ExplainRepository {
   final rated = <bool>[];
 
   @override
+  void forget() {}
+
+  @override
   Future<Result<ExplainOutcome>> explain(ExplainRequest request) async {
     await hold?.future;
     return answers[(asked++).clamp(0, answers.length - 1)];

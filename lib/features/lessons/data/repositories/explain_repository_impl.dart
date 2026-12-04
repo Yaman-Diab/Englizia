@@ -42,6 +42,13 @@ final class ExplainRepositoryImpl implements ExplainRepository {
     _countDay = _now();
   }
 
+  @override
+  void forget() {
+    _given.clear();
+    _count = null;
+    _countDay = null;
+  }
+
   static String _key(ExplainRequest request) =>
       '${request.questionId}:${jsonEncode(answerToJson(request.draft))}';
 

@@ -285,5 +285,115 @@ void main() {
       await session.signOut();
       expect(saved.placementStatus, isNull);
     });
+
+    const ali = AuthTokens(accessToken: 'a', refreshToken: 'r', userId: 'ali');
+    const sara = AuthTokens(
+      accessToken: 'b',
+      refreshToken: 's',
+      userId: 'sara',
+    );
+
+    test('a session that ended keeps the account’s data for its next '
+        'sign-in; another account clears it', () async {
+      final saved = await settings(launchedBefore: true);
+      final session = AppSessionController(
+        tokens: FakeTokenStorage(),
+        settings: saved,
+      );
+      await session.signIn(ali);
+      await saved.setWordBankOutbox('[1]');
+
+      await session.expire();
+
+      expect(session.status, SessionStatus.signedOut);
+      expect(saved.wordBankOutbox, '[1]', reason: 'nothing could be sent');
+
+      await session.signIn(ali);
+      expect(saved.wordBankOutbox, '[1]', reason: 'the same account');
+
+      await session.expire();
+      await session.signIn(sara);
+      expect(saved.wordBankOutbox, isNull, reason: 'another account');
+    });
+
+    test('kept through a restart: the owner is remembered', () async {
+      final saved = await settings(launchedBefore: true);
+      final first = AppSessionController(
+        tokens: FakeTokenStorage(),
+        settings: saved,
+      );
+      await first.signIn(ali);
+      await saved.setWordBankOutbox('[1]');
+      await first.expire();
+
+      final reopened = AppSessionController(
+        tokens: FakeTokenStorage(),
+        settings: saved,
+      );
+      await reopened.bootstrap();
+      await reopened.signIn(ali);
+
+      expect(saved.wordBankOutbox, '[1]');
+    });
+
+    test('the same account signing in again over its own session keeps its '
+        'data', () async {
+      final saved = await settings(launchedBefore: true);
+      final session = AppSessionController(
+        tokens: FakeTokenStorage(),
+        settings: saved,
+      );
+      await session.signIn(ali);
+      await saved.setWordBankOutbox('[1]');
+
+      await session.signIn(ali);
+
+      expect(saved.wordBankOutbox, '[1]');
+    });
+
+    test('another account over a session: the one leaving sends what it '
+        'can first, and a guest is forgotten', () async {
+      final saved = await settings(launchedBefore: true);
+      final session = AppSessionController(
+        tokens: FakeTokenStorage(),
+        settings: saved,
+      );
+      final order = <String>[];
+      session
+        ..onLeaving(() async {
+          order.add('sent, with ${saved.wordBankOutbox}');
+        })
+        ..onGuestLeft((userId) async => order.add('forgot $userId'));
+      await session.signIn(
+        const AuthTokens(
+          accessToken: 'g',
+          refreshToken: 'g',
+          kind: AccountKind.guest,
+          userId: 'guest',
+        ),
+      );
+      await saved.setWordBankOutbox('[1]');
+
+      await session.signIn(ali);
+
+      expect(order, ['sent, with [1]', 'forgot guest']);
+      expect(saved.wordBankOutbox, isNull);
+      expect(session.userId, 'ali');
+    });
+
+    test('a chosen sign-out clears it, and no owner is left', () async {
+      final saved = await settings(launchedBefore: true);
+      final session = AppSessionController(
+        tokens: FakeTokenStorage(),
+        settings: saved,
+      );
+      await session.signIn(ali);
+      await saved.setWordBankOutbox('[1]');
+
+      await session.signOut();
+
+      expect(saved.wordBankOutbox, isNull);
+      expect(saved.accountDataOwner, isNull);
+    });
   });
 }

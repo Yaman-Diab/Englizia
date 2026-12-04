@@ -311,6 +311,8 @@ final class AccountRepositoryImpl implements AccountRepository {
 
   @override
   Future<Result<void>> logOut() => guard(() async {
+    // A sign-up left half-made belongs to the one leaving.
+    _withoutAnswers = null;
     await _forgetGoogleAccount();
     final tokens = await _tokens.read();
     if (tokens != null) await _remote.logOut(tokens.refreshToken);

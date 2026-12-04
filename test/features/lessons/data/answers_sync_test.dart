@@ -41,6 +41,33 @@ void main() {
     expect(lessons.sends, 1);
   });
 
+  test('the other queues go at the same moments, and one failing stops '
+      'none', () async {
+    final sent = <String>[];
+    final all = AnswersSync(
+      lessons,
+      connectivity,
+      session,
+      also: [
+        () async => sent.add('time'),
+        () async => throw StateError('offline'),
+        () async => sent.add('concepts'),
+      ],
+    );
+    addTearDown(all.stop);
+    await session.signIn(tokens);
+
+    all.start();
+    await pumpEventQueue();
+    expect(sent, ['time', 'concepts']);
+
+    connectivity
+      ..online = false
+      ..online = true;
+    await pumpEventQueue();
+    expect(sent, ['time', 'concepts', 'time', 'concepts']);
+  });
+
   test('sends nothing with no session', () async {
     sync.start();
     connectivity

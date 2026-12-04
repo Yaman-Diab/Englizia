@@ -9,4 +9,8 @@ abstract interface class ExplainRepository {
 
   /// Whether it helped, to improve what the AI is told.
   Future<void> rate(String explanationId, {required bool helpful});
+
+  /// Forgets the explanations given and the day's count: they were one
+  /// account's, and another may follow.
+  void forget();
 }

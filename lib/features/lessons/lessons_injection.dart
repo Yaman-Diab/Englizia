@@ -45,6 +45,7 @@ import 'package:englizia/features/lessons/presentation/unit/cubit/unit_cubit.dar
 import 'package:englizia/features/lessons/presentation/unit_test/cubit/unit_test_cubit.dart';
 import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_lesson_cubit.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
+import 'package:englizia/features/practice/domain/repositories/practice_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
@@ -175,7 +176,18 @@ void registerLessonDependencies(GetIt sl) {
         now: sl<ServerClock>().now,
       ),
     )
-    ..registerLazySingleton(() => AnswersSync(sl(), sl(), sl()))
+    ..registerLazySingleton(
+      () => AnswersSync(
+        sl(),
+        sl(),
+        sl(),
+        also: [
+          () => sl<LearningTimeRepository>().sendPending(),
+          () => sl<PracticeRepository>().sendPending(),
+          () => sl<ConceptRepository>().sendPending(),
+        ],
+      ),
+    )
     ..registerFactoryParam<ExerciseCubit, String, void>(
       (lessonId, _) => ExerciseCubit(
         sl(),
@@ -195,6 +207,10 @@ void registerLessonDependencies(GetIt sl) {
   sl<AppSessionController>()
     ..onLeaving(() => sl<LessonRepository>().sendSaved())
     ..onLeaving(() => sl<LearningTimeRepository>().sendPending())
+    ..onLeaving(() => sl<ConceptRepository>().sendPending())
+    ..onLeaving(() => sl<PracticeRepository>().sendPending())
+    // The day's explanations and their count are one account's.
+    ..onClearing(() async => sl<ExplainRepository>().forget())
     // The server deletes a guest's account and its answers as it signs out.
     ..onGuestLeft((userId) => sl<LessonRepository>().forgetAnswers(userId));
 }

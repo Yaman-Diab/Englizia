@@ -83,6 +83,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ### Fixed
 - «راجع» on home opened an empty review, or an old one, when «تدرّب» hadn't been opened on this phone: it asks for your words first now.
+- Reviews of your words and answers to concepts given offline are no longer lost when you sign out: they are sent first. A session that ends by itself keeps your unsent work for when you sign in again.
+- Learning time, word reviews and concept answers are sent by themselves when the connection returns, as lesson answers are.
 - «راجع على أي حال», with nothing due, no longer moves the cards or says they moved: it is practice alone, each card keeps its day, and the line after an answer says when it really comes.
 - Signing in with a Google account that had never set up no longer leaves you on a home that fails: you answer the same first questions, and carry on. «تابع عبر Google» at the end of those questions takes your answers and never sends you back through them.
 - «تعلّم» and «تحدّث» open as lightly as the other tabs: they no longer ask the phone for its connection each time, nor load twice.
