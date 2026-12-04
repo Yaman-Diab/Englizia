@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -155,7 +157,8 @@ void main() {
       Size size = defaultViewport,
       ThemeMode themeMode = ThemeMode.light,
     }) async {
-      final subject = ReviewCubit(practice, player, now: () => today)..start();
+      final subject = ReviewCubit(practice, player, now: () => today);
+      unawaited(subject.start());
       addTearDown(subject.close);
       await tester.pumpLocalized(
         BlocProvider.value(

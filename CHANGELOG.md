@@ -82,6 +82,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- «راجع» on home opened an empty review, or an old one, when «تدرّب» hadn't been opened on this phone: it asks for your words first now.
 - «راجع على أي حال», with nothing due, no longer moves the cards or says they moved: it is practice alone, each card keeps its day, and the line after an answer says when it really comes.
 - Signing in with a Google account that had never set up no longer leaves you on a home that fails: you answer the same first questions, and carry on. «تابع عبر Google» at the end of those questions takes your answers and never sends you back through them.
 - «تعلّم» and «تحدّث» open as lightly as the other tabs: they no longer ask the phone for its connection each time, nor load twice.

@@ -969,8 +969,11 @@ GoRouter createAppRouter(
         path: AppRoutes.practiceReview,
         builder: timed(
           LearningKind.wordReview,
-          (context, _) => BlocProvider(
-            create: (_) => sl<ReviewCubit>()..start(),
+          // From home the bank on the phone may be days old, or not there:
+          // `extra` says to ask for it first.
+          (context, state) => BlocProvider(
+            create: (_) =>
+                sl<ReviewCubit>()..start(refresh: state.extra == true),
             child: ReviewPage(onExit: () => _back(context)),
           ),
         ),
@@ -1466,7 +1469,7 @@ Widget _homeTab(
                   (true, _) => AppRoutes.kidsReview,
                   (false, true) => AppRoutes.practiceConcepts,
                   (false, false) => AppRoutes.practiceReview,
-                });
+                }, extra: true);
               },
               openPlacement: () =>
                   context.push<void>(AppRoutes.onboardingPlacement),

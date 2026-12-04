@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/app/shell/tab_shell.dart';
 import 'package:englizia/core/audio/app_sound.dart';
@@ -215,6 +217,61 @@ void main() {
       return subject;
     }
 
+    test('from «تدرّب» it starts at once from the bank kept; from home it '
+        'asks for the bank first', () async {
+      final kept = practice.bank!;
+      final atOnce = ReviewCubit(practice, player, now: () => _today);
+      addTearDown(atOnce.close);
+      unawaited(atOnce.start());
+      expect(atOnce.state.load, LoadStatus.ready);
+      expect(atOnce.state.words, isNotEmpty);
+
+      // Home's count is the server's: a word due there and not on the phone.
+      practice.bank = kept.copyWith(words: kept.words.take(2).toList());
+      final fromHome = ReviewCubit(practice, player, now: () => _today);
+      addTearDown(fromHome.close);
+      final starting = fromHome.start(refresh: true);
+      expect(fromHome.state.load, LoadStatus.loading);
+      await starting;
+
+      expect(fromHome.state.load, LoadStatus.ready);
+      expect(fromHome.state.words, hasLength(2));
+    });
+
+    test('with no bank on the phone it is asked for, and a failure with '
+        'nothing to review says so', () async {
+      final bank = practice.bank;
+      practice.bank = null;
+      practice.failure = const NetworkFailure();
+      final subject = ReviewCubit(practice, player, now: () => _today);
+      addTearDown(subject.close);
+
+      await subject.start();
+      expect(subject.state.load, LoadStatus.failure);
+      expect(subject.state.failure, isA<NetworkFailure>());
+
+      practice
+        ..bank = bank
+        ..failure = null;
+      await subject.start(refresh: true);
+      expect(subject.state.load, LoadStatus.ready);
+      expect(subject.state.words, isNotEmpty);
+    });
+
+    test(
+      'from home with the server out of reach, the bank kept serves',
+      () async {
+        practice.failure = const ServerFailure();
+        final subject = ReviewCubit(practice, player, now: () => _today);
+        addTearDown(subject.close);
+
+        await subject.start(refresh: true);
+
+        expect(subject.state.load, LoadStatus.ready);
+        expect(subject.state.words, isNotEmpty);
+      },
+    );
+
     test('a card turns with its sound, once', () {
       final sounds = FakeSoundPlayer();
       final subject = ReviewCubit(
@@ -280,7 +337,8 @@ void main() {
         player,
         now: () => _today,
         sounds: sounds,
-      )..start();
+      );
+      await subject.start();
       addTearDown(subject.close);
       final total = subject.state.words.length;
 
