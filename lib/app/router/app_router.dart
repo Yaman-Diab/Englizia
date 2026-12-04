@@ -732,9 +732,8 @@ GoRouter createAppRouter(
             child: InteractiveTextPage(
               onExit: () =>
                   context.canPop() ? context.pop() : context.go(AppRoutes.home),
-              onContinue: (shadowing) => shadowing
-                  ? context.push(AppRoutes.shadowingOf(lessonId))
-                  : context.pushReplacement(AppRoutes.exercisesOf(lessonId)),
+              onContinue: (shadowing) =>
+                  continueFromReader(context, lessonId, shadowing: shadowing),
               onShowWords: () => context.push(AppRoutes.savedWords),
             ),
           );
@@ -749,9 +748,8 @@ GoRouter createAppRouter(
             child: InteractiveVideoPage(
               onExit: () =>
                   context.canPop() ? context.pop() : context.go(AppRoutes.home),
-              onContinue: (shadowing) => shadowing
-                  ? context.push(AppRoutes.shadowingOf(lessonId))
-                  : context.pushReplacement(AppRoutes.exercisesOf(lessonId)),
+              onContinue: (shadowing) =>
+                  continueFromReader(context, lessonId, shadowing: shadowing),
               onShowWords: () => context.push(AppRoutes.savedWords),
             ),
           );
@@ -803,8 +801,12 @@ GoRouter createAppRouter(
         path: AppRoutes.lessonShadowing,
         builder: timed(LearningKind.shadowing, (context, state) {
           final lessonId = state.pathParameters['lessonId']!;
-          void toExercises() =>
-              context.pushReplacement(AppRoutes.exercisesOf(lessonId));
+          // Opened by a reader (`extra`), it hands back to it, and the reader
+          // goes on to the exercises in its own place; opened alone, it goes
+          // on by itself.
+          void toExercises() => state.extra == true
+              ? context.pop(true)
+              : context.pushReplacement(AppRoutes.exercisesOf(lessonId));
           return MultiBlocProvider(
             providers: [
               BlocProvider(

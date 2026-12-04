@@ -401,7 +401,7 @@ A unit's screen (S §6.2, §13.5, §14): what it teaches and its lessons in the 
 | `titleAudio` | Kids: the unit's name, said by the guide when the screen opens and when it is pressed |
 | `lockedBy` | `{id, number, title}` of the unit to finish first, or `null`: the lessons show locked as a preview, with «أكمل الوحدة 2 لتفتح هذه الوحدة» |
 | `next` | The next unit, for «الوحدة التالية» once every lesson is done |
-| `lessons[].kind` | One of the lesson kinds of `complete` (`vocabulary`, `interactiveVideo`, `grammarVideo`, `interactiveText`, `conversation`, `unitReview`); another shows with the general icon and opens as exercises. A kids' unit opens each as a kids' lesson |
+| `lessons[].kind` | One of the lesson kinds of `complete` (`vocabulary`, `interactiveVideo`, `grammarVideo`, `interactiveText`, `conversation`, `unitReview`); another shows with the general icon and opens as exercises. A kids' unit opens each as a kids' lesson, but its `unitReview`, which opens the unit's test as any other |
 | `lessons[].minutes` | Its estimated length, from the media and the questions or written in the content |
 | `lessons[].page` | Its page in the book (Emar) |
 | `lessons[].done`, `stars` | Completed, and the stars it earned (kids, 0 to 5) |
