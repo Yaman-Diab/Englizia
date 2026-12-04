@@ -98,6 +98,22 @@ Map<String, Object?> _matching({
 };
 
 void main() {
+  group('points in a sync reply, as the dev server gave them (2026-12-04)', () {
+    test('a lesson done for the first time: its answers’, and its own', () {
+      final reply = SyncReplyModel.fromJson(_data('app_sync_points_first'));
+
+      expect(reply.results.map((result) => result.xp), [2, 2, 0, 2]);
+      expect(reply.lessonXp, {'01a22203-f910-702b-aa27-f378edb533e9': 5});
+    });
+
+    test('done again: its answers’ alone', () {
+      final reply = SyncReplyModel.fromJson(_data('app_sync_points_again'));
+
+      expect(reply.results.map((result) => result.xp), [2, 2, 0, 2]);
+      expect(reply.lessonXp, isEmpty);
+    });
+  });
+
   group('the server’s lesson', () {
     late Lesson lesson;
 

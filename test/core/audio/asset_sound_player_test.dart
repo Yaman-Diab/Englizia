@@ -82,6 +82,19 @@ void main() {
     expect(backend.played, hasLength(1));
   });
 
+  test('it says while anything holds it quiet: a video, a clip, the '
+      'microphone', () {
+    expect(player.held.value, isFalse);
+    final video = player.holdQuiet();
+    final clip = player.holdQuiet();
+    expect(player.held.value, isTrue);
+
+    video();
+    expect(player.held.value, isTrue, reason: 'the clip still plays');
+    clip();
+    expect(player.held.value, isFalse);
+  });
+
   test('the same sound again too soon is dropped, later it plays', () async {
     await player.play(AppSound.tap);
     now = now.add(const Duration(milliseconds: 20));

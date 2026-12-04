@@ -52,7 +52,7 @@ It comes with an `ETag`, and `If-None-Match` answers `304` with no body when not
 - No card and no station: the question with the lessons' own body and feedback, «اشرح لي» left out, as the question isn't the lesson's.
 - No place in the lesson: the progress bar counts the lesson's questions and stays full; the lesson's counts, its stars and what completes it leave them out, and nothing goes to `attempts`.
 - Its answer goes in `reviews` with its `conceptId`, as a concept's, its hint counted if opened, and the question leaves the bank kept on the phone, so no lesson asks it again before the server's next word. Skipped, or left by leaving the lesson, it stays due: the server sends it again in the next read (up to two, the most mistakes first), perhaps with another question another day (the backend, 2026-12-04).
-- `ASSUMPTION(api)`: the lesson's track is the active one, as a lesson opens from the active track's map; the server's lesson names only its `unitId`.
+- The lesson's track is its own `trackId`, which the backend is adding to `GET /app/lessons/{id}` (2026-12-04) and the app reads when there; until then it is the track whose map the lesson opens from, the active one, as the backend says.
 
 A child's lessons don't open from the server yet (STATUS D-133), so a child's silent questions wait for them (STATUS D-141).
 

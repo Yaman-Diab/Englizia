@@ -9,6 +9,11 @@ enum LearningKind {
   placement,
 }
 
+/// How long a learning page counts with no touch on it, unless a video or
+/// a sound plays or the microphone records: the backend's rule (2026-12-04),
+/// which no setting carries.
+const learningIdleLimit = Duration(seconds: 60);
+
 /// The time spent learning, which the server adds up for the day's goal and
 /// the week. Kept on the phone and sent when it can be; never fails.
 abstract interface class LearningTimeRepository {

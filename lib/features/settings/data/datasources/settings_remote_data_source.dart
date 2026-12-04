@@ -76,9 +76,9 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
 
   /// Puts what `system/config` offers ([offered], each `{value, labelAr,
   /// isDefault}`) in the bundled [motivation]'s place: its values, its
-  /// Arabic names and its default. The config has no English name, so a
-  /// bundled option of the same value lends its own, and any other shows the
-  /// Arabic. An older config's options, with no names, only limit the
+  /// Arabic names and its default. Its English name is `labelEn`, which the
+  /// backend is adding (2026-12-04); until then a bundled option of the same
+  /// value lends its own, and any other shows the Arabic. An older config's options, with no names, only limit the
   /// bundled ones.
   static void _offered(
     Map<String, Object?> motivation,
@@ -104,7 +104,10 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
             value: option[value],
             'label': {
               'ar': name,
-              'en': bundled[option[value]]?.readMap('label')?['en'] ?? name,
+              'en':
+                  option.readString('labelEn') ??
+                  bundled[option[value]]?.readMap('label')?['en'] ??
+                  name,
             },
           }
         else

@@ -411,6 +411,33 @@ void main() {
       expect(token, 'a');
     });
 
+    test('a child chooses no goal: the goals’ default goes in its place, '
+        'and an adult’s own choice stands', () async {
+      AccountRepositoryImpl withDefault(_RecordingDataSource source) =>
+          AccountRepositoryImpl(
+            source,
+            tokens: FakeTokenStorage(),
+            savedDeviceId: () => null,
+            saveDeviceId: (_) async {},
+            devicePlatform: 'android',
+            defaultGoal: () async => 10,
+          );
+      final child = _RecordingDataSource();
+      await withDefault(child).createGuestAccount(
+        answers: const OnboardingPath(
+          audience: TrackAudience.child,
+          trackId: 'trk_kids',
+          childName: 'سارة',
+          childAge: 7,
+        ),
+      );
+      expect(child.onboardings.single.$1['dailyGoalMinutes'], 10);
+
+      final grown = _RecordingDataSource();
+      await withDefault(grown).createGuestAccount(answers: adult);
+      expect(grown.onboardings.single.$1['dailyGoalMinutes'], 15);
+    });
+
     test('a phone that names no zone gives its offset instead', () async {
       final source = _RecordingDataSource();
       await repository(source, zone: null).createGuestAccount(answers: adult);

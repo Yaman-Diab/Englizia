@@ -1,0 +1,83 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [
+      {
+        "clientAttemptId": "f2e1ba4f-9051-40ac-88b5-d82460509d2f",
+        "status": "accepted",
+        "attemptId": "01a24201-db3e-784c-ab55-f01912a005d4",
+        "isCorrect": true,
+        "typo": null,
+        "xp": 2,
+        "error": null
+      },
+      {
+        "clientAttemptId": "17a5be74-3309-4e8c-96a7-d9d1b0805b58",
+        "status": "accepted",
+        "attemptId": "01a24201-db3f-744e-ae20-9204edbf6ecd",
+        "isCorrect": true,
+        "typo": null,
+        "xp": 2,
+        "error": null
+      },
+      {
+        "clientAttemptId": "152554de-25b3-4826-8b4c-dc69c6ba34cb",
+        "status": "accepted",
+        "attemptId": "01a24201-db3f-71d7-b2e1-e4328cff31a0",
+        "isCorrect": false,
+        "typo": null,
+        "xp": 0,
+        "error": null
+      },
+      {
+        "clientAttemptId": "d8839a0b-4655-4fb4-8542-b3a3dcc6982b",
+        "status": "accepted",
+        "attemptId": "01a24201-db3f-735b-9400-7d404819f796",
+        "isCorrect": true,
+        "typo": null,
+        "xp": 2,
+        "error": null
+      }
+    ],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [],
+    "concepts": [
+      {
+        "conceptId": "01a21920-9fd2-7c15-adf4-2e2b656bfb95",
+        "status": "active",
+        "station": 1,
+        "stationsDone": 0,
+        "dueOn": "2026-12-05",
+        "errorCount": 2,
+        "masteredOn": null
+      }
+    ],
+    "activity": [],
+    "today": {
+      "localDate": "2026-12-04",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 6
+    },
+    "streak": {
+      "current": 0,
+      "longest": 0,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-05"
+      },
+      "lastEvent": null
+    },
+    "serverTime": "2026-12-04T17:02:27.580Z"
+  },
+  "error": null,
+  "traceId": "3d9608b7b8472ae04dac619ed86da1f3"
+}

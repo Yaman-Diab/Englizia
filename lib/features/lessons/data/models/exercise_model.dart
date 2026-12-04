@@ -68,6 +68,7 @@ final class LessonModel {
       xpPerAnswer: json.readInt('xpPerAnswer'),
       explainEnabled: json.readBool('explainEnabled') ?? false,
       reports: json.readBool('reports') ?? true,
+      trackId: json.readString('trackId'),
       outline: lessonOutlineFromJson(json),
       grammar: grammarFromJson(json),
       reader: readerFromJson(json),
@@ -902,9 +903,11 @@ final class LessonStoreModel {
   LessonStoreModel({
     Map<String, Map<String, Object?>>? lessons,
     Map<String, String>? runs,
+    Map<String, Map<String, Object?>>? points,
     List<Map<String, Object?>>? unsent,
   }) : lessons = lessons ?? {},
        runs = runs ?? {},
+       points = points ?? {},
        unsent = unsent ?? [];
 
   factory LessonStoreModel.fromJson(Map<String, Object?> json) =>
@@ -919,6 +922,11 @@ final class LessonStoreModel {
               in (json.readMap('runs') ?? const <String, Object?>{}).entries)
             if (entry.value case final String run) entry.key: run,
         },
+        points: {
+          for (final entry
+              in (json.readMap('points') ?? const <String, Object?>{}).entries)
+            if (entry.value is Map) entry.key: asJsonMap(entry.value),
+        },
         unsent: [
           for (final answer in json.readList('unsent') ?? const <Object?>[])
             asJsonMap(answer),
@@ -931,6 +939,20 @@ final class LessonStoreModel {
   /// to its last, kept through a stop, and a new one when it starts over. The
   /// server tells a first try by it.
   final Map<String, String> runs;
+
+  /// The points the server gave each lesson's run so far, by lesson id:
+  /// `{run, xp}`, for the lesson's end. A new run starts them over.
+  final Map<String, Map<String, Object?>> points;
+
+  /// Adds [xp] to [lessonId]'s run [run]; with no [run], to the run it has.
+  void addPoints(String lessonId, String? run, int xp) {
+    final kept = points[lessonId];
+    final same = kept != null && (run == null || kept['run'] == run);
+    points[lessonId] = {
+      'run': run ?? kept?['run'],
+      'xp': (same ? kept.readInt('xp') ?? 0 : 0) + xp,
+    };
+  }
 
   /// `{id, kind, lessonId, request}`, in the order to send them.
   final List<Map<String, Object?>> unsent;
@@ -965,6 +987,7 @@ final class LessonStoreModel {
   Map<String, Object?> toJson() => {
     'lessons': lessons,
     'runs': runs,
+    'points': points,
     'unsent': unsent,
   };
 }

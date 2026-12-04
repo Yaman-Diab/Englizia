@@ -199,7 +199,7 @@ class _Remote implements LessonRemoteDataSource {
   }
 
   @override
-  Future<List<SyncResultModel>> sync(
+  Future<SyncReplyModel> sync(
     List<Map<String, Object?>> attempts, {
     required DateTime sentAt,
   }) async {
@@ -211,8 +211,13 @@ class _Remote implements LessonRemoteDataSource {
       throw error;
     }
     sent.addAll(attempts);
-    return [for (final attempt in attempts) ?(says ?? _taken)(attempt)];
+    return SyncReplyModel([
+      for (final attempt in attempts) ?(says ?? _taken)(attempt),
+    ], lessonXp: lessonXp);
   }
+
+  /// The points of the lessons a batch completed.
+  Map<String, int> lessonXp = const {};
 
   static SyncResultModel _taken(Map<String, Object?> attempt) =>
       SyncResultModel(
@@ -1994,6 +1999,53 @@ void main() {
           expect(remote.completed, isEmpty);
           expect(repository.onPhone('real').done, isTrue);
           expect(unsent(), isEmpty);
+        },
+      );
+
+      test('its points are the server’s: each answer’s of the run, and the '
+          'completion’s the first time', () async {
+        // As the dev server gave them (2026-12-04): 2 for a first-try right
+        // answer, 5 for the lesson done.
+        remote.says = (attempt) => SyncResultModel(
+          attemptId: '${attempt['clientAttemptId']}',
+          status: SyncStatus.accepted,
+          correct: true,
+          xp: 2,
+        );
+        remote.lessonXp = const {'real': 5};
+        await repository.saveAttempt(answer);
+
+        final first = await repository.completeLesson(done);
+
+        expect((first as Ok<LessonResult>).value.xp, 7);
+
+        // Done again: the answers earn again, the completion doesn't.
+        remote.lessonXp = const {};
+        await repository.saveAttempt(answer);
+        final again = await repository.completeLesson(done);
+
+        expect((again as Ok<LessonResult>).value.xp, 2);
+      });
+
+      test(
+        'points given before the app was closed are still the run’s',
+        () async {
+          remote.says = (attempt) => SyncResultModel(
+            attemptId: '${attempt['clientAttemptId']}',
+            status: SyncStatus.accepted,
+            correct: true,
+            xp: 2,
+          );
+          await repository.saveAttempt(answer);
+          await settle();
+
+          final reopened = LessonRepositoryImpl(remote, settings: settings);
+          addTearDown(reopened.dispose);
+          await reopened.getLesson('real');
+          await reopened.saveAttempt(answer);
+          final result = await reopened.completeLesson(done);
+
+          expect((result as Ok<LessonResult>).value.xp, 4);
         },
       );
 

@@ -15,6 +15,7 @@ final class Lesson extends Equatable {
     this.xpPerAnswer,
     this.explainEnabled = false,
     this.reports = true,
+    this.trackId,
     this.outline = const LessonOutline(),
     this.grammar,
     this.reader,
@@ -34,6 +35,9 @@ final class Lesson extends Equatable {
 
   /// «أبلغ عن مشكلة» has somewhere to go: the server takes no report yet.
   final bool reports;
+
+  /// The track the lesson is of, when the server names it.
+  final String? trackId;
 
   /// Its place in the unit, for its end.
   final LessonOutline outline;
