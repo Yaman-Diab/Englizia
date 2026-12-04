@@ -11,6 +11,7 @@ final class SettingsStorageService {
 
   static const _themeModeKey = 'settings.theme_mode';
   static const _hasLaunchedKey = 'app.has_launched';
+  static const _accountDataOwnerKey = 'app.account_data_owner';
   static const _installationIdKey = 'app.installation_id';
   static const _lastSignInKey = 'account.last_sign_in';
   static const _deviceIdKey = 'account.device_id';
@@ -62,6 +63,18 @@ final class SettingsStorageService {
   }
 
   bool get hasLaunchedBefore => _prefs.getBool(_hasLaunchedKey) ?? false;
+
+  /// Whose the account's data on this phone is (`user.id`): the account in
+  /// use, or one whose session ended and whose data waits for it.
+  String? get accountDataOwner => _prefs.getString(_accountDataOwnerKey);
+
+  Future<void> setAccountDataOwner(String? userId) async {
+    if (userId == null) {
+      await _prefs.remove(_accountDataOwnerKey);
+    } else {
+      await _prefs.setString(_accountDataOwnerKey, userId);
+    }
+  }
 
   Future<void> markLaunched() async {
     await _prefs.setBool(_hasLaunchedKey, true);

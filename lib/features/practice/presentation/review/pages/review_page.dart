@@ -7,8 +7,11 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
+import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
+import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/presentation/review/cubit/review_cubit.dart';
 import 'package:englizia/features/practice/presentation/widgets/word_parts.dart';
@@ -28,10 +31,19 @@ class ReviewPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: BlocBuilder<ReviewCubit, ReviewState>(
-        buildWhen: (before, now) => before.done != now.done,
-        builder: (context, state) => state.done
-            ? _Done(state: state, onFinish: onExit)
-            : _Session(onExit: onExit),
+        buildWhen: (before, now) =>
+            before.done != now.done || before.load != now.load,
+        builder: (context, state) => switch (state.load) {
+          LoadStatus.loading => const AppStateView.loading(),
+          LoadStatus.failure => AppStateView.error(
+            message: state.failure.messageOrUnknown,
+            onRetry: () => context.read<ReviewCubit>().start(refresh: true),
+          ),
+          LoadStatus.ready =>
+            state.done
+                ? _Done(state: state, onFinish: onExit)
+                : _Session(onExit: onExit),
+        },
       ),
     ),
   );

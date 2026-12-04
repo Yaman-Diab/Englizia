@@ -4,6 +4,9 @@ import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/audio/clip_player.dart';
 import 'package:englizia/core/audio/sound_player.dart';
+import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/result/result.dart';
+import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/domain/repositories/practice_repository.dart';
 import 'package:englizia/features/practice/domain/services/review_schedule.dart';
@@ -23,6 +26,8 @@ final class ReviewFlash extends Equatable {
 
 final class ReviewState extends Equatable {
   const ReviewState({
+    this.load = LoadStatus.ready,
+    this.failure,
     this.words = const [],
     this.index = 0,
     this.flipped = false,
@@ -31,6 +36,10 @@ final class ReviewState extends Equatable {
     this.free = false,
   });
 
+  /// Loading while the bank is asked for; a failure when there is none to
+  /// review from.
+  final LoadStatus load;
+  final Failure? failure;
   final List<BankWord> words;
 
   /// «راجع على أي حال»: none of the cards is due, so it is practice alone and
@@ -50,12 +59,16 @@ final class ReviewState extends Equatable {
   int get known => answers.where((answer) => answer).length;
 
   ReviewState copyWith({
+    LoadStatus? load,
+    Failure? Function()? failure,
     List<BankWord>? words,
     int? index,
     bool? flipped,
     ReviewFlash? Function()? flash,
     List<bool>? answers,
   }) => ReviewState(
+    load: load ?? this.load,
+    failure: failure != null ? failure() : this.failure,
     words: words ?? this.words,
     index: index ?? this.index,
     flipped: flipped ?? this.flipped,
@@ -65,7 +78,16 @@ final class ReviewState extends Equatable {
   );
 
   @override
-  List<Object?> get props => [words, index, flipped, flash, answers, free];
+  List<Object?> get props => [
+    load,
+    failure,
+    words,
+    index,
+    flipped,
+    flash,
+    answers,
+    free,
+  ];
 }
 
 /// A review (requirements v3.0 §10.3, design "Practice"): each card turned, then
@@ -87,9 +109,34 @@ class ReviewCubit extends Cubit<ReviewState> {
   final DateTime Function() _now;
   final SoundPlayer _sounds;
 
-  void start() {
-    final bank = _practice.keptBank;
-    if (bank == null) return;
+  /// How long a review opened from outside «تدرّب» waits for the server's
+  /// bank before it starts from the one kept on the phone.
+  static const bankWait = Duration(seconds: 2);
+
+  /// Builds the session. From «تدرّب» the bank kept on the phone was just
+  /// read, so it starts at once. [refresh] is for a way in that didn't read
+  /// it (home's «راجع»): the bank is asked for first, and the kept one
+  /// serves when the server is slow or out of reach. With no bank kept, it
+  /// is always asked for.
+  Future<void> start({bool refresh = false}) async {
+    final kept = _practice.keptBank;
+    if (kept != null && !refresh) return _begin(kept);
+    emit(const ReviewState(load: LoadStatus.loading));
+    final asked = _practice.getBank();
+    final answer = kept == null
+        ? await asked
+        : await asked.timeout(bankWait, onTimeout: () => Ok(kept));
+    if (isClosed) return;
+    switch (answer) {
+      case Ok(:final value):
+        _begin(value);
+      case Err(:final failure):
+        if (kept != null) return _begin(kept);
+        emit(ReviewState(load: LoadStatus.failure, failure: failure));
+    }
+  }
+
+  void _begin(WordBank bank) {
     final now = _now();
     emit(
       ReviewState(

@@ -123,7 +123,12 @@ abstract interface class LessonRepository {
   /// Whether it opens offline, was completed here, and where it left off.
   LessonOnPhone onPhone(String lessonId);
 
-  /// Forgets the lessons completed while the app runs, so a dev scenario
-  /// that starts the home afresh doesn't show them done.
+  /// A map just read from the server covers [lessonIds]: for each whose
+  /// answers have all gone, the phone's own "done" gives way to the map's
+  /// word, done or not.
+  void mapRead(Iterable<String> lessonIds);
+
+  /// Forgets the lessons ended on this phone: another account follows, or a
+  /// dev scenario starts home afresh.
   void forgetCompletions();
 }

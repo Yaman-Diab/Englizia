@@ -336,6 +336,22 @@ void main() {
   });
 
   group('back from a lesson', () {
+    test('a map from the server is told to the lessons, so the phone’s own '
+        '"done" gives way; a failed read tells nothing', () async {
+      final subject = cubit();
+      await subject.start();
+
+      final current = homes.home!.currentUnit!;
+      expect(lessons.mapsRead.last, [
+        for (final lesson in current.lessons) lesson.id,
+      ]);
+
+      final before = lessons.mapsRead.length;
+      homes.failure = const NetworkFailure();
+      await subject.refresh();
+      expect(lessons.mapsRead, hasLength(before));
+    });
+
     test('a lesson done: celebrated, then played', () async {
       final subject = cubit();
       await subject.start();

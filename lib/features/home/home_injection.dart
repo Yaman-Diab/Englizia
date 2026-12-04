@@ -5,6 +5,7 @@ import 'package:englizia/features/home/data/datasources/home_remote_data_source.
 import 'package:englizia/features/home/data/repositories/home_repository_impl.dart';
 import 'package:englizia/features/home/domain/repositories/home_repository.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
+import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
@@ -45,6 +46,8 @@ void registerHomeDependencies(GetIt sl) {
                 await Future<void>.delayed(Duration.zero);
                 await sl<LearningTimeRepository>().sendPending();
                 await sl<PracticeRepository>().sendPending();
+                await sl<ConceptRepository>().sendPending();
+                await sl<LessonRepository>().sendSaved();
               },
       ),
     )

@@ -84,6 +84,11 @@ class AppSessionController extends ChangeNotifier {
       }
       final tokens = await _tokens.read();
       _userId = tokens?.userId;
+      // A session from before the owner was kept.
+      if (tokens?.userId case final id?
+          when _settings.accountDataOwner == null) {
+        await _settings.setAccountDataOwner(id);
+      }
       _setStatus(_statusOf(tokens));
     } catch (error, stackTrace) {
       AppLogger.error(error, stackTrace, 'Session bootstrap failed');
@@ -94,13 +99,37 @@ class AppSessionController extends ChangeNotifier {
   /// Starts a session with [tokens]: a guest's or a member's, as they say.
   /// False when the phone could not save them: the session still works, but
   /// only until the app closes.
+  ///
+  /// What the phone keeps is one account's. The same account coming back (a
+  /// session that ended, a link that signs it in again) finds it all. Another
+  /// account clears it, after the one leaving has sent what it could while
+  /// its token still works.
   Future<bool> signIn(AuthTokens tokens) async {
+    final owner = _userId ?? _settings.accountDataOwner;
+    final same = tokens.userId != null && tokens.userId == owner;
+    final guestLeaving = !same && _status == SessionStatus.guest;
+    final leaving = _userId;
+    if (!same && hasSession) await finishBeforeLeaving();
     final saved = await _tokens.write(tokens);
-    await _clearAccountData();
+    if (!same) {
+      await _clearAccountData();
+      if (guestLeaving) await _forgetGuest(leaving);
+    }
+    await _settings.setAccountDataOwner(tokens.userId);
     _userId = tokens.userId;
     _needsSetup = false;
     _setStatus(_statusOf(tokens));
     return saved;
+  }
+
+  Future<void> _forgetGuest(String? userId) async {
+    for (final task in _guestTasks) {
+      try {
+        await task(userId);
+      } catch (error, stackTrace) {
+        AppLogger.error(error, stackTrace, 'Forgetting a guest failed');
+      }
+    }
   }
 
   /// The guest's account became a full one (ADR 10). It is the same account, so
@@ -108,6 +137,7 @@ class AppSessionController extends ChangeNotifier {
   Future<bool> upgrade(AuthTokens tokens) async {
     final saved = await _tokens.write(tokens);
     _userId = tokens.userId ?? _userId;
+    await _settings.setAccountDataOwner(_userId);
     _setStatus(_statusOf(tokens));
     return saved;
   }
@@ -151,21 +181,18 @@ class AppSessionController extends ChangeNotifier {
 
   /// Local sign-out. The auth feature calls the server logout first
   /// (best effort), then this. A guest who signs out loses the account; a
-  /// session that ended keeps what the phone kept for it, for its next sign-in.
+  /// session that ended ([expire]) keeps what the phone kept for it, unsent
+  /// work above all, for its next sign-in: nothing could be sent first, as
+  /// its token is already dead.
   Future<void> signOut() async {
     final guestLeaving = _status == SessionStatus.guest && !_expiring;
     final leaving = _userId;
     await _tokens.clear();
-    await _clearAccountData();
-    if (guestLeaving) {
-      for (final task in _guestTasks) {
-        try {
-          await task(leaving);
-        } catch (error, stackTrace) {
-          AppLogger.error(error, stackTrace, 'Forgetting a guest failed');
-        }
-      }
+    if (!_expiring) {
+      await _clearAccountData();
+      await _settings.setAccountDataOwner(null);
     }
+    if (guestLeaving) await _forgetGuest(leaving);
     _userId = null;
     _needsSetup = false;
     _setStatus(SessionStatus.signedOut);

@@ -10,14 +10,20 @@ import 'package:englizia/features/lessons/domain/repositories/lesson_repository.
 /// lesson is open, so none waits for the learner to come back (S §21): when the
 /// app opens with a session, when the connection returns, and every few
 /// minutes while it is in use. A send that failed is tried again by itself,
-/// after longer and longer (docs/api/lessons.md).
+/// after longer and longer (docs/api/lessons.md). The other queues kept on
+/// the phone ([also]: learning time, the word bank's and the mistake bank's
+/// answers) go at the same moments, each by its own rule.
 final class AnswersSync {
   AnswersSync(
     this._lessons,
     this._connectivity,
     this._session, {
     Random? random,
+    this.also = const [],
   }) : _random = random ?? Random();
+
+  /// The other queues' sends. Each never fails, and keeps what didn't go.
+  final List<Future<void> Function()> also;
 
   /// How often what the phone kept is sent while the app is in use.
   static const every = Duration(minutes: 3);
@@ -86,6 +92,13 @@ final class AnswersSync {
     final SendOutcome outcome;
     try {
       outcome = await _lessons.sendSaved();
+      for (final send in also) {
+        try {
+          await send();
+        } catch (error, stackTrace) {
+          AppLogger.error(error, stackTrace, 'A queue was not sent');
+        }
+      }
     } finally {
       _sending = false;
     }
