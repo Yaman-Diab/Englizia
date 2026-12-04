@@ -16,7 +16,6 @@ final class Concept extends Equatable {
     this.wrongAnswer,
     this.wrongFrom,
     this.repeats = 1,
-    this.lastRightAt,
     this.question,
     this.explainEnabled = false,
   });
@@ -41,7 +40,6 @@ final class Concept extends Equatable {
 
   /// «تكرر 3 مرات»: getting it wrong again raises it in the list.
   final int repeats;
-  final DateTime? lastRightAt;
 
   /// Today's new question; with none, its card is shown alone.
   final Exercise? question;
@@ -60,7 +58,6 @@ final class Concept extends Equatable {
     wrongFrom,
     stations,
     repeats,
-    lastRightAt,
     question,
     explainEnabled,
   ];
@@ -111,6 +108,7 @@ final class ConceptBank extends Equatable {
     this.mastered = const [],
     this.silent = const [],
     this.rule = const StationRule(),
+    this.reports = true,
   });
 
   final List<Concept> due;
@@ -123,6 +121,9 @@ final class ConceptBank extends Equatable {
   /// The waits and the steps back the server keeps them by.
   final StationRule rule;
 
+  /// «أبلغ عن مشكلة» has somewhere to go: the server takes no report yet.
+  final bool reports;
+
   ConceptBank copyWith({
     List<Concept>? due,
     List<ConceptName>? later,
@@ -134,8 +135,9 @@ final class ConceptBank extends Equatable {
     mastered: mastered ?? this.mastered,
     silent: silent ?? this.silent,
     rule: rule,
+    reports: reports,
   );
 
   @override
-  List<Object?> get props => [due, later, mastered, silent, rule];
+  List<Object?> get props => [due, later, mastered, silent, rule, reports];
 }

@@ -3,7 +3,7 @@
 Status: **live** for the bank and its answers (the backend's note B-34, 2026-11-29; tried on the dev server 2026-12-01). Mock mode runs on the app's own shape (`assets/mock/practice/concepts.json`). Reporting a question is proposed: the server takes no report yet, for a lesson's either.
 Requirements: student doc §11 (rules and screens), §10.1 (the row in «تدرّب» and its count in the tab's badge).
 
-A wrong answer in a lesson or a unit's test puts its **concept** in the bank, never the question, by the server alone: the app asks for nothing. The concept is due the next day at the first of five stations. The server keeps the stations and the days; the app moves a concept on the phone at once by the same rule, and takes the server's word when it next reads the bank. The bank is kept on the phone, so the list opens and a session runs offline; answers and reports wait there, in order.
+A wrong answer in a lesson or a unit's test puts its **concept** in the bank, never the question, by the server alone: the app asks for nothing. The concept is due the next day at the first of five stations. The backend's rule (2026-12-04, its SRS FR-A13-03): right at station 1 to 4 moves to the next after 3, 7, 14 and 30 days, and right at the fifth masters it; wrong stays at 1 from 1, goes back to 1 from 2 and 3, to 2 from 4 and to 3 from 5, and always comes back the **next day** (10.06's «تعود إليه غدًا»). A mistake in a lesson on a concept already in the bank moves it back by the same table, once a day, and a mastered one returns to station 1. Days are the learner's own, by their time zone. The server keeps the stations and the days; the app moves a concept on the phone at once by the same rule, and takes the server's word when it next reads the bank. The bank is kept on the phone, so the list opens and a session runs offline; answers and reports wait there, in order.
 
 ## `GET /api/v1/app/mistake-bank`
 
@@ -40,16 +40,18 @@ It is put in the app's own shape first (`server_mistake_bank.dart`), which the m
 | `question` | Today's question, in a lesson's own shape ([lessons.md](lessons.md)), its files in `media`: the lessons' own body and feedback, marked on the phone by `answerKey`, and offline. Its options are shuffled by a seed of its own, so they stay put. A concept with no question, or one of a template the app can't show, shows its card alone, with «المفهوم التالي» for «جرّب سؤالًا جديدًا» |
 | `later[]` | «لاحقًا · 2», each with when it comes (`dueOn`) |
 | `mastered[]` | «أتقنت 7 مفاهيم», by name |
-| `trackId`, `dueOn` of a due one, `counts`, `today`, `masteredOn` | Not read: the lists give the counts, and the server what is due |
+| `trackId`, `dueOn` of a due one, `counts`, `today`, `masteredOn` | Not read: the lists give the counts, and the server what is due. `counts.dueToday` is always the number of `due`, one with no question included (the backend, 2026-12-04), and the same number as the day's review's `concepts.due` |
 | `silent[]` | Added to the end of a lesson (below) |
 
-It comes with an `ETag`, and `If-None-Match` answers `304` with no body when nothing changed (tried); the app asks for it whole each time. It is asked for as «تدرّب» opens (for its row), as the list opens, and as it comes back from a session, after the answers waiting are sent.
+It comes with an `ETag`, and `If-None-Match` answers `304` with no body when nothing changed (tried); the app asks for it whole each time. It is asked for as «تدرّب» opens (for its row), as the list opens, and as it comes back from a session, after the answers waiting are sent. The row shows whatever the active track: the server leaves out of `due` and `counts` every concept of a track with the bank's screens off (the backend, 2026-12-04).
+
+**«اشرح لي»** under a wrong answer isn't offered: it is to follow `aiEnabled.explain` of `system/config`, false until the AI is built (the backend, 2026-12-04), and the explanation's own call isn't on the server ([explanations.md](explanations.md)). The card has no «أجبت صحيحًا قبل 30 يومًا» line: the final screens don't have it, and the owner took it out (2026-12-04), so the bank needs no day of a right answer.
 
 **Silent concepts.** A child's, or one of a track whose map has `features.errorBankUi: false`, never shows: not on 9.01, 10.01, the counts or «راجع اليوم». When due, it comes in `silent` (`{conceptId, trackId, station, question}`, up to two a read). The app asks for the bank as a lesson opens, in the background, and once the lesson's own questions are done it adds the silent questions of the lesson's track, as the bank kept has them, before the lesson's end:
 
 - No card and no station: the question with the lessons' own body and feedback, «اشرح لي» left out, as the question isn't the lesson's.
 - No place in the lesson: the progress bar counts the lesson's questions and stays full; the lesson's counts, its stars and what completes it leave them out, and nothing goes to `attempts`.
-- Its answer goes in `reviews` with its `conceptId`, as a concept's, its hint counted if opened, and the question leaves the bank kept on the phone, so no lesson asks it again before the server's next word. Skipped, it is left: the bank brings it back another day. A report on it names its concept.
+- Its answer goes in `reviews` with its `conceptId`, as a concept's, its hint counted if opened, and the question leaves the bank kept on the phone, so no lesson asks it again before the server's next word. Skipped, or left by leaving the lesson, it stays due: the server sends it again in the next read (up to two, the most mistakes first), perhaps with another question another day (the backend, 2026-12-04).
 - `ASSUMPTION(api)`: the lesson's track is the active one, as a lesson opens from the active track's map; the server's lesson names only its `unitId`.
 
 A child's lessons don't open from the server yet (STATUS D-133), so a child's silent questions wait for them (STATUS D-141).
@@ -86,7 +88,7 @@ Each gets a result in their order, `{clientAttemptId, status, attemptId, isCorre
 
 ## `POST /api/v1/app/concepts/reports`
 
-«أبلغ عن مشكلة» on a concept's question: `{reportId, conceptId, questionId, reason}`, `reason` as in a lesson's report. Proposed; the server has no such call, so against it a report is refused and dropped (STATUS D-085).
+«أبلغ عن مشكلة» on a concept's question: `{reportId, conceptId, questionId, reason}`, `reason` as in a lesson's report. Proposed, the mock's alone: the server has no such call and no task for one yet, so against it the button is hidden, as the backend asks (2026-12-04), until reports are built with the panel's page for them.
 
 ## Refusals
 

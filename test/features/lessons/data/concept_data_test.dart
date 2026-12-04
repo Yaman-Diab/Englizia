@@ -120,6 +120,7 @@ void main() {
       expect(bank.due[2].question, isA<FillChoicesExercise>());
       expect(bank.later.first.dueAt, isNotNull);
       expect(bank.rule, const StationRule(), reason: 'it names none');
+      expect(bank.reports, isTrue);
     });
 
     test('one that can’t be read is left out, and the rest stay; a '
@@ -169,6 +170,7 @@ void main() {
       expect(pronouns.wrongAnswer, 'They is my friends.');
       expect(pronouns.question, isA<FillChoicesExercise>());
       expect(bank.rule, const StationRule());
+      expect(bank.reports, isFalse, reason: 'the server takes no report');
     });
 
     test('an example’s words marked by their places', () {

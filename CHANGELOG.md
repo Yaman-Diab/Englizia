@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Your streak comes from the server: the flame on home with its count, your freezes on «أنا», and a card once when a freeze was used or the streak broke. The lessons you have done count across every level and track.
 - Your learning time counts toward your daily goal on the server: home's ring fills with today's minutes, «أنا» shows your week and your points, on any phone. The daily goals and the streak challenges come from the server with their names.
 - Where the mistake bank's screens are off, a concept to strengthen comes as one more question at the end of your next lesson, without moving its progress bar or its count.
 - «مفاهيم للتقوية» comes from the server: a mistake in a lesson or a unit's test brings its concept here the next day, with a new question each time, on any phone; «تدرّب» counts them on its row and badge, and home's «راجع اليوم» names them beside the words.
@@ -90,6 +91,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- A concept's card no longer says «أجبت صحيحًا قبل…»: its stations already show how far it has come.
+- «أبلغ عن مشكلة» is hidden on a question where a report has nowhere to go yet.
 - A concept answered wrongly comes back the next day, whatever its station, as the server schedules it.
 - In «كلماتي», «تتعلّمها» holds every word not yet in the fifth box, and «ثابتة» the fifth box alone, as the server counts them.
 - A typed answer is marked as the server marks it: short forms count either way («I'm» and «I am», «don't» and «do not»), two letters changed over is one slip, and a slip is forgiven in one word only. «تخطَّ» on a sentence to say, and «لا أستطيع التحدث الآن», are told to the server so the lesson still completes.

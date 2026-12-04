@@ -1003,7 +1003,6 @@
   "concept_end": "إنهاء",
   "concept_progress": "تقدّم التقوية",
   "concept_counter": "{at} من {of}",
-  "concept_right_before": "أجبت صحيحًا قبل {days}",
   "concept_where_wrong": "أين أخطأت",
   "concept_wrong_said": "إجابتك السابقة: {answer}",
   "concept_from": "من: {title}",

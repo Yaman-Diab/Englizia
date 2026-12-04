@@ -67,6 +67,7 @@ final class LessonModel {
       exercises: exercises,
       xpPerAnswer: json.readInt('xpPerAnswer'),
       explainEnabled: json.readBool('explainEnabled') ?? false,
+      reports: json.readBool('reports') ?? true,
       outline: lessonOutlineFromJson(json),
       grammar: grammarFromJson(json),
       reader: readerFromJson(json),

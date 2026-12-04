@@ -174,7 +174,6 @@ class _Card extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final info = colors.info;
-    final last = concept.lastRightAt;
     final why = concept.why;
     final onTry = this.onTry;
     final wrong = concept.wrongAnswer;
@@ -193,36 +192,6 @@ class _Card extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (concept.stations > 0 && last != null) ...[
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline_rounded,
-                        size: AppSizes.iconSm,
-                        color: colors.success.fill,
-                      ),
-                      const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
-                      Expanded(
-                        child: Text(
-                          'concept_right_before'.tr(
-                            namedArgs: {
-                              'days': daysText(
-                                DateUtils.dateOnly(DateTime.now())
-                                    .difference(DateUtils.dateOnly(last))
-                                    .inDays
-                                    .clamp(1, 365),
-                              ),
-                            },
-                          ),
-                          style: texts.caption.copyWith(
-                            color: colors.success.text,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
                 Container(
                   padding: const EdgeInsetsDirectional.all(
                     AppSpacing.xl - AppSpacing.xs,
@@ -523,7 +492,7 @@ class _Question extends StatelessWidget {
                       lessonExplanation: question.explanation,
                     ),
                   ),
-                  onReport: cubit.report,
+                  onReport: state.reports ? cubit.report : null,
                   onRetry: cubit.retry,
                   onSkip: cubit.skip,
                 )

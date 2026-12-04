@@ -105,6 +105,9 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     'version': json.readInt('versionNo'),
     'versionId': json.readString('versionId'),
     'title': json.readString('titleAr'),
+    // The server has no call for a report on a question yet (the backend,
+    // 2026-12-04).
+    'reports': false,
     'typoMinLetters': ?json.readInt(ServerLessonExtras.typoMinLetters),
     'speechPassPercent': ?json.readInt(ServerLessonExtras.speechPercent),
     'bookRef': ?_bookPage(json.readMap('bookPages')),

@@ -40,6 +40,7 @@ final class ConceptBankModel {
         ?_silent(asJsonMap(item)),
     ],
     rule: _rule(json.readMap('stations')),
+    reports: json.readBool('reports') ?? true,
   );
 
   static SilentQuestion? _silent(Map<String, Object?> json) {
@@ -98,7 +99,6 @@ final class ConceptBankModel {
         wrongFrom: wrong?.readString('lessonTitle'),
         stations: (json.readInt('stations') ?? 0).clamp(0, 4),
         repeats: json.readInt('repeats') ?? 1,
-        lastRightAt: _date(json.readString('lastRightAt')),
         question: _question(json.readMap('question'), id),
         explainEnabled: json.readBool('explainEnabled') ?? false,
       );

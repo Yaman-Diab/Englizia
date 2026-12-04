@@ -27,6 +27,7 @@ Map<String, Object?>? weekFromServer(
           'minutes':
               (day.readInt('learningSeconds') ?? 0) ~/
               Duration.secondsPerMinute,
+          'frozen': day.readBool('frozen') ?? false,
         },
     ],
     // A day outside the week is its nearest end.
@@ -36,4 +37,48 @@ Map<String, Object?>? weekFromServer(
         ? dates.length - 1
         : 0,
   };
+}
+
+/// The server's streak (`StreakDto`, in the summary, the profile and each
+/// reply that moves it) in the shape `ProfileModel.streakOf` reads. Null for
+/// anything else, as a streak already in the app's shape.
+Map<String, Object?>? streakFromServer(Map<String, Object?>? streak) {
+  final freezes = streak?.readMap('freezes');
+  if (streak == null || freezes == null) return null;
+  final next = DateTime.tryParse(freezes.readString('nextGrantOn') ?? '');
+  return {
+    'current': streak.readInt('current'),
+    'longest': streak.readInt('longest'),
+    'freezes': freezes.readInt('available'),
+    'maxFreezes': freezes.readInt('max'),
+    // 1 Monday to 7 Sunday, as the app's shape has it.
+    'nextFreezeWeekday': ?next?.weekday,
+  };
+}
+
+/// The streak's last one-time notice (`lastEvent`), as home's `events`: a
+/// freeze used or the streak broken, known by its kind and its day, so one
+/// shown isn't shown again.
+List<Map<String, Object?>> streakEventsFromServer(
+  Map<String, Object?>? streak,
+) {
+  final event = streak?.readMap('lastEvent');
+  final type = event?.readString('type');
+  final on = event?.readString('localDate');
+  final kind = switch (type) {
+    'freeze_used' => 'freezeUsed',
+    'broken' => 'streakBroken',
+    _ => null,
+  };
+  if (event == null || kind == null || on == null) return const [];
+  return [
+    {
+      'id': '$type:$on',
+      'kind': kind,
+      'on': on,
+      // The streak kept by the freeze, or the one lost.
+      'streak': event.readInt('brokenLength') ?? event.readInt('count') ?? 0,
+      'freezesLeft': ?streak?.readMap('freezes')?.readInt('available'),
+    },
+  ];
 }

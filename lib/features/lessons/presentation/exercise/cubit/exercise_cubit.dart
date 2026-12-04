@@ -25,6 +25,7 @@ final class ExerciseState extends Equatable {
     this.lessonVersion = 0,
     this.xpPerAnswer,
     this.explainEnabled = false,
+    this.reports = true,
     this.questions = const [],
     this.index = 0,
     this.draft,
@@ -52,6 +53,9 @@ final class ExerciseState extends Equatable {
   final int lessonVersion;
   final int? xpPerAnswer;
   final bool explainEnabled;
+
+  /// «أبلغ عن مشكلة» shows: the lesson's reports have somewhere to go.
+  final bool reports;
   final List<Exercise> questions;
   final int index;
 
@@ -139,6 +143,7 @@ final class ExerciseState extends Equatable {
     int? lessonVersion,
     int? xpPerAnswer,
     bool? explainEnabled,
+    bool? reports,
     List<Exercise>? questions,
     int? index,
     ExerciseDraft? Function()? draft,
@@ -165,6 +170,7 @@ final class ExerciseState extends Equatable {
     lessonVersion: lessonVersion ?? this.lessonVersion,
     xpPerAnswer: xpPerAnswer ?? this.xpPerAnswer,
     explainEnabled: explainEnabled ?? this.explainEnabled,
+    reports: reports ?? this.reports,
     questions: questions ?? this.questions,
     index: index ?? this.index,
     draft: draft != null ? draft() : this.draft,
@@ -194,6 +200,7 @@ final class ExerciseState extends Equatable {
     lessonVersion,
     xpPerAnswer,
     explainEnabled,
+    reports,
     questions,
     index,
     draft,
@@ -299,6 +306,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
             lessonVersion: lesson.version,
             xpPerAnswer: lesson.xpPerAnswer,
             explainEnabled: lesson.explainEnabled,
+            reports: lesson.reports,
             questions: lesson.exercises,
             hinted: progress.hinted,
             done: progress.done,

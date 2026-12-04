@@ -7,8 +7,7 @@ import 'package:englizia/features/me/data/models/server_week.dart';
 /// track's map (`GET /app/enrollments/{trackId}/map`), today and the week
 /// (`GET /app/progress/summary`) and what is due for review
 /// (`GET /app/review/today`), in the shape `HomeModel` reads. What the
-/// server doesn't say yet is left out, and home draws without it: the
-/// streak and the one-time notices.
+/// server doesn't say yet is left out, and home draws without it.
 
 const _cefr = {
   'pre_a1': 'preA1',
@@ -69,8 +68,9 @@ Map<String, Object?>? _review(
 
 /// [enrollments] are `GET /app/enrollments`'s items, [map] the active one's,
 /// [placement] the test's state when the track still waits for it, and
-/// [review] and [summary] `GET /app/review/today`'s and
-/// `GET /app/progress/summary`'s answers when they came.
+/// [review], [summary] and [profile] `GET /app/review/today`'s,
+/// `GET /app/progress/summary`'s and `GET /app/me/profile`'s answers when
+/// they came.
 Map<String, Object?> homeFromServer({
   required Map<String, Object?> me,
   required List<Map<String, Object?>> enrollments,
@@ -78,6 +78,7 @@ Map<String, Object?> homeFromServer({
   Map<String, Object?>? placement,
   Map<String, Object?>? review,
   Map<String, Object?>? summary,
+  Map<String, Object?>? profile,
 }) {
   final trackId = map.readString('trackId');
   final active = enrollments
@@ -101,17 +102,24 @@ Map<String, Object?> homeFromServer({
   final completed =
       units.isNotEmpty &&
       units.every((unit) => unit.readString('state') == 'completed');
+  final kids = map.readBool('kidsMode') ?? false;
+  final streak = summary?.readMap('streak');
   return {
     'learner': {
       'name': me.readString('displayName'),
-      // The lessons finished in this level: the server has no count of all.
-      'lessonsDone': [
-        for (final unit in units)
-          ...lessonsFromMap(
-            unit,
-            test: false,
-          ).where((lesson) => lesson['done'] == true),
-      ].length,
+      // Every lesson finished, in every level and track; this level's when
+      // the profile didn't come.
+      'lessonsDone':
+          profile?.readInt('lessonsDone') ??
+          [
+            for (final unit in units)
+              ...lessonsFromMap(
+                unit,
+                test: false,
+              ).where((lesson) => lesson['done'] == true),
+          ].length,
+      // A child's stars are their points (the backend, 2026-12-04).
+      if (kids) 'stars': ?summary?.readMap('points')?.readInt('total'),
       'emailVerified': me.readBool('emailVerified') ?? false,
       'signIn': _signIn(me),
     },
@@ -120,7 +128,7 @@ Map<String, Object?> homeFromServer({
       'trackId': trackId,
       'title': active?.readMap('track')?.readString('nameAr') ?? '',
       'audience': ?(active == null ? null : _audience(active)),
-      'kidsMode': map.readBool('kidsMode') ?? false,
+      'kidsMode': kids,
       'ordered': ordered,
       'levelLabel': map.readString('levelLabel'),
     },
@@ -178,7 +186,9 @@ Map<String, Object?> homeFromServer({
       summary?.readMap('week'),
       today: summary?.readMap('today')?.readString('localDate'),
     ),
-    'review': ?_review(review, kids: map.readBool('kidsMode') ?? false),
+    'streak': ?streakFromServer(streak),
+    'events': streakEventsFromServer(streak),
+    'review': ?_review(review, kids: kids),
     'cards': {
       'placement': ?_placementCard(active, placement),
       // The server's own shape: `{id, direction, percent, level, suggestedLevel}`.
