@@ -44,8 +44,10 @@ final class HomeSnapshot extends Equatable {
   /// All the units of the level, in order.
   final List<HomeUnit> units;
 
-  /// Null on a v0.1 server: no ring, no flame (with [streak]).
+  /// Null on a v0.1 server: no ring and no minutes.
   final StudyWeek? week;
+
+  /// Null while the server says no streak: no flame.
   final Streak? streak;
 
   /// Freezes added each week (0–3); 0 hides «يُضاف واحد كل أسبوع».
@@ -58,9 +60,10 @@ final class HomeSnapshot extends Equatable {
 
   bool get kids => enrollment.kidsMode;
 
-  /// The v0.1 frame: no ring, flame or page search. The review box and the
-  /// tab's badge follow [review] alone.
-  bool get v01 => week == null || streak == null;
+  /// The v0.1 frame: no ring, no minutes and no page search, as the server
+  /// said no week. The flame follows [streak] alone, and the review box and
+  /// the tab's badge [review].
+  bool get v01 => week == null;
 
   /// The unit being learned, or -1 when there is none (the level is done).
   int get currentUnitIndex =>

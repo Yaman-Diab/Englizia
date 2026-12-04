@@ -1186,7 +1186,8 @@ class _HomePageState extends State<HomePage>
         topBar: (context, m) => TopBar(
           trackTitle: home.enrollment.title,
           kids: home.kids,
-          v01: home.v01,
+          // No flame without a streak to show.
+          v01: home.v01 || streak == null,
           emar: scene.emar,
           skeleton: false,
           streak: streak?.current ?? 0,

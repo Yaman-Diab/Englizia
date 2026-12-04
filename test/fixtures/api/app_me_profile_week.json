@@ -1,0 +1,101 @@
+{
+ "statusCode": 200,
+ "message": "Data retrieved successfully",
+ "data": {
+  "name": "متعلّم",
+  "emailVerified": false,
+  "learningSince": "2026-11-26T09:36:09.082Z",
+  "accountNumber": "EZ-1012",
+  "signIn": "guest",
+  "tracks": [
+   {
+    "enrollmentId": "01a1f24f-ea3e-7693-b3a7-a60061ac9a53",
+    "trackId": "01a1f24f-ea3e-7693-b3a7-a60061ac9a53",
+    "title": "الإنجليزية العامة (تجريبي)",
+    "audience": "adult",
+    "levelId": "01a1f24f-ebef-7519-a415-a3b0ad9a3450",
+    "levelLabel": "A2",
+    "levelName": "A2 ما قبل المتوسط",
+    "unit": 1,
+    "units": 2,
+    "unitCover": "https://api-dev.engleazia.com/media/image/2026/11/01a1f24f-ff90-7caf-8c38-4cab92460f9f.webp",
+    "active": true
+   }
+  ],
+  "lessonsDone": 2,
+  "learningDays": 1,
+  "wordsSaved": 4,
+  "wordBank": {
+   "words": 4,
+   "due": 4
+  },
+  "points": {
+   "total": 0,
+   "week": 0
+  },
+  "week": {
+   "weekStart": "2026-11-28",
+   "goalMinutes": 10,
+   "goalMetDays": 1,
+   "days": [
+    {
+     "localDate": "2026-11-28",
+     "learningSeconds": 0,
+     "goalMinutes": null,
+     "goalMet": false,
+     "xp": 0
+    },
+    {
+     "localDate": "2026-11-29",
+     "learningSeconds": 0,
+     "goalMinutes": null,
+     "goalMet": false,
+     "xp": 0
+    },
+    {
+     "localDate": "2026-11-30",
+     "learningSeconds": 0,
+     "goalMinutes": null,
+     "goalMet": false,
+     "xp": 0
+    },
+    {
+     "localDate": "2026-12-01",
+     "learningSeconds": 0,
+     "goalMinutes": null,
+     "goalMet": false,
+     "xp": 0
+    },
+    {
+     "localDate": "2026-12-02",
+     "learningSeconds": 40,
+     "goalMinutes": 10,
+     "goalMet": false,
+     "xp": 0
+    },
+    {
+     "localDate": "2026-12-03",
+     "learningSeconds": 3816,
+     "goalMinutes": 10,
+     "goalMet": true,
+     "xp": 0
+    },
+    {
+     "localDate": "2026-12-04",
+     "learningSeconds": 0,
+     "goalMinutes": null,
+     "goalMet": false,
+     "xp": 0
+    }
+   ]
+  },
+  "placement": {
+   "level": "Pre-A1",
+   "takenAt": "2026-11-26T09:36:39.310Z",
+   "retestAt": "2026-12-26T09:36:39.310Z",
+   "waitDays": 30
+  }
+ },
+ "error": null,
+ "traceId": "70d8bd962ff1eb09771bf985d300f22b"
+}

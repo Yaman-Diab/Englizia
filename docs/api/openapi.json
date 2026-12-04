@@ -3033,6 +3033,85 @@
         ]
       }
     },
+    "/api/v1/app/mistake-bank": {
+      "get": {
+        "tags": [
+          "MistakeBank"
+        ],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfMistakeBankDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/app/placement": {
       "get": {
         "tags": [
@@ -3502,6 +3581,70 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/progress/summary": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfProgressSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4445,6 +4588,36 @@
           "trial"
         ]
       },
+      "ActivityResultDto": {
+        "required": [
+          "clientActivityId",
+          "status",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "clientActivityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttemptResultStatus"
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttemptErrorDto"
+              }
+            ]
+          }
+        }
+      },
       "AiEnabledSettings": {
         "required": [
           "explain",
@@ -4903,6 +5076,52 @@
           }
         }
       },
+      "ApiResponseOfMistakeBankDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MistakeBankDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
       "ApiResponseOfObject": {
         "required": [
           "statusCode",
@@ -5152,6 +5371,52 @@
               },
               {
                 "$ref": "#/components/schemas/ProfileDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfProgressSummaryDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgressSummaryDto"
               }
             ]
           },
@@ -5846,6 +6111,7 @@
           "attemptId",
           "isCorrect",
           "typo",
+          "xp",
           "error"
         ],
         "type": "object",
@@ -5879,6 +6145,15 @@
                 "$ref": "#/components/schemas/TypoNoteDto"
               }
             ]
+          },
+          "xp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "error": {
             "oneOf": [
@@ -6116,7 +6391,8 @@
       "DailyGoalOption": {
         "required": [
           "minutes",
-          "xp"
+          "labelAr",
+          "isDefault"
         ],
         "type": "object",
         "properties": {
@@ -6127,6 +6403,48 @@
               "string"
             ],
             "format": "int16"
+          },
+          "labelAr": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DayDto": {
+        "required": [
+          "localDate",
+          "learningSeconds",
+          "goalMinutes",
+          "goalMet",
+          "xp"
+        ],
+        "type": "object",
+        "properties": {
+          "localDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "learningSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "goalMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "goalMet": {
+            "type": "boolean"
           },
           "xp": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -6634,6 +6952,29 @@
                 "$ref": "#/components/schemas/ChildRequest"
               }
             ]
+          }
+        }
+      },
+      "LastMistakeDto": {
+        "required": [
+          "text",
+          "from",
+          "on"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "on": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -8012,6 +8353,12 @@
           }
         }
       },
+      "MasteryStatus": {
+        "enum": [
+          "active",
+          "mastered"
+        ]
+      },
       "MatchingBody": {
         "required": [
           "rightKind",
@@ -8092,6 +8439,403 @@
           "audio",
           "video"
         ]
+      },
+      "MistakeBankDto": {
+        "required": [
+          "today",
+          "stations",
+          "counts",
+          "due",
+          "later",
+          "mastered",
+          "silent",
+          "media"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "stations": {
+            "$ref": "#/components/schemas/MistakeStationsDto"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/MistakeCountsDto"
+          },
+          "due": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MistakeDueDto"
+            }
+          },
+          "later": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MistakeLaterDto"
+            }
+          },
+          "mastered": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MistakeMasteredDto"
+            }
+          },
+          "silent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MistakeSilentDto"
+            }
+          },
+          "media": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LessonMediaItemDto"
+            }
+          }
+        }
+      },
+      "MistakeConceptStateDto": {
+        "required": [
+          "conceptId",
+          "status",
+          "station",
+          "stationsDone",
+          "dueOn",
+          "errorCount",
+          "masteredOn"
+        ],
+        "type": "object",
+        "properties": {
+          "conceptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MasteryStatus"
+          },
+          "station": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "stationsDone": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "dueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "errorCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "masteredOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "MistakeCountsDto": {
+        "required": [
+          "dueToday",
+          "later",
+          "mastered"
+        ],
+        "type": "object",
+        "properties": {
+          "dueToday": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "later": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mastered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MistakeDueDto": {
+        "required": [
+          "conceptId",
+          "trackId",
+          "nameAr",
+          "nameEn",
+          "descriptionAr",
+          "example",
+          "station",
+          "stationsDone",
+          "errorCount",
+          "dueOn",
+          "lastMistake",
+          "question"
+        ],
+        "type": "object",
+        "properties": {
+          "conceptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "descriptionAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "example": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MistakeExampleDto"
+              }
+            ]
+          },
+          "station": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "stationsDone": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "errorCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastMistake": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LastMistakeDto"
+              }
+            ]
+          },
+          "question": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LearnerQuestionDto"
+              }
+            ]
+          }
+        }
+      },
+      "MistakeExampleDto": {
+        "required": [
+          "textEn",
+          "highlight"
+        ],
+        "type": "object",
+        "properties": {
+          "textEn": {
+            "type": "string"
+          },
+          "highlight": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int16"
+            }
+          }
+        }
+      },
+      "MistakeLaterDto": {
+        "required": [
+          "conceptId",
+          "nameAr",
+          "nameEn",
+          "stationsDone",
+          "errorCount",
+          "dueOn"
+        ],
+        "type": "object",
+        "properties": {
+          "conceptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "stationsDone": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "errorCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "MistakeMasteredDto": {
+        "required": [
+          "conceptId",
+          "nameAr",
+          "nameEn",
+          "masteredOn"
+        ],
+        "type": "object",
+        "properties": {
+          "conceptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "masteredOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "MistakeSilentDto": {
+        "required": [
+          "conceptId",
+          "trackId",
+          "station",
+          "question"
+        ],
+        "type": "object",
+        "properties": {
+          "conceptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "station": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "question": {
+            "$ref": "#/components/schemas/LearnerQuestionDto"
+          }
+        }
+      },
+      "MistakeStationsDto": {
+        "required": [
+          "days",
+          "wrongBackTo"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int16"
+            }
+          },
+          "wrongBackTo": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int16"
+            }
+          }
+        }
       },
       "MultipleChoiceBody": {
         "required": [
@@ -8975,6 +9719,31 @@
           null
         ]
       },
+      "PointsDto": {
+        "required": [
+          "total",
+          "week"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "week": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PositionResultDto": {
         "required": [
           "lessonVersionId",
@@ -9049,6 +9818,8 @@
           "learningDays",
           "wordsSaved",
           "wordBank",
+          "points",
+          "week",
           "placement"
         ],
         "type": "object",
@@ -9113,6 +9884,12 @@
           },
           "wordBank": {
             "$ref": "#/components/schemas/ProfileWordBankDto"
+          },
+          "points": {
+            "$ref": "#/components/schemas/PointsDto"
+          },
+          "week": {
+            "$ref": "#/components/schemas/WeekDto"
           },
           "placement": {
             "oneOf": [
@@ -9281,6 +10058,34 @@
                 "$ref": "#/components/schemas/LessonScoreDto"
               }
             ]
+          },
+          "xp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ProgressSummaryDto": {
+        "required": [
+          "today",
+          "week",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "$ref": "#/components/schemas/TodayDto"
+          },
+          "week": {
+            "$ref": "#/components/schemas/WeekDto"
+          },
+          "points": {
+            "$ref": "#/components/schemas/PointsDto"
           }
         }
       },
@@ -9710,6 +10515,70 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ReviewResultDto": {
+        "required": [
+          "clientAttemptId",
+          "status",
+          "attemptId",
+          "isCorrect",
+          "typo",
+          "concept",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "clientAttemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttemptResultStatus"
+          },
+          "attemptId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "isCorrect": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "typo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TypoNoteDto"
+              }
+            ]
+          },
+          "concept": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MistakeConceptStateDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttemptErrorDto"
+              }
+            ]
           }
         }
       },
@@ -10496,6 +11365,30 @@
           }
         }
       },
+      "StreakGoalOption": {
+        "required": [
+          "days",
+          "labelAr",
+          "isDefault"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "labelAr": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          }
+        }
+      },
       "SubmitPlacementStageRequest": {
         "required": [
           "answers"
@@ -10543,6 +11436,46 @@
             "items": {
               "$ref": "#/components/schemas/UnitTestAnswerRequest"
             }
+          }
+        }
+      },
+      "SyncActivityRequest": {
+        "required": [
+          "clientActivityId",
+          "kind",
+          "seconds",
+          "endedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "clientActivityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -10711,6 +11644,24 @@
             "items": {
               "$ref": "#/components/schemas/SyncPositionRequest"
             }
+          },
+          "reviews": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SyncReviewRequest"
+            }
+          },
+          "activity": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SyncActivityRequest"
+            }
           }
         }
       },
@@ -10723,6 +11674,10 @@
           "shadowing",
           "shadowingBests",
           "positions",
+          "reviews",
+          "concepts",
+          "activity",
+          "today",
           "serverTime"
         ],
         "type": "object",
@@ -10769,8 +11724,89 @@
               "$ref": "#/components/schemas/PositionResultDto"
             }
           },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewResultDto"
+            }
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MistakeConceptStateDto"
+            }
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityResultDto"
+            }
+          },
+          "today": {
+            "$ref": "#/components/schemas/TodayDto"
+          },
           "serverTime": {
             "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SyncReviewRequest": {
+        "required": [
+          "clientAttemptId",
+          "conceptId",
+          "questionVersionId",
+          "answer",
+          "hintsUsed",
+          "clientCreatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "clientAttemptId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "conceptId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "questionVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttemptAnswerRequest"
+              }
+            ]
+          },
+          "hintsUsed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "clientCreatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }
@@ -10792,7 +11828,12 @@
           "templateMinVersions",
           "speechAcceptPercent",
           "speechToText",
-          "videoWatchPercent"
+          "videoWatchPercent",
+          "deleteAccountUrl",
+          "supportEmail",
+          "kidsDailyGoalMinutes",
+          "streakGoalOptions",
+          "xpValues"
         ],
         "type": "object",
         "properties": {
@@ -10892,6 +11933,35 @@
               "string"
             ],
             "format": "int32"
+          },
+          "deleteAccountUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supportEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kidsDailyGoalMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "streakGoalOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreakGoalOption"
+            }
+          },
+          "xpValues": {
+            "$ref": "#/components/schemas/XpValuesValue"
           }
         }
       },
@@ -10913,6 +11983,49 @@
           }
         },
         "description": "answerKey when `template` is listen_write, gap_typing, spelling."
+      },
+      "TodayDto": {
+        "required": [
+          "localDate",
+          "learningSeconds",
+          "goalMinutes",
+          "goalMet",
+          "xp"
+        ],
+        "type": "object",
+        "properties": {
+          "localDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "learningSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "goalMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "goalMet": {
+            "type": "boolean"
+          },
+          "xp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "TokenResponse": {
         "required": [
@@ -11342,6 +12455,8 @@
           "units",
           "levels",
           "levelCheck",
+          "xp",
+          "today",
           "serverTime"
         ],
         "type": "object",
@@ -11433,6 +12548,17 @@
                 "$ref": "#/components/schemas/LevelCheckDto"
               }
             ]
+          },
+          "xp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "today": {
+            "$ref": "#/components/schemas/TodayDto"
           },
           "serverTime": {
             "type": "string",
@@ -11821,6 +12947,43 @@
         },
         "description": "content when `type` is vocabulary."
       },
+      "WeekDto": {
+        "required": [
+          "weekStart",
+          "goalMinutes",
+          "goalMetDays",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "goalMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "goalMetDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayDto"
+            }
+          }
+        }
+      },
       "WordBankCountsDto": {
         "required": [
           "words",
@@ -12047,6 +13210,7 @@
       "WordReviewsResponseDto": {
         "required": [
           "results",
+          "today",
           "serverTime"
         ],
         "type": "object",
@@ -12056,6 +13220,9 @@
             "items": {
               "$ref": "#/components/schemas/WordReviewResultDto"
             }
+          },
+          "today": {
+            "$ref": "#/components/schemas/TodayDto"
           },
           "serverTime": {
             "type": "string",
@@ -12101,6 +13268,76 @@
             "format": "date"
           }
         }
+      },
+      "XpValuesValue": {
+        "required": [
+          "firstTryCorrect",
+          "laterCorrect",
+          "lessonComplete",
+          "shadowingSentence",
+          "wordReview",
+          "conceptMastered",
+          "conversationComplete"
+        ],
+        "type": "object",
+        "properties": {
+          "firstTryCorrect": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "laterCorrect": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lessonComplete": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "shadowingSentence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "wordReview": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "conceptMastered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "conversationComplete": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -12132,7 +13369,13 @@
       "name": "Me"
     },
     {
+      "name": "MistakeBank"
+    },
+    {
       "name": "PlacementTest"
+    },
+    {
+      "name": "Progress"
     },
     {
       "name": "ReviewToday"

@@ -27,8 +27,9 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
 
   // ASSUMPTION(api): the server has no effective settings until v0.5 (the
   // backend's answers of 2026-11-23, settings.md 1): until then onboarding's
-  // goal, challenge and reminder read the bundled ones, the goals limited to
-  // those `system/config` offers (docs/STATUS.md).
+  // goal, challenge and reminder read the bundled ones, with the goals and
+  // the streak challenges `system/config` offers in their place
+  // (docs/api/settings.md).
   @override
   Future<EffectiveSettingsModel> getSettings() async {
     try {
@@ -52,21 +53,67 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
         jsonDecode(await bundle.loadString(SettingsFakeDataSource.asset)),
       ),
     );
-    final offered = {
-      for (final option
-          in (await getSystemConfig()).readList('dailyGoalOptions') ??
-              const <Object?>[])
-        if (option is Map) ?option.cast<String, Object?>().readInt('minutes'),
-    };
+    final config = await getSystemConfig();
     final motivation = json.readMap('motivation');
-    if (offered.isNotEmpty && motivation != null) {
-      motivation['dailyGoalOptions'] = [
-        for (final option
-            in motivation.readList('dailyGoalOptions') ?? const <Object?>[])
-          if (option is Map && offered.contains(option['minutes'])) option,
-      ];
+    if (motivation != null) {
+      _offered(
+        motivation,
+        config.readList('dailyGoalOptions'),
+        options: 'dailyGoalOptions',
+        value: 'minutes',
+        byDefault: 'defaultDailyGoal',
+      );
+      _offered(
+        motivation,
+        config.readList('streakGoalOptions'),
+        options: 'challengeOptions',
+        value: 'days',
+        byDefault: 'defaultChallenge',
+      );
     }
     return EffectiveSettingsModel.fromJson(json);
+  }
+
+  /// Puts what `system/config` offers ([offered], each `{value, labelAr,
+  /// isDefault}`) in the bundled [motivation]'s place: its values, its
+  /// Arabic names and its default. The config has no English name, so a
+  /// bundled option of the same value lends its own, and any other shows the
+  /// Arabic. An older config's options, with no names, only limit the
+  /// bundled ones.
+  static void _offered(
+    Map<String, Object?> motivation,
+    List<Object?>? offered, {
+    required String options,
+    required String value,
+    required String byDefault,
+  }) {
+    final config = [
+      for (final option in offered ?? const <Object?>[])
+        if (option is Map && option[value] is int)
+          option.cast<String, Object?>(),
+    ];
+    if (config.isEmpty) return;
+    final bundled = {
+      for (final option in motivation.readList(options) ?? const <Object?>[])
+        if (option is Map) option[value]: option.cast<String, Object?>(),
+    };
+    motivation[options] = [
+      for (final option in config)
+        if (option.readString('labelAr') case final name?)
+          {
+            value: option[value],
+            'label': {
+              'ar': name,
+              'en': bundled[option[value]]?.readMap('label')?['en'] ?? name,
+            },
+          }
+        else
+          ?bundled[option[value]],
+    ];
+    final chosen = config
+        .where((option) => option.readBool('isDefault') ?? false)
+        .firstOrNull;
+    if (chosen != null) motivation[byDefault] = chosen[value];
   }
 
   @override

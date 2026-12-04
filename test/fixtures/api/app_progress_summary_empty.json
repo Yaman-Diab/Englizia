@@ -1,0 +1,75 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "today": {
+      "localDate": "2026-12-03",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 0
+    },
+    "week": {
+      "weekStart": "2026-11-28",
+      "goalMinutes": 10,
+      "goalMetDays": 0,
+      "days": [
+        {
+          "localDate": "2026-11-28",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-11-29",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-11-30",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-01",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-02",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-03",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-04",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "xp": 0
+        }
+      ]
+    },
+    "points": {
+      "total": 0,
+      "week": 0
+    }
+  },
+  "error": null,
+  "traceId": "461b815d7d679ee41f270ab7d23efc71"
+}

@@ -8,12 +8,14 @@ import 'package:englizia/core/video/video_player_engine.dart';
 import 'package:englizia/features/lessons/data/answers_sync.dart';
 import 'package:englizia/features/lessons/data/datasources/concept_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/explain_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/datasources/learning_time_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/teacher_question_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_test_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/repositories/concept_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/explain_repository_impl.dart';
+import 'package:englizia/features/lessons/data/repositories/learning_time_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/lesson_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/teacher_question_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/unit_repository_impl.dart';
@@ -23,6 +25,7 @@ import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/explain_repository.dart';
+import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/teacher_question_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/unit_repository.dart';
@@ -125,6 +128,15 @@ void registerLessonDependencies(GetIt sl) {
         content: content,
       ),
     )
+    ..registerLazySingleton<LearningTimeRepository>(
+      () => LearningTimeRepositoryImpl(
+        AppConfig.isMock
+            ? const LearningTimeFakeDataSource()
+            : LearningTimeRemoteDataSourceImpl(sl()),
+        sl(),
+        now: sl<ServerClock>().now,
+      ),
+    )
     ..registerLazySingleton<ConceptRemoteDataSource>(
       () => AppConfig.isMock
           ? ConceptFakeDataSource(rootBundle)
@@ -182,6 +194,7 @@ void registerLessonDependencies(GetIt sl) {
     );
   sl<AppSessionController>()
     ..onLeaving(() => sl<LessonRepository>().sendSaved())
+    ..onLeaving(() => sl<LearningTimeRepository>().sendPending())
     // The server deletes a guest's account and its answers as it signs out.
     ..onGuestLeft((userId) => sl<LessonRepository>().forgetAnswers(userId));
 }

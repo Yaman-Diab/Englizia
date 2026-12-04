@@ -1,0 +1,179 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "platform": "android",
+    "minSupportedVersion": "0.1.0",
+    "latestVersion": "0.2.0",
+    "storeUrl": null,
+    "supportWhatsapp": null,
+    "privacyUrl": null,
+    "termsUrl": null,
+    "dailyGoalOptions": [
+      {
+        "minutes": 5,
+        "labelAr": "مريح",
+        "isDefault": false
+      },
+      {
+        "minutes": 10,
+        "labelAr": "قياسي",
+        "isDefault": true
+      },
+      {
+        "minutes": 15,
+        "labelAr": "جاد",
+        "isDefault": false
+      },
+      {
+        "minutes": 20,
+        "labelAr": "مكثّف",
+        "isDefault": false
+      }
+    ],
+    "aiEnabled": {
+      "explain": false,
+      "grading": false,
+      "examples": false,
+      "conversation": false
+    },
+    "onboarding": [
+      {
+        "audience": "adult",
+        "tracks": [
+          {
+            "id": "01a1f24f-ea3e-7693-b3a7-a60061ac9a53",
+            "nameAr": "الإنجليزية العامة (تجريبي)",
+            "nameEn": "General English (demo)",
+            "entryMode": "placement",
+            "kidsMode": false,
+            "levelLabel": "level",
+            "coverUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a1f24f-e928-7f07-88e1-f4a97a690c2e.webp",
+            "levels": []
+          }
+        ]
+      },
+      {
+        "audience": "child",
+        "tracks": [
+          {
+            "id": "01a1f250-159d-7f56-ab10-3620890bf827",
+            "nameAr": "الأطفال (تجريبي)",
+            "nameEn": "Kids (demo)",
+            "entryMode": "direct",
+            "kidsMode": true,
+            "levelLabel": "level",
+            "coverUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a1f250-1596-78ad-9bcd-5d49b0a11ffa.webp",
+            "levels": []
+          }
+        ]
+      },
+      {
+        "audience": "school_student",
+        "tracks": [
+          {
+            "id": "01a1f250-0f5e-761f-8290-5d1fdc9c7e5a",
+            "nameAr": "منهاج مدرسي (تجريبي)",
+            "nameEn": "School curriculum (demo)",
+            "entryMode": "grade_choice",
+            "kidsMode": false,
+            "levelLabel": "grade",
+            "coverUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a1f250-0f57-79cc-9c2f-df5156669aca.webp",
+            "levels": [
+              {
+                "id": "01a1f250-0f5e-79e3-96a3-6d2fcd4fe4c1",
+                "nameAr": "الصف السابع",
+                "nameEn": "Grade 7",
+                "gradeNumber": 7,
+                "stageLabelAr": null,
+                "stageLabelEn": null,
+                "cefrCode": null,
+                "kidsMode": false
+              },
+              {
+                "id": "01a1f250-0f89-7ca4-bc36-fdca62cc26a3",
+                "nameAr": "الصف الثامن",
+                "nameEn": "Grade 8",
+                "gradeNumber": 8,
+                "stageLabelAr": null,
+                "stageLabelEn": null,
+                "cefrCode": null,
+                "kidsMode": false
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "placementTest": {
+      "versionNo": 1,
+      "listenCount": 2,
+      "questionCount": {
+        "withoutTiebreak": 27,
+        "withTiebreak": 35
+      },
+      "estimatedSeconds": {
+        "withoutTiebreak": 675,
+        "withTiebreak": 875
+      }
+    },
+    "typoMinLetters": 5,
+    "templateMinVersions": {
+      "multiple_choice": "0.2.0",
+      "picture_choice": "0.2.0",
+      "gap_choice": "0.2.0",
+      "word_order": "0.2.0",
+      "matching": "0.2.0",
+      "listen_choose": "0.2.0",
+      "listen_write": "0.4.0",
+      "gap_typing": "0.4.0",
+      "sentence_order": "0.4.0",
+      "shadowing": "0.4.0",
+      "repeat_sentence": "0.4.0",
+      "spelling": "0.4.0"
+    },
+    "speechAcceptPercent": 70,
+    "speechToText": {
+      "mode": "device",
+      "cloudFallbackToDevice": true,
+      "deleteRecording": true
+    },
+    "videoWatchPercent": 80,
+    "deleteAccountUrl": null,
+    "supportEmail": null,
+    "kidsDailyGoalMinutes": 5,
+    "streakGoalOptions": [
+      {
+        "days": 7,
+        "labelAr": "جيد",
+        "isDefault": true
+      },
+      {
+        "days": 14,
+        "labelAr": "رائع",
+        "isDefault": false
+      },
+      {
+        "days": 30,
+        "labelAr": "مذهل",
+        "isDefault": false
+      },
+      {
+        "days": 40,
+        "labelAr": "مثالي",
+        "isDefault": false
+      }
+    ],
+    "xpValues": {
+      "firstTryCorrect": 2,
+      "laterCorrect": 1,
+      "lessonComplete": 5,
+      "shadowingSentence": 1,
+      "wordReview": 1,
+      "conceptMastered": 5,
+      "conversationComplete": 10
+    }
+  },
+  "error": null,
+  "traceId": "70949f569c8f4d1d6778a4f93d805597"
+}

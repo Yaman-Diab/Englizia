@@ -290,14 +290,20 @@ class _Greeting extends StatelessWidget {
       spoken: true,
     );
     final streak = home.streak;
-    if (home.v01 || streak == null) return spoken;
+    if (home.v01) return spoken;
+    final today = 'home_today_minutes'.plural(
+      home.goalMinutes,
+      namedArgs: {'min': '$minutes'},
+    );
+    if (streak == null) {
+      return 'home_head_semantics_today'.tr(
+        namedArgs: {'greeting': spoken, 'today': today},
+      );
+    }
     return 'home_head_semantics'.tr(
       namedArgs: {
         'greeting': spoken,
-        'today': 'home_today_minutes'.plural(
-          home.goalMinutes,
-          namedArgs: {'min': '$minutes'},
-        ),
+        'today': today,
         'streak': 'me_streak_count'.plural(streak.current),
       },
     );

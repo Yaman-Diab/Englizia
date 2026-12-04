@@ -5,6 +5,7 @@ import 'package:englizia/features/home/data/datasources/home_remote_data_source.
 import 'package:englizia/features/home/data/repositories/home_repository_impl.dart';
 import 'package:englizia/features/home/domain/repositories/home_repository.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
+import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
 import 'package:englizia/features/practice/domain/repositories/practice_repository.dart';
@@ -35,10 +36,16 @@ void registerHomeDependencies(GetIt sl) {
             ? sl<HomeMockControls>()
             : HomeRemoteDataSourceImpl(sl()),
         settings: sl(),
-        // The mock's review is its own; the server's follows the answers.
+        // The mock's day and review are its own; the server's follow what
+        // the phone sends. A page just left says its time in the same turn
+        // as home's return, so that turn ends first.
         sendWaiting: AppConfig.isMock
             ? null
-            : () => sl<PracticeRepository>().sendPending(),
+            : () async {
+                await Future<void>.delayed(Duration.zero);
+                await sl<LearningTimeRepository>().sendPending();
+                await sl<PracticeRepository>().sendPending();
+              },
       ),
     )
     ..registerFactory(

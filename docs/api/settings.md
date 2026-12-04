@@ -1,6 +1,6 @@
 # Effective settings
 
-Status: **proposed**, and not on the server until v0.5: where the effective settings will live isn't decided (the backend's answers of 2026-11-23, settings.md 1). Until then the server answers `GET /api/v1/app/settings` with `404 route.not_found`, and the app reads the bundled ones in its place (`assets/mock/settings/effective.json`), the goals limited to the minutes `system/config` offers (`dailyGoalOptions`): onboarding's goal, challenge and reminder, the settings' goal and reminder, and the downloads' limits run on them, as the backend asks. Mock mode serves the same file. `system/config` below is live.
+Status: **proposed**, and not on the server until v0.5: where the effective settings will live isn't decided (the backend's answers of 2026-11-23, settings.md 1). Until then the server answers `GET /api/v1/app/settings` with `404 route.not_found`, and the app reads the bundled ones in its place (`assets/mock/settings/effective.json`), with the goals and the streak challenges `system/config` offers in the bundled ones' place (`dailyGoalOptions`, `streakGoalOptions`: their values, Arabic names and default; the bundled option of the same value lends its English name, as the config has none): onboarding's goal, challenge and reminder, the settings' goal and reminder, and the downloads' limits run on them, as the backend asks. Mock mode serves the same file. `system/config` below is live.
 Requirements: server doc §17.1 (inheritance and reading), §17.7 (motivation), §17.8 (notifications), §19.2 ("the app reads the effective settings on open and caches them"; the app versions); student doc §4.2 (reminder step) and §20.
 
 ## `GET /api/v1/app/settings`
@@ -84,7 +84,9 @@ Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** a
 | `latestVersion` | An older one gets a reminder on home, once a day: with the update screen, the only way the app asks for an update, hidden questions included (ADR 24) | yes |
 | `storeUrl` | The app's store page. Android opens Google Play's app first and this page after it; iOS opens this page only. «شارك التطبيق» shares it too | yes |
 | `onboarding` | The tracks each audience of "who will learn" leads to, with their levels ([tracks.md](tracks.md)) | yes |
-| `dailyGoalOptions` | The goals' minutes, each with its points (`{minutes, xp}`) | not yet: the goal step needs each choice's name ("مريح"), the default and a lesson's length, which only `GET /api/v1/app/settings` has (question 6) |
+| `dailyGoalOptions` | The goals: `{minutes, labelAr, isDefault}` («مريح» 5, «قياسي» 10 the default, «جاد» 15, «مكثّف» 20; `test/fixtures/api/app_system_config_goals.json`) | yes: the goal step and the settings' goal. A lesson's length still comes from the bundled settings |
+| `streakGoalOptions` | The streak challenges: `{days, labelAr, isDefault}` (7 the default, 14, 30, 40) | yes: onboarding's challenge step; its question's text is the bundled one |
+| `kidsDailyGoalMinutes`, `xpValues`, `supportEmail`, `deleteAccountUrl` | A child's daily goal (5); what each deed earns in points; support's email and the page to delete an account from, both null on the dev server | not yet ([progress.md](progress.md)) |
 | `supportWhatsapp` | Support's WhatsApp number; «أنا» and the settings open it, before the profile's own | yes |
 | `privacyUrl`, `termsUrl` | The legal pages, opened outside the app; an `https` one only, else the app's placeholder page | yes |
 | `placementTest` | What the placement test takes (`{versionNo, listenCount, questionCount, estimatedSeconds}`), before any account; `null` with none published ([placement.md](placement.md)) | yes: onboarding's "how much English" step |
@@ -103,5 +105,5 @@ A version that isn't a release number (a build `+12` or a tag `-beta` is ignored
 2. Confirm the placeholder name in the reminder body (`{minutes}`; the panel shows it as `{الدقائق}`).
 3. Is `averageLessonMinutes` acceptable as a setting (or should the app count lessons another way)? The weekly total is minutes × 7.
 4. Times are phone-local "HH:mm" (the learner's time zone), not UTC instants. Confirm, and how the chosen time is sent back with the account (§4.3).
-5. `system/config`'s `dailyGoalOptions` has the minutes and points only. Will the effective settings above (each goal's name, the default, a lesson's length, the streak challenge and the reminder times) come, or should they join `system/config`? Until then the goal, challenge and reminder steps run on the mock settings only.
+5. Answered in part by the dev server's `system/config` (2026-12-03): the goals and the streak challenges are there with their Arabic names and default. Still asked: their English names, a lesson's length, the challenge's question and the reminder times. Until then the goal, challenge and reminder steps run on the mock settings only.
 6. «شارك التطبيق» shares `storeUrl`, which is this platform's store only. Could `system/config` carry one link for both stores (a web page that sends each phone to its own)?

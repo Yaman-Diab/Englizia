@@ -289,6 +289,54 @@ void main() {
       expect(goals.map((g) => g.minutes), [10, 20]);
     });
 
+    test('the goals and the streak challenges are system/config\u2019s '
+        'own, as the dev server answered (2026-12-03)', () async {
+      answers['/api/v1/app/system/config'] = FakeResponse(
+        200,
+        body: apiFixture('app_system_config_goals'),
+      );
+
+      final settings = (await source().getSettings()).entity;
+
+      expect(settings.dailyGoal.options.map((g) => (g.minutes, g.label.ar)), [
+        (5, 'مريح'),
+        (10, 'قياسي'),
+        (15, 'جاد'),
+        (20, 'مكثّف'),
+      ]);
+      expect(settings.dailyGoal.defaultMinutes, 10);
+      expect(settings.dailyGoal.options.first.label.en, 'Easy');
+      expect(settings.challenge.options.map((c) => (c.days, c.label.ar)), [
+        (7, 'جيد'),
+        (14, 'رائع'),
+        (30, 'مذهل'),
+        (40, 'مثالي'),
+      ]);
+      expect(settings.challenge.defaultDays, 7);
+    });
+
+    test('an option the app has no English for shows its Arabic name, and '
+        'the default is the one marked', () async {
+      answers['/api/v1/app/system/config'] = const FakeResponse(
+        200,
+        body: {
+          'statusCode': 200,
+          'data': {
+            'dailyGoalOptions': [
+              {'minutes': 10, 'labelAr': 'قياسي', 'isDefault': false},
+              {'minutes': 25, 'labelAr': 'طموح', 'isDefault': true},
+            ],
+          },
+        },
+      );
+
+      final goal = (await source().getSettings()).entity.dailyGoal;
+
+      expect(goal.options.map((g) => g.minutes), [10, 25]);
+      expect(goal.options.last.label.en, 'طموح');
+      expect(goal.defaultMinutes, 25);
+    });
+
     test('another failure is still one', () async {
       answers['/api/v1/app/settings'] = const FakeResponse(500, body: {});
 

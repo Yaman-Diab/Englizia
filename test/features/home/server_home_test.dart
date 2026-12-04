@@ -45,6 +45,7 @@ HomeSnapshot _home({
   List<Map<String, Object?>>? enrollments,
   Map<String, Object?>? placement,
   Map<String, Object?>? review,
+  Map<String, Object?>? summary,
 }) {
   final json = _data(map);
   change?.call(json);
@@ -55,6 +56,7 @@ HomeSnapshot _home({
       map: json,
       placement: placement,
       review: review,
+      summary: summary,
     ),
   ).toEntity();
 }
@@ -269,6 +271,47 @@ void main() {
     });
   });
 
+  group('today and the week, as the dev server answered (2026-12-03)', () {
+    test('the week from Saturday, each day’s whole minutes, today among '
+        'them, against the goal', () {
+      final week = _home(summary: _data('app_progress_summary')).week!;
+
+      expect(week.goalMinutes, 10);
+      expect(week.days, hasLength(7));
+      expect(week.days.first.date, DateTime(2026, 11, 28), reason: 'Saturday');
+      expect(week.today, 5, reason: '2026-12-03');
+      // 40 seconds the day before, 3816 today.
+      expect(week.days[4].minutes, 0);
+      expect(week.days[5].minutes, 63);
+      expect(week.goalDays, 1);
+    });
+
+    test('home draws its ring by it, with no flame while the server says '
+        'no streak', () {
+      final home = _home(summary: _data('app_progress_summary'));
+
+      expect(home.v01, isFalse);
+      expect(home.streak, isNull);
+      expect(home.todayMinutes, 63);
+      expect(HomeRules.status(home).kind, HomeStatusKind.goalReached);
+      expect(HomeRules.atRisk(home, DateTime(2026, 12, 3, 20)), isFalse);
+    });
+
+    test('nothing learned yet: the minutes left to the goal', () {
+      final home = _home(summary: _data('app_progress_summary_empty'));
+
+      expect(home.todayMinutes, 0);
+      expect(HomeRules.status(home), (
+        kind: HomeStatusKind.minutesLeft,
+        minutesLeft: 10,
+      ));
+    });
+
+    test('without it, the frame with no ring', () {
+      expect(_home().v01, isTrue);
+    });
+  });
+
   group('what is due for review, as the dev server answered (2026-12-01)', () {
     test('the words and the concepts due today, with the server’s '
         'minutes for both', () {
@@ -467,9 +510,24 @@ void main() {
         '/api/v1/app/me',
         '/api/v1/app/enrollments/$_track/map',
         '/api/v1/app/review/today',
+        '/api/v1/app/progress/summary',
       });
       expect(home.units, hasLength(2));
       expect(home.review, isNull, reason: 'the call failed: home without it');
+      expect(home.week, isNull, reason: 'and without the week');
+    });
+
+    test('today and the week come with it', () async {
+      answers['/api/v1/app/progress/summary'] = FakeResponse(
+        200,
+        body: _body('app_progress_summary'),
+      );
+
+      final home = (await HomeRemoteDataSourceImpl(
+        client,
+      ).getHome()).toEntity();
+
+      expect(home.todayMinutes, 63);
     });
 
     test('what is due for review comes with it', () async {

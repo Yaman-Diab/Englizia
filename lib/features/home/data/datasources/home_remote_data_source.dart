@@ -24,8 +24,8 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   final ApiClient _client;
 
   /// The server has no call for home: it is put together from the account,
-  /// the joined tracks, the active track's map and what is due for review
-  /// (docs/api/home.md).
+  /// the joined tracks, the active track's map, today with its week and
+  /// what is due for review (docs/api/home.md).
   @override
   Future<HomeModel> getHome() async {
     final enrollments = await EnrollmentsReader(_client).all();
@@ -39,10 +39,11 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         code: ApiErrorCodes.noTrackJoined,
       );
     }
-    final [me, map, review] = await Future.wait([
+    final [me, map, review, summary] = await Future.wait([
       _client.get(ApiEndpoints.me),
       _client.get(ApiEndpoints.levelMap(trackId)),
-      _reviewToday(),
+      _aside(ApiEndpoints.reviewToday),
+      _aside(ApiEndpoints.progressSummary),
     ]);
     return HomeModel(
       homeFromServer(
@@ -53,14 +54,15 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
             ? await _placement(trackId)
             : null,
         review: review == null ? null : asJsonMap(review),
+        summary: summary == null ? null : asJsonMap(summary),
       ),
     );
   }
 
-  /// What is due for review today. Home shows without it.
-  Future<Object?> _reviewToday() async {
+  /// A part home shows without: the day's review, today and the week.
+  Future<Object?> _aside(String path) async {
     try {
-      return await _client.get(ApiEndpoints.reviewToday);
+      return await _client.get(path);
     } on ApiException {
       return null;
     } on NetworkException {

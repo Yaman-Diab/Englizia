@@ -7,6 +7,7 @@ import 'package:englizia/app/router/notification_routes.dart';
 import 'package:englizia/app/router/route_policies.dart';
 import 'package:englizia/app/shell/foundation_page.dart';
 import 'package:englizia/app/shell/kid_tab_shell.dart';
+import 'package:englizia/app/shell/learning_timed.dart';
 import 'package:englizia/app/shell/pending_page.dart';
 import 'package:englizia/app/shell/tab_shell.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
@@ -57,6 +58,7 @@ import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
+import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
 import 'package:englizia/features/lessons/presentation/complete/cubit/lesson_complete_cubit.dart';
 import 'package:englizia/features/lessons/presentation/complete/pages/lesson_complete_page.dart';
 import 'package:englizia/features/lessons/presentation/concepts/cubit/concept_session_cubit.dart';
@@ -188,6 +190,16 @@ GoRouter createAppRouter(
 
   // Tells home when a page covers it and closes again (a return).
   final pages = RouteObserver<PageRoute<dynamic>>();
+
+  // The time a learning page is in front counts toward the day's goal
+  // (docs/api/progress.md).
+  GoRouterWidgetBuilder timed(LearningKind kind, GoRouterWidgetBuilder page) =>
+      (context, state) => LearningTimed(
+        pages: pages,
+        onSpent: (time) =>
+            unawaited(sl<LearningTimeRepository>().add(kind, time)),
+        child: page(context, state),
+      );
 
   // The dev page's last restart of home: a later way there without one
   // keeps the home it started.
@@ -539,13 +551,16 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.placementQuestions,
-        builder: (context, _) => BlocProvider(
-          create: (_) => sl<PlacementTestCubit>()..start(),
-          child: PlacementTestPage(
-            onStop: () => context.pop(),
-            // `go` leaves the test behind: back never returns to it.
-            onFinished: (attemptId) =>
-                context.go(AppRoutes.placementResult, extra: attemptId),
+        builder: timed(
+          LearningKind.placement,
+          (context, _) => BlocProvider(
+            create: (_) => sl<PlacementTestCubit>()..start(),
+            child: PlacementTestPage(
+              onStop: () => context.pop(),
+              // `go` leaves the test behind: back never returns to it.
+              onFinished: (attemptId) =>
+                  context.go(AppRoutes.placementResult, extra: attemptId),
+            ),
           ),
         ),
       ),
@@ -682,7 +697,7 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.lessonGrammar,
-        builder: (context, state) {
+        builder: timed(LearningKind.lesson, (context, state) {
           final lessonId = state.pathParameters['lessonId']!;
           return MultiBlocProvider(
             providers: [
@@ -703,11 +718,11 @@ GoRouter createAppRouter(
                   context.canPop() ? context.pop() : context.go(AppRoutes.home),
             ),
           );
-        },
+        }),
       ),
       GoRoute(
         path: AppRoutes.lessonText,
-        builder: (context, state) {
+        builder: timed(LearningKind.lesson, (context, state) {
           final lessonId = state.pathParameters['lessonId']!;
           return BlocProvider(
             create: (_) => sl<InteractiveTextCubit>(param1: lessonId)..start(),
@@ -720,11 +735,11 @@ GoRouter createAppRouter(
               onShowWords: () => context.push(AppRoutes.savedWords),
             ),
           );
-        },
+        }),
       ),
       GoRoute(
         path: AppRoutes.lessonVideo,
-        builder: (context, state) {
+        builder: timed(LearningKind.lesson, (context, state) {
           final lessonId = state.pathParameters['lessonId']!;
           return BlocProvider(
             create: (_) => sl<InteractiveVideoCubit>(param1: lessonId)..start(),
@@ -737,34 +752,37 @@ GoRouter createAppRouter(
               onShowWords: () => context.push(AppRoutes.savedWords),
             ),
           );
-        },
+        }),
       ),
       GoRoute(
         path: AppRoutes.lessonKids,
-        builder: (context, state) => MultiBlocProvider(
-          providers: [
-            BlocProvider(
-              create: (_) =>
-                  sl<KidLessonCubit>(param1: state.pathParameters['lessonId'])
-                    ..start(),
-            ),
-            BlocProvider(create: (_) => sl<MicCubit>()),
-          ],
-          child: KidLessonPage(
-            onExit: () => _back(context),
-            // Home, which shows what the lesson changed (D-087), after the
-            // reminders' prompt the first time.
-            onNext: () => _afterLessonEnd(
-              context,
-              kids: true,
-              then: () => context.go(AppRoutes.home),
+        builder: timed(
+          LearningKind.lesson,
+          (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) =>
+                    sl<KidLessonCubit>(param1: state.pathParameters['lessonId'])
+                      ..start(),
+              ),
+              BlocProvider(create: (_) => sl<MicCubit>()),
+            ],
+            child: KidLessonPage(
+              onExit: () => _back(context),
+              // Home, which shows what the lesson changed (D-087), after the
+              // reminders' prompt the first time.
+              onNext: () => _afterLessonEnd(
+                context,
+                kids: true,
+                then: () => context.go(AppRoutes.home),
+              ),
             ),
           ),
         ),
       ),
       GoRoute(
         path: AppRoutes.lessonVocabulary,
-        builder: (context, state) {
+        builder: timed(LearningKind.lesson, (context, state) {
           final lessonId = state.pathParameters['lessonId']!;
           return BlocProvider(
             create: (_) => sl<VocabLessonCubit>(param1: lessonId)..start(),
@@ -776,11 +794,11 @@ GoRouter createAppRouter(
               onShowWords: () => context.push(AppRoutes.savedWords),
             ),
           );
-        },
+        }),
       ),
       GoRoute(
         path: AppRoutes.lessonShadowing,
-        builder: (context, state) {
+        builder: timed(LearningKind.shadowing, (context, state) {
           final lessonId = state.pathParameters['lessonId']!;
           void toExercises() =>
               context.pushReplacement(AppRoutes.exercisesOf(lessonId));
@@ -798,11 +816,11 @@ GoRouter createAppRouter(
               onSkip: toExercises,
             ),
           );
-        },
+        }),
       ),
       GoRoute(
         path: AppRoutes.lessonExercises,
-        builder: (context, state) {
+        builder: timed(LearningKind.lesson, (context, state) {
           final lessonId = state.pathParameters['lessonId']!;
           return MultiBlocProvider(
             providers: [
@@ -828,7 +846,7 @@ GoRouter createAppRouter(
               ),
             ),
           );
-        },
+        }),
       ),
       // A shadowing question, on the shadowing screens: it answers with each
       // sentence's best try, or as skipped.
@@ -837,7 +855,7 @@ GoRouter createAppRouter(
         redirect: (context, state) => state.extra is ShadowingExercise
             ? null
             : AppRoutes.exercisesOf(state.pathParameters['lessonId']!),
-        builder: (context, state) {
+        builder: timed(LearningKind.lesson, (context, state) {
           final lessonId = state.pathParameters['lessonId']!;
           final question = state.extra! as ShadowingExercise;
           return MultiBlocProvider(
@@ -860,17 +878,20 @@ GoRouter createAppRouter(
               ),
             ),
           );
-        },
+        }),
       ),
       GoRoute(
         path: AppRoutes.unitTest,
-        builder: (context, state) => BlocProvider(
-          create: (_) =>
-              sl<UnitTestCubit>(param1: state.pathParameters['testId']!)
-                ..start(),
-          child: UnitTestPage(
-            onDone: () =>
-                context.canPop() ? context.pop() : context.go(AppRoutes.home),
+        builder: timed(
+          LearningKind.unitTest,
+          (context, state) => BlocProvider(
+            create: (_) =>
+                sl<UnitTestCubit>(param1: state.pathParameters['testId']!)
+                  ..start(),
+            child: UnitTestPage(
+              onDone: () =>
+                  context.canPop() ? context.pop() : context.go(AppRoutes.home),
+            ),
           ),
         ),
       ),
@@ -943,9 +964,12 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.practiceReview,
-        builder: (context, _) => BlocProvider(
-          create: (_) => sl<ReviewCubit>()..start(),
-          child: ReviewPage(onExit: () => _back(context)),
+        builder: timed(
+          LearningKind.wordReview,
+          (context, _) => BlocProvider(
+            create: (_) => sl<ReviewCubit>()..start(),
+            child: ReviewPage(onExit: () => _back(context)),
+          ),
         ),
       ),
       GoRoute(
@@ -964,15 +988,18 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.practiceConceptSession,
-        builder: (context, _) => BlocProvider(
-          create: (_) => sl<ConceptSessionCubit>()..start(),
-          child: ConceptSessionPage(
-            onExit: (mastered) => context.canPop()
-                ? context.pop(mastered)
-                : context.go(AppRoutes.practice),
-            onExplain: (request) => showExplainSheet(
-              context,
-              cubit: () => sl<ExplainCubit>(param1: request),
+        builder: timed(
+          LearningKind.mistakeBank,
+          (context, _) => BlocProvider(
+            create: (_) => sl<ConceptSessionCubit>()..start(),
+            child: ConceptSessionPage(
+              onExit: (mastered) => context.canPop()
+                  ? context.pop(mastered)
+                  : context.go(AppRoutes.practice),
+              onExplain: (request) => showExplainSheet(
+                context,
+                cubit: () => sl<ExplainCubit>(param1: request),
+              ),
             ),
           ),
         ),

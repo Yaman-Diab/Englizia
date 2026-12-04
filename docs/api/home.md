@@ -1,6 +1,6 @@
 # Home: the «تعلّم» tab
 
-Status: **live in part.** The server has no call for home. In its place the app reads four live ones (docs/api/openapi.json) and puts them in the shape below, which the mock still serves whole (`assets/mock/home/`: the general track, Emar, and a child's with `env/mock_kids.json`, with the design's frames as scenarios on the dev page): the account (`GET /api/v1/app/me`), the joined tracks (`GET /api/v1/app/enrollments`), the active track's map (`GET /api/v1/app/enrollments/{trackId}/map`) and what is due for review (`GET /api/v1/app/review/today`). Real answers: `test/fixtures/api/app_map_*.json`, `app_enrollments_one.json`, `app_me_guest.json` and `app_review_today*.json`. The week, the streak and the one-time notices aren't on the server yet, so against it home draws its v0.1 frame, with the review box and «تدرّب»'s badge (STATUS D-092).
+Status: **live in part.** The server has no call for home. In its place the app reads five live ones (docs/api/openapi.json) and puts them in the shape below, which the mock still serves whole (`assets/mock/home/`: the general track, Emar, and a child's with `env/mock_kids.json`, with the design's frames as scenarios on the dev page): the account (`GET /api/v1/app/me`), the joined tracks (`GET /api/v1/app/enrollments`), the active track's map (`GET /api/v1/app/enrollments/{trackId}/map`), today with its week (`GET /api/v1/app/progress/summary`, [progress.md](progress.md)) and what is due for review (`GET /api/v1/app/review/today`). Real answers: `test/fixtures/api/app_map_*.json`, `app_enrollments_one.json`, `app_me_guest.json` and `app_review_today*.json`. The streak and the one-time notices aren't on the server yet, so against it home draws its ring and today's minutes with no flame, and the review box and «تدرّب»'s badge (STATUS D-092).
 Requirements: student doc §6.1 (home), §6.2 (units), §3.1–§3.2 (tracks), §5.3 (email reminder), §12.3 (level check), §13.5 (kids), §14 (Emar), §15 (streak, freezes), §21 (offline). Design `Home Archipelago`.
 
 ## What the server has (live)
@@ -25,7 +25,7 @@ The track's level as the learner has it: its units, their lessons, and what is o
 
 ### How home is put together
 
-One read of the tracks, then the account, the active track's map and the day's review together (`server_home.dart`):
+One read of the tracks, then the account, the active track's map, the progress summary and the day's review together (`server_home.dart`):
 
 | From | In the app's shape |
 |---|---|
@@ -40,6 +40,7 @@ One read of the tracks, then the account, the active track's map and the day's r
 | `units[].test` | The unit's last stone, a `unitReview` done once `passed`, which opens the test; home's counts and preview leave it out ([unit-tests.md](unit-tests.md)) |
 | `levelCheck` | `cards.levelSuggestion`, as the server sends it: «انتقل / ابقَ» ([unit-tests.md](unit-tests.md)) |
 | `GET /app/placement?trackId=`, asked only while the enrollment's `placementPending` | `cards.placement.estimatedMinutes`, from `test.estimatedSeconds` without and with the deciding stage; home shows without the card if that call fails |
+| `GET /app/progress/summary` | `week`: its days' whole minutes, today among them, against the goal ([progress.md](progress.md)); home shows the frame with no ring if that call fails |
 | `GET /app/review/today` | `review`, below; home shows without it if that call fails |
 
 With no track joined there is no home to draw: the account is led through onboarding's steps, and given its answers (ADR 23).
@@ -54,7 +55,7 @@ The backend's note B-35 (2026-11-28), tried on the dev server (2026-12-01) with 
 
 `words.due` is the word bank's `counts.dueToday` (the same that day, tried), `concepts.due` the mistake bank's, `total` their sum, and `minutes` the server's: 15 seconds a word and 40 a concept, rounded up. The app writes the line itself, with Arabic's plurals: «راجع اليوم · 4 كلمات، نحو دقيقة».
 
-**What the app shows:** the words and the concepts due, «4 كلمات و2 مفاهيم، نحو 3 دقائق», and their sum on «تدرّب»'s badge. Nothing due is no box and no badge. A child has no box (the map's `kidsMode`). The box and the badge don't wait for the week and the streak: the v0.1 frame shows them too. «راجع» opens a review of the word bank, built on the phone (`GET /app/word-bank`), with no call of its own; with concepts alone due it opens their list ([concepts.md](concepts.md)). `ASSUMPTION(design)`: the backend's note has «راجع» open «تدرّب» itself.
+**What the app shows:** the words and the concepts due, «4 كلمات و2 مفاهيم، نحو 3 دقائق», and their sum on «تدرّب»'s badge. Nothing due is no box and no badge. A child has no box (the map's `kidsMode`). The box and the badge follow the review alone, whatever the week and the streak. «راجع» opens a review of the word bank, built on the phone (`GET /app/word-bank`), with no call of its own; with concepts alone due it opens their list ([concepts.md](concepts.md)). `ASSUMPTION(design)`: the backend's note has «راجع» open «تدرّب» itself.
 
 **When:** with home, so as home opens, when the app comes back, at a new day and back from a page over it. The review's answers still on the phone are sent first, so a review just done is counted. Offline, the home last kept shows its review.
 
@@ -68,7 +69,7 @@ The server has no call for one unit either: its screen is read from the same map
 
 One call draws the tab for the **active** enrollment: the learner, the level's units in order, the current unit's lessons, today against the goal, what is due for review, and the cards and one-time notices to show. Needs a session (guest or member). The phone keeps the last response and shows it at once, then refreshes (S §6.1, §21).
 
-A part the server leaves out isn't shown, as in [me.md](me.md): no `week` or `streak` gives the v0.1 frame (no ring, flame or page search); no `review` gives no box and no badge.
+A part the server leaves out isn't shown, as in [me.md](me.md): no `week` gives the v0.1 frame (no ring, minutes or page search); no `streak` gives no flame; no `review` gives no box and no badge.
 
 ### Response `200`
 
@@ -212,7 +213,7 @@ The common errors (`README.md`). Offline, the phone shows what it kept with «ل
 
 ## Questions for the backend team
 
-1. Home is put together from the account, the tracks, the map and the day's review (answered by B-35). Where will the rest come from: the week (minutes a day against the goal, and the day's start), the streak and its freezes, and the one-time notices (a freeze used, the streak broken)?
+1. Home is put together from the account, the tracks, the map, the progress summary (the week, found on the dev server, [progress.md](progress.md)) and the day's review (answered by B-35). Where will the rest come from: the streak and its freezes, and the one-time notices (a freeze used, the streak broken)?
 2. The lessons a learner has finished in all, for the first day and the email reminder: the map only has this level's.
 3. A lesson `in_progress`: is where it stopped kept, for another phone?
 4. Answered (B-33b, 2026-11-24): a unit's `test` is its unit test's state ([unit-tests.md](unit-tests.md)).

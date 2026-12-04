@@ -1687,6 +1687,7 @@
     "other": "{min} من {} دقيقة اليوم"
   },
   "home_head_semantics": "{greeting}. {today}. {streak}.",
+  "home_head_semantics_today": "{greeting}. {today}.",
   "home_say_goal": "حققت هدفك اليوم!",
   "home_say_left": "باقي {} لهدفك",
   "home_listen": "استمع",

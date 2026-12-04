@@ -8,6 +8,7 @@ import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/token_response.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/features/me/data/models/profile_model.dart';
+import 'package:englizia/features/me/data/models/server_week.dart';
 import 'package:flutter/services.dart';
 
 /// Days in a study week: Saturday to Friday.
@@ -41,13 +42,26 @@ abstract interface class ProfileRemoteDataSource {
 }
 
 final class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
-  const ProfileRemoteDataSourceImpl(this._client);
+  const ProfileRemoteDataSourceImpl(this._client, {this.now = DateTime.now});
 
   final ApiClient _client;
 
+  /// The phone's clock, for which of the week's days is today.
+  final DateTime Function() now;
+
+  /// The server's week is put in the app's own shape; the profile says no
+  /// day of its own, so today is the phone's.
   @override
-  Future<ProfileModel> getProfile() async =>
-      ProfileModel(asJsonMap(await _client.get(ApiEndpoints.profile)));
+  Future<ProfileModel> getProfile() async {
+    final json = asJsonMap(await _client.get(ApiEndpoints.profile));
+    final today = now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    final week = weekFromServer(
+      json.readMap('week'),
+      today: '${today.year}-${two(today.month)}-${two(today.day)}',
+    );
+    return ProfileModel(week == null ? json : {...json, 'week': week});
+  }
 
   /// `PUT /api/v1/app/me` takes the whole account's settings, so the time
   /// zone and language are sent back as they are.

@@ -1,0 +1,97 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [],
+    "concepts": [],
+    "activity": [
+      {
+        "clientActivityId": "d5053b7b-4e29-4680-a364-ff915c032d5b",
+        "status": "rejected",
+        "error": {
+          "code": "validation.failed",
+          "message": "One or more fields are invalid.",
+          "details": [
+            {
+              "field": "seconds",
+              "code": "inclusive_between",
+              "message": "'Seconds' must be between 1 and 3600. You entered 0."
+            }
+          ]
+        }
+      },
+      {
+        "clientActivityId": "7ac44e8c-545c-4ee3-988b-3a63f1a8f9c1",
+        "status": "rejected",
+        "error": {
+          "code": "validation.failed",
+          "message": "One or more fields are invalid.",
+          "details": [
+            {
+              "field": "seconds",
+              "code": "inclusive_between",
+              "message": "'Seconds' must be between 1 and 3600. You entered -3."
+            }
+          ]
+        }
+      },
+      {
+        "clientActivityId": "49cec484-ddeb-4992-b5b2-c5ca2ea73976",
+        "status": "rejected",
+        "error": {
+          "code": "validation.failed",
+          "message": "One or more fields are invalid.",
+          "details": [
+            {
+              "field": "seconds",
+              "code": "inclusive_between",
+              "message": "'Seconds' must be between 1 and 3600. You entered 18000."
+            }
+          ]
+        }
+      },
+      {
+        "clientActivityId": "32859c32-a78d-4ff8-a41b-ffaf1baab4a4",
+        "status": "accepted",
+        "error": null
+      },
+      {
+        "clientActivityId": "4875f887-46ee-4782-89c2-dcc6de138a12",
+        "status": "accepted",
+        "error": null
+      },
+      {
+        "clientActivityId": "19c1daa5-c049-4c83-9ea0-d472fb4b4562",
+        "status": "accepted",
+        "error": null
+      },
+      {
+        "clientActivityId": "810c5594-c39e-4348-9d70-584f79e69ded",
+        "status": "accepted",
+        "error": null
+      },
+      {
+        "clientActivityId": "a10f6385-5051-489e-b5fa-0b85d26c2a66",
+        "status": "accepted",
+        "error": null
+      }
+    ],
+    "today": {
+      "localDate": "2026-12-03",
+      "learningSeconds": 3816,
+      "goalMinutes": 10,
+      "goalMet": true,
+      "xp": 0
+    },
+    "serverTime": "2026-12-03T04:48:47.276Z"
+  },
+  "error": null,
+  "traceId": "d716c4bfe837317762d42aa8d929d955"
+}
