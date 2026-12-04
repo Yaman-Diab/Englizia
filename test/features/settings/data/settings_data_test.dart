@@ -270,6 +270,13 @@ void main() {
       expect(settings.entity.dailyGoal.defaultMinutes, 10);
     });
 
+    test('and no downloads: the bundled file turns them on for the mock, '
+        'and the server has no call for a lesson\u2019s files', () async {
+      final settings = await source().getSettings();
+
+      expect(settings.entity.downloads, isNull);
+    });
+
     test('their goals are those system/config offers', () async {
       answers['/api/v1/app/system/config'] = const FakeResponse(
         200,
