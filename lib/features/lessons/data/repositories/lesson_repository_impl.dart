@@ -103,9 +103,47 @@ final class LessonRepositoryImpl implements LessonRepository {
   /// Each lesson's completion keeps its id through every try.
   final _completionIds = <String, String>{};
 
-  /// Completed while the app runs: a unit kept from before still shows them
-  /// done, sent or not.
-  final _completedHere = <String>{};
+  /// Lessons ended on this phone, kept with the account's data: a unit kept
+  /// from before still shows them done, their answers gone or not. Read once,
+  /// then kept in step with the store.
+  Set<String>? _endedHere;
+
+  Set<String> get _ended => _endedHere ??= {..._store().ended};
+
+  Future<void> _keepEnded() async {
+    final store = _store();
+    store.ended
+      ..clear()
+      ..addAll(_ended);
+    await _keep(store);
+  }
+
+  Future<void> _markEnded(String lessonId) async {
+    if (_ended.add(lessonId)) await _keepEnded();
+  }
+
+  /// Something of [lessonId] still waits to go: an answer, or its completion.
+  bool _waits(String lessonId) =>
+      _answers().any(
+        (entry) => _mine(entry) && entry['lessonId'] == lessonId,
+      ) ||
+      _store().unsent.any(
+        (entry) =>
+            entry['kind'] == _completionKind && entry['lessonId'] == lessonId,
+      );
+
+  /// Only a lesson of the server's has a map that says where it stands; the
+  /// mock's lessons are done by the phone's word alone.
+  @override
+  void mapRead(Iterable<String> lessonIds) {
+    final settled = [
+      for (final id in lessonIds)
+        if (_ended.contains(id) && _fromServer(id) && !_waits(id)) id,
+    ];
+    if (settled.isEmpty) return;
+    _ended.removeAll(settled);
+    unawaited(_keepEnded());
+  }
 
   @override
   Future<Result<Lesson>> getLesson(String lessonId) async {
@@ -401,7 +439,7 @@ final class LessonRepositoryImpl implements LessonRepository {
       await keep();
       return const Err(NetworkFailure());
     }
-    _completedHere.add(lessonId);
+    await _markEnded(lessonId);
     final result = await guard(() => _remote.completeLesson(lessonId, request));
     if (result is Err) {
       await keep();
@@ -422,14 +460,21 @@ final class LessonRepositoryImpl implements LessonRepository {
   /// which the server's markings have set right as they came; its points are
   /// the server's: each answer's of this run, and the completion's the first
   /// time (docs/api/progress.md). The goal and the streak aren't read here.
+  ///
+  /// The lesson is done on the phone from here, its answers gone or not, so
+  /// one finished with no connection opens the next (S §21); the map sets it
+  /// right once they have gone ([mapRead]). One with no question to answer
+  /// isn't the phone's to call done: the server completes by answers.
   Future<Result<LessonResult>> _endOnServer(LessonSummary summary) async {
     final lessonId = summary.lessonId;
     await sendSaved();
-    final waiting = _answers().any(
-      (entry) => _mine(entry) && entry['lessonId'] == lessonId,
-    );
-    if (waiting) return const Err(NetworkFailure());
-    _completedHere.add(lessonId);
+    final asked =
+        (_opened[lessonId] ?? _keptModel(lessonId))?.own.readList(
+          'exercises',
+        ) ??
+        const <Object?>[];
+    if (asked.isNotEmpty) await _markEnded(lessonId);
+    if (_waits(lessonId)) return const Err(NetworkFailure());
     final store = _store();
     final xp = store.points.remove(lessonId)?.readInt('xp');
     if (xp != null) await _keep(store);
@@ -1025,13 +1070,16 @@ final class LessonRepositoryImpl implements LessonRepository {
     }
     return LessonOnPhone(
       kept: cached != null || _vault.hasJson(KeptLesson.nameOf(lessonId)),
-      done: waiting || _completedHere.contains(lessonId),
+      done: waiting || _ended.contains(lessonId),
       resume: resume,
     );
   }
 
   @override
-  void forgetCompletions() => _completedHere.clear();
+  void forgetCompletions() {
+    _endedHere = {};
+    unawaited(_keepEnded());
+  }
 
   @override
   Future<void> clearProgress(String lessonId) async {

@@ -2049,17 +2049,74 @@ void main() {
         },
       );
 
-      test('with answers still on the phone it waits for them', () async {
+      test('with answers still on the phone its end waits for them, and it '
+          'is done on the phone meanwhile', () async {
         remote.offline = true;
         await repository.saveAttempt(answer);
 
         expect(await repository.completeLesson(done), isA<Err<LessonResult>>());
-        expect(repository.onPhone('real').done, isFalse);
+        expect(
+          repository.onPhone('real').done,
+          isTrue,
+          reason: 'finished with no connection: the next lesson opens',
+        );
         expect(unsent(), hasLength(1), reason: 'only the answer waits');
+
+        // Kept with the account's data, through a restart.
+        final reopened = LessonRepositoryImpl(remote, settings: settings);
+        addTearDown(reopened.dispose);
+        expect(reopened.onPhone('real').done, isTrue);
 
         remote.offline = false;
         expect(await repository.completeLesson(done), isA<Ok<LessonResult>>());
         expect(remote.completed, isEmpty);
+      });
+
+      test('the server’s map sets the phone’s "done" right, once the '
+          'answers have gone', () async {
+        remote.offline = true;
+        await repository.saveAttempt(answer);
+        await repository.completeLesson(done);
+
+        repository.mapRead(['real']);
+        expect(
+          repository.onPhone('real').done,
+          isTrue,
+          reason: 'its answers still wait: the map can’t know yet',
+        );
+
+        remote.offline = false;
+        await repository.sendSaved();
+        repository.mapRead(['another']);
+        expect(repository.onPhone('real').done, isTrue, reason: 'not its map');
+
+        repository.mapRead(['real']);
+        expect(
+          repository.onPhone('real').done,
+          isFalse,
+          reason: 'the map rules now, done or not',
+        );
+      });
+
+      test('another account following finds none of it', () async {
+        await repository.saveAttempt(answer);
+        await repository.completeLesson(done);
+        expect(repository.onPhone('real').done, isTrue);
+
+        repository.forgetCompletions();
+
+        expect(repository.onPhone('real').done, isFalse);
+      });
+
+      test('a lesson with no question to answer isn’t the phone’s to call '
+          'done', () async {
+        remote.lesson = {...remote.lesson, 'questions': const <Object?>[]};
+        final empty = LessonRepositoryImpl(remote, settings: settings);
+        addTearDown(empty.dispose);
+        await empty.getLesson('real');
+
+        expect(await empty.completeLesson(done), isA<Ok<LessonResult>>());
+        expect(empty.onPhone('real').done, isFalse);
       });
 
       test('its end starts a new run', () async {

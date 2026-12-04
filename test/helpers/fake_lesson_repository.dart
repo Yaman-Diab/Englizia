@@ -293,4 +293,10 @@ class FakeLessonRepository implements LessonRepository {
 
   @override
   void forgetCompletions() => phone.clear();
+
+  /// The lessons each map read covered.
+  final mapsRead = <List<String>>[];
+
+  @override
+  void mapRead(Iterable<String> lessonIds) => mapsRead.add([...lessonIds]);
 }

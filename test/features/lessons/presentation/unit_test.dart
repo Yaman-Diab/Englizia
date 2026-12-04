@@ -61,6 +61,17 @@ void main() {
       expect(again.state.goalsOpen, isFalse);
     });
 
+    test('what the phone holds goes before the unit is read, and the map '
+        'read is told to the lessons', () async {
+      final subject = cubit();
+      await subject.start();
+
+      expect(lessons.sends, 1);
+      expect(lessons.mapsRead.single, [
+        for (final lesson in subject.state.plan!.lessons) lesson.id,
+      ]);
+    });
+
     test('back from a lesson done: it settles, then the chain moves', () async {
       final subject = cubit();
       await subject.start();

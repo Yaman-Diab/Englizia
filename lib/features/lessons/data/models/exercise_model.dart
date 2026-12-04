@@ -904,10 +904,12 @@ final class LessonStoreModel {
     Map<String, Map<String, Object?>>? lessons,
     Map<String, String>? runs,
     Map<String, Map<String, Object?>>? points,
+    Set<String>? ended,
     List<Map<String, Object?>>? unsent,
   }) : lessons = lessons ?? {},
        runs = runs ?? {},
        points = points ?? {},
+       ended = ended ?? {},
        unsent = unsent ?? [];
 
   factory LessonStoreModel.fromJson(Map<String, Object?> json) =>
@@ -926,6 +928,10 @@ final class LessonStoreModel {
           for (final entry
               in (json.readMap('points') ?? const <String, Object?>{}).entries)
             if (entry.value is Map) entry.key: asJsonMap(entry.value),
+        },
+        ended: {
+          for (final id in json.readList('ended') ?? const <Object?>[])
+            if (id is String) id,
         },
         unsent: [
           for (final answer in json.readList('unsent') ?? const <Object?>[])
@@ -953,6 +959,10 @@ final class LessonStoreModel {
       'xp': (same ? kept.readInt('xp') ?? 0 : 0) + xp,
     };
   }
+
+  /// Lessons whose run ended on this phone: done here, their answers gone
+  /// or not, until the server's map says where they stand.
+  final Set<String> ended;
 
   /// `{id, kind, lessonId, request}`, in the order to send them.
   final List<Map<String, Object?>> unsent;
@@ -988,6 +998,7 @@ final class LessonStoreModel {
     'lessons': lessons,
     'runs': runs,
     'points': points,
+    'ended': ended.toList(),
     'unsent': unsent,
   };
 }

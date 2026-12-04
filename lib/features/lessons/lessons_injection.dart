@@ -209,6 +209,8 @@ void registerLessonDependencies(GetIt sl) {
     ..onLeaving(() => sl<LearningTimeRepository>().sendPending())
     ..onLeaving(() => sl<ConceptRepository>().sendPending())
     ..onLeaving(() => sl<PracticeRepository>().sendPending())
+    // What the repository holds in memory of the account that leaves.
+    ..onClearing(() async => sl<LessonRepository>().forgetCompletions())
     // The day's explanations and their count are one account's.
     ..onClearing(() async => sl<ExplainRepository>().forget())
     // The server deletes a guest's account and its answers as it signs out.

@@ -229,6 +229,7 @@ class HomeCubit extends Cubit<HomeState> {
     };
     _held = null;
     if (shown != _shown) return;
+    if (fetched != null) _mapRead(fetched);
     final after = _merged(fetched ?? before);
     final moment = HomeRules.diff(before, after);
     final levelDone = moment is UnitDoneMoment && moment.levelDone;
@@ -414,8 +415,15 @@ class HomeCubit extends Cubit<HomeState> {
   HomeSnapshot _merged(HomeSnapshot home) =>
       HomeRules.asOf(home.withPhone(_lessons.onPhone), state.now);
 
+  /// The server's map came: the phone's own "done" gives way to it.
+  void _mapRead(HomeSnapshot fresh) => _lessons.mapRead([
+    for (final unit in fresh.units)
+      for (final lesson in unit.lessons) lesson.id,
+  ]);
+
   void _show(HomeSnapshot fresh) {
     _shown++;
+    _mapRead(fresh);
     final home = _merged(fresh);
     emit(
       state.copyWith(

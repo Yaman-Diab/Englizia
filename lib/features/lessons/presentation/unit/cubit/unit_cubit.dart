@@ -117,10 +117,13 @@ class UnitCubit extends Cubit<UnitState> {
     if (state.plan == null) {
       emit(state.copyWith(load: LoadStatus.loading, failure: () => null));
     }
+    // What the phone still holds goes first, so the map counts it.
+    await _lessons.sendSaved();
     final result = await _units.getUnit(unitId);
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
+        _lessons.mapRead([for (final lesson in value.lessons) lesson.id]);
         _show(value);
       case Err(:final failure):
         if (state.plan == null) {
