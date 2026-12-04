@@ -85,6 +85,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - After «كرّر بعدي», leaving the exercises or the lesson's end no longer drops you back into the text or the video.
 - A child's unit test opens the test, not a lesson's screen that failed.
 - Download buttons no longer show where a download can't be had yet.
+- «اعرض» after saving a word shows that word, and a word you delete there loses its star in the lesson.
 - «راجع» on home opened an empty review, or an old one, when «تدرّب» hadn't been opened on this phone: it asks for your words first now.
 - A lesson finished with no connection counts as done on the phone and opens the next one; its answers go when the connection is back.
 - Reviews of your words and answers to concepts given offline are no longer lost when you sign out: they are sent first. A session that ends by itself keeps your unsent work for when you sign in again.

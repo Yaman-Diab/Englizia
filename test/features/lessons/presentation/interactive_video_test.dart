@@ -300,7 +300,7 @@ void main() {
             child: InteractiveVideoPage(
               onExit: () {},
               onContinue: (_) {},
-              onShowWords: () {},
+              onShowWords: () async {},
             ),
           ),
         );
@@ -539,7 +539,7 @@ void main() {
           child: InteractiveVideoPage(
             onExit: () => exits++,
             onContinue: (shadowing) => continued = shadowing,
-            onShowWords: () => words++,
+            onShowWords: () async => words++,
           ),
         ),
         locale: locale,

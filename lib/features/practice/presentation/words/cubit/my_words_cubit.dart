@@ -1,5 +1,6 @@
 import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/audio/clip_player.dart';
+import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/domain/repositories/practice_repository.dart';
 import 'package:englizia/features/practice/domain/services/review_schedule.dart';
@@ -12,46 +13,84 @@ enum WordFilter { all, due, learning, firm }
 final class MyWordsState extends Equatable {
   const MyWordsState({
     this.words = const [],
+    this.loading = false,
     this.filter = WordFilter.all,
     this.query = '',
     this.searching = false,
   });
 
   final List<BankWord> words;
+
+  /// The bank is asked for and none is kept on the phone to show meanwhile.
+  final bool loading;
   final WordFilter filter;
   final String query;
   final bool searching;
 
   MyWordsState copyWith({
     List<BankWord>? words,
+    bool? loading,
     WordFilter? filter,
     String? query,
     bool? searching,
   }) => MyWordsState(
     words: words ?? this.words,
+    loading: loading ?? this.loading,
     filter: filter ?? this.filter,
     query: query ?? this.query,
     searching: searching ?? this.searching,
   );
 
   @override
-  List<Object?> get props => [words, filter, query, searching];
+  List<Object?> get props => [words, loading, filter, query, searching];
 }
 
 /// «كلماتي» (requirements v3.0 §10.4, design "Practice"): every word, found by
 /// its English or Arabic, and taken out of the bank when no longer wanted.
 class MyWordsCubit extends Cubit<MyWordsState> {
-  MyWordsCubit(this._practice, ClipPlayer player, {DateTime Function()? now})
-    : _clip = ClipPlayback(player),
-      _now = now ?? DateTime.now,
-      super(const MyWordsState());
+  MyWordsCubit(
+    this._practice,
+    ClipPlayer player, {
+    DateTime Function()? now,
+    Future<void> Function()? sendFirst,
+  }) : _clip = ClipPlayback(player),
+       _now = now ?? DateTime.now,
+       _sendFirst = sendFirst,
+       super(const MyWordsState());
 
   final PracticeRepository _practice;
   final ClipPlayback _clip;
   final DateTime Function() _now;
 
-  void start() =>
-      emit(state.copyWith(words: _practice.keptBank?.words ?? const []));
+  /// Sends what the phone still holds that the bank depends on: a word saved
+  /// in a lesson a moment ago travels with the lesson's answers.
+  final Future<void> Function()? _sendFirst;
+
+  /// Taken out here while the bank was on its way: its answer, read before,
+  /// doesn't bring them back.
+  final _removed = <String>{};
+
+  /// The bank kept on the phone at once, then the server's: the list opens
+  /// from a lesson too («اعرض» after a save), where the kept one may be days
+  /// old, or not there. With no connection the kept one stays.
+  Future<void> start() async {
+    final kept = _practice.keptBank;
+    emit(state.copyWith(words: kept?.words ?? const [], loading: kept == null));
+    await _sendFirst?.call();
+    final result = await _practice.getBank();
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        loading: false,
+        words: switch (result) {
+          Ok(:final value) => [
+            ...value.words.where((word) => !_removed.contains(word.id)),
+          ],
+          Err() => null,
+        },
+      ),
+    );
+  }
 
   /// What the filter and the search leave, in the bank's order.
   List<BankWord> get shown {
@@ -98,6 +137,7 @@ class MyWordsCubit extends Cubit<MyWordsState> {
   }
 
   Future<void> remove(BankWord word) async {
+    _removed.add(word.id);
     emit(state.copyWith(words: [...state.words.where((w) => w.id != word.id)]));
     await _practice.remove(word);
   }

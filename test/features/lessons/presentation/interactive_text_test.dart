@@ -385,7 +385,7 @@ void main() {
           child: InteractiveTextPage(
             onExit: () => exits++,
             onContinue: (shadowing) => continued = shadowing,
-            onShowWords: () => words++,
+            onShowWords: () async => words++,
           ),
         ),
         locale: locale,
@@ -481,6 +481,28 @@ void main() {
       await tester.settleEntrance(_settled);
 
       expect(find.text('باكرًا'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('back from «كلماتي», a word taken out of the bank there has '
+        'no star here', (tester) async {
+      final subject = await pump(tester);
+      subject.selectWord(4, 1);
+      await tester.pump();
+      await subject.toggleSaved();
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      await subject.closeCard();
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      expect(subject.state.saved, isNotEmpty);
+
+      // The bank names no word of this lesson any more.
+      await tester.tap(find.text('reader_saved_show'.tr()));
+      await tester.pump();
+
+      expect(subject.state.saved, isEmpty);
+      await tester.pump(const Duration(seconds: 4));
       await leave(tester);
     });
 

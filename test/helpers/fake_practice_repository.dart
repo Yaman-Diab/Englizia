@@ -41,6 +41,12 @@ class FakePracticeRepository implements PracticeRepository {
 
   WordBank? bank;
 
+  /// What the server holds, when it isn't what the phone kept.
+  WordBank? server;
+
+  /// The phone kept no bank.
+  bool nothingKept = false;
+
   /// What the server answers instead of the bank.
   Failure? failure;
   final DateTime now;
@@ -49,13 +55,13 @@ class FakePracticeRepository implements PracticeRepository {
   var sends = 0;
 
   @override
-  WordBank? get keptBank => bank;
+  WordBank? get keptBank => nothingKept ? null : bank;
 
   @override
   Future<Result<WordBank>> getBank() async {
     final failure = this.failure;
     if (failure != null) return Err(failure);
-    return Ok(bank!);
+    return Ok(server ?? bank!);
   }
 
   /// As the real one: a card that isn't due keeps its place.

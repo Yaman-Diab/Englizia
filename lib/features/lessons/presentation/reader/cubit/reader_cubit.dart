@@ -486,6 +486,12 @@ abstract class ReaderCubit extends Cubit<ReaderState> {
     await startPlaying(from: words.first.start);
   }
 
+  /// Back from «كلماتي»: a word taken out of the bank there has no star here.
+  void wordsShown() {
+    if (state.load != LoadStatus.ready) return;
+    emit(state.copyWith(saved: lessons.savedWords(lessonId)));
+  }
+
   Future<void> toggleSaved() async {
     final selection = state.selection;
     final span = selection?.span;

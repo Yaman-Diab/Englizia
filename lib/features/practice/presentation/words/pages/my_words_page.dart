@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/presentation/widgets/word_parts.dart';
 import 'package:englizia/features/practice/presentation/words/cubit/my_words_cubit.dart';
@@ -116,7 +117,9 @@ class _MyWordsPageState extends State<MyWordsPage> {
                 ),
                 _Filters(selected: state.filter, onPick: _cubit.setFilter),
                 Expanded(
-                  child: shown.isEmpty
+                  child: state.loading
+                      ? const AppStateView.loading()
+                      : shown.isEmpty
                       ? Padding(
                           padding: const EdgeInsetsDirectional.only(
                             top: AppSpacing.xxl,
