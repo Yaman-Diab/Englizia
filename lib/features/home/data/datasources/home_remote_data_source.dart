@@ -39,11 +39,12 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         code: ApiErrorCodes.noTrackJoined,
       );
     }
-    final [me, map, review, summary] = await Future.wait([
+    final [me, map, review, summary, profile] = await Future.wait([
       _client.get(ApiEndpoints.me),
       _client.get(ApiEndpoints.levelMap(trackId)),
       _aside(ApiEndpoints.reviewToday),
       _aside(ApiEndpoints.progressSummary),
+      _aside(ApiEndpoints.profile),
     ]);
     return HomeModel(
       homeFromServer(
@@ -55,11 +56,13 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
             : null,
         review: review == null ? null : asJsonMap(review),
         summary: summary == null ? null : asJsonMap(summary),
+        profile: profile == null ? null : asJsonMap(profile),
       ),
     );
   }
 
-  /// A part home shows without: the day's review, today and the week.
+  /// A part home shows without: the day's review, today with the week and
+  /// the streak, the count of every lesson done.
   Future<Object?> _aside(String path) async {
     try {
       return await _client.get(path);

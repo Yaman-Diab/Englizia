@@ -523,7 +523,7 @@ class _Question extends StatelessWidget {
                       lessonExplanation: question.explanation,
                     ),
                   ),
-                  onReport: cubit.report,
+                  onReport: state.reports ? cubit.report : null,
                   onRetry: cubit.retry,
                   onSkip: cubit.skip,
                 )

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
@@ -152,6 +153,38 @@ void main() {
       await answerLesson(subject);
 
       expect(subject.state.explains, isFalse);
+    });
+
+    testWidgets('«أبلغ عن مشكلة» shows only where a report has somewhere '
+        'to go', (tester) async {
+      Future<void> pumpChecked({required bool reports}) async {
+        lessons.canReport = reports;
+        final subject = cubit();
+        await tester.pumpLocalized(
+          BlocProvider.value(
+            value: subject,
+            child: ExercisePage(
+              onExit: () {},
+              onFinished: (_) {},
+              onExplain: (_) {},
+            ),
+          ),
+        );
+        await subject.start();
+        subject.select((subject.state.question! as ChoiceExercise).answerId);
+        await subject.check();
+        await tester.settleEntrance(const Duration(seconds: 1));
+      }
+
+      await pumpChecked(reports: true);
+      expect(find.byTooltip('lesson_report'.tr()), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+
+      await pumpChecked(reports: false);
+      expect(find.byTooltip('lesson_report'.tr()), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('the bar counts the lesson’s questions alone', (tester) async {

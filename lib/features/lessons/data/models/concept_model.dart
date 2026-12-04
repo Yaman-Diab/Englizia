@@ -40,6 +40,7 @@ final class ConceptBankModel {
         ?_silent(asJsonMap(item)),
     ],
     rule: _rule(json.readMap('stations')),
+    reports: json.readBool('reports') ?? true,
   );
 
   static SilentQuestion? _silent(Map<String, Object?> json) {

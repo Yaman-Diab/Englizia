@@ -91,6 +91,25 @@ void main() {
       expect(week.days[5].minutes, 63);
     });
 
+    test('the streak and its freezes, as the dev server answered '
+        '(2026-12-04)', () async {
+      await answer(
+        () => FakeResponse(200, body: apiFixture('app_me_profile_streak')),
+      );
+
+      final profile = switch (await repository.getProfile()) {
+        Ok(:final value) => value,
+        Err(:final failure) => fail('$failure'),
+      };
+
+      final streak = profile.streak!;
+      expect((streak.current, streak.longest), (1, 1));
+      expect((streak.freezes, streak.maxFreezes), (1, 3));
+      expect(streak.nextFreezeWeekday, DateTime.saturday);
+      expect(profile.week, isNotNull);
+      expect(profile.lessonsDone, 2);
+    });
+
     test('a school student\u2019s track reads as one', () async {
       final body = apiFixture('app_me_profile_guest');
       final tracks = (body['data']! as Map)['tracks'] as List;

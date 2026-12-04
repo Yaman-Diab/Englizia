@@ -46,6 +46,7 @@ HomeSnapshot _home({
   Map<String, Object?>? placement,
   Map<String, Object?>? review,
   Map<String, Object?>? summary,
+  Map<String, Object?>? profile,
 }) {
   final json = _data(map);
   change?.call(json);
@@ -57,6 +58,7 @@ HomeSnapshot _home({
       placement: placement,
       review: review,
       summary: summary,
+      profile: profile,
     ),
   ).toEntity();
 }
@@ -286,6 +288,95 @@ void main() {
       expect(week.goalDays, 1);
     });
 
+    test('the streak with its freezes, as the dev server answered '
+        '(2026-12-04): the flame shows', () {
+      final home = _home(summary: _data('app_progress_summary_streak'));
+
+      final streak = home.streak!;
+      expect((streak.current, streak.longest), (1, 1));
+      expect((streak.freezes, streak.maxFreezes), (1, 3));
+      expect(streak.nextFreezeWeekday, DateTime.saturday, reason: '12-05');
+      expect(home.events, isEmpty, reason: 'nothing happened to it');
+    });
+
+    test('a freeze used, or the streak broken, is a notice known by its '
+        'kind and its day, so one shown isn’t shown again', () {
+      Map<String, Object?> summary(Map<String, Object?> event) {
+        final json = _data('app_progress_summary_streak');
+        (json['streak']! as Map<String, Object?>)['lastEvent'] = event;
+        return json;
+      }
+
+      final used = _home(
+        summary: summary({
+          'type': 'freeze_used',
+          'localDate': '2026-12-03',
+          'count': 12,
+          'brokenLength': null,
+        }),
+      ).events.single;
+      expect(used.id, 'freeze_used:2026-12-03');
+      expect(used.kind, HomeEventKind.freezeUsed);
+      expect(used.on, DateTime(2026, 12, 3));
+      expect((used.streak, used.freezesLeft), (12, 1));
+
+      final broken = _home(
+        summary: summary({
+          'type': 'broken',
+          'localDate': '2026-12-04',
+          'count': null,
+          'brokenLength': 9,
+        }),
+      ).events.single;
+      expect(broken.id, 'broken:2026-12-04');
+      expect(broken.kind, HomeEventKind.streakBroken);
+      expect(broken.streak, 9);
+
+      expect(
+        _home(
+          summary: summary({
+            'type': 'something new',
+            'localDate': '2026-12-04',
+          }),
+        ).events,
+        isEmpty,
+      );
+    });
+
+    test('a frozen day of the week is one', () {
+      final json = _data('app_progress_summary_streak');
+      final days = (json['week']! as Map<String, Object?>)['days']! as List;
+      (days[3] as Map<String, Object?>)['frozen'] = true;
+
+      final week = _home(summary: json).week!;
+
+      expect(week.days[3].frozen, isTrue);
+      expect(week.days[4].frozen, isFalse);
+    });
+
+    test('every lesson done is the profile’s count, in every level; this '
+        'level’s without it', () {
+      expect(_home().learner.lessonsDone, 1);
+      expect(
+        _home(profile: _data('app_me_profile_streak')).learner.lessonsDone,
+        2,
+      );
+    });
+
+    test('a child’s stars are their points', () {
+      final summary = _data('app_progress_summary_streak');
+      (summary['points']! as Map<String, Object?>)['total'] = 37;
+
+      expect(_home(summary: summary).learner.stars, isNull);
+      expect(
+        _home(
+          summary: summary,
+          change: (map) => map['kidsMode'] = true,
+        ).learner.stars,
+        37,
+      );
+    });
+
     test('home draws its ring by it, with no flame while the server says '
         'no streak', () {
       final home = _home(summary: _data('app_progress_summary'));
@@ -511,6 +602,7 @@ void main() {
         '/api/v1/app/enrollments/$_track/map',
         '/api/v1/app/review/today',
         '/api/v1/app/progress/summary',
+        '/api/v1/app/me/profile',
       });
       expect(home.units, hasLength(2));
       expect(home.review, isNull, reason: 'the call failed: home without it');

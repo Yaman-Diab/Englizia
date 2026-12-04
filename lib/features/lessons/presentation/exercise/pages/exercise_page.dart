@@ -218,7 +218,7 @@ class _Footer extends StatelessWidget {
             lessonExplanation: question.explanation,
           ),
         ),
-        onReport: cubit.report,
+        onReport: state.reports ? cubit.report : null,
         onRetry: cubit.retrySpeech,
         onSkip: cubit.skipQuestion,
       );

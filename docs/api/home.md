@@ -1,6 +1,6 @@
 # Home: the «تعلّم» tab
 
-Status: **live in part.** The server has no call for home. In its place the app reads five live ones (docs/api/openapi.json) and puts them in the shape below, which the mock still serves whole (`assets/mock/home/`: the general track, Emar, and a child's with `env/mock_kids.json`, with the design's frames as scenarios on the dev page): the account (`GET /api/v1/app/me`), the joined tracks (`GET /api/v1/app/enrollments`), the active track's map (`GET /api/v1/app/enrollments/{trackId}/map`), today with its week (`GET /api/v1/app/progress/summary`, [progress.md](progress.md)) and what is due for review (`GET /api/v1/app/review/today`). Real answers: `test/fixtures/api/app_map_*.json`, `app_enrollments_one.json`, `app_me_guest.json` and `app_review_today*.json`. The streak and the one-time notices aren't on the server yet, so against it home draws its ring and today's minutes with no flame, and the review box and «تدرّب»'s badge (STATUS D-092).
+Status: **live in part.** The server has no call for home. In its place the app reads five live ones (docs/api/openapi.json) and puts them in the shape below, which the mock still serves whole (`assets/mock/home/`: the general track, Emar, and a child's with `env/mock_kids.json`, with the design's frames as scenarios on the dev page): the account (`GET /api/v1/app/me`), the joined tracks (`GET /api/v1/app/enrollments`), the active track's map (`GET /api/v1/app/enrollments/{trackId}/map`), today with its week (`GET /api/v1/app/progress/summary`, [progress.md](progress.md)) and what is due for review (`GET /api/v1/app/review/today`). Real answers: `test/fixtures/api/app_map_*.json`, `app_enrollments_one.json`, `app_me_guest.json` and `app_review_today*.json`. So against it home draws its ring with today's minutes, the flame with the streak, its one-time cards (a freeze used, the streak broken), and the review box and «تدرّب»'s badge. `welcomeBack` is the app's own to work out, and isn't yet (STATUS D-092).
 Requirements: student doc §6.1 (home), §6.2 (units), §3.1–§3.2 (tracks), §5.3 (email reminder), §12.3 (level check), §13.5 (kids), §14 (Emar), §15 (streak, freezes), §21 (offline). Design `Home Archipelago`.
 
 ## What the server has (live)
@@ -30,7 +30,7 @@ One read of the tracks, then the account, the active track's map, the progress s
 | From | In the app's shape |
 |---|---|
 | `GET /app/me`: `displayName`, `emailVerified`, `accountType`, `authMethods` | `learner.name`, `emailVerified`, `signIn`: `guest` for a guest account (its `authMethods` is empty), else `email` with `password` among `authMethods`, then `google`, then `apple` |
-| The map's completed lessons | `learner.lessonsDone`: those of this level only, as the server has no count of all (question 2) |
+| `GET /app/me/profile`: `lessonsDone` | `learner.lessonsDone`: every lesson finished, in every level and track (the backend, 2026-12-04). If that call fails, this level's completed lessons from the map stand in |
 | `GET /app/enrollments` `items[]` | `enrollments[]`: the track's id stands for the enrollment's too, as the server names an enrollment by its track; `track.nameAr`, the level's names, `unitNo`, `unitCount`, `isActive`. The active one's cover is its unit's, the others' their track's |
 | An enrollment's `track.onboardingAudience` | `audience`: `adult`, `child` or `school_student`. An enrollment without it is read from its `child`, its track's `kidsMode` and `levelLabel` |
 | `unlockMode` | `enrollment.ordered`: false for `all_open` |
@@ -40,7 +40,7 @@ One read of the tracks, then the account, the active track's map, the progress s
 | `units[].test` | The unit's last stone, a `unitReview` done once `passed`, which opens the test; home's counts and preview leave it out ([unit-tests.md](unit-tests.md)) |
 | `levelCheck` | `cards.levelSuggestion`, as the server sends it: «انتقل / ابقَ» ([unit-tests.md](unit-tests.md)) |
 | `GET /app/placement?trackId=`, asked only while the enrollment's `placementPending` | `cards.placement.estimatedMinutes`, from `test.estimatedSeconds` without and with the deciding stage; home shows without the card if that call fails |
-| `GET /app/progress/summary` | `week`: its days' whole minutes, today among them, against the goal ([progress.md](progress.md)); home shows the frame with no ring if that call fails |
+| `GET /app/progress/summary` | `week`: its days' whole minutes and frozen days, today among them, against the goal; `streak`, and `events` from its `lastEvent`; a child's `stars` from `points.total` ([progress.md](progress.md)). Home shows the frame with no ring and no flame if that call fails |
 | `GET /app/review/today` | `review`, below; home shows without it if that call fails |
 
 With no track joined there is no home to draw: the account is led through onboarding's steps, and given its answers (ADR 23).
@@ -213,8 +213,8 @@ The common errors (`README.md`). Offline, the phone shows what it kept with «ل
 
 ## Questions for the backend team
 
-1. Home is put together from the account, the tracks, the map, the progress summary (the week, found on the dev server, [progress.md](progress.md)) and the day's review (answered by B-35). Where will the rest come from: the streak and its freezes, and the one-time notices (a freeze used, the streak broken)?
-2. The lessons a learner has finished in all, for the first day and the email reminder: the map only has this level's.
+1. Answered (2026-12-04): today, the week, the streak with its freezes and the one-time notices are all in `GET /app/progress/summary` ([progress.md](progress.md)); the day's review in its own call (B-35).
+2. Answered (2026-12-04): `lessonsDone` in `GET /app/me/profile` is every lesson finished, in every level and track.
 3. A lesson `in_progress`: is where it stopped kept, for another phone?
 4. Answered (B-33b, 2026-11-24): a unit's `test` is its unit test's state ([unit-tests.md](unit-tests.md)).
-5. `welcomeBack` (three days without activity, by the learner's day), the AI's conversation among a unit's lessons, a kid's stars and recorded titles: will the map carry them?
+5. Answered (2026-12-04), none of it in the map now: `welcomeBack` has no field and is the app's to work out; the AI's conversation will be a lesson of `type: conversation` among the unit's, with `features.aiConversation`, once the AI's provider is chosen (no such lesson in the content yet); a child's stars for a lesson are its `best` in the map (`firstTryCorrect` of `questionCount`) and their total `points.total`; a unit's spoken name (14.20) and a lesson's picture (14.17) are put off, and will come as optional fields of the unit and the lesson.

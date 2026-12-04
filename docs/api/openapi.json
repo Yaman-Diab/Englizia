@@ -136,7 +136,7 @@
             }
           },
           "401": {
-            "description": "`auth.invalid_credentials`: wrong email or password, or a deleted account (one answer for all).",
+            "description": "`auth.invalid_credentials`: wrong email or password, or an account deleted for good (one answer for all). An account whose deletion is pending signs in and cancels it (deletionCancelled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -235,7 +235,7 @@
             }
           },
           "403": {
-            "description": "`auth.account_disabled`: the account was disabled from the dashboard.",
+            "description": "`auth.account_disabled`: the account was disabled from the dashboard. `auth.invitation_pending`: the account was invited from the dashboard (A17) and has not set its password yet; open the invitation link first.",
             "content": {
               "application/json": {
                 "schema": {
@@ -334,7 +334,7 @@
             }
           },
           "403": {
-            "description": "`auth.account_disabled`: the account was disabled from the dashboard.",
+            "description": "`auth.account_disabled`: the account was disabled from the dashboard. `auth.invitation_pending`: the account was invited from the dashboard (A17) and has not set its password yet; open the invitation link first.",
             "content": {
               "application/json": {
                 "schema": {
@@ -957,6 +957,75 @@
           },
           "503": {
             "description": "`auth.apple_not_configured`: the server has no Android package name. A setup error on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/apple/notifications": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleNotificationRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleNotificationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleNotificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`auth.apple_notification_invalid`: the payload failed Apple's checks; nothing was written. `validation.failed`: a field is missing or invalid; the details list names each field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit.exceeded`: too many requests; wait for the seconds in Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server.unexpected`: a fault on our side; quote the traceId when reporting it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3033,6 +3102,110 @@
         ]
       }
     },
+    "/api/v1/app/me/deletion": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfAccountDeletionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple token failed its checks, is older than 10 minutes, or is another account's. `auth.current_password_invalid`: wrong password. `validation.failed`: two ways at once (`one_of`) or a field too long.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account.deletion_not_allowed`: an Admin, Teacher or trial account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`auth.locked_out`: 5 wrong passwords lock the account for 5 minutes (Retry-After). `rate_limit.exceeded`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/app/mistake-bank": {
       "get": {
         "tags": [
@@ -4581,6 +4754,51 @@
   },
   "components": {
     "schemas": {
+      "AccountDeletionDto": {
+        "required": [
+          "status",
+          "requestedAt",
+          "deletesAt",
+          "source",
+          "channel"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AccountDeletionStatus"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletesAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DeletionSource"
+          },
+          "channel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeletionChannel"
+              }
+            ]
+          }
+        }
+      },
+      "AccountDeletionStatus": {
+        "enum": [
+          "scheduled",
+          "deleted"
+        ]
+      },
       "AccountType": {
         "enum": [
           "standard",
@@ -4659,6 +4877,52 @@
             "items": {
               "$ref": "#/components/schemas/ErrorDetail"
             }
+          }
+        }
+      },
+      "ApiResponseOfAccountDeletionDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountDeletionDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
           }
         }
       },
@@ -5941,6 +6205,36 @@
           }
         }
       },
+      "AppleNotificationRequest": {
+        "required": [
+          "payload"
+        ],
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "string"
+          }
+        }
+      },
+      "AppleReauth": {
+        "required": [
+          "identityToken",
+          "authorizationCode",
+          "nonce"
+        ],
+        "type": "object",
+        "properties": {
+          "identityToken": {
+            "type": "string"
+          },
+          "authorizationCode": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          }
+        }
+      },
       "AppleSignInRequest": {
         "required": [
           "identityToken",
@@ -6418,6 +6712,7 @@
           "learningSeconds",
           "goalMinutes",
           "goalMet",
+          "frozen",
           "xp"
         ],
         "type": "object",
@@ -6446,6 +6741,9 @@
           "goalMet": {
             "type": "boolean"
           },
+          "frozen": {
+            "type": "boolean"
+          },
           "xp": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -6456,12 +6754,70 @@
           }
         }
       },
+      "DeleteAccountRequest": {
+        "required": [
+          "password",
+          "google",
+          "apple"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "google": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GoogleReauth"
+              }
+            ]
+          },
+          "apple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AppleReauth"
+              }
+            ]
+          }
+        }
+      },
+      "DeletionChannel": {
+        "enum": [
+          "whatsapp",
+          "email",
+          "other",
+          null
+        ]
+      },
+      "DeletionSource": {
+        "enum": [
+          "app",
+          "dashboard",
+          "apple"
+        ]
+      },
       "DevicePlatform": {
         "enum": [
           "android",
           "ios",
           "web",
           null
+        ]
+      },
+      "EmailTokenPurpose": {
+        "enum": [
+          "email_verification",
+          "password_reset",
+          "staff_invite"
         ]
       },
       "EnrollmentChildDto": {
@@ -6785,6 +7141,17 @@
           }
         },
         "description": "body when `template` is gap_typing."
+      },
+      "GoogleReauth": {
+        "required": [
+          "idToken"
+        ],
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string"
+          }
+        }
       },
       "GoogleSignInRequest": {
         "required": [
@@ -9820,6 +10187,7 @@
           "wordBank",
           "points",
           "week",
+          "streak",
           "placement"
         ],
         "type": "object",
@@ -9890,6 +10258,9 @@
           },
           "week": {
             "$ref": "#/components/schemas/WeekDto"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakDto"
           },
           "placement": {
             "oneOf": [
@@ -10074,7 +10445,8 @@
         "required": [
           "today",
           "week",
-          "points"
+          "points",
+          "streak"
         ],
         "type": "object",
         "properties": {
@@ -10086,6 +10458,9 @@
           },
           "points": {
             "$ref": "#/components/schemas/PointsDto"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakDto"
           }
         }
       },
@@ -10430,12 +10805,16 @@
       },
       "ResetTokenInfo": {
         "required": [
-          "email"
+          "email",
+          "purpose"
         ],
         "type": "object",
         "properties": {
           "email": {
             "type": "string"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/EmailTokenPurpose"
           }
         }
       },
@@ -11365,6 +11744,121 @@
           }
         }
       },
+      "StreakDto": {
+        "required": [
+          "current",
+          "longest",
+          "freezes",
+          "lastEvent"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "longest": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "freezes": {
+            "$ref": "#/components/schemas/StreakFreezesDto"
+          },
+          "lastEvent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StreakEventDto"
+              }
+            ]
+          }
+        }
+      },
+      "StreakEventDto": {
+        "required": [
+          "type",
+          "localDate",
+          "count",
+          "brokenLength"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/StreakEventType"
+          },
+          "localDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "brokenLength": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "StreakEventType": {
+        "enum": [
+          "freeze_used",
+          "broken"
+        ]
+      },
+      "StreakFreezesDto": {
+        "required": [
+          "available",
+          "max",
+          "nextGrantOn"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "max": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "nextGrantOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "StreakGoalOption": {
         "required": [
           "days",
@@ -11678,6 +12172,7 @@
           "concepts",
           "activity",
           "today",
+          "streak",
           "serverTime"
         ],
         "type": "object",
@@ -11744,6 +12239,9 @@
           },
           "today": {
             "$ref": "#/components/schemas/TodayDto"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakDto"
           },
           "serverTime": {
             "type": "string",
@@ -12036,6 +12534,7 @@
           "refreshTokenExpiresAt",
           "deviceId",
           "isNewUser",
+          "deletionCancelled",
           "user"
         ],
         "type": "object",
@@ -12068,6 +12567,9 @@
             "type": "string"
           },
           "isNewUser": {
+            "type": "boolean"
+          },
+          "deletionCancelled": {
             "type": "boolean"
           },
           "user": {
@@ -12457,6 +12959,7 @@
           "levelCheck",
           "xp",
           "today",
+          "streak",
           "serverTime"
         ],
         "type": "object",
@@ -12559,6 +13062,9 @@
           },
           "today": {
             "$ref": "#/components/schemas/TodayDto"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakDto"
           },
           "serverTime": {
             "type": "string",
@@ -13211,6 +13717,7 @@
         "required": [
           "results",
           "today",
+          "streak",
           "serverTime"
         ],
         "type": "object",
@@ -13223,6 +13730,9 @@
           },
           "today": {
             "$ref": "#/components/schemas/TodayDto"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakDto"
           },
           "serverTime": {
             "type": "string",

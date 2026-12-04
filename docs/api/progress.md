@@ -1,6 +1,6 @@
 # Learning time, today and the week, and points
 
-Status: **live** on the dev server, read from its App API document (`openapi.json`) and its own answers (tried 2026-12-03 with a test guest). **No note from the backend covers it yet**: what the document and the answers don't say is assumed, and listed under the questions below.
+Status: **live** on the dev server, read from its App API document (`openapi.json`) and its own answers (tried 2026-12-03 and 2026-12-04 with test guests). The backend's answers of 2026-12-04 cover the summary and the streak; **no note covers learning time yet**: what the document and the answers don't say of it is assumed, and listed under the questions below.
 Requirements: student doc §6.1 (today against the goal, the ring), §15 (the daily goal, the streak), §19.1 («أنا»: points, the week).
 
 The server adds up the time a learner spends learning, by their day, against their daily goal. The app measures the time and sends it; the server's sums come back for home's ring and «أنا»'s week. Points (XP) are the server's own, given with each answer.
@@ -38,28 +38,32 @@ A stretch is said as its page starts to leave, kept on the phone, and sent at on
 
 ## Today and the week: `GET /api/v1/app/progress/summary`
 
-Any session. Real answers: `test/fixtures/api/app_progress_summary.json` (40 seconds one day, 3816 the next, its goal met) and `app_progress_summary_empty.json`.
+Any session. Real answers: `test/fixtures/api/app_progress_summary.json` (40 seconds one day, 3816 the next, its goal met), `app_progress_summary_empty.json`, and `app_progress_summary_streak.json` (with the streak, 2026-12-04).
 
 ```json
 { "today": { "localDate": "2026-12-03", "learningSeconds": 3816, "goalMinutes": 10, "goalMet": true, "xp": 0 },
   "week": { "weekStart": "2026-11-28", "goalMinutes": 10, "goalMetDays": 1,
             "days": [ { "localDate": "2026-11-28", "learningSeconds": 0, "goalMinutes": null, "goalMet": false, "xp": 0 }, "…seven, Saturday to Friday" ] },
-  "points": { "total": 0, "week": 0 } }
+  "points": { "total": 0, "week": 0 },
+  "streak": { "current": 1, "longest": 1, "freezes": { "available": 1, "max": 3, "nextGrantOn": "2026-12-05" }, "lastEvent": null } }
 ```
 
 | Field | The app |
 |---|---|
-| `week.days[]` | Home's and «أنا»'s week, in the app's own shape (`server_week.dart`): each day's `localDate` and its whole minutes (`learningSeconds` over 60, never rounded up, so a goal shows met when its seconds are) |
+| `week.days[]` | Home's and «أنا»'s week, in the app's own shape (`server_week.dart`): each day's `localDate`, its whole minutes (`learningSeconds` over 60, never rounded up, so a goal shows met when its seconds are) and whether a freeze kept it (`frozen`). The day starts at 00:00 in the learner's time zone |
 | `today.localDate` | Which of the week's days is today. The profile says none, so there today is the phone's own date |
 | `week.goalMinutes` | The daily goal the ring is drawn against |
 | `today.learningSeconds`, `goalMinutes`, `goalMet`, `xp`; a day's `goalMinutes`, `goalMet`, `xp`; `goalMetDays`, `weekStart` | Not read: the week's days give them |
-| `points` | Not read here: «أنا» reads the profile's |
+| `points` | A child's stars on home are `points.total` (the backend, 2026-12-04); else «أنا» reads the profile's |
+| `streak.current`, `longest` | The flame's count, and the longest streak |
+| `streak.freezes` | `available` of `max` freezes, and the weekday of `nextGrantOn` for «يُضاف واحد…». Not shown in kids mode |
+| `streak.lastEvent` | `{type, localDate, count, brokenLength}`, `type` being `freeze_used` or `broken`: home's one-time card, known by its `type` and `localDate` (the app's id for it is `type:localDate`), remembered on the phone once shown and never shown again. Its number is `brokenLength` for a streak broken, `count` for a freeze used. Another `type` is skipped. Not seen on the dev server, where every guest's is null: read from the backend's answer |
 
 Home asks for it with its other calls, and shows without it when it fails (the frame with no ring). Before it asks, it sends the time and the review answers still on the phone, so a lesson just left is counted. The same `today` comes in every sync reply, in a word-bank review's and in a unit test's result; the app reads none of those (question 5).
 
-**The profile** (`GET /api/v1/app/me/profile`, [me.md](me.md)) carries the same `week` and `points` (`test/fixtures/api/app_me_profile_week.json`), which «أنا» shows as its week's card and its points.
+**The profile** (`GET /api/v1/app/me/profile`, [me.md](me.md)) carries the same `week`, `points` and `streak` (`test/fixtures/api/app_me_profile_week.json`, `app_me_profile_streak.json`), which «أنا» shows as its week's card, its points and its streak with the freezes.
 
-**The streak isn't here.** Only `streakGoalDays` (the challenge chosen in onboarding) is on the account: no count of days, no freezes, no one-time notices. So home draws its ring with no flame, and «أنا» no streak card (question 2).
+**The streak** came on 2026-12-04, in the summary, the profile, and every reply that can move it (`POST /app/sync`, a word-bank review's, a unit test's result). The app reads the summary's and the profile's; the replies' aren't read (question 5), as home asks the summary again whenever it returns.
 
 ## Points (XP)
 
@@ -72,9 +76,9 @@ The server gives them: `xp` on each answer's result and on a completed lesson in
 ## Questions for the backend team
 
 1. What counts as learning time? The app counts the time a learning page is in front with the app on the screen, a paused video or an idle learner included. Should idle time be left out, and is there a kind for the AI's conversation?
-2. The streak: where will the count of days, the freezes and the one-time notices (a freeze used, the streak broken) come from? Only `streakGoalDays` is there.
+2. Answered (2026-12-04): the streak, its freezes and its last one-time notice are in `streak`, in the summary and beside it (above).
 3. A stretch whose `endedAt` is a week old, or two hours ahead, was taken, and the week-old one was added to **today**. Which day does a stretch count on, and how old may it be?
 4. Is 200 the most `activity` in a batch, as for `attempts`?
-5. `today` in each reply: may the app trust it in place of `GET /app/progress/summary`?
+5. `today` and `streak` in each reply: the backend says the flame can follow them with no second call (2026-12-04). The app asks the summary again as home returns instead; reading the replies would save that call.
 6. A lesson's points for its end screen: is `lessons[].xp` in the sync reply the lesson's whole (its answers' and its completion's), and is it given again when the lesson is answered a second time?
 7. `kidsDailyGoalMinutes`: is a child's goal fixed at it, with no choice in a child's onboarding and settings?

@@ -14,6 +14,7 @@ final class Lesson extends Equatable {
     required this.exercises,
     this.xpPerAnswer,
     this.explainEnabled = false,
+    this.reports = true,
     this.outline = const LessonOutline(),
     this.grammar,
     this.reader,
@@ -30,6 +31,9 @@ final class Lesson extends Equatable {
 
   /// «اشرح لي» is on: by the track's settings and the day's limit.
   final bool explainEnabled;
+
+  /// «أبلغ عن مشكلة» has somewhere to go: the server takes no report yet.
+  final bool reports;
 
   /// Its place in the unit, for its end.
   final LessonOutline outline;

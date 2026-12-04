@@ -49,8 +49,8 @@ final class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   /// The phone's clock, for which of the week's days is today.
   final DateTime Function() now;
 
-  /// The server's week is put in the app's own shape; the profile says no
-  /// day of its own, so today is the phone's.
+  /// The server's week and streak are put in the app's own shape; the
+  /// profile says no day of its own, so today is the phone's.
   @override
   Future<ProfileModel> getProfile() async {
     final json = asJsonMap(await _client.get(ApiEndpoints.profile));
@@ -60,7 +60,8 @@ final class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       json.readMap('week'),
       today: '${today.year}-${two(today.month)}-${two(today.day)}',
     );
-    return ProfileModel(week == null ? json : {...json, 'week': week});
+    final streak = streakFromServer(json.readMap('streak'));
+    return ProfileModel({...json, 'week': ?week, 'streak': ?streak});
   }
 
   /// `PUT /api/v1/app/me` takes the whole account's settings, so the time

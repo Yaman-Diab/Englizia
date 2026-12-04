@@ -63,7 +63,10 @@ class FeedbackSheet extends StatefulWidget {
   final FeedbackClip clip;
   final VoidCallback onNext;
   final VoidCallback onExplain;
-  final ValueChanged<ProblemReason> onReport;
+
+  /// «أبلغ عن مشكلة»; none where a report has nowhere to go, and then the
+  /// button isn't there.
+  final ValueChanged<ProblemReason>? onReport;
 
   /// A sentence not heard well enough: try again, or move on uncounted.
   final VoidCallback onRetry;
@@ -113,7 +116,7 @@ class _FeedbackSheetState extends State<FeedbackSheet>
   Future<void> _report() async {
     final reason = await showReportSheet(context);
     if (reason == null || !mounted) return;
-    widget.onReport(reason);
+    widget.onReport?.call(reason);
     setState(() => _thanks = true);
     _thanksTimer?.cancel();
     _thanksTimer = Timer(AppMotion.toastHold, () {
@@ -186,7 +189,7 @@ class _FeedbackSheetState extends State<FeedbackSheet>
                       clip: widget.clip,
                       tone: tone,
                       onExplain: widget.onExplain,
-                      onReport: _report,
+                      onReport: widget.onReport == null ? null : _report,
                     ),
                   ),
                 ),
@@ -295,7 +298,7 @@ class _Content extends StatelessWidget {
   final FeedbackClip clip;
   final ToneColors tone;
   final VoidCallback onExplain;
-  final VoidCallback onReport;
+  final VoidCallback? onReport;
 
   /// The report button is taller than the title row by this much on each side;
   /// the gaps around the row allow for it.
@@ -407,20 +410,21 @@ class _Content extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(
-                onPressed: onReport,
-                tooltip: 'lesson_report'.tr(),
-                color: context.colors.textSecondary,
-                style: IconButton.styleFrom(
-                  padding: EdgeInsetsDirectional.zero,
-                  fixedSize: const Size.square(AppSizes.minTapTarget),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              if (onReport != null)
+                IconButton(
+                  onPressed: onReport,
+                  tooltip: 'lesson_report'.tr(),
+                  color: context.colors.textSecondary,
+                  style: IconButton.styleFrom(
+                    padding: EdgeInsetsDirectional.zero,
+                    fixedSize: const Size.square(AppSizes.minTapTarget),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(
+                    Icons.outlined_flag_rounded,
+                    size: _Mark.size - 12,
+                  ),
                 ),
-                icon: const Icon(
-                  Icons.outlined_flag_rounded,
-                  size: _Mark.size - 12,
-                ),
-              ),
             ],
           ),
         ),

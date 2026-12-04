@@ -19,6 +19,7 @@ final class ConceptSessionState extends Equatable {
   const ConceptSessionState({
     this.concepts = const [],
     this.rule = const StationRule(),
+    this.reports = true,
     this.index = 0,
     this.stage = ConceptStage.card,
     this.draft,
@@ -35,6 +36,9 @@ final class ConceptSessionState extends Equatable {
 
   /// The bank's waits, for the stations drawn.
   final StationRule rule;
+
+  /// «أبلغ عن مشكلة» shows.
+  final bool reports;
   final int index;
   final ConceptStage stage;
   final ExerciseDraft? draft;
@@ -57,6 +61,7 @@ final class ConceptSessionState extends Equatable {
   ConceptSessionState copyWith({
     List<Concept>? concepts,
     StationRule? rule,
+    bool? reports,
     int? index,
     ConceptStage? stage,
     ExerciseDraft? Function()? draft,
@@ -70,6 +75,7 @@ final class ConceptSessionState extends Equatable {
   }) => ConceptSessionState(
     concepts: concepts ?? this.concepts,
     rule: rule ?? this.rule,
+    reports: reports ?? this.reports,
     index: index ?? this.index,
     stage: stage ?? this.stage,
     draft: draft != null ? draft() : this.draft,
@@ -86,6 +92,7 @@ final class ConceptSessionState extends Equatable {
   List<Object?> get props => [
     concepts,
     rule,
+    reports,
     index,
     stage,
     draft,
@@ -124,6 +131,7 @@ class ConceptSessionCubit extends Cubit<ConceptSessionState> {
       ConceptSessionState(
         concepts: bank?.due ?? const [],
         rule: bank?.rule ?? const StationRule(),
+        reports: bank?.reports ?? true,
       ),
     );
   }

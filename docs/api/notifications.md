@@ -1,6 +1,6 @@
 # Notifications
 
-Status: **proposed**, mock only. The app receives notifications through Firebase Cloud Messaging (ADR 21): Firebase project `engleazia`, the same Google Cloud project as Google sign-in. Nothing here is in `docs/api/openapi.json` yet.
+Status: **proposed**, mock only. The server's side comes with its notifications task (v1.0, after the comments; the backend, 2026-12-04): `PUT /app/devices/{deviceId}` with the `fcmToken`, signing out stopping it, and every `teacher_reply` carrying its `lessonId` for the link. Nothing of it is there yet; the path below is the app's own until then. The app receives notifications through Firebase Cloud Messaging (ADR 21): Firebase project `engleazia`, the same Google Cloud project as Google sign-in. Nothing here is in `docs/api/openapi.json` yet.
 
 ## `PUT /api/v1/app/me/push-token`
 

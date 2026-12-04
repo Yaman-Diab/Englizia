@@ -102,6 +102,9 @@ class FakeLessonRepository implements LessonRepository {
   final watchesSent = <WatchState>[];
   VideoQuality quality = VideoQuality.auto;
   bool explainEnabled = false;
+
+  /// «أبلغ عن مشكلة» shows on the lesson.
+  bool canReport = true;
   final saved = <String, ExerciseProgress>{};
   var sends = 0;
   var cleared = 0;
@@ -121,6 +124,7 @@ class FakeLessonRepository implements LessonRepository {
               exercises: exercises,
               xpPerAnswer: xpPerAnswer,
               explainEnabled: explainEnabled,
+              reports: canReport,
               outline: outline,
               grammar: grammar,
               reader: reader,
