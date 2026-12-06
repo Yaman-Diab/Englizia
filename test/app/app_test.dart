@@ -30,6 +30,9 @@ import 'package:englizia/features/account/presentation/verify_email/widgets/veri
 import 'package:englizia/features/home/domain/repositories/home_repository.dart';
 import 'package:englizia/features/home/presentation/home/pages/home_page.dart';
 import 'package:englizia/features/launch/presentation/splash/pages/splash_page.dart';
+import 'package:englizia/features/lessons/data/datasources/learning_time_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/repositories/learning_time_repository_impl.dart';
+import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/lessons/presentation/exercise/pages/exercise_page.dart';
 import 'package:englizia/features/lessons/presentation/explain/widgets/explain_sheet.dart';
@@ -488,6 +491,15 @@ void main() {
         ..registerLazySingleton<SettingsRepository>(FakeSettingsRepository.new)
         ..unregister<LessonRepository>()
         ..registerLazySingleton<LessonRepository>(FakeLessonRepository.new)
+        // A lesson still open at the end says its time as the tree goes,
+        // and a send through Dio would leave a timer behind it.
+        ..unregister<LearningTimeRepository>()
+        ..registerLazySingleton<LearningTimeRepository>(
+          () => LearningTimeRepositoryImpl(
+            const LearningTimeFakeDataSource(),
+            sl(),
+          ),
+        )
         ..unregister<ConnectivityService>()
         ..registerLazySingleton<ConnectivityService>(
           FakeConnectivityService.new,

@@ -45,6 +45,9 @@ class FakeMediaFiles implements MediaClient {
   /// Completes a fetch only once the test lets it.
   Completer<void>? hold;
 
+  /// Completes when a fetch has started to wait on [hold].
+  final held = Completer<void>();
+
   @override
   Future<Uint8List> fetch(
     Uri uri, {
@@ -52,7 +55,10 @@ class FakeMediaFiles implements MediaClient {
   }) async {
     final address = uri.replace(query: '').toString().replaceAll('?', '');
     fetched.add(address);
-    await hold?.future;
+    if (hold case final hold?) {
+      if (!held.isCompleted) held.complete();
+      await hold.future;
+    }
     final bytes = files[address];
     if (broken.contains(address) || bytes == null) {
       throw const NetworkException('connectionError');
