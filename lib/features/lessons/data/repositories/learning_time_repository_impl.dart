@@ -71,6 +71,9 @@ final class LearningTimeRepositoryImpl implements LearningTimeRepository {
     await _queue.flush();
   }
 
+  @override
+  bool get waiting => _keeping.isNotEmpty || _queue.entries.isNotEmpty;
+
   /// Those waiting go together, half of them when they are too many.
   Future<int> _sendRun(List<Map<String, Object?>> waiting) =>
       _send(waiting.take(_batch).toList());

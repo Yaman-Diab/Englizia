@@ -1,4 +1,5 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/features/lessons/data/models/server_unit.dart';
 import 'package:englizia/features/me/data/models/server_week.dart';
 
@@ -67,6 +68,79 @@ bool _back(Map<String, Object?>? summary) {
         today.day,
       ).difference(DateTime.utc(last.year, last.month, last.day)).inDays >=
       _awayDays;
+}
+
+/// [summary], the last one asked, moved on to the [today] and [streak] a
+/// later reply said (a sync's, a word review's, a unit test's result), so
+/// home needn't ask it again: today's day of the week takes the reply's
+/// numbers, and the points grow by what today's did.
+///
+/// Null when the reply can't stand for a summary, which is then asked:
+/// another day than the summary's, or a streak's notice that changed (a
+/// freeze used, given back, or the streak broken), as the week's days may
+/// have changed with it.
+Map<String, Object?>? summaryAfter(
+  Map<String, Object?> summary, {
+  required ServerDay today,
+  required Map<String, Object?>? streak,
+}) {
+  final was = summary.readMap('today');
+  final week = summary.readMap('week');
+  final days = [
+    for (final day in week?.readList('days') ?? const <Object?>[])
+      if (day is Map) day.cast<String, Object?>(),
+  ];
+  final earned = today.xp - (was?.readInt('xp') ?? 0);
+  if (streak == null ||
+      week == null ||
+      was?.readString('localDate') != today.localDate ||
+      earned < 0 ||
+      !days.any((day) => day.readString('localDate') == today.localDate) ||
+      _notice(summary.readMap('streak')) != _notice(streak)) {
+    return null;
+  }
+  final day = {
+    'localDate': today.localDate,
+    'learningSeconds': today.learningSeconds,
+    'goalMinutes': today.goalMinutes,
+    'goalMet': today.goalMet,
+    'xp': today.xp,
+  };
+  final points = summary.readMap('points');
+  return {
+    ...summary,
+    'today': day,
+    'week': {
+      ...week,
+      // A day that met its goal is one more of the week's.
+      if (week.readInt('goalMetDays') case final met?)
+        'goalMetDays':
+            met +
+            (today.goalMet ? 1 : 0) -
+            ((was?.readBool('goalMet') ?? false) ? 1 : 0),
+      'days': [
+        for (final other in days)
+          other.readString('localDate') == today.localDate
+              ? {...other, ...day}
+              : other,
+      ],
+    },
+    'streak': streak,
+    if (points != null)
+      'points': {
+        ...points,
+        for (final sum in const ['total', 'week'])
+          if (points.readInt(sum) case final had?) sum: had + earned,
+      },
+  };
+}
+
+/// A streak's one-time notice, by its kind and its day.
+String? _notice(Map<String, Object?>? streak) {
+  final event = streak?.readMap('lastEvent');
+  return event == null
+      ? null
+      : '${event.readString('type')}:${event.readString('localDate')}';
 }
 
 /// What is due today, as home's `review`: the word bank's words and the

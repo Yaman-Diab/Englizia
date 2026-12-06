@@ -40,7 +40,7 @@ One read of the tracks, then the account, the active track's map, the progress s
 | `units[].test` | The unit's last stone, a `unitReview` done once `passed`, which opens the test; home's counts and preview leave it out ([unit-tests.md](unit-tests.md)) |
 | `levelCheck` | `cards.levelSuggestion`, as the server sends it: «انتقل / ابقَ» ([unit-tests.md](unit-tests.md)) |
 | `GET /app/placement?trackId=`, asked only while the enrollment's `placementPending` | `cards.placement.estimatedMinutes`, from `test.estimatedSeconds` without and with the deciding stage; home shows without the card if that call fails |
-| `GET /app/progress/summary` | `week`: its days' whole minutes and frozen days, today among them, against the goal; `streak`, and `events` from its `lastEvent`; a child's `stars` from `points.total` ([progress.md](progress.md)). Home shows the frame with no ring and no flame if that call fails |
+| `GET /app/progress/summary` | `week`: its days' whole minutes and frozen days, today among them, against the goal; `streak`, and `events` from its `lastEvent`; a child's `stars` from `points.total` ([progress.md](progress.md)). Home shows the frame with no ring and no flame if that call fails. Not asked when a reply (a sync's, a word review's, a unit test's result) has said `today` and `streak` since home last showed them: the last summary is moved on to them |
 | `GET /app/review/today` | `review`, below; home shows without it if that call fails |
 
 With no track joined there is no home to draw: the account is led through onboarding's steps, and given its answers (ADR 23).

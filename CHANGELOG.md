@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A lesson's end shows today against your daily goal and your streak as the server counts them: the ring fills, and the days count up when this lesson reached the goal. A right answer shows the points it earns at once, with or without a connection.
 - Deleting your account from the settings works with the server: you confirm with your password or by signing in to Google again, the app tells you the day the account goes, and signing in before then keeps it. A guest's account is deleted at once.
 - «حسابك موقوف»: when the team suspends an account, a screen says so, with support's WhatsApp and email. A guest can check there whether the account works again.
 - «راسلنا عبر البريد» in the settings, beside WhatsApp, when the team has set a support address.

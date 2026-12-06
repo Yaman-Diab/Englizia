@@ -33,6 +33,7 @@ import 'package:englizia/core/network/token_refresh_service.dart';
 import 'package:englizia/core/network/update_required.dart';
 import 'package:englizia/core/notifications/notification_permission.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
+import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/security/screen_protection.dart';
 import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
@@ -91,6 +92,7 @@ Future<void> setupCoreDependencies(GetIt sl) async {
     ..registerLazySingleton(UpdateRequiredSignal.new)
     ..registerLazySingleton(() => AccountSuspension(sl()))
     ..registerLazySingleton(ServerClock.new)
+    ..registerLazySingleton(LearnerDay.new)
     ..registerLazySingleton<Dio>(
       () => DioFactory.createMainDio(
         baseUrl: AppConfig.baseUrl,
@@ -101,6 +103,7 @@ Future<void> setupCoreDependencies(GetIt sl) async {
         suspension: sl(),
         updateRequired: sl(),
         clock: sl(),
+        day: sl(),
       ),
     )
     ..registerLazySingleton(() => ApiClient(sl()))

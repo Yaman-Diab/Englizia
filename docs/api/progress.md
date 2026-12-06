@@ -60,26 +60,37 @@ Any session. Real answers: `test/fixtures/api/app_progress_summary.json` (40 sec
 | `streak.lastEvent` | `{type, localDate, count, brokenLength}`, `type` being `freeze_used` or `broken`: home's one-time card, known by its `type` and `localDate` (the app's id for it is `type:localDate`), remembered on the phone once shown and never shown again. A streak broken says `brokenLength`, the streak lost (`current` is then 0). A freeze used says the streak kept, which is `current`: `count` is the frozen days in a row, not its length, and isn't read. Another `type` is skipped. It comes the day after a whole day with the goal unmet, following a streak of a day or more, and goes once a goal is met after it. Not seen on the dev server, where every guest's is null: read from the backend's answers |
 | `lastActiveOn` | Coming (the backend, 2026-12-04): the last day **before today** with learning time or points, or null. «رجعت بعد غياب» is three days or more between it and `today.localDate` (S §6.1), read when it is there |
 
-Home asks for it with its other calls, and shows without it when it fails (the frame with no ring). Before it asks, it sends the time and the review answers still on the phone, so a lesson just left is counted. The same `today` comes in every sync reply, in a word-bank review's and in a unit test's result; the app reads none of those (question 5).
+Home asks for it with its other calls, and shows without it when it fails (the frame with no ring). Before it asks, it sends the time and the review answers still on the phone, so a lesson just left is counted.
 
 **The profile** (`GET /api/v1/app/me/profile`, [me.md](me.md)) carries the same `week`, `points` and `streak` (`test/fixtures/api/app_me_profile_week.json`, `app_me_profile_streak.json`), which «أنا» shows as its week's card, its points and its streak with the freezes.
 
-**The streak** came on 2026-12-04, in the summary, the profile, and every reply that can move it (`POST /app/sync`, a word-bank review's, a unit test's result). The app reads the summary's and the profile's; the replies' aren't read (question 5), as home asks the summary again whenever it returns.
+**The streak** came on 2026-12-04, in the summary, the profile, and every reply that can move it (`POST /app/sync`, a word-bank review's, a unit test's result). The app reads them all (below).
+
+## `today` and `streak` in every reply
+
+`POST /app/sync` (always, an empty one too), `POST /app/word-bank/reviews` and a unit test's result carry `today` and `streak` beside what they answer, as the summary has them. Real answers (a test guest, 2026-12-06): `test/fixtures/api/app_progress_summary_before_goal.json`, then a sync with 640 seconds of learning, `app_sync_goal_met.json` (`goalMet: true`, `streak.current: 1`), the summary after it, `app_progress_summary_goal_met.json`, and a review with no answers, `app_word_bank_reviews_empty.json`. A unit test's result with them wasn't tried.
+
+The app's client reads the two from every answer that carries a `today` object, whichever call it answers, and keeps the server's last word of them for the account (`LearnerDay`); elsewhere `today` is a date, and says nothing. The profile's `streak`, with no `today` beside it, isn't kept there: «أنا» shows its own. Two replies can arrive in the other order than the server made them, and a day's seconds and points only grow, so a reply behind what is kept (an earlier day, or the same day with fewer seconds or points) is left out. Nothing of it is computed on the phone, and it goes with the account.
+
+| Where | What it does with them |
+|---|---|
+| A lesson's end | Today against the goal and the streak, from where the lesson opened on them to where the replies left them: the ring fills, and the count rolls from 0 to 1 when this lesson met the goal. The lesson's time is said as its questions end and sent before the end reads the day, so the day counts it. While that time still waits (no connection), or before the server has said anything, the end shows without the card |
+| Home | When a reply has said the day since home last showed it, home doesn't ask the summary: the last summary is moved on to the reply's `today` and `streak` (today's day of the week takes its numbers, `goalMetDays` and `points` grow by what today's did), which is the summary the server gives after it (tried: the fixtures above). It is asked as before when nothing was said since (another phone may have moved the day), when the reply is of another day, and when the streak's `lastEvent` changed, as the week's frozen days may have changed with it |
 
 ## Points (XP)
 
 The server gives them: `xp` on each answer's result and on a completed lesson in the sync reply, on a unit test's result, `today.xp`, each day's `xp`, and `points {total, week}`. `system/config` has their values (`xpValues`: a first-try right answer 2, a later one 1, a lesson done 5, a shadowing sentence 1, a word review 1, a concept mastered 5, a conversation 10).
 
+**An answer's badge** («+2 XP» on a right answer's sheet) is shown at once, with or without a connection, from `xpValues.firstTryCorrect` and `laterCorrect`, asked for beside the lesson and kept with it. The server's rule (the backend's note B-25, §4.1): the first right answer to a question in a run with no hint earns the first, one after a mistake or with a hint the second, and a wrong answer, a skip and a right answer after a right one earn none. A question is answered once in a run on the phone, so the badge is the first value for an answer right with no hint, the second with one, and none otherwise: a matching finished after a wrong pair, a concept's silent question, and a value of 0. The numbers that count are the server's, which the lesson's end adds up. A unit test's `xp` isn't read: no screen shows it.
+
 **A lesson's end** shows the points of its run (the backend, 2026-12-04; `test/fixtures/api/app_sync_points_first.json`, `app_sync_points_again.json`): the sum of `attempts[].xp` of the run's answers (2 right at the first try, 1 after a mistake or a hint, 0 wrong) and `lessons[].xp`, which is the completion's alone (5) and comes only in the batch that completed the lesson for the first time. Done again under a new `runId`, the answers earn again and the completion doesn't: tried, 11 the first time and 6 the second. The app adds them up as each reply comes, kept on the phone with the run so closing the app loses none, and the end shows the sum. «أنا» reads the profile's `points`.
 
 ## `system/config`'s goals
 
-`dailyGoalOptions[{minutes, labelAr, isDefault}]`, `streakGoalOptions[{days, labelAr, isDefault}]`, `kidsDailyGoalMinutes`, `xpValues`, `supportEmail`, `deleteAccountUrl` (`test/fixtures/api/app_system_config_goals.json`). The first two are read ([settings.md](settings.md)); `labelEn` is coming beside `labelAr`, and is read when there.
+`dailyGoalOptions[{minutes, labelAr, isDefault}]`, `streakGoalOptions[{days, labelAr, isDefault}]`, `kidsDailyGoalMinutes`, `xpValues`, `supportEmail`, `deleteAccountUrl` (`test/fixtures/api/app_system_config_goals.json`). The first two are read ([settings.md](settings.md)), and `xpValues` for an answer's badge (above); `labelEn` is coming beside `labelAr`, and is read when there.
 
 **A child's goal** is `kidsDailyGoalMinutes` (5 or 7, the panel's), with no choice in onboarding (1.08) or the settings (12.04): the settings show no goal row for a child's track. Onboarding must still send a `dailyGoalMinutes`, so a child's goes as the goals' default, which the server doesn't use for their day.
 
 ## Questions for the backend team
 
-All answered (2026-12-04), above: what counts and idle time, the AI's conversation, `endedAt`'s day, the batch's size, a lesson's points, a child's goal, `labelEn`, the streak and its event, `lastActiveOn`.
-
-Still open: `today` and `streak` come in each reply, and the backend says the flame can follow them with no second call; the app asks the summary again as home returns instead.
+All answered (2026-12-04), above: what counts and idle time, the AI's conversation, `endedAt`'s day, the batch's size, a lesson's points, a child's goal, `labelEn`, the streak and its event, `lastActiveOn`. `today` and `streak` in each reply are read (above).

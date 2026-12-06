@@ -31,6 +31,11 @@ class LearningTimed extends StatefulWidget {
   final DateTime Function() now;
   final Widget child;
 
+  /// Says the stretch now, and counts no more: the page gives way to one
+  /// that shows the day the server answers with, which must count it.
+  static void end(BuildContext context) =>
+      context.findAncestorStateOfType<_LearningTimedState>()?._end();
+
   @override
   State<LearningTimed> createState() => _LearningTimedState();
 }
@@ -89,7 +94,9 @@ class _LearningTimedState extends State<LearningTimed> with RouteAware {
   /// Said as the page starts to leave, so what is under it hears of the time
   /// in the same turn as its own return.
   @override
-  void didPop() {
+  void didPop() => _end();
+
+  void _end() {
     _gone = true;
     _say();
   }

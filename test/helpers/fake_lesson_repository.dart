@@ -86,6 +86,9 @@ class FakeLessonRepository implements LessonRepository {
   /// When set, a review waits for it.
   Future<void>? reviewGate;
   int? xpPerAnswer;
+
+  /// The server's two values, when [xpPerAnswer] isn't set.
+  AnswerXp? answerXp;
   LessonOutline outline = const LessonOutline();
   GrammarContent? grammar;
   ReaderContent? reader;
@@ -122,7 +125,10 @@ class FakeLessonRepository implements LessonRepository {
               id: lessonId,
               version: version,
               exercises: exercises,
-              xpPerAnswer: xpPerAnswer,
+              xp: switch (xpPerAnswer) {
+                final each? => AnswerXp(firstTry: each, later: each),
+                null => answerXp,
+              },
               explainEnabled: explainEnabled,
               reports: canReport,
               outline: outline,

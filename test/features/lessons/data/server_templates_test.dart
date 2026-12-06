@@ -305,16 +305,6 @@ void main() {
   });
 
   group('the numbers a lesson is marked by', () {
-    test('are asked for only where a question needs one', () {
-      expect(ServerLessonExtras.needsNumbers(_data(written)), isTrue);
-      expect(ServerLessonExtras.needsNumbers(_data(spoken)), isTrue);
-      expect(ServerLessonExtras.needsNumbers(_data(spelling)), isFalse);
-      expect(
-        ServerLessonExtras.needsNumbers(_data('app_lesson_grammar')),
-        isFalse,
-      );
-    });
-
     test('come in system/config, with each template’s least version', () {
       final config = _data('app_system_config_templates');
 

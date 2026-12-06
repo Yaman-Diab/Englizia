@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,7 +7,9 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/network/learner_day_interceptor.dart';
 import 'package:englizia/core/network/network_exception.dart';
+import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/random/stable_order.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
@@ -106,9 +109,13 @@ class _Remote implements LessonRemoteDataSource {
     return resumed;
   }
 
+  /// `system/config` as the server answers it, when set.
+  Map<String, Object?>? systemConfig;
+
   @override
   Future<Map<String, Object?>> config() async {
     if (extrasFail) throw const NetworkException('connectionError');
+    if (systemConfig case final config?) return config;
     return {
       'videoWatchPercent': ?watchPercent,
       'typoMinLetters': 5,
@@ -345,7 +352,7 @@ void main() {
         (lesson.exercises[2] as ListenChooseExercise).transcript,
         isNotEmpty,
       );
-      expect(lesson.xpPerAnswer, 10);
+      expect(lesson.xp, const AnswerXp(firstTry: 10, later: 10));
       expect(lesson.explainEnabled, isTrue);
       final order = lesson.exercises[5] as WordOrderExercise;
       expect(order.reviewable, hasLength(1));
@@ -354,7 +361,7 @@ void main() {
 
     test('with no XP or AI from the server, there are none', () {
       final plain = _parse([_question({})]);
-      expect(plain.xpPerAnswer, isNull);
+      expect(plain.xp, isNull);
       expect(plain.explainEnabled, isFalse);
     });
 
@@ -2002,6 +2009,126 @@ void main() {
         },
       );
 
+      group('today and the streak at its end', () {
+        late LearnerDay day;
+        late bool timeWent;
+        late LessonRepositoryImpl timed;
+
+        // What the client's interceptor does with a reply.
+        void said(String fixture) {
+          final reply = asJsonMap(ApiClient.unwrap(apiFixture(fixture)));
+          day.read(
+            dayFromJson(reply.readMap('today'))!,
+            streak: reply.readMap('streak'),
+          );
+        }
+
+        setUp(() {
+          day = LearnerDay();
+          timeWent = true;
+          timed = LessonRepositoryImpl(
+            remote,
+            settings: settings,
+            day: day,
+            // The lesson's time goes, and the server answers with the day.
+            sendTime: () async {
+              if (timeWent) said('app_sync_goal_met');
+              return timeWent;
+            },
+          );
+          addTearDown(timed.dispose);
+        });
+
+        test('are the server’s: from where the lesson opened on them to '
+            'where its replies left them', () async {
+          said('app_progress_summary_before_goal');
+          await timed.getLesson('real');
+          await timed.saveAttempt(answer);
+
+          final result =
+              (await timed.completeLesson(done) as Ok<LessonResult>).value;
+
+          expect(result.goal, const DailyGoal(before: 0, now: 10, target: 10));
+          expect(result.goal?.justMet, isTrue);
+          expect(result.streak, const StreakDays(before: 0, now: 1));
+        });
+
+        test('aren’t shown while the lesson’s time still waits: the '
+            'day wouldn’t count it', () async {
+          said('app_progress_summary_before_goal');
+          await timed.getLesson('real');
+          await timed.saveAttempt(answer);
+          timeWent = false;
+
+          final result =
+              (await timed.completeLesson(done) as Ok<LessonResult>).value;
+
+          expect(result.goal, isNull);
+          expect(result.streak, isNull);
+        });
+
+        test('aren’t waited for long: a lesson’s time slow to go leaves '
+            'the end its points alone', () async {
+          final slow = LessonRepositoryImpl(
+            remote,
+            settings: settings,
+            day: day,
+            sendTime: () => Completer<bool>().future,
+            dayWait: Duration.zero,
+          );
+          addTearDown(slow.dispose);
+          said('app_sync_goal_met');
+          await slow.getLesson('real');
+          await slow.saveAttempt(answer);
+
+          final result =
+              (await slow.completeLesson(done) as Ok<LessonResult>).value;
+
+          expect(result.goal, isNull);
+          expect(result.rightFirstTime, 5);
+        });
+
+        test('opened before the server said anything, they stand where '
+            'the reply left them', () async {
+          await timed.getLesson('real');
+          await timed.saveAttempt(answer);
+
+          final result =
+              (await timed.completeLesson(done) as Ok<LessonResult>).value;
+
+          expect(result.goal, const DailyGoal(before: 10, now: 10, target: 10));
+          expect(result.goal?.justMet, isFalse);
+          expect(result.streak, const StreakDays(before: 1, now: 1));
+        });
+
+        test('opened on another day, it started this one from nothing, '
+            'and the streak from where it was', () async {
+          day.read(
+            const ServerDay(
+              localDate: '2026-12-05',
+              learningSeconds: 900,
+              goalMinutes: 10,
+              goalMet: true,
+              xp: 12,
+            ),
+            streak: const {
+              'current': 0,
+              'longest': 4,
+              'freezes': {'available': 0, 'max': 3, 'nextGrantOn': null},
+              'lastEvent': null,
+            },
+          );
+          await timed.getLesson('real');
+          await timed.saveAttempt(answer);
+
+          final result =
+              (await timed.completeLesson(done) as Ok<LessonResult>).value;
+
+          expect(result.goal, const DailyGoal(before: 0, now: 10, target: 10));
+          expect(result.streak, const StreakDays(before: 0, now: 1));
+        });
+      });
+
       test('its points are the server’s: each answer’s of the run, and the '
           'completion’s the first time', () async {
         // As the dev server gave them (2026-12-04): 2 for a first-try right
@@ -2349,6 +2476,46 @@ void main() {
         expect(exercises, hasLength(5));
         expect((exercises[1] as ListenWriteExercise).typoMinLetters, isNull);
       });
+
+      test('opens with what a right answer earns, as the dev server’s '
+          'settings say it: 2 at the first try, 1 after a hint', () async {
+        remote.systemConfig = asJsonMap(
+          ApiClient.unwrap(apiFixture('app_system_config_goals')),
+        );
+
+        final lesson = ((await typed.getLesson('typed')) as Ok<Lesson>).value;
+
+        expect(lesson.xp, const AnswerXp(firstTry: 2, later: 1));
+        expect(lesson.outline.earnsXp, isTrue);
+      });
+
+      test('kept with the lesson, they are there with no connection', () async {
+        remote.systemConfig = asJsonMap(
+          ApiClient.unwrap(apiFixture('app_system_config_goals')),
+        );
+        await typed.getLesson('typed');
+        remote.offline = true;
+
+        final kept = await LessonRepositoryImpl(
+          remote,
+          settings: settings,
+        ).getLesson('typed');
+
+        expect(
+          (kept as Ok<Lesson>).value.xp,
+          const AnswerXp(firstTry: 2, later: 1),
+        );
+      });
+
+      test(
+        'with no values from the server, an answer shows no points',
+        () async {
+          final lesson = ((await typed.getLesson('typed')) as Ok<Lesson>).value;
+
+          expect(lesson.xp, isNull);
+          expect(lesson.outline.earnsXp, isFalse);
+        },
+      );
     });
 
     group('a lesson of the server’s with a video', () {

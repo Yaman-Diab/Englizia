@@ -1,6 +1,7 @@
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/media/media_vault.dart';
 import 'package:englizia/core/network/server_clock.dart';
+import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/video/silent_audio_engine.dart';
 import 'package:englizia/core/video/video_engine.dart';
@@ -65,6 +66,12 @@ void registerLessonDependencies(GetIt sl) {
         // as a session the server no longer takes.
         onAccountGone: () => sl<AppSessionController>().expire(),
         userId: () => sl<AppSessionController>().userId,
+        day: sl(),
+        sendTime: () async {
+          final time = sl<LearningTimeRepository>();
+          await time.sendPending();
+          return !time.waiting;
+        },
       ),
     )
     ..registerLazySingleton<UnitRemoteDataSource>(
@@ -211,6 +218,8 @@ void registerLessonDependencies(GetIt sl) {
     ..onLeaving(() => sl<PracticeRepository>().sendPending())
     // What the repository holds in memory of the account that leaves.
     ..onClearing(() async => sl<LessonRepository>().forgetCompletions())
+    // The day and the streak the server said are one account's.
+    ..onClearing(() async => sl<LearnerDay>().forget())
     // The day's explanations and their count are one account's.
     ..onClearing(() async => sl<ExplainRepository>().forget())
     // The server deletes a guest's account and its answers as it signs out.

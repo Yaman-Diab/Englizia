@@ -59,6 +59,38 @@ void main() {
     expect(spent, hasLength(1), reason: 'said once');
   });
 
+  testWidgets('ended by the page itself, the time is said at once and '
+      'no more after', (tester) async {
+    late BuildContext inside;
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [pages],
+        home: LearningTimed(
+          pages: pages,
+          onSpent: spent.add,
+          idleAfter: const Duration(seconds: 60),
+          now: () => clock,
+          child: Builder(
+            builder: (context) {
+              inside = context;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      ),
+    );
+    pass(const Duration(seconds: 42));
+
+    LearningTimed.end(inside);
+
+    expect(spent, [const Duration(seconds: 42)]);
+    pass(const Duration(seconds: 5));
+    await tester.tapAt(const Offset(20, 20));
+    pass(const Duration(seconds: 5));
+    await tester.pumpWidget(const SizedBox());
+    expect(spent, hasLength(1), reason: 'it counts no more');
+  });
+
   testWidgets('covered by another page it stops, and counts again when '
       'that page goes', (tester) async {
     await pumpApp(tester);

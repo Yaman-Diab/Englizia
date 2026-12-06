@@ -1,4 +1,5 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 
 // ASSUMPTION(api): this whole file is proposed (docs/api/lessons.md).
@@ -62,11 +63,26 @@ NextStep? _next(Map<String, Object?>? json) {
   );
 }
 
+/// What a right answer earns: the server's two values (`xpFirstTry`,
+/// `xpLater`, kept with its lesson from `system/config`), or the mock's one
+/// for both (`xpPerAnswer`). Null with neither.
+AnswerXp? answerXpFromJson(Map<String, Object?> json) {
+  final each = json.readInt('xpPerAnswer');
+  final first = json.readInt('xpFirstTry') ?? each;
+  final later = json.readInt('xpLater') ?? each;
+  return first == null && later == null
+      ? null
+      : AnswerXp(firstTry: first ?? 0, later: later ?? 0);
+}
+
 /// From the top of a lesson's package.
 LessonOutline lessonOutlineFromJson(Map<String, Object?> json) => LessonOutline(
   title: json.readString('title'),
   replay: json.readBool('alreadyCompleted') ?? false,
-  earnsXp: json.readInt('xpPerAnswer') != null,
+  earnsXp: switch (answerXpFromJson(json)) {
+    final xp? => xp.firstTry > 0 || xp.later > 0,
+    null => false,
+  },
   unit: _unit(json.readMap('unit')),
   next: _next(json.readMap('next')),
 );

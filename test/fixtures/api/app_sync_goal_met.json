@@ -1,0 +1,42 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [],
+    "concepts": [],
+    "activity": [
+      {
+        "clientActivityId": "3dd516e5-6603-4a78-b4d6-f7b65e8733d7",
+        "status": "accepted",
+        "error": null
+      }
+    ],
+    "today": {
+      "localDate": "2026-12-06",
+      "learningSeconds": 640,
+      "goalMinutes": 10,
+      "goalMet": true,
+      "xp": 0
+    },
+    "streak": {
+      "current": 1,
+      "longest": 1,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-12"
+      },
+      "lastEvent": null
+    },
+    "serverTime": "2026-12-06T08:09:24.019Z"
+  },
+  "error": null,
+  "traceId": "ddc614719e97834444d901282380229e"
+}

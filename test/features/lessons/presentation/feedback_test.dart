@@ -208,6 +208,49 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('by the server’s rule: what a first try earns, and less '
+        'after a hint', (tester) async {
+      lessons.answerXp = const AnswerXp(firstTry: 2, later: 1);
+      final subject = await pump(
+        tester,
+        exercise: first<MultipleChoiceExercise>(),
+      );
+
+      await answer(tester, subject, 'goes');
+
+      expect(subject.state.earned, 2);
+      expect(find.text('xp_gain'.tr(namedArgs: {'xp': '2'})), findsWidgets);
+      await leave(tester);
+
+      lessons.saved.clear();
+      final helped = await pump(
+        tester,
+        exercise: first<MultipleChoiceExercise>(),
+      );
+      await helped.toggleHint();
+      await answer(tester, helped, 'goes');
+
+      expect(helped.state.earned, 1);
+      expect(find.text('xp_gain'.tr(namedArgs: {'xp': '1'})), findsWidgets);
+      await leave(tester);
+    });
+
+    testWidgets('an activity the panel gives no points for shows none', (
+      tester,
+    ) async {
+      lessons.answerXp = const AnswerXp(firstTry: 0, later: 0);
+      final subject = await pump(
+        tester,
+        exercise: first<MultipleChoiceExercise>(),
+      );
+
+      await answer(tester, subject, 'goes');
+
+      expect(subject.state.earned, isNull);
+      expect(find.textContaining('XP'), findsNothing);
+      await leave(tester);
+    });
+
     testWidgets('never on a wrong answer', (tester) async {
       lessons.xpPerAnswer = 10;
       final subject = await pump(

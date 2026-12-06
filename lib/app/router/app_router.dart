@@ -207,7 +207,8 @@ GoRouter createAppRouter(
         busy: sl<SoundPlayer>().held,
         onSpent: (time) =>
             unawaited(sl<LearningTimeRepository>().add(kind, time)),
-        child: page(context, state),
+        // The page's own context is under the count, to end it itself.
+        child: Builder(builder: (context) => page(context, state)),
       );
 
   // The dev page's last restart of home: a later way there without one
@@ -860,10 +861,15 @@ GoRouter createAppRouter(
             child: ExercisePage(
               onExit: () =>
                   context.canPop() ? context.pop() : context.go(AppRoutes.home),
-              onFinished: (summary) => context.pushReplacement(
-                AppRoutes.completeOf(lessonId),
-                extra: summary,
-              ),
+              // The lesson's time is said first: its end shows the day
+              // the server answers with.
+              onFinished: (summary) {
+                LearningTimed.end(context);
+                context.pushReplacement(
+                  AppRoutes.completeOf(lessonId),
+                  extra: summary,
+                );
+              },
               onExplain: (request) => showExplainSheet(
                 context,
                 cubit: () => sl<ExplainCubit>(param1: request),

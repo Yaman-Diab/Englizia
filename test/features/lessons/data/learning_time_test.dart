@@ -129,6 +129,20 @@ void main() {
       },
     );
 
+    test('says whether any still waits: the server’s day counts only '
+        'what reached it', () async {
+      expect(repository.waiting, isFalse);
+      remote.offline = true;
+
+      await repository.add(LearningKind.lesson, const Duration(seconds: 30));
+      await repository.sendPending();
+      expect(repository.waiting, isTrue);
+
+      remote.offline = false;
+      await repository.sendPending();
+      expect(repository.waiting, isFalse);
+    });
+
     test('each kind by the server’s name for it', () async {
       remote.offline = true;
       for (final kind in LearningKind.values) {
