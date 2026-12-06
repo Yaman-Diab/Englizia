@@ -58,7 +58,7 @@ Any session. Real answers: `test/fixtures/api/app_progress_summary.json` (40 sec
 | `streak.current`, `longest` | The flame's count, and the longest streak |
 | `streak.freezes` | `available` of `max` freezes, and the weekday of `nextGrantOn` for «يُضاف واحد…». Not shown in kids mode |
 | `streak.lastEvent` | `{type, localDate, count, brokenLength}`, `type` being `freeze_used` or `broken`: home's one-time card, known by its `type` and `localDate` (the app's id for it is `type:localDate`), remembered on the phone once shown and never shown again. A streak broken says `brokenLength`, the streak lost (`current` is then 0). A freeze used says the streak kept, which is `current`: `count` is the frozen days in a row, not its length, and isn't read. Another `type` is skipped. It comes the day after a whole day with the goal unmet, following a streak of a day or more, and goes once a goal is met after it. Not seen on the dev server, where every guest's is null: read from the backend's answers |
-| `lastActiveOn` | Coming (the backend, 2026-12-04): the last day **before today** with learning time or points, or null. «رجعت بعد غياب» is three days or more between it and `today.localDate` (S §6.1), read when it is there |
+| `lastActiveOn` | The last day **before today** with learning time or points, or null (a new learner, or one who learned only today); a day that only changed the goal doesn't count. Seen on the dev server (2026-12-06): time sent dated yesterday made it yesterday, `test/fixtures/api/app_progress_summary_last_active.json`. «رجعت بعد غياب» is three days or more between it and `today.localDate` (S §6.1), read when it is there |
 
 Home asks for it with its other calls, and shows without it when it fails (the frame with no ring). Before it asks, it sends the time and the review answers still on the phone, so a lesson just left is counted.
 
@@ -87,7 +87,7 @@ The server gives them: `xp` on each answer's result and on a completed lesson in
 
 ## `system/config`'s goals
 
-`dailyGoalOptions[{minutes, labelAr, isDefault}]`, `streakGoalOptions[{days, labelAr, isDefault}]`, `kidsDailyGoalMinutes`, `xpValues`, `supportEmail`, `deleteAccountUrl` (`test/fixtures/api/app_system_config_goals.json`). The first two are read ([settings.md](settings.md)), and `xpValues` for an answer's badge (above); `labelEn` is coming beside `labelAr`, and is read when there.
+`dailyGoalOptions[{minutes, labelAr, isDefault}]`, `streakGoalOptions[{days, labelAr, isDefault}]`, `kidsDailyGoalMinutes`, `xpValues`, `supportEmail`, `deleteAccountUrl` (`test/fixtures/api/app_system_config_goals.json`). The first two are read ([settings.md](settings.md)), and `xpValues` for an answer's badge (above); `labelEn` beside `labelAr` (1 to 20 letters, always there) is the English name (`test/fixtures/api/app_system_config_labels_en.json`, 2026-12-06).
 
 **A child's goal** is `kidsDailyGoalMinutes` (5 or 7, the panel's), with no choice in onboarding (1.08) or the settings (12.04): the settings show no goal row for a child's track. Onboarding must still send a `dailyGoalMinutes`, so a child's goes as the goals' default, which the server doesn't use for their day.
 

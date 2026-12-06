@@ -344,6 +344,30 @@ void main() {
       expect(goal.defaultMinutes, 25);
     });
 
+    test('their English names are the config’s, as the dev server '
+        'answered (2026-12-06)', () async {
+      answers['/api/v1/app/system/config'] = FakeResponse(
+        200,
+        body: apiFixture('app_system_config_labels_en'),
+      );
+
+      final settings = (await source().getSettings()).entity;
+
+      expect(settings.dailyGoal.options.map((g) => (g.minutes, g.label.en)), [
+        (5, 'Casual'),
+        (10, 'Regular'),
+        (15, 'Serious'),
+        (20, 'Intense'),
+      ]);
+      expect(settings.challenge.options.map((c) => (c.days, c.label.en)), [
+        (7, 'Good'),
+        (14, 'Great'),
+        (30, 'Amazing'),
+        (40, 'Perfect'),
+      ]);
+      expect(settings.dailyGoal.options.first.label.ar, 'مريح');
+    });
+
     test('the config\u2019s own English name, once it sends one', () async {
       answers['/api/v1/app/system/config'] = const FakeResponse(
         200,

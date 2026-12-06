@@ -97,7 +97,7 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     // The server has no call for a report on a question yet (the backend,
     // 2026-12-04).
     'reports': false,
-    // The backend is adding it to the lesson (2026-12-04).
+    // A lesson's preview (N-8) doesn't name it.
     'trackId': ?json.readString('trackId'),
     'typoMinLetters': ?json.readInt(ServerLessonExtras.typoMinLetters),
     'speechPassPercent': ?json.readInt(ServerLessonExtras.speechPercent),
