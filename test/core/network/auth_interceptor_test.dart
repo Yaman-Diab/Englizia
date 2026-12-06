@@ -10,6 +10,7 @@ import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/fakes.dart';
 
@@ -164,10 +165,13 @@ void main() {
       },
     );
 
-    test('`user.not_found` ends the session, with no refresh', () async {
+    test('`user.not_found`, as the dev server answers a deleted guest, ends '
+        'the session with no refresh', () async {
       final refresher = FakeTokenRefresher((_) async => newTokens);
       final dio = buildDio(
-        FakeHttpAdapter((_) => notFound(ApiErrorCodes.userNotFound)),
+        FakeHttpAdapter(
+          (_) => FakeResponse(404, body: apiFixture('app_me_user_not_found')),
+        ),
         refresher,
       );
 

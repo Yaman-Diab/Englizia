@@ -1,0 +1,10 @@
+{
+  "statusCode": 404,
+  "message": "The user was not found.",
+  "data": null,
+  "error": {
+    "code": "user.not_found",
+    "details": null
+  },
+  "traceId": "d380edad513ff73beb9831f8cbe63acb"
+}

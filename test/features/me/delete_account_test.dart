@@ -133,8 +133,11 @@ void main() {
       expect(result, Ok<AccountDeletion>(scheduled));
     });
 
-    test('a guest sends nothing and is gone at once', () async {
-      await answer(() => FakeResponse(200, body: _answer()));
+    test('a guest sends nothing and is gone at once: the dev server\u2019s '
+        'answer', () async {
+      await answer(
+        () => FakeResponse(200, body: apiFixture('app_me_deletion_guest')),
+      );
 
       final result = await repository.deleteAccount(const NoProof());
 
