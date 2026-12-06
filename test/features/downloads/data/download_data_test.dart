@@ -538,21 +538,22 @@ void main() {
       final closed = repository();
       files.hold = Completer();
       await closed.start([first]);
-      await closed.changes.firstWhere(
-        (all) => all.firstOrNull?.status == DownloadStatus.downloading,
-      );
-      // Its files are named in the index from the manifest on.
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // Its files are named in the index before the first is fetched.
+      await files.held.future.timeout(const Duration(seconds: 10));
 
       final reopened = repository();
       final hold = files.hold!;
       files.hold = null;
       await settle(reopened, reopened.tidy);
-      hold.complete();
-      // The first one finishes its file before the folder goes.
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-
       expect(of(reopened, 'l1').status, DownloadStatus.done);
+
+      // The closed one, still alive here as it never is on a phone, ends
+      // its fetch before the folder goes: none of its files stays open.
+      final ended = closed.changes.firstWhere(
+        (all) => all.every((download) => !download.active),
+      );
+      hold.complete();
+      await ended.timeout(const Duration(seconds: 10));
     });
 
     test('a cut download is tried again', () async {
