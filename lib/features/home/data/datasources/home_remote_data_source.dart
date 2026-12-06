@@ -7,6 +7,7 @@ import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
+import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/features/home/data/datasources/home_mock_scenarios.dart';
 import 'package:englizia/features/home/data/models/home_model.dart';
 import 'package:englizia/features/home/data/models/server_home.dart';
@@ -19,13 +20,22 @@ abstract interface class HomeRemoteDataSource {
 }
 
 final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
-  const HomeRemoteDataSourceImpl(this._client);
+  HomeRemoteDataSourceImpl(this._client, {LearnerDay? day}) : _day = day;
 
   final ApiClient _client;
 
+  /// The server's last word of the day and the streak, from any reply.
+  final LearnerDay? _day;
+
+  /// The summary home last showed, with the account's turn it was of and
+  /// how much the server had said of the day by then.
+  ({Map<String, Object?> json, int epoch, int said})? _summary;
+
   /// The server has no call for home: it is put together from the account,
   /// the joined tracks, the active track's map, today with its week and
-  /// what is due for review (docs/api/home.md).
+  /// what is due for review (docs/api/home.md). Today, the week and the
+  /// streak aren't asked for when a reply has said them since home last
+  /// showed them ([_followed]).
   @override
   Future<HomeModel> getHome() async {
     final enrollments = await EnrollmentsReader(_client).all();
@@ -39,13 +49,20 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         code: ApiErrorCodes.noTrackJoined,
       );
     }
+    final followed = _followed();
     final [me, map, review, summary, profile] = await Future.wait([
       _client.get(ApiEndpoints.me),
       _client.get(ApiEndpoints.levelMap(trackId)),
       _aside(ApiEndpoints.reviewToday),
-      _aside(ApiEndpoints.progressSummary),
+      if (followed != null)
+        Future<Object?>.value(followed)
+      else
+        _aside(ApiEndpoints.progressSummary),
       _aside(ApiEndpoints.profile),
     ]);
+    if (_day case final day? when summary != null) {
+      _summary = (json: asJsonMap(summary), epoch: day.epoch, said: day.said);
+    }
     return HomeModel(
       homeFromServer(
         me: asJsonMap(me),
@@ -59,6 +76,25 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         profile: profile == null ? null : asJsonMap(profile),
       ),
     );
+  }
+
+  /// The last summary, moved on to the day and the streak a reply has
+  /// said since: what the phone sent moved them, and the server answered
+  /// with where they stand. Null when nothing was said since (another
+  /// phone may have moved them), or when the reply can't stand for a
+  /// summary: it is asked.
+  Map<String, Object?>? _followed() {
+    final day = _day;
+    final last = _summary;
+    final today = day?.today;
+    if (day == null ||
+        last == null ||
+        today == null ||
+        last.epoch != day.epoch ||
+        last.said == day.said) {
+      return null;
+    }
+    return summaryAfter(last.json, today: today, streak: day.streak);
   }
 
   /// A part home shows without: the day's review, today with the week and

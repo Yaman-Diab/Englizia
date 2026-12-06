@@ -65,7 +65,7 @@ final class LessonModel {
       id: id,
       version: version,
       exercises: exercises,
-      xpPerAnswer: json.readInt('xpPerAnswer'),
+      xp: answerXpFromJson(json),
       explainEnabled: json.readBool('explainEnabled') ?? false,
       reports: json.readBool('reports') ?? true,
       trackId: json.readString('trackId'),

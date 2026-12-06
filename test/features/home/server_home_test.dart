@@ -6,6 +6,8 @@ import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/network/learner_day_interceptor.dart';
+import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/features/home/data/datasources/home_remote_data_source.dart';
 import 'package:englizia/features/home/data/models/home_model.dart';
 import 'package:englizia/features/home/data/models/server_home.dart';
@@ -640,6 +642,146 @@ void main() {
       ).getHome()).toEntity();
 
       expect(home.todayMinutes, 63);
+    });
+
+    group('today and the streak a reply said', () {
+      late LearnerDay day;
+      late ApiClient heard;
+      late HomeRemoteDataSourceImpl source;
+
+      setUp(() {
+        day = LearnerDay();
+        // The app's client reads every answer's day.
+        heard = ApiClient(
+          Dio(BaseOptions(baseUrl: 'https://api.test'))
+            ..httpClientAdapter = adapter
+            ..interceptors.add(LearnerDayInterceptor(day)),
+        );
+        answers
+          ..['/api/v1/app/progress/summary'] = FakeResponse(
+            200,
+            body: _body('app_progress_summary_before_goal'),
+          )
+          ..['/api/v1/app/sync'] = FakeResponse(
+            200,
+            body: _body('app_sync_goal_met'),
+          );
+        source = HomeRemoteDataSourceImpl(heard, day: day);
+      });
+
+      int summaries() => asked()
+          .where((path) => path == '/api/v1/app/progress/summary')
+          .length;
+
+      test('stand for the summary, which isn’t asked again', () async {
+        final before = (await source.getHome()).toEntity();
+        expect(before.todayMinutes, 0);
+        expect(before.streak?.current, 0);
+
+        await heard.post('/api/v1/app/sync');
+        final home = (await source.getHome()).toEntity();
+
+        expect(summaries(), 1);
+        expect(home.todayMinutes, 10);
+        expect(home.goalMinutes, 10);
+        expect(home.streak?.current, 1);
+      });
+
+      test('with nothing said since home last looked, the summary is asked: '
+          'another phone may have moved the day', () async {
+        await source.getHome();
+        await heard.post('/api/v1/app/sync');
+        await source.getHome();
+
+        await source.getHome();
+
+        expect(summaries(), 2);
+      });
+
+      test('another account’s summary is never moved on', () async {
+        await source.getHome();
+        day.forget();
+        await heard.post('/api/v1/app/sync');
+
+        await source.getHome();
+
+        expect(summaries(), 2);
+      });
+
+      test('moved on by the sync’s reply, the summary is the one the dev '
+          'server gave after it (2026-12-06)', () {
+        final reply = _data('app_sync_goal_met');
+
+        expect(
+          summaryAfter(
+            _data('app_progress_summary_before_goal'),
+            today: dayFromJson(reply.readMap('today'))!,
+            streak: reply.readMap('streak'),
+          ),
+          _data('app_progress_summary_goal_met'),
+        );
+      });
+
+      test('today’s points join the sums', () {
+        final summary = {
+          ..._data('app_progress_summary_before_goal'),
+          'points': {'total': 40, 'week': 12},
+        };
+
+        final after = summaryAfter(
+          summary,
+          today: const ServerDay(
+            localDate: '2026-12-06',
+            learningSeconds: 300,
+            goalMinutes: 10,
+            goalMet: false,
+            xp: 7,
+          ),
+          streak: summary.readMap('streak'),
+        );
+
+        expect(after?['points'], {'total': 47, 'week': 19});
+      });
+
+      test('a reply of another day, or with a streak’s notice that '
+          'changed, can’t stand for it', () {
+        final summary = _data('app_progress_summary_before_goal');
+        final streak = summary.readMap('streak')!;
+        const tomorrow = ServerDay(
+          localDate: '2026-12-07',
+          learningSeconds: 60,
+          goalMinutes: 10,
+          goalMet: false,
+          xp: 0,
+        );
+        const today = ServerDay(
+          localDate: '2026-12-06',
+          learningSeconds: 60,
+          goalMinutes: 10,
+          goalMet: false,
+          xp: 0,
+        );
+
+        expect(summaryAfter(summary, today: tomorrow, streak: streak), isNull);
+        expect(
+          summaryAfter(
+            summary,
+            today: today,
+            streak: {
+              ...streak,
+              'lastEvent': {
+                'type': 'freeze_used',
+                'localDate': '2026-12-05',
+                'count': 1,
+                'brokenLength': null,
+              },
+            },
+          ),
+          isNull,
+        );
+        expect(summaryAfter(summary, today: today, streak: null), isNull);
+        expect(summaryAfter(summary, today: today, streak: streak), isNotNull);
+      });
     });
 
     test('what is due for review comes with it', () async {

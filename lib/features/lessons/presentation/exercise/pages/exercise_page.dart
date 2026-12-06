@@ -203,7 +203,7 @@ class _Footer extends StatelessWidget {
         evaluation: evaluation,
         draft: state.draft,
         hinted: state.hintUsed,
-        xp: state.xpPerAnswer,
+        xp: state.earned,
         explainEnabled: state.explains,
         clip: FeedbackClip(
           playing: state.audio == ClipStatus.playing,

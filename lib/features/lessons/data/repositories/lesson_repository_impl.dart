@@ -9,6 +9,7 @@ import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
@@ -37,11 +38,17 @@ final class LessonRepositoryImpl implements LessonRepository {
     DateTime Function()? now,
     Future<void> Function()? onAccountGone,
     String? Function()? userId,
+    LearnerDay? day,
+    Future<bool> Function()? sendTime,
+    Duration dayWait = const Duration(seconds: 3),
   }) : _settings = settings,
        _vault = vault,
        _now = now ?? DateTime.now,
        _onAccountGone = onAccountGone,
-       _userId = userId ?? (() => null);
+       _userId = userId ?? (() => null),
+       _day = day,
+       _sendTime = sendTime,
+       _dayWait = dayWait;
 
   final LessonRemoteDataSource _remote;
   final SettingsStorageService _settings;
@@ -55,6 +62,21 @@ final class LessonRepositoryImpl implements LessonRepository {
 
   /// The account in use, whose answers are the ones to send.
   final String? Function() _userId;
+
+  /// The server's last word of the learner's day and streak.
+  final LearnerDay? _day;
+
+  /// Sends the learning time still on the phone, and says whether all of
+  /// it went.
+  final Future<bool> Function()? _sendTime;
+
+  /// How long a lesson's end waits for its time to reach the server: past
+  /// it the end shows its points without the day, as it does offline.
+  final Duration _dayWait;
+
+  /// The day and the streak each lesson opened on, for its end to show how
+  /// far it moved them.
+  final _openedOn = <String, ({ServerDay today, int? streak})>{};
 
   /// Lessons kept to open offline: small enough for preferences (ADR 12).
   static const _cachedLessons = 5;
@@ -147,6 +169,12 @@ final class LessonRepositoryImpl implements LessonRepository {
 
   @override
   Future<Result<Lesson>> getLesson(String lessonId) async {
+    if (_day?.today case final today?) {
+      _openedOn.putIfAbsent(
+        lessonId,
+        () => (today: today, streak: _day?.streak?.readInt('current')),
+      );
+    }
     final seed = await _settings.installationId();
     final cached = _cachedLesson(lessonId, seed);
     // A lesson in progress carries on with the version it started on.
@@ -169,25 +197,28 @@ final class LessonRepositoryImpl implements LessonRepository {
 
   /// A lesson of the server's doesn't carry the numbers it is marked by (how
   /// much of a video to watch, how long a word must be for a slip in it to be
-  /// forgiven, the share of a sentence's words to hear), nor what the learner
-  /// watched on another phone: they are asked for beside it, and kept with
-  /// it. Either may fail and be left out: the lesson still opens, with
-  /// nothing to watch, no slip forgiven, and from its start.
+  /// forgiven, the share of a sentence's words to hear), what a right answer
+  /// earns, nor what the learner watched on another phone: they are asked
+  /// for beside it, and kept with it. Either may fail and be left out: the
+  /// lesson still opens, with nothing to watch, no slip forgiven, no points
+  /// on an answer, and from its start.
   Future<LessonModel> _withExtras(String lessonId, LessonModel model) async {
     final json = model.json;
     if (!isServerLesson(json)) return model;
     final video = serverVideoId(json) != null;
-    if (!video && !ServerLessonExtras.needsNumbers(json)) return model;
+    final asked = json.readList('questions')?.isNotEmpty ?? false;
+    if (!video && !asked) return model;
     Future<T?> ask<T>(Future<T?> Function() call, String what) async {
       try {
         return await call();
       } on Exception catch (error) {
-        AppLogger.warning('A video lesson opened without $what: $error');
+        AppLogger.warning('A lesson opened without $what: $error');
         return null;
       }
     }
 
     final config = await ask(_remote.config, 'its numbers');
+    final xp = config?.readMap('xpValues');
     final resume = video
         ? await ask(() => _remote.resume(lessonId), 'its resume')
         : null;
@@ -197,6 +228,8 @@ final class LessonRepositoryImpl implements LessonRepository {
         ServerLessonExtras.watchPercent: ?config?.readInt('videoWatchPercent'),
       ServerLessonExtras.typoMinLetters: ?config?.readInt('typoMinLetters'),
       ServerLessonExtras.speechPercent: ?config?.readInt('speechAcceptPercent'),
+      ServerLessonExtras.xpFirstTry: ?xp?.readInt('firstTryCorrect'),
+      ServerLessonExtras.xpLater: ?xp?.readInt('laterCorrect'),
       ServerLessonExtras.resume: ?resume,
     });
   }
@@ -459,7 +492,8 @@ final class LessonRepositoryImpl implements LessonRepository {
   /// the end only waits for them to be there. Its counts are the phone's,
   /// which the server's markings have set right as they came; its points are
   /// the server's: each answer's of this run, and the completion's the first
-  /// time (docs/api/progress.md). The goal and the streak aren't read here.
+  /// time (docs/api/progress.md). Today against the goal and the streak are
+  /// the server's too, as its replies said them ([_moved]).
   ///
   /// The lesson is done on the phone from here, its answers gone or not, so
   /// one finished with no connection opens the next (S §21); the map sets it
@@ -478,6 +512,7 @@ final class LessonRepositoryImpl implements LessonRepository {
     final store = _store();
     final xp = store.points.remove(lessonId)?.readInt('xp');
     if (xp != null) await _keep(store);
+    final moved = await _moved(lessonId);
     return Ok(
       LessonResult(
         xp: xp,
@@ -485,7 +520,38 @@ final class LessonRepositoryImpl implements LessonRepository {
         counted: summary.counted,
         seconds: summary.seconds,
         pending: summary.pending,
+        goal: moved?.goal,
+        streak: moved?.streak,
       ),
+    );
+  }
+
+  /// Today against the goal and the streak, as [lessonId] opened on them
+  /// and as they are now, from the server's replies alone: the lesson's time
+  /// goes first, so the day read counts it. Null while that time still
+  /// waits, or with no word of the server's: the end shows without them.
+  Future<({DailyGoal goal, StreakDays streak})?> _moved(String lessonId) async {
+    final sendTime = _sendTime;
+    if (sendTime == null ||
+        !await sendTime().timeout(_dayWait, onTimeout: () => false)) {
+      return null;
+    }
+    final today = _day?.today;
+    final now = _day?.streak?.readInt('current');
+    if (today == null || now == null) return null;
+    final before = _openedOn.remove(lessonId);
+    return (
+      goal: DailyGoal(
+        // Opened on another day, it started this one from nothing.
+        before: switch (before?.today) {
+          null => today.minutes,
+          final was when was.localDate == today.localDate => was.minutes,
+          _ => 0,
+        },
+        now: today.minutes,
+        target: today.goalMinutes,
+      ),
+      streak: StreakDays(before: before?.streak ?? now, now: now),
     );
   }
 

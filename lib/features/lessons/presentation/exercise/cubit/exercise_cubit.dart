@@ -23,7 +23,7 @@ final class ExerciseState extends Equatable {
     this.load = LoadStatus.loading,
     this.failure,
     this.lessonVersion = 0,
-    this.xpPerAnswer,
+    this.xp,
     this.explainEnabled = false,
     this.reports = true,
     this.questions = const [],
@@ -51,7 +51,9 @@ final class ExerciseState extends Equatable {
   final LoadStatus load;
   final Failure? failure;
   final int lessonVersion;
-  final int? xpPerAnswer;
+
+  /// What a right answer of this lesson earns.
+  final AnswerXp? xp;
   final bool explainEnabled;
 
   /// «أبلغ عن مشكلة» shows: the lesson's reports have somewhere to go.
@@ -111,6 +113,18 @@ final class ExerciseState extends Equatable {
 
   bool get hintUsed => hinted.contains(question?.id);
 
+  /// The points the answer on the screen earns, by the server's own rule
+  /// (docs/api/progress.md): right at the first try, less after a hint,
+  /// and none for anything else, a silent question's answer included. Null
+  /// with none to show.
+  int? get earned {
+    final xp = this.xp;
+    final id = question?.id;
+    if (xp == null || id == null || !right.contains(id)) return null;
+    final points = hinted.contains(id) ? xp.later : xp.firstTry;
+    return points > 0 ? points : null;
+  }
+
   /// The lesson's own questions, the bar's length.
   int get lessonCount => questions.length - silent.length;
 
@@ -141,7 +155,7 @@ final class ExerciseState extends Equatable {
     LoadStatus? load,
     Failure? Function()? failure,
     int? lessonVersion,
-    int? xpPerAnswer,
+    AnswerXp? xp,
     bool? explainEnabled,
     bool? reports,
     List<Exercise>? questions,
@@ -168,7 +182,7 @@ final class ExerciseState extends Equatable {
     load: load ?? this.load,
     failure: failure != null ? failure() : this.failure,
     lessonVersion: lessonVersion ?? this.lessonVersion,
-    xpPerAnswer: xpPerAnswer ?? this.xpPerAnswer,
+    xp: xp ?? this.xp,
     explainEnabled: explainEnabled ?? this.explainEnabled,
     reports: reports ?? this.reports,
     questions: questions ?? this.questions,
@@ -198,7 +212,7 @@ final class ExerciseState extends Equatable {
     load,
     failure,
     lessonVersion,
-    xpPerAnswer,
+    xp,
     explainEnabled,
     reports,
     questions,
@@ -309,7 +323,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
           state.copyWith(
             load: LoadStatus.ready,
             lessonVersion: lesson.version,
-            xpPerAnswer: lesson.xpPerAnswer,
+            xp: lesson.xp,
             explainEnabled: lesson.explainEnabled,
             reports: lesson.reports,
             questions: lesson.exercises,

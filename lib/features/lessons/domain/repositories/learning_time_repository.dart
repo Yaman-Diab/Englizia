@@ -22,4 +22,7 @@ abstract interface class LearningTimeRepository {
 
   /// Sends what is waiting, after whatever is still being kept.
   Future<void> sendPending();
+
+  /// Some of it hasn't reached the server: its day doesn't count it yet.
+  bool get waiting;
 }

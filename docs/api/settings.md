@@ -86,7 +86,8 @@ Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** a
 | `onboarding` | The tracks each audience of "who will learn" leads to, with their levels ([tracks.md](tracks.md)) | yes |
 | `dailyGoalOptions` | The goals: `{minutes, labelAr, isDefault}` («مريح» 5, «قياسي» 10 the default, «جاد» 15, «مكثّف» 20; `test/fixtures/api/app_system_config_goals.json`) | yes: the goal step and the settings' goal. A lesson's length still comes from the bundled settings |
 | `streakGoalOptions` | The streak challenges: `{days, labelAr, isDefault}` (7 the default, 14, 30, 40) | yes: onboarding's challenge step; its question's text is the bundled one |
-| `kidsDailyGoalMinutes`, `xpValues` | A child's daily goal (5 or 7), which the server applies itself; what each deed earns in points | not read: the server counts a child's day and the points by them ([progress.md](progress.md)) |
+| `kidsDailyGoalMinutes` | A child's daily goal (5 or 7), which the server applies itself | not read: the server counts a child's day by it ([progress.md](progress.md)) |
+| `xpValues` | What each deed earns in points | `firstTryCorrect` and `laterCorrect` are read beside a lesson, for the badge on a right answer; the rest aren't: the server gives those points itself ([progress.md](progress.md)) |
 | `supportEmail` | Support's email (the backend's note B-26); null on the dev server until the panel has one | yes: the settings' «راسلنا عبر البريد» opens the phone's mail app on it, and the row is hidden with none. Anything but one address is left out |
 | `deleteAccountUrl` | The web page an account is deleted from without the app (B-26); null on the dev server | not read: the app deletes an account from its own settings, and no screen links to the page |
 | `supportWhatsapp` | Support's WhatsApp number; «أنا» and the settings open it, before the profile's own | yes |

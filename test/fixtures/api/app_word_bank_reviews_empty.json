@@ -1,0 +1,27 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "results": [],
+    "today": {
+      "localDate": "2026-12-06",
+      "learningSeconds": 640,
+      "goalMinutes": 10,
+      "goalMet": true,
+      "xp": 0
+    },
+    "streak": {
+      "current": 1,
+      "longest": 1,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-12"
+      },
+      "lastEvent": null
+    },
+    "serverTime": "2026-12-06T08:09:36.448Z"
+  },
+  "error": null,
+  "traceId": "02a02dadfd80a099c0643f9b97538f9b"
+}

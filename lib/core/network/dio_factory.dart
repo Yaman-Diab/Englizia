@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/network/auth_interceptor.dart';
+import 'package:englizia/core/network/learner_day_interceptor.dart';
 import 'package:englizia/core/network/redacting_log_interceptor.dart';
 import 'package:englizia/core/network/server_clock.dart';
 import 'package:englizia/core/network/token_refresh_service.dart';
 import 'package:englizia/core/network/update_required.dart';
+import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/storage/token_storage.dart';
 import 'package:flutter/foundation.dart';
@@ -20,7 +22,7 @@ abstract final class DioFactory {
   );
 
   /// App-wide client: headers → the server's clock → a too old version →
-  /// auth → (debug) logger.
+  /// auth → the learner's day → (debug) logger.
   /// Uploads override `sendTimeout` per request.
   static Dio createMainDio({
     required String baseUrl,
@@ -31,6 +33,7 @@ abstract final class DioFactory {
     AccountSuspension? suspension,
     UpdateRequiredSignal? updateRequired,
     ServerClock? clock,
+    LearnerDay? day,
   }) {
     final dio = Dio(baseOptions(baseUrl));
     dio.interceptors.addAll([
@@ -44,6 +47,7 @@ abstract final class DioFactory {
         onSessionExpired: onSessionExpired,
         suspension: suspension,
       ),
+      if (day != null) LearnerDayInterceptor(day),
       if (kDebugMode) RedactingLogInterceptor(),
     ]);
     return dio;

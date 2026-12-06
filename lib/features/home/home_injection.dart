@@ -35,7 +35,7 @@ void registerHomeDependencies(GetIt sl) {
       () => HomeRepositoryImpl(
         AppConfig.isMock
             ? sl<HomeMockControls>()
-            : HomeRemoteDataSourceImpl(sl()),
+            : HomeRemoteDataSourceImpl(sl(), day: sl()),
         settings: sl(),
         // The mock's day and review are its own; the server's follow what
         // the phone sends. A page just left says its time in the same turn

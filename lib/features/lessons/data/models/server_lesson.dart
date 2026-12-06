@@ -47,21 +47,10 @@ abstract final class ServerLessonExtras {
   /// to hear.
   static const speechPercent = 'appSpeechAcceptPercent';
 
-  /// The templates whose marking needs one of those numbers.
-  static const _numbered = {
-    'listen_write',
-    'gap_typing',
-    'repeat_sentence',
-    'shadowing',
-  };
-
-  /// Whether [json], a lesson of the server's, has a question that needs
-  /// them.
-  static bool needsNumbers(Map<String, Object?> json) =>
-      (json.readList('questions') ?? const <Object?>[]).any(
-        (question) =>
-            question is Map && _numbered.contains(question['template']),
-      );
+  /// `system/config`'s `xpValues`: what a right answer earns at the first
+  /// try, and after a hint.
+  static const xpFirstTry = 'appXpFirstTry';
+  static const xpLater = 'appXpLater';
 }
 
 /// The video a lesson of the server's has: a grammar lesson's own, or an
@@ -112,6 +101,8 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     'trackId': ?json.readString('trackId'),
     'typoMinLetters': ?json.readInt(ServerLessonExtras.typoMinLetters),
     'speechPassPercent': ?json.readInt(ServerLessonExtras.speechPercent),
+    'xpFirstTry': ?json.readInt(ServerLessonExtras.xpFirstTry),
+    'xpLater': ?json.readInt(ServerLessonExtras.xpLater),
     'bookRef': ?_bookPage(json.readMap('bookPages')),
     'content': ?_content(json.readMap('content'), url, video, watching),
     'reader': ?_reader(json.readMap('content'), url, video, watching),

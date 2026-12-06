@@ -19,7 +19,8 @@ lib/
 │   ├── error/         Failure (sealed) · FailureMapper
 │   ├── l10n/          AppLocales · CurrentLanguage · FailureL10n (failure → translated text)
 │   ├── logging/       AppLogger · Redactor · CrashReporter (no-op until a provider is chosen)
-│   ├── network/       ApiClient · ApiException (server envelope) · NetworkException · TokenResponse · interceptors · DioFactory · JsonReader · ServerClock (the server's time, which its waits count on)
+│   ├── network/       ApiClient · ApiException (server envelope) · NetworkException · TokenResponse · interceptors · DioFactory · JsonReader · ServerClock (the server's time, which its waits count on) · LearnerDayInterceptor (every answer's `today` and `streak`)
+│   ├── progress/      LearnerDay: the learner's day and streak as the server last said them, for a lesson's end and home
 │   ├── session/       AuthTokens · AppSessionController (GoRouter refreshListenable)
 │   ├── storage/       TokenStorage (secure; says whether a write reached the phone) · SettingsStorageService (SharedPreferences, non-sensitive)
 │   ├── router/        RoutePolicy · AppRedirect

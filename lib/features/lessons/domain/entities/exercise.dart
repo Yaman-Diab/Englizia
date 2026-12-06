@@ -5,6 +5,20 @@ import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 import 'package:equatable/equatable.dart';
 
+/// What a right answer earns (`system/config`'s `xpValues`,
+/// docs/api/progress.md): [firstTry] with no hint, [later] with one. Shown
+/// at once, with or without a connection; the server's own numbers are the
+/// ones that count.
+final class AnswerXp extends Equatable {
+  const AnswerXp({required this.firstTry, required this.later});
+
+  final int firstTry;
+  final int later;
+
+  @override
+  List<Object?> get props => [firstTry, later];
+}
+
 /// A published lesson as the app answers it: its version, as an attempt counts
 /// for the version it was answered on (server doc §19.2), and its exercises.
 final class Lesson extends Equatable {
@@ -12,7 +26,7 @@ final class Lesson extends Equatable {
     required this.id,
     required this.version,
     required this.exercises,
-    this.xpPerAnswer,
+    this.xp,
     this.explainEnabled = false,
     this.reports = true,
     this.trackId,
@@ -27,8 +41,8 @@ final class Lesson extends Equatable {
   final int version;
   final List<Exercise> exercises;
 
-  /// What a right answer earns, from the panel (v1.0). With none, no badge.
-  final int? xpPerAnswer;
+  /// What a right answer earns. With none, no badge.
+  final AnswerXp? xp;
 
   /// «اشرح لي» is on: by the track's settings and the day's limit.
   final bool explainEnabled;
@@ -59,7 +73,7 @@ final class Lesson extends Equatable {
     id,
     version,
     exercises,
-    xpPerAnswer,
+    xp,
     explainEnabled,
     outline,
     grammar,
