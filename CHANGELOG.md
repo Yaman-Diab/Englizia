@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- «حسابك موقوف»: when the team suspends an account, a screen says so, with support's WhatsApp and email. A guest can check there whether the account works again.
+- «راسلنا عبر البريد» in the settings, beside WhatsApp, when the team has set a support address.
 - A lesson's end shows the points it earned, as the server counts them.
 - Your streak comes from the server: the flame on home with its count, your freezes on «أنا», and a card once when a freeze was used or the streak broke. The lessons you have done count across every level and track.
 - Your learning time counts toward your daily goal on the server: home's ring fills with today's minutes, «أنا» shows your week and your points, on any phone. The daily goals and the streak challenges come from the server with their names.
@@ -82,6 +84,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- A guest account the team suspended is no longer lost: the phone keeps it, and it works again once restored.
 - After «كرّر بعدي», leaving the exercises or the lesson's end no longer drops you back into the text or the video.
 - A child's unit test opens the test, not a lesson's screen that failed.
 - Download buttons no longer show where a download can't be had yet.

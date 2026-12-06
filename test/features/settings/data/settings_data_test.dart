@@ -596,14 +596,31 @@ void main() {
       expect(
         SupportLinksModel.fromJson(const {
           'supportWhatsapp': '+963 900 000 000',
+          'supportEmail': ' support@example.com ',
           'privacyUrl': 'https://example.com/privacy',
           'termsUrl': 'http://example.com/terms',
         }),
         SupportLinks(
           whatsapp: '+963 900 000 000',
+          email: 'support@example.com',
           privacy: Uri.parse('https://example.com/privacy'),
         ),
       );
+    });
+
+    test('an email that is no single address is left out', () {
+      for (final text in [
+        'support',
+        'a@example.com, b@example.com',
+        'support@example.com?bcc=other@example.com',
+        '',
+      ]) {
+        expect(
+          SupportLinksModel.fromJson({'supportEmail': text}).email,
+          isNull,
+          reason: text,
+        );
+      }
     });
 
     test('one system config a session, the versions included', () async {

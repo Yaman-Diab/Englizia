@@ -26,6 +26,7 @@ abstract final class AppRoutes {
   static const onboardingPreparing = '/onboarding/preparing';
   static const onboardingKidWelcome = '/onboarding/kid-welcome';
   static const signIn = '/sign-in';
+  static const accountSuspended = '/account-suspended';
   static const signInWithProvider = '/sign-in/provider';
   static const forgotPassword = '/forgot-password';
   static const forgotPasswordSent = '/forgot-password/sent';

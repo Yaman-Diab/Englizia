@@ -13,6 +13,7 @@ import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/preferences_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/pages/account_pages.dart';
 import 'package:englizia/features/me/presentation/settings/pages/settings_page.dart';
+import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -144,6 +145,17 @@ void main() {
       expect(none.state.shareLink, isNull);
     });
 
+    test('support\'s email, when the panel has one', () async {
+      final none = cubit();
+      await none.start();
+      expect(none.state.supportEmail, isNull);
+
+      settings.links = const Ok(SupportLinks(email: 'support@example.com'));
+      final subject = cubit();
+      await subject.start();
+      expect(subject.state.supportEmail, 'support@example.com');
+    });
+
     test('vibration can be turned off for the whole app', () async {
       SharedPreferences.setMockInitialValues({});
       final settings = SettingsCubit(
@@ -196,6 +208,7 @@ void main() {
             actions: SettingsActions(
               onBack: () => did.add('back'),
               onWhatsApp: (_) => did.add('whatsapp'),
+              onEmail: (address) => did.add('email $address'),
               onPrivacy: () => did.add('privacy'),
               onTerms: () => did.add('terms'),
               onShare: (link, origin) {
@@ -283,6 +296,28 @@ void main() {
         300,
       );
       expect(find.text('settings_share'.tr()), findsNothing);
+    });
+
+    testWidgets('«راسلنا عبر البريد» writes to the panel\'s address', (
+      tester,
+    ) async {
+      settings.links = const Ok(SupportLinks(email: 'support@example.com'));
+      await pump(tester);
+      final email = find.text('settings_support_email'.tr());
+      await tester.scrollUntilVisible(email, 300);
+      await tester.ensureVisible(email);
+      await settle(tester);
+      await tester.tap(email);
+      expect(did, ['email support@example.com']);
+    });
+
+    testWidgets('no address in the panel, no row', (tester) async {
+      await pump(tester);
+      await tester.scrollUntilVisible(
+        find.text('settings_version'.tr(args: ['1.0.0'])),
+        300,
+      );
+      expect(find.text('settings_support_email'.tr()), findsNothing);
     });
 
     testWidgets('the downloaded lessons, only when the panel offers them', (

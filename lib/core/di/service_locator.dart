@@ -34,6 +34,7 @@ import 'package:englizia/core/network/update_required.dart';
 import 'package:englizia/core/notifications/notification_permission.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
 import 'package:englizia/core/security/screen_protection.dart';
+import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/device_platform.dart';
 import 'package:englizia/core/settings/settings_cubit.dart';
@@ -88,6 +89,7 @@ Future<void> setupCoreDependencies(GetIt sl) async {
       ),
     )
     ..registerLazySingleton(UpdateRequiredSignal.new)
+    ..registerLazySingleton(() => AccountSuspension(sl()))
     ..registerLazySingleton(ServerClock.new)
     ..registerLazySingleton<Dio>(
       () => DioFactory.createMainDio(
@@ -96,6 +98,7 @@ Future<void> setupCoreDependencies(GetIt sl) async {
         tokens: sl(),
         refresher: sl(),
         onSessionExpired: sl<AppSessionController>().expire,
+        suspension: sl(),
         updateRequired: sl(),
         clock: sl(),
       ),

@@ -1,7 +1,14 @@
 import 'package:dio/dio.dart';
+import 'package:englizia/core/network/api_client.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
+import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/auth_interceptor.dart';
+import 'package:englizia/core/session/account_suspension.dart';
+import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
+import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/fakes.dart';
@@ -20,7 +27,11 @@ void main() {
 
   final clock = DateTime.utc(2026, 10, 28, 12);
 
-  Dio buildDio(FakeHttpAdapter adapter, FakeTokenRefresher refresher) {
+  Dio buildDio(
+    FakeHttpAdapter adapter,
+    FakeTokenRefresher refresher, {
+    AccountSuspension? suspension,
+  }) {
     final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
       ..httpClientAdapter = adapter;
     dio.interceptors.add(
@@ -29,6 +40,7 @@ void main() {
         refresher: refresher,
         retry: dio.fetch<Object?>,
         onSessionExpired: () async => expiredCalls++,
+        suspension: suspension,
         now: () => clock,
       ),
     );
@@ -139,6 +151,192 @@ void main() {
       expect(storage.tokens, oldTokens);
     });
   }
+
+  group('a guest suspended from the panel', () {
+    const guest = AuthTokens(
+      accessToken: 'old',
+      refreshToken: 'r1',
+      kind: AccountKind.guest,
+      userId: 'guest-1',
+    );
+    const renewed = AuthTokens(
+      accessToken: 'new',
+      refreshToken: 'r2',
+      kind: AccountKind.guest,
+      userId: 'guest-1',
+    );
+
+    late AccountSuspension suspension;
+
+    setUp(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({'app.has_launched': true});
+      storage = FakeTokenStorage(guest);
+      final session = AppSessionController(
+        tokens: storage,
+        settings: SettingsStorageService(await SharedPreferences.getInstance()),
+      );
+      await session.bootstrap();
+      suspension = AccountSuspension(session);
+      addTearDown(suspension.dispose);
+    });
+
+    /// The refresh endpoint's `403`, with the server's envelope.
+    DioException refused(String code) => DioException(
+      requestOptions: RequestOptions(path: '/refresh'),
+      response: Response<Object?>(
+        requestOptions: RequestOptions(path: '/refresh'),
+        statusCode: 403,
+        data: {
+          'statusCode': 403,
+          'message': 'Refused',
+          'data': null,
+          'error': {'code': code, 'details': null},
+        },
+      ),
+      type: DioExceptionType.badResponse,
+    );
+
+    Matcher saysSuspended() => isA<DioException>()
+        .having((e) => e.requestOptions.path, 'its own request', '/lessons')
+        .having(
+          (e) => ApiClient.convertDioException(e),
+          'as the app reads it',
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'status', 403)
+              .having((e) => e.code, 'code', ApiErrorCodes.accountDisabled),
+        );
+
+    test('keeps its tokens, and its request reads the suspension', () async {
+      final refresher = FakeTokenRefresher(
+        (_) => Future.error(refused(ApiErrorCodes.accountDisabled)),
+      );
+      final dio = buildDio(
+        FakeHttpAdapter((_) => const FakeResponse(401)),
+        refresher,
+        suspension: suspension,
+      );
+
+      await expectLater(dio.get<Object?>('/lessons'), throwsA(saysSuspended()));
+
+      expect(expiredCalls, 0);
+      expect(storage.tokens, guest);
+      expect(storage.clearCount, 0);
+      expect(suspension.raised, isTrue);
+    });
+
+    test('meanwhile nothing of the account reaches the server', () async {
+      final refresher = FakeTokenRefresher(
+        (_) => Future.error(refused(ApiErrorCodes.accountDisabled)),
+      );
+      final adapter = FakeHttpAdapter(
+        (options) => options.headers.containsKey('Authorization')
+            ? const FakeResponse(401)
+            : const FakeResponse(200),
+      );
+      final dio = buildDio(adapter, refresher, suspension: suspension);
+      await expectLater(dio.get<Object?>('/lessons'), throwsA(anything));
+
+      await expectLater(dio.get<Object?>('/lessons'), throwsA(saysSuspended()));
+      expect(refresher.calls, 1);
+      expect(adapter.requests, hasLength(1));
+
+      // What needs no account still goes: support's contacts are read so.
+      final open = await dio.get<Object?>(
+        '/system/config',
+        options: Options(extra: {AuthInterceptor.skipAuthKey: true}),
+      );
+      expect(open.statusCode, 200);
+    });
+
+    test('refused before the token runs out too', () async {
+      storage.tokens = AuthTokens(
+        accessToken: 'old',
+        refreshToken: 'r1',
+        kind: AccountKind.guest,
+        accessExpiresAt: clock,
+      );
+      final adapter = FakeHttpAdapter((_) => const FakeResponse(200));
+      final dio = buildDio(
+        adapter,
+        FakeTokenRefresher(
+          (_) => Future.error(refused(ApiErrorCodes.accountDisabled)),
+        ),
+        suspension: suspension,
+      );
+
+      await expectLater(dio.get<Object?>('/lessons'), throwsA(saysSuspended()));
+      expect(adapter.requests, isEmpty);
+      expect(expiredCalls, 0);
+      expect(suspension.raised, isTrue);
+    });
+
+    test('asked again: still refused, or back with new tokens', () async {
+      var restored = false;
+      final refresher = FakeTokenRefresher(
+        (_) => restored
+            ? Future.value(renewed)
+            : Future.error(refused(ApiErrorCodes.accountDisabled)),
+      );
+      final dio = buildDio(
+        FakeHttpAdapter(
+          (options) => options.headers['Authorization'] == 'Bearer new'
+              ? const FakeResponse(200)
+              : const FakeResponse(401),
+        ),
+        refresher,
+        suspension: suspension,
+      );
+      await expectLater(dio.get<Object?>('/lessons'), throwsA(anything));
+
+      Future<bool> ask() async {
+        try {
+          await dio.get<Object?>('/me');
+          return true;
+        } on DioException {
+          return false;
+        }
+      }
+
+      expect(await suspension.askAgain(ask), SuspensionCheck.suspended);
+      expect(refresher.calls, 2);
+      expect(storage.tokens, guest);
+
+      restored = true;
+      expect(await suspension.askAgain(ask), SuspensionCheck.lifted);
+      expect(storage.tokens, renewed);
+      expect((await dio.get<Object?>('/lessons')).statusCode, 200);
+    });
+
+    test('any other refusal of its refresh ends the session', () async {
+      final dio = buildDio(
+        FakeHttpAdapter((_) => const FakeResponse(401)),
+        FakeTokenRefresher(
+          (_) => Future.error(refused('auth.origin_not_allowed')),
+        ),
+        suspension: suspension,
+      );
+
+      await expectLater(dio.get<Object?>('/lessons'), throwsA(anything));
+      expect(expiredCalls, 1);
+      expect(suspension.raised, isFalse);
+    });
+
+    test('a member refused the same way signs in again', () async {
+      storage.tokens = oldTokens;
+      final dio = buildDio(
+        FakeHttpAdapter((_) => const FakeResponse(401)),
+        FakeTokenRefresher(
+          (_) => Future.error(refused(ApiErrorCodes.accountDisabled)),
+        ),
+        suspension: suspension,
+      );
+
+      await expectLater(dio.get<Object?>('/lessons'), throwsA(anything));
+      expect(expiredCalls, 1);
+      expect(suspension.raised, isFalse);
+    });
+  });
 
   test('a malformed refresh response keeps the session', () async {
     final refresher = FakeTokenRefresher(

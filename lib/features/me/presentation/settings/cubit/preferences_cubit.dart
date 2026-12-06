@@ -23,6 +23,7 @@ final class PreferencesState extends Equatable {
     this.saving = false,
     this.refused = false,
     this.shareLink,
+    this.supportEmail,
   });
 
   final LoadStatus load;
@@ -48,6 +49,10 @@ final class PreferencesState extends Equatable {
   /// The app's store page, which «شارك التطبيق» sends; none hides the row.
   final Uri? shareLink;
 
+  /// Support's email, which «راسلنا عبر البريد» writes to; none hides the
+  /// row.
+  final String? supportEmail;
+
   /// The phone keeps notifications off though they were wanted: the switch
   /// can't be on. Never asked yet, it still can be.
   bool get phoneBlocks =>
@@ -68,6 +73,7 @@ final class PreferencesState extends Equatable {
     bool? saving,
     bool? refused,
     Uri? shareLink,
+    String? supportEmail,
   }) => PreferencesState(
     load: load ?? this.load,
     failure: failure != null ? failure() : this.failure,
@@ -79,6 +85,7 @@ final class PreferencesState extends Equatable {
     saving: saving ?? this.saving,
     refused: refused ?? this.refused,
     shareLink: shareLink ?? this.shareLink,
+    supportEmail: supportEmail ?? this.supportEmail,
   );
 
   @override
@@ -93,6 +100,7 @@ final class PreferencesState extends Equatable {
     saving,
     refused,
     shareLink,
+    supportEmail,
   ];
 }
 
@@ -127,10 +135,11 @@ class PreferencesCubit extends Cubit<PreferencesState> {
         },
       ),
     );
-    final (preferences, settings, access) = await (
+    final (preferences, settings, access, links) = await (
       _profiles.getPreferences(),
       _settings.getSettings(),
       _permission.status(),
+      _settings.getSupportLinks(),
     ).wait;
     if (isClosed) return;
     switch (preferences) {
@@ -149,6 +158,10 @@ class PreferencesCubit extends Cubit<PreferencesState> {
               Err() => null,
             },
             access: access,
+            supportEmail: switch (links) {
+              Ok(:final value) => value.email,
+              Err() => null,
+            },
           ),
         );
       case Err(:final failure):

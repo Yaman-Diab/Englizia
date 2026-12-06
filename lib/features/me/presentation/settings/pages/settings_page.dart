@@ -24,6 +24,7 @@ final class SettingsActions {
   const SettingsActions({
     required this.onBack,
     required this.onWhatsApp,
+    required this.onEmail,
     required this.onPrivacy,
     required this.onTerms,
     required this.onShare,
@@ -38,6 +39,9 @@ final class SettingsActions {
 
   final VoidCallback onBack;
   final ValueChanged<String> onWhatsApp;
+
+  /// Writes to support's address in the phone's mail app.
+  final ValueChanged<String> onEmail;
   final VoidCallback onPrivacy;
   final VoidCallback onTerms;
 
@@ -208,7 +212,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         ..._learning(me, state),
                         ..._display(device),
                         ..._sound(device, state),
-                        _support(me, state.shareLink),
+                        _support(me, state),
                         _leave(me),
                         const SizedBox(height: 28),
                         Text(
@@ -391,8 +395,10 @@ class _SettingsPageState extends State<SettingsPage> {
     ];
   }
 
-  Widget _support(MeState me, Uri? shareLink) {
+  Widget _support(MeState me, PreferencesState state) {
+    final shareLink = state.shareLink;
     final whatsapp = me.profile?.whatsapp;
+    final email = state.supportEmail;
     return SettingsGroup(
       title: 'settings_support'.tr(),
       rows: [
@@ -407,6 +413,13 @@ class _SettingsPageState extends State<SettingsPage> {
           SettingsRow(
             label: 'settings_whatsapp'.tr(),
             onPressed: () => _actions.onWhatsApp(whatsapp),
+          ),
+        // ASSUMPTION(design): the design's support group has no email row;
+        // it follows WhatsApp's, as the backend's note asks (B-26).
+        if (email != null)
+          SettingsRow(
+            label: 'settings_support_email'.tr(),
+            onPressed: () => _actions.onEmail(email),
           ),
         SettingsRow(
           label: 'settings_privacy'.tr(),

@@ -7,6 +7,7 @@
     "latestVersion": "0.2.1",
     "storeUrl": "https://play.google.com/store/apps/details?id=com.engleazia.app",
     "supportWhatsapp": null,
+    "supportEmail": "support@example.com",
     "privacyUrl": null,
     "termsUrl": null,
     "dailyGoalOptions": [

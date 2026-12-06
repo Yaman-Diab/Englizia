@@ -208,8 +208,10 @@ void main() {
     late int apples;
     late List<String> forgot;
     late int creates;
+    late int suspended;
 
     setUp(() {
+      suspended = 0;
       signedIn = [];
       signedInWith = [];
       apples = 0;
@@ -237,6 +239,7 @@ void main() {
           onForgotPassword: forgot.add,
           onCreateAccount: () => creates++,
           onBack: () {},
+          onSuspended: () => suspended++,
         ),
       );
       await tester.pumpLocalized(
@@ -273,6 +276,33 @@ void main() {
 
     MascotExpression expression(WidgetTester tester) =>
         tester.widget<Mascot>(find.byType(Mascot)).expression;
+
+    testWidgets('a suspended account opens the screen that says so', (
+      tester,
+    ) async {
+      final cubit = await pumpPage(
+        tester,
+        accounts: FakeAccountRepository(
+          signInResults: const [
+            Err(ForbiddenFailure(code: ApiErrorCodes.accountDisabled)),
+            Err(ForbiddenFailure()),
+          ],
+        ),
+      );
+      fill(cubit);
+      await cubit.submit();
+      await settle(tester);
+
+      expect(suspended, 1);
+      expect(find.byType(SnackBar), findsNothing);
+
+      // Any other refusal is said in the band.
+      cubit.passwordChanged('password1');
+      await cubit.submit();
+      await settle(tester);
+      expect(suspended, 1);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
 
     testLayouts('fits while Google signs in', (tester, layout) async {
       final accounts = FakeAccountRepository()..gate = Completer<void>();

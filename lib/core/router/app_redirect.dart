@@ -18,7 +18,8 @@ enum LaunchStatus {
 /// Route guard: splash until the session is known and the opening is done
 /// (a public route needs neither, and a link that opened one would be lost),
 /// then the policy of the matched route decides. An app too old to run stays
-/// on the splash whatever the route. Policies come from `app/router/route_policies.dart`.
+/// on the splash whatever the route, and a suspended guest on
+/// [suspendedLocation]. Policies come from `app/router/route_policies.dart`.
 /// Guests and members land on [homeLocation]; signed-out users on
 /// [signedOutLocation], the entry to onboarding and sign-in.
 final class AppRedirect {
@@ -27,14 +28,17 @@ final class AppRedirect {
     required RoutePolicy Function(String routePattern) policyFor,
     LaunchStatus Function()? launch,
     bool Function()? needsSetup,
+    bool Function()? suspended,
     required this.splashLocation,
     required this.homeLocation,
     required this.signedOutLocation,
     String? setupLocation,
+    this.suspendedLocation,
   }) : _status = status,
        _policyFor = policyFor,
        _launch = launch,
        _needsSetup = needsSetup,
+       _suspended = suspended,
        setupLocation = setupLocation ?? homeLocation;
 
   final SessionStatus Function() _status;
@@ -44,12 +48,19 @@ final class AppRedirect {
   /// The account in use has joined no track: it has nothing to open but
   /// onboarding's steps, until it has one.
   final bool Function()? _needsSetup;
+
+  /// The guest in use was suspended from the panel: the account opens
+  /// nothing but [suspendedLocation] and the public routes.
+  final bool Function()? _suspended;
   final String splashLocation;
   final String homeLocation;
   final String signedOutLocation;
 
   /// Where an account with no track is sent, from anywhere in the app.
   final String setupLocation;
+
+  /// Where a suspended guest is kept; with none, nothing keeps it.
+  final String? suspendedLocation;
 
   String? call(BuildContext context, GoRouterState state) => resolve(
     location: state.matchedLocation,
@@ -67,6 +78,11 @@ final class AppRedirect {
       return atSplash || _policyFor(routePattern) == RoutePolicy.public
           ? null
           : splashLocation;
+    }
+    if (suspendedLocation case final kept?
+        when status == SessionStatus.guest && (_suspended?.call() ?? false)) {
+      final open = !atSplash && _policyFor(routePattern) == RoutePolicy.public;
+      return location == kept || open ? null : kept;
     }
     final hasSession = status != SessionStatus.signedOut;
     if (atSplash) return hasSession ? homeLocation : signedOutLocation;
