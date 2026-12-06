@@ -54,7 +54,7 @@ String _signIn(Map<String, Object?> me) {
 const _awayDays = 3;
 
 /// Back after a while: the last day with learning before today
-/// (`lastActiveOn`, which the backend is adding to the summary) is
+/// (the summary's `lastActiveOn`) is
 /// [_awayDays] or more behind the learner's today. False without it.
 bool _back(Map<String, Object?>? summary) {
   final last = DateTime.tryParse(summary?.readString('lastActiveOn') ?? '');

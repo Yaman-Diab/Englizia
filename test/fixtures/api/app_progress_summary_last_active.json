@@ -1,0 +1,93 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "today": {
+      "localDate": "2026-12-06",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 0
+    },
+    "week": {
+      "weekStart": "2026-12-05",
+      "goalMinutes": 10,
+      "goalMetDays": 0,
+      "days": [
+        {
+          "localDate": "2026-12-05",
+          "learningSeconds": 300,
+          "goalMinutes": 10,
+          "goalMet": false,
+          "frozen": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-06",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "frozen": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-07",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "frozen": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-08",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "frozen": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-09",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "frozen": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-10",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "frozen": false,
+          "xp": 0
+        },
+        {
+          "localDate": "2026-12-11",
+          "learningSeconds": 0,
+          "goalMinutes": null,
+          "goalMet": false,
+          "frozen": false,
+          "xp": 0
+        }
+      ]
+    },
+    "points": {
+      "total": 0,
+      "week": 0
+    },
+    "streak": {
+      "current": 0,
+      "longest": 0,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-12"
+      },
+      "lastEvent": null
+    },
+    "lastActiveOn": "2026-12-05"
+  },
+  "error": null,
+  "traceId": "a0deb9076c51e4e6c10e7d573e9ca05d"
+}

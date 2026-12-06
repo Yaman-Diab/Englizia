@@ -365,6 +365,20 @@ void main() {
       expect(_home().learner.welcomeBack, isFalse);
     });
 
+    test('the dev server’s `lastActiveOn` (2026-12-06): learning yesterday '
+        'is no return, and three days before today is', () {
+      final summary = _data('app_progress_summary_last_active');
+      expect(summary['lastActiveOn'], '2026-12-05');
+
+      expect(_home(summary: summary).learner.welcomeBack, isFalse);
+      expect(
+        _home(
+          summary: {...summary, 'lastActiveOn': '2026-12-03'},
+        ).learner.welcomeBack,
+        isTrue,
+      );
+    });
+
     test('a frozen day of the week is one', () {
       final json = _data('app_progress_summary_streak');
       final days = (json['week']! as Map<String, Object?>)['days']! as List;

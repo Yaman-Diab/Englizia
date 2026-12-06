@@ -2447,6 +2447,16 @@ void main() {
       });
     });
 
+    test('a lesson of the server’s names its track, as the dev server '
+        'gave it (2026-12-06)', () {
+      final lesson = LessonModel(
+        asJsonMap(ApiClient.unwrap(apiFixture('app_lesson_with_track'))),
+      ).toEntity('seed');
+
+      expect(lesson.trackId, '01a1f24f-ea3e-7693-b3a7-a60061ac9a53');
+      expect(lesson.exercises, isNotEmpty);
+    });
+
     group('a lesson of the server’s with typed questions', () {
       late LessonRepositoryImpl typed;
 

@@ -203,8 +203,8 @@ void registerLessonDependencies(GetIt sl) {
         sl(),
         lessonId: lessonId,
         concepts: sl(),
-        // Until the server's lesson names its track (the backend is adding
-        // it): the track whose map a lesson opens from, the active one.
+        // For a lesson that doesn't name its track (the mock's): the track
+        // whose map a lesson opens from, the active one.
         trackId: () => sl<ProfileRepository>().keptProfile?.active?.trackId,
       ),
     )
