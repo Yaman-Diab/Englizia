@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Deleting your account from the settings works with the server: you confirm with your password or by signing in to Google again, the app tells you the day the account goes, and signing in before then keeps it. A guest's account is deleted at once.
 - «حسابك موقوف»: when the team suspends an account, a screen says so, with support's WhatsApp and email. A guest can check there whether the account works again.
 - «راسلنا عبر البريد» in the settings, beside WhatsApp, when the team has set a support address.
 - A lesson's end shows the points it earned, as the server counts them.

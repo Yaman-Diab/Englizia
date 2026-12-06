@@ -88,6 +88,38 @@ void main() {
     );
   }
 
+  group('a Google token made now, for the account\u2019s deletion', () {
+    test('Google is signed out of first, so its sheet asks again', () async {
+      final google = _Google(token: 'fresh');
+      final result = await repository(
+        () => const FakeResponse(200),
+        google: google,
+      ).freshGoogleToken();
+
+      expect(result, const Ok<String?>('fresh'));
+      expect(google.signOuts, 1);
+      expect(google.asked, 1);
+      expect(adapter.requests, isEmpty, reason: 'the server isn\u2019t asked');
+    });
+
+    test('the sheet closed is no token and no failure', () async {
+      final result = await repository(
+        () => const FakeResponse(200),
+        google: _Google(token: null),
+      ).freshGoogleToken();
+
+      expect(result, const Ok<String?>(null));
+    });
+
+    test('a build with no Google sign-in says the provider failed', () async {
+      final result = await repository(
+        () => const FakeResponse(200),
+      ).freshGoogleToken();
+
+      expect(result, const Err<String?>(ProviderFailure()));
+    });
+  });
+
   group('GoogleSignInModel', () {
     test('sends GoogleSignInRequest', () {
       expect(

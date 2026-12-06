@@ -90,9 +90,9 @@ import 'package:englizia/features/lessons/presentation/unit_test/cubit/unit_test
 import 'package:englizia/features/lessons/presentation/unit_test/pages/unit_test_page.dart';
 import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/vocabulary/pages/vocab_lesson_page.dart';
-import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/pages/me_page.dart';
+import 'package:englizia/features/me/presentation/settings/cubit/delete_account_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/preferences_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/pages/account_pages.dart';
 import 'package:englizia/features/me/presentation/settings/pages/settings_page.dart';
@@ -1189,12 +1189,7 @@ GoRouter createAppRouter(
                 onVerifyEmail: () => showVerifyEmailSheet(context),
                 onPassword: () =>
                     context.push<bool>(AppRoutes.meSettingsPassword),
-                onDelete: () => context.push<void>(
-                  AppRoutes.meSettingsDelete,
-                  extra:
-                      context.read<MeCubit>().state.profile?.signIn ??
-                      SignInMethod.email,
-                ),
+                onDelete: () => context.push<void>(AppRoutes.meSettingsDelete),
                 version: sl<AppInfo>().version,
               ),
             ),
@@ -1213,20 +1208,24 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.meSettingsDelete,
-        builder: (context, state) => BlocProvider(
-          create: (_) => sl<PreferencesCubit>(),
+        builder: (context, _) => BlocProvider(
+          create: (_) => sl<DeleteAccountCubit>()..readWays(),
           child: DeleteAccountPage(
-            signIn: state.extra is SignInMethod
-                ? state.extra! as SignInMethod
-                : SignInMethod.email,
             onBack: () => _back(context),
-            // Signing in again with Google or Apple isn't built (D-031).
-            onReauthenticate: () async {
-              await context.push<void>(AppRoutes.signInWithProvider);
-              return false;
+            // The server has ended the account's sessions: the phone's
+            // ends too. The last page first, which the guard leaves open.
+            onDeleted: (deletion) async {
+              context.go(AppRoutes.accountDeleted, extra: deletion.deletesAt);
+              await session.signOut();
             },
-            onDone: session.signOut,
           ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.accountDeleted,
+        builder: (context, state) => AccountDeletedPage(
+          deletesAt: state.extra is DateTime ? state.extra! as DateTime : null,
+          onStart: () => context.go(AppRoutes.welcome),
         ),
       ),
       GoRoute(

@@ -119,17 +119,27 @@ The appearance, sound effects, vibration and video quality stay on the phone. Th
 
 A wrong current password is `400 auth.current_password_invalid` (a 400, as the session still stands), said under its field; an account that signs in with Google or Apple only is `409 auth.password_not_set`, and five wrong tries `429 auth.locked_out` with `Retry-After`, both shown in the band. These are from the document, not yet seen on the dev server. A `401` makes the app refresh the session once and try again before it shows the failure.
 
-## `DELETE /api/v1/app/me`
+## `POST /api/v1/app/me/deletion`
 
-«حذف الحساب», which Google Play requires inside the app and on a web page. Neither the call nor the web page is built on the server: both are v1.0 (B-38), and the backend asks that the app's side wait for them (2026-11-29). What is agreed, by the requirements (S §19.2, the server doc §19.8):
+«حذف الحساب» (S §19.2; the backend's note B-38 of 2026-12-03; `DeleteAccountRequest` and `AccountDeletionDto` in docs/api/openapi.json). Built from the note and the document, and not seen on the dev server (STATUS D-145).
 
-- **A wait of 7 days**, a setting of the panel's, which signing in before it ends cancels. Then the account's personal data is deleted, and its answers stay with no one's name, for the questions' statistics.
-- **Proving it is the owner:** a password account by its password; a Google or Apple account by signing in again, a fresh `idToken` (`identityToken` for Apple).
-- **The screens change** (designs 12.06 and 12.07): 12.06 says «نهائيًا» and «لا يمكن التراجع», and will name the wait; 12.07 doesn't show signing in again yet.
+- **The request** carries one way to confirm, from the account's `authMethods` (`GET /api/v1/app/me`): `{ "password": "…" }`; or `{ "google": { "idToken": "…" } }` with a token made now, as the server refuses one older than 10 minutes (the app signs out of Google's SDK, then in again); or `{ "apple": { identityToken, authorizationCode, nonce } }`, which the app doesn't send yet: an account with Apple alone is told it can't be confirmed from the app (D-031). A guest sends `{}`. Two ways at once are `400 validation.failed`. An account with several may use any: the screen offers the password and Google, either one.
+- **The answer** is `AccountDeletionDto { status, requestedAt, deletesAt, source, channel }`: `scheduled` with `deletesAt` 7 days on (the panel's setting) for an account; `deleted` with `deletesAt: null` for a guest, gone at once. The app reads `deletesAt` alone. Every session of the account's is over, so the app opens the page that says the day, by the phone's clock, ends its own session and clears what it kept for the account. Asking again from a phone not yet signed out answers `200` with the first dates.
+- **The wait:** signing in before `deletesAt` (`login`, `google`, `apple`, `password/reset`) cancels the deletion, and that answer's `TokenResponse.deletionCancelled` is true: home says «أُلغي حذف حسابك. أهلًا بعودتك.» once. Signing up with the same email meanwhile is `409 auth.email_taken`, as ever. After the deletion the email signs in to nothing (`401 auth.invalid_credentials`), and Google makes a new, empty account.
+- **Other phones:** the refresh answers `401 auth.refresh_token_invalid`, and a living access token `404 user.not_found` on any call. Both end the session (`AuthInterceptor`).
 
-The app's two steps were built before this, on a proposed `{ "password": "…" }` answered by `204`, and say the deletion is final (STATUS D-091). They are left as they are until B-38 gives the contract and the designs change.
+| Refusal | The app |
+|---|---|
+| `400 auth.current_password_invalid` | «كلمة المرور غير صحيحة» under the field. A 400, not a 401: the session stands, and isn't refreshed |
+| `400 account.reauth_invalid` | Google's token is too old, or another account's: the band says to sign in again here, and Google's button asks again |
+| `400 account.reauth_required` | No way was sent, or one that isn't the account's: `authMethods` are read again and the screen rebuilt |
+| `429 auth.locked_out`, `429 rate_limit.exceeded` | With `Retry-After`; the band |
+| `403 account.deletion_not_allowed` | A team's or a trial account: the band says it can't be deleted from the app |
+| `404 user.not_found` | Deleted already: the session ends |
+
+The warning doesn't say how many days: no answer carries the wait before the deletion's own. The web page Google Play also asks for is the server's (`deleteAccountUrl` in `system/config`, [settings.md](settings.md)); no screen links to it.
 
 ## Questions for the backend team
 
-1. The notifications' switch: where does the server keep it, so it follows the account to another phone? The deletion's contract, its wrong password included, comes with B-38.
+1. The notifications' switch: where does the server keep it, so it follows the account to another phone? And the deletion's wait in days, for the warning to say before the request: could `system/config` or the settings carry it?
 2. Joining another track from «أنا» (`«انضم»`): `POST /api/v1/app/enrollments` (`JoinTrackRequest {trackId, start, levelId, child}`) enrols; the flow per entry method (the placement test, the grade step) still has no design.

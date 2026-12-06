@@ -28,6 +28,9 @@ abstract final class ApiEndpoints {
   // Confirmed in docs/api/openapi.json.
   static const me = '/api/v1/app/me';
 
+  // Confirmed in docs/api/openapi.json: «حذف الحساب».
+  static const accountDeletion = '/api/v1/app/me/deletion';
+
   // ASSUMPTION(api): proposed, docs/api/me.md.
   static const profile = '/api/v1/app/me/profile';
 

@@ -168,6 +168,46 @@ void main() {
     expect(session.needsSetup, isFalse);
   });
 
+  test('a sign-in that cancelled the deletion is told once', () async {
+    final session = AppSessionController(
+      tokens: FakeTokenStorage(),
+      settings: await settings(launchedBefore: true),
+    );
+    await session.bootstrap();
+    expect(session.takeDeletionCancelled(), isFalse);
+
+    await session.signIn(
+      const AuthTokens(
+        accessToken: 'a',
+        refreshToken: 'r',
+        userId: 'user-1',
+        deletionCancelled: true,
+      ),
+    );
+    expect(session.takeDeletionCancelled(), isTrue);
+    expect(session.takeDeletionCancelled(), isFalse, reason: 'once');
+
+    await session.signIn(tokens);
+    expect(session.takeDeletionCancelled(), isFalse);
+  });
+
+  test('signing out forgets a cancelled deletion nobody was told of', () async {
+    final session = AppSessionController(
+      tokens: FakeTokenStorage(),
+      settings: await settings(launchedBefore: true),
+    );
+    await session.bootstrap();
+    await session.signIn(
+      const AuthTokens(
+        accessToken: 'a',
+        refreshToken: 'r',
+        deletionCancelled: true,
+      ),
+    );
+    await session.signOut();
+    expect(session.takeDeletionCancelled(), isFalse);
+  });
+
   test('signing in takes the status the tokens carry', () async {
     final session = AppSessionController(
       tokens: FakeTokenStorage(),

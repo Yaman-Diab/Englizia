@@ -124,13 +124,13 @@ void main() {
       expect(profiles.saved, isEmpty);
     });
 
-    test('the password and the deletion say what went wrong', () async {
+    test('the password says what went wrong', () async {
       final subject = cubit();
       expect(await subject.changePassword('old', 'new password'), isNull);
       expect(profiles.passwords.single, ('old', 'new password'));
 
       profiles.passwordFailure = _wrong;
-      expect(await subject.deleteAccount(password: 'x'), _wrong);
+      expect(await subject.changePassword('x', 'new password'), _wrong);
       expect(subject.state.saving, isFalse);
     });
 
@@ -251,6 +251,14 @@ void main() {
         300,
       );
       expect(find.text('settings_terms'.tr()), findsOneWidget);
+    });
+
+    testWidgets('a guest deletes its account from here too', (tester) async {
+      await pump(tester, guest: true);
+
+      await tester.scrollUntilVisible(find.text('settings_delete'.tr()), 300);
+      await tester.tap(find.text('settings_delete'.tr()));
+      expect(did, ['delete']);
     });
 
     testWidgets('the goal from its sheet, saved at once', (tester) async {
@@ -419,32 +427,6 @@ void main() {
 
       expect(find.text('settings_password_wrong'.tr()), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
-    });
-
-    testWidgets('deleting: what goes, the password, then gone', (tester) async {
-      var done = 0;
-      await host(
-        tester,
-        DeleteAccountPage(
-          signIn: SignInMethod.email,
-          onBack: () {},
-          onReauthenticate: () async => false,
-          onDone: () => done++,
-        ),
-      );
-
-      expect(find.text('settings_delete_progress'.tr()), findsOneWidget);
-      await tester.tap(find.text('settings_delete_continue'.tr()));
-      await settle(tester);
-      await tester.enterText(find.byType(TextField), 'password');
-      await tester.pump();
-      await tester.tap(find.text('settings_delete_button'.tr()));
-      await settle(tester);
-
-      expect(profiles.deletions.single, 'password');
-      expect(find.text('settings_delete_done'.tr()), findsOneWidget);
-      await tester.tap(find.text('settings_delete_start'.tr()));
-      expect(done, 1);
     });
   });
 }

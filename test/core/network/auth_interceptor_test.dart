@@ -152,6 +152,66 @@ void main() {
     });
   }
 
+  group('an account deleted while its token still works', () {
+    /// `404` in the server's envelope.
+    FakeResponse notFound(String code) => FakeResponse(
+      404,
+      body: {
+        'statusCode': 404,
+        'message': 'Not found',
+        'data': null,
+        'error': {'code': code, 'details': null},
+      },
+    );
+
+    test('`user.not_found` ends the session, with no refresh', () async {
+      final refresher = FakeTokenRefresher((_) async => newTokens);
+      final dio = buildDio(
+        FakeHttpAdapter((_) => notFound(ApiErrorCodes.userNotFound)),
+        refresher,
+      );
+
+      await expectLater(
+        dio.get<Object?>('/me'),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.response?.statusCode,
+            'status',
+            404,
+          ),
+        ),
+      );
+      expect(expiredCalls, 1);
+      expect(refresher.calls, 0);
+    });
+
+    test('any other 404 keeps it', () async {
+      final dio = buildDio(
+        FakeHttpAdapter((_) => notFound(ApiErrorCodes.routeNotFound)),
+        FakeTokenRefresher((_) async => newTokens),
+      );
+
+      await expectLater(dio.get<Object?>('/x'), throwsA(isA<DioException>()));
+      expect(expiredCalls, 0);
+    });
+
+    test('one from a call that carries no account keeps it', () async {
+      final dio = buildDio(
+        FakeHttpAdapter((_) => notFound(ApiErrorCodes.userNotFound)),
+        FakeTokenRefresher((_) async => newTokens),
+      );
+
+      await expectLater(
+        dio.post<Object?>(
+          '/login',
+          options: Options(extra: {AuthInterceptor.skipAuthKey: true}),
+        ),
+        throwsA(isA<DioException>()),
+      );
+      expect(expiredCalls, 0);
+    });
+  });
+
   group('a guest suspended from the panel', () {
     const guest = AuthTokens(
       accessToken: 'old',

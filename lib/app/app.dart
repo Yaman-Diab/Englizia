@@ -6,6 +6,9 @@ import 'package:englizia/app/router/app_routes.dart';
 import 'package:englizia/app/router/notification_routes.dart';
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/design_system/app_theme.dart';
+import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/di/service_locator.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
@@ -114,6 +117,26 @@ class _AppState extends State<App> {
     _messenger.currentState?.clearSnackBars();
     // «أنا» seen: its dot has done its work.
     if (path == AppRoutes.me) unawaited(_notifications.seenMe());
+    if (path == AppRoutes.home && _session.takeDeletionCancelled()) {
+      _welcomeBack();
+    }
+  }
+
+  /// The sign-in that led home cancelled the account's deletion (the
+  /// backend's note B-38): said once, on home, after its frame.
+  void _welcomeBack() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final context = _router.routerDelegate.navigatorKey.currentContext;
+        if (context == null || !context.mounted) return;
+        showNoticeSnackBar(
+          context,
+          icon: AppIcon.checkCircle,
+          text: 'account_deletion_cancelled'.tr(),
+          tone: context.colors.success,
+        );
+      })
+      ..scheduleFrame();
   }
 
   /// A notification was tapped, on the phone or as the banner.

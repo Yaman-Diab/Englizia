@@ -7,7 +7,9 @@ import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/core/storage/token_storage.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
+import 'package:englizia/features/me/data/models/account_deletion_model.dart';
 import 'package:englizia/features/me/data/models/profile_model.dart';
+import 'package:englizia/features/me/domain/entities/account_deletion.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
 
@@ -119,8 +121,16 @@ final class ProfileRepositoryImpl implements ProfileRepository {
   });
 
   @override
-  Future<Result<void>> deleteAccount({String? password}) =>
-      guard(() => _remote.deleteAccount(password));
+  Future<Result<DeletionWays>> getDeletionWays() => guard(
+    () async => AccountDeletionModel.ways(await _remote.getPreferences()),
+  );
+
+  @override
+  Future<Result<AccountDeletion>> deleteAccount(DeletionProof proof) => guard(
+    () async => AccountDeletionModel.fromJson(
+      await _remote.deleteAccount(AccountDeletionModel.request(proof)),
+    ),
+  );
 
   @override
   bool firstViewOn(DateTime day) {

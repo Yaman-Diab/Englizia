@@ -65,6 +65,7 @@ abstract final class AppRoutes {
   static const meSettings = '/me/settings';
   static const meSettingsPassword = '/me/settings/password';
   static const meSettingsDelete = '/me/settings/delete';
+  static const accountDeleted = '/account-deleted';
   static const meSettingsDownloads = '/me/settings/downloads';
   static const meJoin = '/me/join';
   static const unitStart = '/units/next';

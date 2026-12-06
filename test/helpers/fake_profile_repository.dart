@@ -7,6 +7,7 @@ import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
 import 'package:englizia/features/me/data/models/profile_model.dart';
+import 'package:englizia/features/me/domain/entities/account_deletion.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
 import 'package:englizia/features/tracks/data/datasources/track_remote_data_source.dart';
@@ -102,7 +103,15 @@ class FakeProfileRepository implements ProfileRepository {
   );
   final saved = <Preferences>[];
   final passwords = <(String, String)>[];
-  final deletions = <String?>[];
+  final deletions = <DeletionProof>[];
+
+  /// How the account confirms its deletion, and what reading it answers.
+  DeletionWays ways = const DeletionWays(methods: {SignInMethod.email});
+  Failure? waysFailure;
+  var waysReads = 0;
+
+  /// What a deletion answers, in turn; the last one stays.
+  List<Result<AccountDeletion>> deletionResults = const [Ok(AccountDeletion())];
 
   /// What a password check answers: a wrong one, or none.
   Failure? passwordFailure;
@@ -132,10 +141,19 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<Result<void>> deleteAccount({String? password}) async {
-    if (passwordFailure case final failure?) return Err(failure);
-    deletions.add(password);
-    return const Ok(null);
+  Future<Result<DeletionWays>> getDeletionWays() async {
+    waysReads++;
+    if (waysFailure case final failure?) return Err(failure);
+    return Ok(ways);
+  }
+
+  @override
+  Future<Result<AccountDeletion>> deleteAccount(DeletionProof proof) async {
+    deletions.add(proof);
+    return deletionResults[(deletions.length - 1).clamp(
+      0,
+      deletionResults.length - 1,
+    )];
   }
 
   @override

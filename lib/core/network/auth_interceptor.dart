@@ -13,8 +13,10 @@ typedef RequestRetrier = Future<Response<Object?>> Function(RequestOptions);
 /// Attaches the bearer token and keeps it valid: refreshes it shortly before
 /// it expires, and recovers from a 401 anyway — one shared refresh for all
 /// concurrent requests, one retry per request, and a session expiry only
-/// when the server rejects the refresh token. A suspended guest keeps its
-/// tokens ([AccountSuspension]): its requests end with the server's refusal.
+/// when the server rejects the refresh token, or answers a call of the
+/// account's with `404 user.not_found` (deleted, or waiting to be). A
+/// suspended guest keeps its tokens ([AccountSuspension]): its requests end
+/// with the server's refusal.
 class AuthInterceptor extends Interceptor {
   AuthInterceptor({
     required TokenStorage tokens,
@@ -91,6 +93,16 @@ class AuthInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final request = err.requestOptions;
+    // An account deleted, or waiting to be, while its access token still
+    // works (the backend's note B-38): the session is over on this phone.
+    if (err.response?.statusCode == ApiStatusCodes.notFound &&
+        request.extra[skipAuthKey] != true &&
+        request.headers['Authorization'] != null &&
+        _codeOf(err) == ApiErrorCodes.userNotFound) {
+      await _onSessionExpired();
+      handler.next(err);
+      return;
+    }
     final isRecoverable =
         err.response?.statusCode == ApiStatusCodes.unauthorized &&
         request.extra[skipAuthKey] != true &&
