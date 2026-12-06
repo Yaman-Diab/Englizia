@@ -438,13 +438,12 @@ class _SettingsPageState extends State<SettingsPage> {
         chevron: false,
         onPressed: () => _signOut(me.guest),
       ),
-      if (!me.guest)
-        SettingsRow(
-          label: 'settings_delete'.tr(),
-          chevron: false,
-          danger: true,
-          onPressed: _actions.onDelete,
-        ),
+      SettingsRow(
+        label: 'settings_delete'.tr(),
+        chevron: false,
+        danger: true,
+        onPressed: _actions.onDelete,
+      ),
     ],
   );
 }

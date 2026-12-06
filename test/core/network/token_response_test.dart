@@ -34,6 +34,39 @@ void main() {
     expect(tokens.refreshExpiresAt, DateTime.utc(2026, 11, 27, 12));
   });
 
+  test('a sign-in that cancelled the account\u2019s deletion says so; a '
+      'refresh never does', () {
+    Map<String, Object?> body({required bool cancelled}) => enveloped({
+      'accessToken': 'a',
+      'expiresIn': 900,
+      'refreshToken': 'r',
+      'deletionCancelled': cancelled,
+    });
+
+    final back = TokenResponse.parse(body(cancelled: true), now: now);
+    expect(back.deletionCancelled, isTrue);
+    expect(
+      TokenResponse.parse(body(cancelled: false), now: now).deletionCancelled,
+      isFalse,
+    );
+    expect(
+      TokenResponse.parse(
+        enveloped({'accessToken': 'a', 'expiresIn': 900, 'refreshToken': 'r'}),
+        now: now,
+      ).deletionCancelled,
+      isFalse,
+      reason: 'an answer without the field',
+    );
+    expect(
+      TokenResponse.parse(
+        body(cancelled: true),
+        now: now,
+        current: back,
+      ).deletionCancelled,
+      isFalse,
+    );
+  });
+
   test('a new session without a refresh token is rejected', () {
     expect(
       () => TokenResponse.parse(enveloped({'accessToken': 'a'}), now: now),

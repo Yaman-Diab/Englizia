@@ -22,6 +22,18 @@ abstract final class ApiErrorCodes {
   /// 401, as the session still stands.
   static const currentPasswordInvalid = 'auth.current_password_invalid';
 
+  /// 400 from the account's deletion: no proof was sent, or one that isn't
+  /// the account's. How the account signs in is read again.
+  static const reauthRequired = 'account.reauth_required';
+
+  /// 400 from the account's deletion: Google's or Apple's token is too old
+  /// or another account's. Signing in to it again gives a new one.
+  static const reauthInvalid = 'account.reauth_invalid';
+
+  /// 403 from the account's deletion: a team's or a trial account, which
+  /// isn't deleted from the app.
+  static const deletionNotAllowed = 'account.deletion_not_allowed';
+
   /// 401 from Google sign-in: the ID token failed Google's checks, or was
   /// made for another client than the server's.
   static const googleTokenInvalid = 'auth.google_token_invalid';
@@ -83,7 +95,8 @@ abstract final class ApiErrorCodes {
   /// 404: no such endpoint on this server.
   static const routeNotFound = 'route.not_found';
 
-  /// 404 from the sync: the account was deleted while its token still works.
+  /// 404 from any call of the account's own: it was deleted, or waits to
+  /// be, while its access token still works.
   static const userNotFound = 'user.not_found';
 
   /// 413 from the sync: more answers than one request may carry.

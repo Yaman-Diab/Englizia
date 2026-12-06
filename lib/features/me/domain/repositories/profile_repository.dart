@@ -1,4 +1,5 @@
 import 'package:englizia/core/result/result.dart';
+import 'package:englizia/features/me/domain/entities/account_deletion.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 
 abstract interface class ProfileRepository {
@@ -25,8 +26,15 @@ abstract interface class ProfileRepository {
     required String next,
   });
 
-  /// For good. A password account confirms with its password.
-  Future<Result<void>> deleteAccount({String? password});
+  /// How the account can confirm its deletion, as the server has it now.
+  Future<Result<DeletionWays>> getDeletionWays();
+
+  /// Asks for the account's deletion, confirmed by [proof]. Every session
+  /// of the account's is over once it answers. A wrong password fails
+  /// with `ValidationFailure` (`auth.current_password_invalid`), a proof
+  /// the server refuses with `account.reauth_invalid` or
+  /// `account.reauth_required`, too many tries with `RateLimitFailure`.
+  Future<Result<AccountDeletion>> deleteAccount(DeletionProof proof);
 
   /// True the first time «أنا» is seen on [day]: the band and the numbers
   /// move only then.

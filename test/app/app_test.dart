@@ -12,6 +12,7 @@ import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/di/service_locator.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
+import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
 import 'package:englizia/core/notifications/push_message.dart';
@@ -33,6 +34,9 @@ import 'package:englizia/features/lessons/domain/repositories/lesson_repository.
 import 'package:englizia/features/lessons/presentation/exercise/pages/exercise_page.dart';
 import 'package:englizia/features/lessons/presentation/explain/widgets/explain_sheet.dart';
 import 'package:englizia/features/lessons/presentation/grammar/pages/grammar_lesson_page.dart';
+import 'package:englizia/features/me/domain/entities/account_deletion.dart';
+import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
+import 'package:englizia/features/me/presentation/settings/pages/account_pages.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
 import 'package:englizia/features/onboarding/presentation/preparing/pages/preparing_page.dart';
 import 'package:englizia/features/onboarding/presentation/preparing/preparing_args.dart';
@@ -54,6 +58,7 @@ import '../helpers/fake_home_repository.dart';
 import '../helpers/fake_http_adapter.dart';
 import '../helpers/fake_lesson_repository.dart';
 import '../helpers/fake_placement_repository.dart';
+import '../helpers/fake_profile_repository.dart';
 import '../helpers/fake_settings_repository.dart';
 import '../helpers/fake_track_repository.dart';
 import '../helpers/fakes.dart';
@@ -928,6 +933,101 @@ void main() {
     expect(sl<AppSessionController>().status, SessionStatus.member);
     expect(sl<SettingsStorageService>().lastSignInMethod, 'email');
     expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  testWidgets('a sign-in that cancelled the account\u2019s deletion says so '
+      'on home', (tester) async {
+    final accounts = FakeAccountRepository(
+      signInResults: const [
+        Ok(
+          AuthTokens(
+            accessToken: 'a',
+            refreshToken: 'r',
+            deletionCancelled: true,
+          ),
+        ),
+      ],
+    );
+    sl
+      ..unregister<AccountRepository>()
+      ..registerLazySingleton<AccountRepository>(() => accounts);
+    await tester.pumpWidget(
+      localizedTestRoot(locale: AppLocales.arabic, child: const App()),
+    );
+    await tester.pumpUntilLocalized();
+    await tester.openApp();
+    await tester.pumpUntilLocalized();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('account_deletion_cancelled'.tr()), findsNothing);
+
+    await tester.tap(find.text('welcome_have_account'.tr()));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'user@example.com');
+    await tester.enterText(fields.at(1), 'password1');
+    await tester.pump();
+    await tester.tap(find.text('sign_in_submit'.tr()));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.text('account_deletion_cancelled'.tr()), findsOneWidget);
+    expect(sl<AppSessionController>().takeDeletionCancelled(), isFalse);
+  });
+
+  testWidgets('deleting the account ends the session on the page that says '
+      'when, then goes to welcome', (tester) async {
+    final deletesAt = DateTime.utc(2026, 12, 10, 12);
+    final profiles = FakeProfileRepository(mockProfile())
+      ..deletionResults = [Ok(AccountDeletion(deletesAt: deletesAt))];
+    sl
+      ..unregister<ProfileRepository>()
+      ..registerLazySingleton<ProfileRepository>(() => profiles);
+    await tester.pumpWidget(
+      localizedTestRoot(locale: AppLocales.arabic, child: const App()),
+    );
+    await tester.pumpUntilLocalized();
+    await tester.openApp();
+    await tester.pumpUntilLocalized();
+    await tester.pump(const Duration(seconds: 1));
+    await sl<AppSessionController>().signIn(tokens);
+    await tester.pumpUntilLocalized();
+    await tester.pump(const Duration(seconds: 1));
+
+    unawaited(
+      GoRouter.of(
+        tester.element(find.byType(HomePage)),
+      ).push<void>(AppRoutes.meSettingsDelete),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('settings_delete_continue'.tr()));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(find.byType(TextField), 'password1');
+    await tester.pump();
+    await tester.tap(find.text('settings_delete_button'.tr()));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(profiles.deletions.single, isA<PasswordProof>());
+    expect(sl<AppSessionController>().status, SessionStatus.signedOut);
+    expect(find.byType(AccountDeletedPage), findsOneWidget);
+    expect(
+      find.text(
+        'settings_delete_scheduled'.tr(
+          args: [formatDay(deletesAt.toLocal(), 'ar')],
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('settings_delete_start'.tr()));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(find.byType(AccountDeletedPage), findsNothing);
   });
 
   testWidgets('Google from sign-in goes home, and is the last way used', (

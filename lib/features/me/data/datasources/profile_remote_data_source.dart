@@ -23,7 +23,8 @@ abstract interface class ProfileRemoteDataSource {
 
   Future<void> changeLevel(String trackId, String levelId);
 
-  /// The goal and the reminder, as the account has them.
+  /// `GET /api/v1/app/me`: the goal and the reminder as the account has
+  /// them, and how it signs in.
   Future<Map<String, Object?>> getPreferences();
 
   /// The goal and the reminder; the notifications' switch stays on the phone.
@@ -38,7 +39,8 @@ abstract interface class ProfileRemoteDataSource {
     String? platform,
   });
 
-  Future<void> deleteAccount(String? password);
+  /// `DeleteAccountRequest`, answered by `AccountDeletionDto`.
+  Future<Map<String, Object?>> deleteAccount(Map<String, Object?> proof);
 }
 
 final class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -130,10 +132,11 @@ final class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     }
   }
 
-  // ASSUMPTION(api): `DELETE /api/v1/app/me`, docs/api/me.md.
   @override
-  Future<void> deleteAccount(String? password) =>
-      _client.delete(ApiEndpoints.me, data: {'password': ?password});
+  Future<Map<String, Object?>> deleteAccount(
+    Map<String, Object?> proof,
+  ) async =>
+      asJsonMap(await _client.post(ApiEndpoints.accountDeletion, data: proof));
 }
 
 /// Mock mode (`env/mock.json`): the bundled profile, its days moved to this
@@ -258,10 +261,15 @@ final class ProfileFakeDataSource implements ProfileRemoteDataSource {
     'reminderTime': '20:00',
   };
 
+  /// The mock's account signs in both ways, so each can be tried.
   @override
   Future<Map<String, Object?>> getPreferences() async {
     await Future<void>.delayed(latency);
-    return _preferences;
+    return {
+      ..._preferences,
+      'accountType': 'standard',
+      'authMethods': ['password', 'google'],
+    };
   }
 
   @override
@@ -289,23 +297,26 @@ final class ProfileFakeDataSource implements ProfileRemoteDataSource {
     return null;
   }
 
+  /// A guest's, with nothing to confirm, is gone at once; any other waits
+  /// the mock's own week.
   @override
-  Future<void> deleteAccount(String? password) async {
+  Future<Map<String, Object?>> deleteAccount(Map<String, Object?> proof) async {
     await Future<void>.delayed(latency);
-    if (password != null && password != mockPassword) {
-      throw _wrong('password');
+    if (proof['password'] case final password? when password != mockPassword) {
+      throw const ApiException(
+        statusCode: 400,
+        code: ApiErrorCodes.currentPasswordInvalid,
+      );
     }
+    final now = _now().toUtc();
+    return {
+      'status': proof.isEmpty ? 'deleted' : 'scheduled',
+      'requestedAt': now.toIso8601String(),
+      'deletesAt': proof.isEmpty
+          ? null
+          : now.add(const Duration(days: 7)).toIso8601String(),
+    };
   }
 
   static const mockPassword = 'password';
-
-  /// ASSUMPTION(api): the deletion's wrong password is a validation error
-  /// on its field (docs/api/me.md).
-  static ApiException _wrong(String field) => ApiException(
-    statusCode: 400,
-    code: ApiErrorCodes.validationFailed,
-    fieldCodes: {
-      field: const ['wrong'],
-    },
-  );
 }

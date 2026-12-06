@@ -255,6 +255,17 @@ final class AccountRepositoryImpl implements AccountRepository {
   });
 
   @override
+  Future<Result<String?>> freshGoogleToken() => guard(() async {
+    final google = _google;
+    if (google == null) {
+      throw const ProviderException('Google sign-in is not part of this build');
+    }
+    // The token Google kept may be older than the server takes.
+    await google.signOut();
+    return google.idToken();
+  });
+
+  @override
   Future<Result<void>> requestPasswordReset(String email) =>
       guard(() => _remote.requestPasswordReset(email.trim()));
 

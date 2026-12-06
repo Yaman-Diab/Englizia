@@ -28,6 +28,8 @@ const routePolicies = <String, RoutePolicy>{
   // A suspended guest is kept on it by the guard; a suspended member comes
   // from sign-in, signed out.
   AppRoutes.accountSuspended: RoutePolicy.public,
+  // Opened as the session ends, so it must stay open when it has.
+  AppRoutes.accountDeleted: RoutePolicy.public,
   AppRoutes.signInWithProvider: RoutePolicy.withoutAccount,
   // A recovery link can open these on a phone that is signed in.
   AppRoutes.forgotPassword: RoutePolicy.public,

@@ -47,6 +47,13 @@ abstract interface class AccountRepository {
   /// `ConflictFailure` when the email's account can't be joined to it.
   Future<Result<SocialSession?>> signInWithGoogle({OnboardingPath? answers});
 
+  /// A Google ID token made now, for the account's deletion to confirm
+  /// with (the backend's note B-38): Google is signed out of first, so its
+  /// sheet asks again and the token is a new one. Null when they closed
+  /// the sheet. Fails with `ProviderFailure` when Google's sign-in is
+  /// missing or fails.
+  Future<Result<String?>> freshGoogleToken();
+
   /// Asks for a link to set a new password, sent to [email] if it has an
   /// account. The answer is the same either way, so no screen can tell
   /// which emails are registered.

@@ -41,8 +41,17 @@ class AppSessionController extends ChangeNotifier {
   String? _userId;
   bool _expiring = false;
   bool _needsSetup = false;
+  bool _deletionCancelled = false;
 
   SessionStatus get status => _status;
+
+  /// True once after a sign-in that cancelled the account's deletion (the
+  /// backend's note B-38), for the app to say so; asking forgets it.
+  bool takeDeletionCancelled() {
+    final cancelled = _deletionCancelled;
+    _deletionCancelled = false;
+    return cancelled;
+  }
 
   /// The account in use has joined no track (one made by signing in, which
   /// skipped onboarding): the app has nothing to show it, and the router
@@ -118,6 +127,7 @@ class AppSessionController extends ChangeNotifier {
     await _settings.setAccountDataOwner(tokens.userId);
     _userId = tokens.userId;
     _needsSetup = false;
+    _deletionCancelled = tokens.deletionCancelled;
     _setStatus(_statusOf(tokens));
     return saved;
   }
@@ -195,6 +205,7 @@ class AppSessionController extends ChangeNotifier {
     if (guestLeaving) await _forgetGuest(leaving);
     _userId = null;
     _needsSetup = false;
+    _deletionCancelled = false;
     _setStatus(SessionStatus.signedOut);
   }
 

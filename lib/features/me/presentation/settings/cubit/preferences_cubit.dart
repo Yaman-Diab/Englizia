@@ -40,7 +40,7 @@ final class PreferencesState extends Equatable {
   final NotificationAccess? access;
   final VideoQuality videoQuality;
 
-  /// A password or a deletion on its way.
+  /// A password on its way.
   final bool saving;
 
   /// The phone said no when asked: only its settings can allow them now.
@@ -107,8 +107,7 @@ final class PreferencesState extends Equatable {
 /// The settings that follow the account (S §19.2, design "Settings"): the
 /// daily goal, the reminder's time and notifications, all or none; and the
 /// video's quality, kept on this phone. A change shows at once and is saved
-/// with no button; one the server refuses is put back. Also the password and
-/// deleting the account.
+/// with no button; one the server refuses is put back. Also the password.
 class PreferencesCubit extends Cubit<PreferencesState> {
   PreferencesCubit(
     this._profiles,
@@ -226,9 +225,6 @@ class PreferencesCubit extends Cubit<PreferencesState> {
 
   Future<Failure?> changePassword(String current, String next) =>
       _busy(() => _profiles.changePassword(current: current, next: next));
-
-  Future<Failure?> deleteAccount({String? password}) =>
-      _busy(() => _profiles.deleteAccount(password: password));
 
   Future<Failure?> _busy(Future<Result<void>> Function() call) async {
     if (state.saving) return null;

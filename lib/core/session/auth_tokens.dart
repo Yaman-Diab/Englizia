@@ -13,6 +13,7 @@ final class AuthTokens extends Equatable {
     this.refreshExpiresAt,
     this.deviceId,
     this.userId,
+    this.deletionCancelled = false,
   });
 
   final String accessToken;
@@ -33,6 +34,11 @@ final class AuthTokens extends Equatable {
   /// The account's id on the server (`user.id`); null for tokens kept before
   /// it was. What the phone keeps for an account is kept under it.
   final String? userId;
+
+  /// The sign-in that gave these tokens cancelled the account's deletion
+  /// (`deletionCancelled`). Said once and never kept: tokens read back or
+  /// renewed have it false.
+  final bool deletionCancelled;
 
   /// Whether the access token expires within [margin] of [now].
   bool expiresSoon(DateTime now, {required Duration margin}) =>
@@ -79,6 +85,7 @@ final class AuthTokens extends Equatable {
     refreshExpiresAt,
     deviceId,
     userId,
+    deletionCancelled,
   ];
 
   // Tokens must never reach logs through string interpolation.

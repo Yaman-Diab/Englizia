@@ -58,6 +58,7 @@ abstract final class TokenResponse {
       refreshExpiresAt: refreshExpiresAt,
       deviceId: json.readString('deviceId'),
       userId: userId,
+      deletionCancelled: json.readBool('deletionCancelled') ?? false,
     );
   }
 }

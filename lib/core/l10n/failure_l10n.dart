@@ -22,6 +22,8 @@ extension FailureL10n on Failure {
     UnauthorizedFailure() => 'error_unauthorized'.tr(),
     ForbiddenFailure(code: ApiErrorCodes.accountDisabled) =>
       'error_account_disabled'.tr(),
+    ForbiddenFailure(code: ApiErrorCodes.deletionNotAllowed) =>
+      'error_deletion_not_allowed'.tr(),
     ForbiddenFailure() => 'error_forbidden'.tr(),
     NotFoundFailure() => 'error_not_found'.tr(),
     ConflictFailure(code: ApiErrorCodes.emailTaken) => 'error_email_taken'.tr(),
@@ -29,6 +31,10 @@ extension FailureL10n on Failure {
       'error_login_conflict'.tr(),
     ConflictFailure() => 'error_conflict'.tr(),
     LinkExpiredFailure() => 'error_link_expired'.tr(),
+    ValidationFailure(code: ApiErrorCodes.reauthInvalid) =>
+      'error_reauth_invalid'.tr(),
+    ValidationFailure(code: ApiErrorCodes.reauthRequired) =>
+      'error_reauth_required'.tr(),
     ValidationFailure() => 'error_validation'.tr(),
     RateLimitFailure() => 'error_rate_limit'.tr(),
     ServerFailure() => 'error_server'.tr(),

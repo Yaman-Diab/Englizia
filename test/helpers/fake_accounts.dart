@@ -104,6 +104,21 @@ class FakeAccountRepository implements AccountRepository {
     return _nth(signInResults, signIns.length);
   }
 
+  /// What signing in to Google again answers, in turn; `Ok(null)` is its
+  /// sheet closed.
+  List<Result<String?>> freshTokenResults = const [Ok('fresh-id-token')];
+  var freshTokens = 0;
+
+  @override
+  Future<Result<String?>> freshGoogleToken() async {
+    freshTokens++;
+    await gate?.future;
+    return freshTokenResults[(freshTokens - 1).clamp(
+      0,
+      freshTokenResults.length - 1,
+    )];
+  }
+
   /// The answers each Google sign-in came with.
   final googleAnswers = <OnboardingPath?>[];
 
