@@ -92,7 +92,7 @@ The common errors (`README.md`).
 
 ## `PUT /api/v1/app/enrollments/{trackId}/level`
 
-«تغيير الصف» and home's «ابدأ B1»: `ChangeLevelRequest { "levelId": "…" }` moves the learner to another level of the track, which keeps its own progress. Answers the enrollment (`EnrollmentDto`), not read. The grades are the track's levels in `GET /api/v1/app/tracks` ([tracks.md](tracks.md)); a grade is marked «وضع الأطفال» by its track's kids mode until the server gives one per level. Live.
+«تغيير الصف» and home's «ابدأ B1»: `ChangeLevelRequest { "levelId": "…" }` moves the learner to another level of the track, which keeps its own progress. Answers the enrollment (`EnrollmentDto`), not read. The grades are the track's levels in `GET /api/v1/app/tracks` ([tracks.md](tracks.md)); a grade is marked «وضع الأطفال» by its own kids mode. Live.
 
 ## The goal and the reminder: `GET /api/v1/app/me`, `PUT /api/v1/app/me/learning`
 

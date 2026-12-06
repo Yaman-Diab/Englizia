@@ -50,32 +50,52 @@
               {
                 "id": "lvl_gen_prea1",
                 "nameAr": "Pre-A1 · البداية",
+                "nameEn": "Pre-A1 · Starter",
                 "gradeNumber": null,
-                "stageLabelAr": null
+                "stageLabelAr": null,
+                "stageLabelEn": null,
+                "cefrCode": "pre_a1",
+                "kidsMode": false
               },
               {
                 "id": "lvl_gen_a1",
                 "nameAr": "A1 · مبتدئ",
+                "nameEn": "A1 · Beginner",
                 "gradeNumber": null,
-                "stageLabelAr": null
+                "stageLabelAr": null,
+                "stageLabelEn": null,
+                "cefrCode": "a1",
+                "kidsMode": false
               },
               {
                 "id": "lvl_gen_a2",
                 "nameAr": "A2 · ما قبل المتوسط",
+                "nameEn": "A2 · Pre-intermediate",
                 "gradeNumber": null,
-                "stageLabelAr": null
+                "stageLabelAr": null,
+                "stageLabelEn": null,
+                "cefrCode": "a2",
+                "kidsMode": false
               },
               {
                 "id": "lvl_gen_b1",
                 "nameAr": "B1 · متوسط",
+                "nameEn": "B1 · Intermediate",
                 "gradeNumber": null,
-                "stageLabelAr": null
+                "stageLabelAr": null,
+                "stageLabelEn": null,
+                "cefrCode": "b1",
+                "kidsMode": false
               },
               {
                 "id": "lvl_gen_b2",
                 "nameAr": "B2 · فوق المتوسط",
+                "nameEn": "B2 · Upper-intermediate",
                 "gradeNumber": null,
-                "stageLabelAr": null
+                "stageLabelAr": null,
+                "stageLabelEn": null,
+                "cefrCode": "b2",
+                "kidsMode": false
               }
             ]
           }
@@ -96,14 +116,22 @@
               {
                 "id": "lvl_kids_s1",
                 "nameAr": "Starter 1",
+                "nameEn": "Starter 1",
                 "gradeNumber": null,
-                "stageLabelAr": null
+                "stageLabelAr": null,
+                "stageLabelEn": null,
+                "cefrCode": null,
+                "kidsMode": true
               },
               {
                 "id": "lvl_kids_s2",
                 "nameAr": "Starter 2",
+                "nameEn": "Starter 2",
                 "gradeNumber": null,
-                "stageLabelAr": null
+                "stageLabelAr": null,
+                "stageLabelEn": null,
+                "cefrCode": null,
+                "kidsMode": true
               }
             ]
           }
@@ -124,74 +152,122 @@
               {
                 "id": "lvl_emar_01",
                 "nameAr": "الأول",
+                "nameEn": "Grade 1",
                 "gradeNumber": 1,
-                "stageLabelAr": "الحلقة الأولى"
+                "stageLabelAr": "الحلقة الأولى",
+                "stageLabelEn": "Primary, cycle 1",
+                "cefrCode": null,
+                "kidsMode": true
               },
               {
                 "id": "lvl_emar_02",
                 "nameAr": "الثاني",
+                "nameEn": "Grade 2",
                 "gradeNumber": 2,
-                "stageLabelAr": "الحلقة الأولى"
+                "stageLabelAr": "الحلقة الأولى",
+                "stageLabelEn": "Primary, cycle 1",
+                "cefrCode": null,
+                "kidsMode": true
               },
               {
                 "id": "lvl_emar_03",
                 "nameAr": "الثالث",
+                "nameEn": "Grade 3",
                 "gradeNumber": 3,
-                "stageLabelAr": "الحلقة الأولى"
+                "stageLabelAr": "الحلقة الأولى",
+                "stageLabelEn": "Primary, cycle 1",
+                "cefrCode": null,
+                "kidsMode": true
               },
               {
                 "id": "lvl_emar_04",
                 "nameAr": "الرابع",
+                "nameEn": "Grade 4",
                 "gradeNumber": 4,
-                "stageLabelAr": "الحلقة الأولى"
+                "stageLabelAr": "الحلقة الأولى",
+                "stageLabelEn": "Primary, cycle 1",
+                "cefrCode": null,
+                "kidsMode": false
               },
               {
                 "id": "lvl_emar_05",
                 "nameAr": "الخامس",
+                "nameEn": "Grade 5",
                 "gradeNumber": 5,
-                "stageLabelAr": "الحلقة الأولى"
+                "stageLabelAr": "الحلقة الأولى",
+                "stageLabelEn": "Primary, cycle 1",
+                "cefrCode": null,
+                "kidsMode": false
               },
               {
                 "id": "lvl_emar_06",
                 "nameAr": "السادس",
+                "nameEn": "Grade 6",
                 "gradeNumber": 6,
-                "stageLabelAr": "الحلقة الأولى"
+                "stageLabelAr": "الحلقة الأولى",
+                "stageLabelEn": "Primary, cycle 1",
+                "cefrCode": null,
+                "kidsMode": false
               },
               {
                 "id": "lvl_emar_07",
                 "nameAr": "السابع",
+                "nameEn": "Grade 7",
                 "gradeNumber": 7,
-                "stageLabelAr": "الحلقة الثانية"
+                "stageLabelAr": "الحلقة الثانية",
+                "stageLabelEn": "Primary, cycle 2",
+                "cefrCode": null,
+                "kidsMode": false
               },
               {
                 "id": "lvl_emar_08",
                 "nameAr": "الثامن",
+                "nameEn": "Grade 8",
                 "gradeNumber": 8,
-                "stageLabelAr": "الحلقة الثانية"
+                "stageLabelAr": "الحلقة الثانية",
+                "stageLabelEn": "Primary, cycle 2",
+                "cefrCode": null,
+                "kidsMode": false
               },
               {
                 "id": "lvl_emar_09",
                 "nameAr": "التاسع",
+                "nameEn": "Grade 9",
                 "gradeNumber": 9,
-                "stageLabelAr": "الحلقة الثانية"
+                "stageLabelAr": "الحلقة الثانية",
+                "stageLabelEn": "Primary, cycle 2",
+                "cefrCode": null,
+                "kidsMode": false
               },
               {
                 "id": "lvl_emar_10",
                 "nameAr": "العاشر",
+                "nameEn": "Grade 10",
                 "gradeNumber": 10,
-                "stageLabelAr": "الثانوية"
+                "stageLabelAr": "الثانوية",
+                "stageLabelEn": "Secondary",
+                "cefrCode": null,
+                "kidsMode": false
               },
               {
                 "id": "lvl_emar_11",
                 "nameAr": "الحادي عشر",
+                "nameEn": "Grade 11",
                 "gradeNumber": 11,
-                "stageLabelAr": "الثانوية"
+                "stageLabelAr": "الثانوية",
+                "stageLabelEn": "Secondary",
+                "cefrCode": null,
+                "kidsMode": false
               },
               {
                 "id": "lvl_emar_12",
                 "nameAr": "البكالوريا",
+                "nameEn": "Baccalaureate",
                 "gradeNumber": 12,
-                "stageLabelAr": "الثانوية"
+                "stageLabelAr": "الثانوية",
+                "stageLabelEn": "Secondary",
+                "cefrCode": null,
+                "kidsMode": false
               }
             ]
           }

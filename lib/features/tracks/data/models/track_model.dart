@@ -60,9 +60,9 @@ final class TrackModel {
         en: json.readString('${field}En') ?? '',
       );
 
-  /// A level without an id is skipped, not fatal.
-  // ASSUMPTION(api): a level has no kids mode of its own, so it takes its
-  // track's; it has no English name or stage either (docs/api/tracks.md).
+  /// A level without an id is skipped, not fatal. Its kids mode is its
+  /// own, which the server already fills with the track's; a level
+  /// without one takes the track's here too.
   static TrackLevel? _level(
     Object? item, {
     required int order,
@@ -72,14 +72,14 @@ final class TrackModel {
     final json = item.cast<String, Object?>();
     final id = json.readString('id');
     if (id == null) return null;
-    final stage = json.readString('stageLabelAr');
+    final stage = _text(json, 'stageLabel');
     return TrackLevel(
       id: id,
       order: order,
-      name: LocalizedText(ar: json.readString('nameAr') ?? ''),
+      name: _text(json, 'name'),
       schoolGrade: json.readInt('gradeNumber'),
-      group: stage == null ? null : LocalizedText(ar: stage),
-      kidsMode: kidsMode,
+      group: stage.ar.isEmpty && stage.en.isEmpty ? null : stage,
+      kidsMode: json.readBool('kidsMode') ?? kidsMode,
     );
   }
 }
