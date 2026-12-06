@@ -1,0 +1,13 @@
+{
+  "statusCode": 200,
+  "message": "Account deleted successfully",
+  "data": {
+    "status": "deleted",
+    "requestedAt": "2026-12-06T07:50:12.683Z",
+    "deletesAt": null,
+    "source": "app",
+    "channel": null
+  },
+  "error": null,
+  "traceId": "d01106915fe13d21973eb69456b839ba"
+}

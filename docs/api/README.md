@@ -71,7 +71,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | [`explanations.md`](explanations.md) | «اشرح لي» under a wrong answer, in a lesson or a concept's session | mock |
 | [`talk.md`](talk.md) | «تحدّث»: the scenarios, the intro, a conversation's turns and its summary's notes | mock |
 | [`practice.md`](practice.md) | The «تدرّب» tab, a review of the word bank, «كلماتي», the star | live; a child's «كلماتي» on the mock |
-| [`me.md`](me.md) | «أنا» and the settings: the profile, its name, the active track and the grade, the goal and the reminder, the password and deleting the account | live, the profile mock; the deletion by the backend's note, not seen on the dev server |
+| [`me.md`](me.md) | «أنا» and the settings: the profile, its name, the active track and the grade, the goal and the reminder, the password and deleting the account | live, the profile mock; the deletion seen on the dev server for a guest only |
 | [`home.md`](home.md) | The «تعلّم» tab and a unit's screen: put together from the account, the joined tracks, the active track's map, today with its week and streak, and the day's review | live; `welcomeBack` the app's to work out |
 | [`notifications.md`](notifications.md) | Notifications: the push token, what the server sends and what a tap opens (ADR 21) | proposed, mock |
 | [`downloads.md`](downloads.md) | Lessons downloaded to open with no connection: a lesson's files, and the panel's limits (ADR 22) | proposed, mock |
@@ -92,7 +92,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/me` | GET | — | `UserDto`; the goal and the reminder ([me.md](me.md)) | live, used |
 | `/api/v1/app/me` | PUT | `UpdateMeRequest {displayName, timeZone, uiLanguage}` | `UserDto` | live, used (the name) |
 | `/api/v1/app/me/learning` | PUT | `UpdateLearningRequest {dailyGoalMinutes, reminderTime}` | `UserDto` ([me.md](me.md)) | live, used |
-| `/api/v1/app/me/deletion` | POST | `DeleteAccountRequest`: one of `password`, `google {idToken}`, `apple {…}`; `{}` for a guest | `AccountDeletionDto {status, requestedAt, deletesAt, source, channel}` ([me.md](me.md)) | in the document, used; not seen on the dev server |
+| `/api/v1/app/me/deletion` | POST | `DeleteAccountRequest`: one of `password`, `google {idToken}`, `apple {…}`; `{}` for a guest | `AccountDeletionDto {status, requestedAt, deletesAt, source, channel}` ([me.md](me.md)) | live, used; seen on the dev server for a guest |
 | `/api/v1/app/enrollments/{trackId}/active` | PUT | — | the enrollments ([me.md](me.md)) | live, used |
 | `/api/v1/app/enrollments/{trackId}/level` | PUT | `ChangeLevelRequest {levelId}` | `EnrollmentDto` ([me.md](me.md)) | live, used |
 | `/api/v1/app/system/ping` | GET | — | `PingResponse {status, serverTime}` | live, used: the server's time, before a unit test's wait is counted |
