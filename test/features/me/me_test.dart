@@ -13,6 +13,7 @@ import 'package:englizia/features/me/presentation/me/pages/me_page.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -227,8 +228,10 @@ void main() {
       await subject.start();
       await subject.loadLevels();
       expect(subject.state.levels, hasLength(12));
-      // A level takes its track's kids mode: Emar's is off.
-      expect(subject.state.levels!.first.kidsMode, isFalse);
+      // A grade has its own kids mode: Emar's first opens in it, its
+      // seventh doesn't, though the track's is off.
+      expect(subject.state.levels!.first.kidsMode, isTrue);
+      expect(subject.state.levels![6].kidsMode, isFalse);
 
       await subject.changeLevel(subject.state.levels!.first);
       expect(profiles.levels.single.$2, 'lvl_emar_01');
@@ -431,6 +434,36 @@ void main() {
       await tester.tap(find.text('me_lock'.tr()));
       await tester.pump();
       expect(find.text('me_settings'.tr()), findsNothing);
+    });
+
+    testLayouts('«تغيير الصف»: each grade by its name, kids mode said', (
+      tester,
+      layout,
+    ) async {
+      await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      await tester.tap(find.text('me_switch_track'.tr()));
+      await settle(tester);
+      await tester.tap(find.text('منهاج إيمار'));
+      await settle(tester);
+      await tester.tap(find.text('me_change_grade'.tr()));
+      await settle(tester);
+
+      final english = layout.locale.languageCode == 'en';
+      expect(find.text(english ? 'Grade 1' : 'الأول'), findsOneWidget);
+      expect(find.text(english ? 'Baccalaureate' : 'البكالوريا'), findsOne);
+      final longest = find.text(english ? 'Baccalaureate' : 'البكالوريا');
+      expect(
+        tester.renderObject<RenderParagraph>(longest).didExceedMaxLines,
+        isFalse,
+      );
+      // Emar's first three grades.
+      expect(find.text('me_kids_mode'.tr()), findsNWidgets(3));
+      expect(tester.takeException(), isNull);
     });
 
     testLayouts('every part fits', (tester, layout) async {

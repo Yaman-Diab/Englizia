@@ -1,0 +1,73 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "items": [
+      {
+        "id": "01a1f24f-ea3e-7693-b3a7-a60061ac9a53",
+        "nameAr": "الإنجليزية العامة (تجريبي)",
+        "nameEn": "General English (demo)",
+        "descriptionAr": "مسار تجريبي لفريق التطوير: دروس قواعد قصيرة بلا فيديو، لتجربة الخريطة والدروس والأسئلة.",
+        "descriptionEn": "Demo track for the dev team: short grammar lessons without video, to try the map, lessons and questions.",
+        "coverUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a1f24f-e928-7f07-88e1-f4a97a690c2e.webp",
+        "entryMode": "placement",
+        "kidsMode": false,
+        "levelLabel": "level",
+        "onboardingAudience": "adult",
+        "enrolled": false,
+        "levels": []
+      },
+      {
+        "id": "01a1f250-0f5e-761f-8290-5d1fdc9c7e5a",
+        "nameAr": "منهاج مدرسي (تجريبي)",
+        "nameEn": "School curriculum (demo)",
+        "descriptionAr": "مسار تجريبي بصفوف وأرقام صفحات من اختراعنا، لتجربة اختيار الصف وفتح كل الدروس.",
+        "descriptionEn": "Demo track with invented grades and book pages, to try grade choice and all-open lessons.",
+        "coverUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a1f250-0f57-79cc-9c2f-df5156669aca.webp",
+        "entryMode": "grade_choice",
+        "kidsMode": false,
+        "levelLabel": "grade",
+        "onboardingAudience": "school_student",
+        "enrolled": false,
+        "levels": [
+          {
+            "id": "01a1f250-0f5e-79e3-96a3-6d2fcd4fe4c1",
+            "nameAr": "الصف السابع",
+            "nameEn": "Grade 7",
+            "gradeNumber": 7,
+            "stageLabelAr": null,
+            "stageLabelEn": null,
+            "cefrCode": null,
+            "kidsMode": false
+          },
+          {
+            "id": "01a1f250-0f89-7ca4-bc36-fdca62cc26a3",
+            "nameAr": "الصف الثامن",
+            "nameEn": "Grade 8",
+            "gradeNumber": 8,
+            "stageLabelAr": null,
+            "stageLabelEn": null,
+            "cefrCode": null,
+            "kidsMode": false
+          }
+        ]
+      },
+      {
+        "id": "01a1f250-159d-7f56-ab10-3620890bf827",
+        "nameAr": "الأطفال (تجريبي)",
+        "nameEn": "Kids (demo)",
+        "descriptionAr": "مسار تجريبي للأطفال: صور وأصوات وكلمات سهلة، لتجربة وضع الأطفال.",
+        "descriptionEn": "Demo kids track: pictures, sounds and easy words, to try kids mode.",
+        "coverUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a1f250-1596-78ad-9bcd-5d49b0a11ffa.webp",
+        "entryMode": "direct",
+        "kidsMode": true,
+        "levelLabel": "level",
+        "onboardingAudience": "child",
+        "enrolled": false,
+        "levels": []
+      }
+    ]
+  },
+  "error": null,
+  "traceId": "ee67e00714ecea85dfe0aa965058711a"
+}

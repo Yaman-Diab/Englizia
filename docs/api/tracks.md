@@ -24,7 +24,7 @@ An audience with no track shows «قريبًا» and can't be chosen; an audienc
 | `id` | uuid | Stable track id | yes |
 | `nameAr`, `nameEn` | string, `nameEn` nullable | The track's name; English falls back to Arabic | yes |
 | `entryMode` | `placement` · `grade_choice` · `direct` | How the learner enters, which decides the next onboarding steps; an unknown one is a direct start | yes |
-| `kidsMode` | bool | Kids mode; the app gives it to each level too | yes (levels) |
+| `kidsMode` | bool | Kids mode; a level without its own takes it | yes (levels) |
 | `levelLabel` | `level` · `grade` · `book` | What a level is called for the student | not yet |
 | `coverUrl` | string, nullable | The track's cover | not yet |
 | `levels` | `GradeLevelDto[]` | The published levels, in display order | yes |
@@ -34,9 +34,11 @@ An audience with no track shows «قريبًا» and can't be chosen; an audienc
 | Field | Type | Meaning | Used by the app today |
 |---|---|---|---|
 | `id` | uuid | Stable level id | yes |
-| `nameAr` | string | The level's name ("السابع", "A2 · ما قبل المتوسط"); shown in both languages | yes |
+| `nameAr`, `nameEn` | string, `nameEn` nullable | The level's name ("السابع" / "Grade 7"); English falls back to Arabic | yes |
 | `gradeNumber` | int · null | School grade (1–12) for curriculum tracks, the big number on the grade cell | yes |
-| `stageLabelAr` | string · null | Group heading on the grade screen ("الحلقة الأولى") | yes |
+| `stageLabelAr`, `stageLabelEn` | string · null | Group heading on the grade screen ("الحلقة الأولى"); English falls back to Arabic | yes |
+| `cefrCode` | `pre_a1` · `a1` · `a2` · `b1` · `b2` · `c1` · null | The level's CEFR band | no: no screen that lists levels shows it (home's sea takes it from the map) |
+| `kidsMode` | bool | The level opens in kids mode: its own, else its track's (the server fills it), and «تغيير الصف» says it | yes |
 
 The first level is where a direct start begins; its place in the list is its order.
 
@@ -52,4 +54,4 @@ Mock mode keeps its own example in the shape it had (`assets/mock/tracks/units_*
 
 ## Questions for the backend team
 
-1. Answered: `GradeLevelDto` carries `nameEn`, `stageLabelEn`, `cefrCode` and `kidsMode` (the grade's own, else the track's), in `GET /app/tracks` and in `system/config`'s onboarding tracks. The app doesn't read them yet: the English app shows the Arabic names, and a grade takes its track's kids mode (STATUS D-124).
+1. Answered: `GradeLevelDto` carries `nameEn`, `stageLabelEn`, `cefrCode` and `kidsMode` (the grade's own, else the track's), in `GET /app/tracks` and in `system/config`'s onboarding tracks. Seen on the dev server (2026-12-06, `test/fixtures/api/app_tracks_levels.json`); all but `cefrCode` are read.

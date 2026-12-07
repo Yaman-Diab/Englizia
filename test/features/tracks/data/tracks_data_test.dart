@@ -106,7 +106,16 @@ void main() {
       final seventh = emar.levels[6];
       expect((seventh.order, seventh.schoolGrade), (7, 7));
       expect(seventh.name.of('ar'), 'السابع');
+      expect(seventh.name.of('en'), 'Grade 7');
       expect(seventh.group?.of('ar'), 'الحلقة الثانية');
+      expect(seventh.group?.of('en'), 'Primary, cycle 2');
+      // Emar's first three grades open in kids mode, the rest don't.
+      expect(emar.levels.map((l) => l.kidsMode).take(4), [
+        true,
+        true,
+        true,
+        false,
+      ]);
     });
 
     test('the dev server answer: every audience, no track yet', () {
@@ -179,6 +188,24 @@ void main() {
       );
     });
 
+    test('the dev server’s of 2026-12-06: a grade’s English name and '
+        'its own kids mode', () {
+      final tracks = parseCatalog(
+        ApiClient.unwrap(apiFixture('app_tracks_levels')),
+      );
+      final school = tracks.singleWhere(
+        (t) => t.entity.entryMethod == TrackEntryMethod.gradeSelection,
+      );
+
+      final seventh = school.levels.first;
+      expect(
+        seventh.name,
+        const LocalizedText(ar: 'الصف السابع', en: 'Grade 7'),
+      );
+      expect((seventh.schoolGrade, seventh.group), (7, null));
+      expect(school.levels.map((l) => l.kidsMode), everyElement(isFalse));
+    });
+
     test('GET /api/v1/app/tracks', () async {
       final adapter = FakeHttpAdapter(
         (_) => FakeResponse(200, body: catalogBody),
@@ -203,6 +230,30 @@ void main() {
       final level = model.levels.single;
       expect(level.name.of('en'), 'الأول');
       expect((level.group, level.schoolGrade), (null, null));
+    });
+
+    test('a level’s own kids mode wins; without one it takes the '
+        'track’s', () {
+      final model = TrackModel.fromJson(const {
+        'id': 't',
+        'kidsMode': true,
+        'levels': [
+          {'id': 'l1', 'nameAr': 'الأول', 'kidsMode': false},
+          {'id': 'l2', 'nameAr': 'الثاني'},
+        ],
+      }, order: 0);
+      expect(model.levels.map((l) => l.kidsMode), [false, true]);
+    });
+
+    test('a stage named in English only is still a stage', () {
+      final model = TrackModel.fromJson(const {
+        'id': 't',
+        'levels': [
+          {'id': 'l1', 'nameAr': 'الأول', 'stageLabelEn': 'Primary'},
+        ],
+      }, order: 0);
+      final group = model.levels.single.group;
+      expect((group?.of('en'), group?.of('ar')), ('Primary', 'Primary'));
     });
 
     test('an unknown entry mode is a direct start', () {
