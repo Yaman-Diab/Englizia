@@ -14,4 +14,4 @@ Status: Accepted · Date: 2026-10-31
 - The share of words needed is the panel's (`speechPassPercent`): without it the question can't be judged, so it is skipped like any broken question. The silence and time limits are the requirement's own (2 s, 15 s).
 
 ## Consequences
-The phone's engine decides quality and availability: it may be missing on some Android phones, and may need a connection. A phone with none reads as "we didn't hear you", with "I can't speak now" as the way past. Whether Google's engine works for learners in Syria hasn't been checked (D-063). Cloud recognition (S §16) would be another `SpeechListener`.
+The phone's engine decides quality and availability: it may be missing on some Android phones, and may need a connection. A phone with none reads as "we didn't hear you", with "I can't speak now" as the way past. Whether Google's engine works for learners in Syria hasn't been checked (D-063). Cloud recognition (S §16) would be another `SpeechListener`; the backend keeps it off and asks the app not to build it until trials there find the phone's engine weak (docs/api/settings.md).
