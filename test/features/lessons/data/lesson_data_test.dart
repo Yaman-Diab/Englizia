@@ -218,13 +218,18 @@ class _Remote implements LessonRemoteDataSource {
       throw error;
     }
     sent.addAll(attempts);
-    return SyncReplyModel([
-      for (final attempt in attempts) ?(says ?? _taken)(attempt),
-    ], lessonXp: lessonXp);
+    return SyncReplyModel(
+      [for (final attempt in attempts) ?(says ?? _taken)(attempt)],
+      lessonXp: lessonXp,
+      lessonBest: lessonBest,
+    );
   }
 
   /// The points of the lessons a batch completed.
   Map<String, int> lessonXp = const {};
+
+  /// The best run of the lessons a batch completed.
+  Map<String, ({int right, int counted})> lessonBest = const {};
 
   static SyncResultModel _taken(Map<String, Object?> attempt) =>
       SyncResultModel(
@@ -2826,6 +2831,243 @@ void main() {
 
       expect(settings.lessonProgress, isNull);
       expect(unsent(), hasLength(1));
+    });
+
+    group('a lesson begun on another phone (D-137)', () {
+      // `app_lesson_resume_answering`: the interactive video's first
+      // question answered on another phone, under its run.
+      const otherRun = '212565b3-e86b-42ef-a8a5-31a4623a9a88';
+      const answeredThere = '01a22204-138a-7423-8bf5-f880a8600f47';
+      const left = [
+        '01a22204-138a-717f-b98a-ef8179a86b50',
+        '01a22204-138a-77ed-b215-d891de1f9e44',
+        '01a22204-138a-77af-add9-9c2b77da2693',
+      ];
+      late LessonRepositoryImpl here;
+
+      Map<String, Object?> fixture(String name) =>
+          asJsonMap(ApiClient.unwrap(apiFixture(name)));
+
+      Map<String, Object?> resumed({
+        String version = '01a22204-1390-74d2-9d57-9bd2f8c22b7c',
+        List<String> answered = const [answeredThere],
+      }) => {
+        ...fixture('app_lesson_resume_answering'),
+        'run': {
+          'runId': otherRun,
+          'lessonVersionId': version,
+          'answeredQuestionVersionIds': answered,
+        },
+      };
+
+      setUp(() {
+        remote
+          ..lesson = fixture('app_lesson_interactive_video')
+          ..resumed = fixture('app_lesson_resume_answering');
+        here = LessonRepositoryImpl(remote, settings: settings);
+        addTearDown(here.dispose);
+      });
+
+      ExerciseAttempt answer(String question) => ExerciseAttempt(
+        lessonId: 'song',
+        lessonVersion: 1,
+        questionId: question,
+        draft: const ChoiceDraft('a'),
+        hinted: false,
+      );
+
+      const end = LessonSummary(
+        lessonId: 'song',
+        lessonVersion: 1,
+        rightFirstTime: 2,
+        counted: 3,
+        pending: 0,
+        seconds: 60,
+        outline: LessonOutline(),
+      );
+
+      /// As the session ends a lesson: its progress cleared
+      /// (`ExerciseCubit`), then its end asked for (`LessonCompleteCubit`).
+      Future<Result<LessonResult>> finish() async {
+        await here.clearProgress('song');
+        return here.completeLesson(end);
+      }
+
+      test('carries on from its first question left, under that '
+          'phone\u2019s run', () async {
+        await here.getLesson('song');
+
+        expect(
+          here.progress('song'),
+          const ExerciseProgress(
+            done: {answeredThere},
+            uncounted: {answeredThere},
+          ),
+          reason: 'answered there: done, and counted neither way here',
+        );
+        await here.saveAttempt(answer(left.first));
+        await settle();
+        expect(remote.sent.single['runId'], otherRun);
+        expect(
+          here.onPhone('song').resume,
+          const LessonResume(question: 2, share: 1 / 4),
+        );
+      });
+
+      test('a lesson with no video asks where it stopped too', () async {
+        remote.lesson = fixture('app_lesson_grammar');
+        final versionId = remote.lesson.readString('versionId')!;
+        final first = [
+          for (final question in remote.lesson.readList('questions')!)
+            (question! as Map)['versionId'] as String,
+        ].first;
+        remote.resumed = resumed(version: versionId, answered: [first]);
+
+        await here.getLesson('real');
+
+        expect(here.progress('real').done, {first});
+      });
+
+      test('its end counts by the server\u2019s best, the phone knowing '
+          'only its own answers', () async {
+        await here.getLesson('song');
+        for (final question in left.take(2)) {
+          await here.saveAttempt(answer(question));
+        }
+        await settle();
+        remote.lessonBest = const {'song': (right: 3, counted: 4)};
+        await here.saveAttempt(answer(left.last));
+        await settle();
+
+        final result = await finish();
+
+        expect(
+          (result as Ok<LessonResult>).value,
+          const LessonResult(
+            rightFirstTime: 3,
+            counted: 4,
+            seconds: 60,
+            pending: 0,
+          ),
+        );
+        expect(remote.sent.map((a) => a['runId']).toSet(), {otherRun});
+      });
+
+      test('with no best given, its end counts the phone\u2019s own', () async {
+        await here.getLesson('song');
+        for (final question in left) {
+          await here.saveAttempt(answer(question));
+        }
+        await settle();
+
+        final result = await finish();
+
+        expect((result as Ok<LessonResult>).value.counted, 3);
+        expect(result.value.rightFirstTime, 2);
+      });
+
+      test('ended with no connection, it takes the server\u2019s best '
+          'when the end is asked again', () async {
+        await here.getLesson('song');
+        remote.offline = true;
+        for (final question in left) {
+          await here.saveAttempt(answer(question));
+        }
+        await settle();
+
+        expect(await finish(), const Err<LessonResult>(NetworkFailure()));
+
+        remote
+          ..offline = false
+          ..lessonBest = const {'song': (right: 3, counted: 4)};
+        final again = await here.completeLesson(end);
+
+        expect((again as Ok<LessonResult>).value.counted, 4);
+        expect(again.value.rightFirstTime, 3);
+        expect(remote.sent.map((a) => a['runId']).toSet(), {otherRun});
+        expect(unsent(), isEmpty);
+      });
+
+      test('a best kept from the carried run doesn\u2019t count for the '
+          'next run, this phone\u2019s own', () async {
+        await here.getLesson('song');
+        remote.lessonBest = const {'song': (right: 3, counted: 4)};
+        for (final question in left) {
+          await here.saveAttempt(answer(question));
+        }
+        await settle();
+        // Its end never asked for: the learner starts the lesson again.
+        await here.clearProgress('song');
+        remote.lessonBest = const {};
+
+        await here.saveAttempt(answer(answeredThere));
+        await settle();
+        final result = await here.completeLesson(end);
+
+        expect((result as Ok<LessonResult>).value.counted, 3);
+        expect(remote.sent.last['runId'], isNot(otherRun));
+      });
+
+      test('a lesson of this phone\u2019s own run keeps its own count, '
+          'a best given or not', () async {
+        remote.resumed = fixture('app_lesson_resume_watching');
+        await here.getLesson('song');
+        remote.lessonBest = const {'song': (right: 1, counted: 4)};
+        for (final question in [answeredThere, ...left]) {
+          await here.saveAttempt(answer(question));
+        }
+        await settle();
+
+        final result = await finish();
+
+        expect((result as Ok<LessonResult>).value.rightFirstTime, 2);
+        expect(remote.sent.map((a) => a['runId']), isNot(contains(otherRun)));
+      });
+
+      test('a run of another version starts over', () async {
+        remote.resumed = resumed(version: 'an-older-version');
+
+        await here.getLesson('song');
+
+        expect(here.progress('song').isEmpty, isTrue);
+      });
+
+      test('a run with every question answered starts over', () async {
+        remote.resumed = resumed(answered: [answeredThere, ...left]);
+
+        await here.getLesson('song');
+
+        expect(here.progress('song').isEmpty, isTrue);
+      });
+
+      test('the phone\u2019s own copy comes first', () async {
+        await here.saveProgress('song', ExerciseProgress(done: {left.first}));
+
+        await here.getLesson('song');
+
+        expect(here.progress('song').done, {left.first});
+      });
+
+      test('opens from its start when where it stopped can\u2019t be '
+          'asked', () async {
+        remote.extrasFail = true;
+
+        await here.getLesson('song');
+
+        expect(here.progress('song').isEmpty, isTrue);
+      });
+
+      test('once its questions are through, a new run is this '
+          'phone\u2019s own', () async {
+        await here.getLesson('song');
+        await here.clearProgress('song');
+        remote.resumed = const {};
+
+        await here.saveAttempt(answer(answeredThere));
+        await settle();
+
+        expect(remote.sent.single['runId'], isNot(otherRun));
+      });
     });
 
     group('each answer is its learner\u2019s (B-28)', () {

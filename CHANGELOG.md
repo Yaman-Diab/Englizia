@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A lesson you began on another phone carries on from the first question you hadn't answered, and its end counts all your answers as the server has them.
 - A grade or a level shows its English name and stage in the English app, and «تغيير الصف» marks the grades that open in kids mode, each by its own setting.
 - A lesson's end shows today against your daily goal and your streak as the server counts them: the ring fills, and the days count up when this lesson reached the goal. A right answer shows the points it earns at once, with or without a connection.
 - Deleting your account from the settings works with the server: you confirm with your password or by signing in to Google again, the app tells you the day the account goes, and signing in before then keeps it. A guest's account is deleted at once.
