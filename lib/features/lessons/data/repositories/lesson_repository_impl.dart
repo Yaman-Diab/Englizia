@@ -186,6 +186,7 @@ final class LessonRepositoryImpl implements LessonRepository {
       );
       final lesson = _open(lessonId, model, seed);
       await _cacheLesson(lessonId, model.json);
+      await _carryOn(lessonId, model);
       return lesson;
     });
     if (fetched case Err(failure: NetworkFailure())) {
@@ -198,10 +199,10 @@ final class LessonRepositoryImpl implements LessonRepository {
   /// A lesson of the server's doesn't carry the numbers it is marked by (how
   /// much of a video to watch, how long a word must be for a slip in it to be
   /// forgiven, the share of a sentence's words to hear), what a right answer
-  /// earns, nor what the learner watched on another phone: they are asked
-  /// for beside it, and kept with it. Either may fail and be left out: the
-  /// lesson still opens, with nothing to watch, no slip forgiven, no points
-  /// on an answer, and from its start.
+  /// earns, nor what the learner watched or answered on another phone: they
+  /// are asked for beside it, and kept with it. Either may fail and be left
+  /// out: the lesson still opens, with nothing to watch, no slip forgiven,
+  /// no points on an answer, and from its start.
   Future<LessonModel> _withExtras(String lessonId, LessonModel model) async {
     final json = model.json;
     if (!isServerLesson(json)) return model;
@@ -217,11 +218,11 @@ final class LessonRepositoryImpl implements LessonRepository {
       }
     }
 
-    final config = await ask(_remote.config, 'its numbers');
+    final (config, resume) = await (
+      ask(_remote.config, 'its numbers'),
+      ask(() => _remote.resume(lessonId), 'its resume'),
+    ).wait;
     final xp = config?.readMap('xpValues');
-    final resume = video
-        ? await ask(() => _remote.resume(lessonId), 'its resume')
-        : null;
     return LessonModel({
       ...json,
       if (video)
@@ -232,6 +233,45 @@ final class LessonRepositoryImpl implements LessonRepository {
       ServerLessonExtras.xpLater: ?xp?.readInt('laterCorrect'),
       ServerLessonExtras.resume: ?resume,
     });
+  }
+
+  /// A lesson begun on another phone and left there carries on here, with
+  /// no copy of its own on this phone, from its first question not answered
+  /// and under that phone's run: the server gathers a run's answers by its
+  /// id, so the rest complete the lesson (docs/api/lessons.md). A run of
+  /// another version, or one whose every question is answered, starts over.
+  Future<void> _carryOn(String lessonId, LessonModel model) async {
+    final run = model.json.readMap(ServerLessonExtras.resume)?.readMap('run');
+    final runId = run?.readString('runId');
+    final store = _store();
+    if (runId == null ||
+        run?.readString('lessonVersionId') !=
+            model.json.readString('versionId') ||
+        store.runs.containsKey(lessonId) ||
+        !store.progress(lessonId).isEmpty) {
+      return;
+    }
+    final asked = {
+      for (final question
+          in model.own.readList('exercises') ?? const <Object?>[])
+        if (question is Map)
+          if (question['id'] case final String id) id,
+    };
+    final answered = {
+      for (final id
+          in run?.readList('answeredQuestionVersionIds') ?? const <Object?>[])
+        if (id is String && asked.contains(id)) id,
+    };
+    if (answered.isEmpty || answered.length == asked.length) return;
+    store
+      ..runs[lessonId] = runId
+      ..carried.add(lessonId)
+      ..bests.remove(lessonId)
+      ..setProgress(
+        lessonId,
+        ExerciseProgress(done: answered, uncounted: answered),
+      );
+    await _keep(store);
   }
 
   /// Reads [model], and remembers it as the lesson the learner now sees.
@@ -359,11 +399,18 @@ final class LessonRepositoryImpl implements LessonRepository {
     final lesson = _opened[lessonId] ?? _keptModel(lessonId);
     if (lesson == null) return id;
     final store = _store();
+    if (!store.runs.containsKey(lessonId)) {
+      // A run of this phone's own: nothing of another's counts in it.
+      store
+        ..runs[lessonId] = SettingsStorageService.randomId()
+        ..carried.remove(lessonId)
+        ..bests.remove(lessonId);
+    }
     final request = syncAttemptToJson(
       attempt,
       lesson: lesson.own,
       attemptId: id,
-      runId: store.runs[lessonId] ??= SettingsStorageService.randomId(),
+      runId: store.runs[lessonId]!,
       at: _now(),
     );
     // A template the server doesn't mark yet is neither kept nor sent.
@@ -493,7 +540,11 @@ final class LessonRepositoryImpl implements LessonRepository {
   /// which the server's markings have set right as they came; its points are
   /// the server's: each answer's of this run, and the completion's the first
   /// time (docs/api/progress.md). Today against the goal and the streak are
-  /// the server's too, as its replies said them ([_moved]).
+  /// the server's too, as its replies said them ([_moved]). A run carried
+  /// on from another phone ([_carryOn]) is counted by the server's best
+  /// once a reply gave it, as the phone knows only its own answers; its
+  /// mark outlives the session clearing its progress, and an end asked
+  /// with its answers still waiting, until an end is given.
   ///
   /// The lesson is done on the phone from here, its answers gone or not, so
   /// one finished with no connection opens the next (S §21); the map sets it
@@ -511,13 +562,19 @@ final class LessonRepositoryImpl implements LessonRepository {
     if (_waits(lessonId)) return const Err(NetworkFailure());
     final store = _store();
     final xp = store.points.remove(lessonId)?.readInt('xp');
-    if (xp != null) await _keep(store);
+    final carried = store.carried.remove(lessonId);
+    final best = store.bests.remove(lessonId);
+    if (xp != null || carried || best != null) await _keep(store);
     final moved = await _moved(lessonId);
     return Ok(
       LessonResult(
         xp: xp,
-        rightFirstTime: summary.rightFirstTime,
-        counted: summary.counted,
+        rightFirstTime: carried
+            ? best?.readInt('right') ?? summary.rightFirstTime
+            : summary.rightFirstTime,
+        counted: carried
+            ? best?.readInt('counted') ?? summary.counted
+            : summary.counted,
         seconds: summary.seconds,
         pending: summary.pending,
         goal: moved?.goal,
@@ -1072,6 +1129,12 @@ final class LessonRepositoryImpl implements LessonRepository {
     // A lesson's completion, the first time: its points join its run's.
     for (final MapEntry(key: lessonId, value: xp) in reply.lessonXp.entries) {
       store.addPoints(lessonId, null, xp);
+    }
+    for (final MapEntry(key: lessonId, value: best)
+        in reply.lessonBest.entries) {
+      if (store.carried.contains(lessonId)) {
+        store.bests[lessonId] = {'right': best.right, 'counted': best.counted};
+      }
     }
     await _keep(store);
     await _keepAnswers(

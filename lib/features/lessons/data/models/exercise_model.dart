@@ -904,11 +904,15 @@ final class LessonStoreModel {
     Map<String, Map<String, Object?>>? lessons,
     Map<String, String>? runs,
     Map<String, Map<String, Object?>>? points,
+    Set<String>? carried,
+    Map<String, Map<String, Object?>>? bests,
     Set<String>? ended,
     List<Map<String, Object?>>? unsent,
   }) : lessons = lessons ?? {},
        runs = runs ?? {},
        points = points ?? {},
+       carried = carried ?? {},
+       bests = bests ?? {},
        ended = ended ?? {},
        unsent = unsent ?? [];
 
@@ -927,6 +931,15 @@ final class LessonStoreModel {
         points: {
           for (final entry
               in (json.readMap('points') ?? const <String, Object?>{}).entries)
+            if (entry.value is Map) entry.key: asJsonMap(entry.value),
+        },
+        carried: {
+          for (final id in json.readList('carried') ?? const <Object?>[])
+            if (id is String) id,
+        },
+        bests: {
+          for (final entry
+              in (json.readMap('bests') ?? const <String, Object?>{}).entries)
             if (entry.value is Map) entry.key: asJsonMap(entry.value),
         },
         ended: {
@@ -959,6 +972,14 @@ final class LessonStoreModel {
       'xp': (same ? kept.readInt('xp') ?? 0 : 0) + xp,
     };
   }
+
+  /// Lessons whose run began on another phone and carries on here: the
+  /// questions answered there are done, and counted by neither way here.
+  final Set<String> carried;
+
+  /// The server's best run of each carried lesson, `{right, counted}`, as
+  /// a reply gave it: its end shows that, the phone knowing only its own.
+  final Map<String, Map<String, Object?>> bests;
 
   /// Lessons whose run ended on this phone: done here, their answers gone
   /// or not, until the server's map says where they stand.
@@ -998,6 +1019,8 @@ final class LessonStoreModel {
     'lessons': lessons,
     'runs': runs,
     'points': points,
+    'carried': carried.toList(),
+    'bests': bests,
     'ended': ended.toList(),
     'unsent': unsent,
   };

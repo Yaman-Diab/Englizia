@@ -233,20 +233,38 @@ final class SyncResultModel {
 /// lesson the batch completed for the first time (`lessons[].xp`, the
 /// completion's alone; null on any later batch).
 final class SyncReplyModel {
-  const SyncReplyModel(this.results, {this.lessonXp = const {}});
+  const SyncReplyModel(
+    this.results, {
+    this.lessonXp = const {},
+    this.lessonBest = const {},
+  });
 
-  factory SyncReplyModel.fromJson(Map<String, Object?> json) => SyncReplyModel(
-    syncResultsFromJson(json),
-    lessonXp: {
+  factory SyncReplyModel.fromJson(Map<String, Object?> json) {
+    final lessons = [
       for (final lesson in json.readList('lessons') ?? const <Object?>[])
         if (lesson is Map)
           if (lesson['lessonId'] case final String id)
-            if (lesson['xp'] case final int xp) id: xp,
-    },
-  );
+            (id, lesson.cast<String, Object?>()),
+    ];
+    return SyncReplyModel(
+      syncResultsFromJson(json),
+      lessonXp: {for (final (id, lesson) in lessons) id: ?lesson.readInt('xp')},
+      lessonBest: {
+        for (final (id, lesson) in lessons)
+          if (lesson.readMap('best') case final best?)
+            if ((best.readInt('firstTryCorrect'), best.readInt('questionCount'))
+                case (final right?, final counted?))
+              id: (right: right, counted: counted),
+      },
+    );
+  }
 
   final List<SyncResultModel> results;
   final Map<String, int> lessonXp;
+
+  /// Each lesson's best run as the server keeps it, in a reply where its
+  /// state changed: right at the first try, of the questions counted.
+  final Map<String, ({int right, int counted})> lessonBest;
 }
 
 /// The reply's results, one for each answer sent.

@@ -104,6 +104,24 @@ void main() {
 
       expect(reply.results.map((result) => result.xp), [2, 2, 0, 2]);
       expect(reply.lessonXp, {'01a22203-f910-702b-aa27-f378edb533e9': 5});
+      expect(reply.lessonBest, {
+        '01a22203-f910-702b-aa27-f378edb533e9': (right: 3, counted: 4),
+      });
+    });
+
+    test('a lesson still going: no best', () {
+      final reply = SyncReplyModel.fromJson(_data('app_sync_accepted'));
+
+      expect(reply.lessonBest, isEmpty);
+    });
+
+    test('a batch that completes one lesson and opens the next: the '
+        'completed one\u2019s best', () {
+      final reply = SyncReplyModel.fromJson(_data('app_sync_lesson_completed'));
+
+      expect(reply.lessonBest, {
+        '01a1f24f-eec9-7d31-8c4b-624e894c7858': (right: 6, counted: 6),
+      });
     });
 
     test('done again: its answers’ alone', () {
