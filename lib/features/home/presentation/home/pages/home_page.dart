@@ -14,6 +14,7 @@ import 'package:englizia/features/account/presentation/verify_email/cubit/verify
 import 'package:englizia/features/account/presentation/verify_email/widgets/verify_email_banner.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/entities/home_moment.dart';
+import 'package:englizia/features/home/domain/entities/level_end.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
 import 'package:englizia/features/home/presentation/home/geometry/island_layout.dart';
@@ -61,6 +62,7 @@ final class HomeActions {
     required this.openPlacement,
     required this.openMe,
     required this.joinTrack,
+    this.openLevelEnd,
     this.openDev,
   });
 
@@ -79,6 +81,9 @@ final class HomeActions {
 
   /// The tracks sheet's «أضف مسارًا», as on «أنا».
   final ValueChanged<LearningTrack> joinTrack;
+
+  /// «أكملت المستوى» (N-14), over home, for the learner's choice.
+  final Future<LevelEndChoice?> Function(LevelEnd end)? openLevelEnd;
 
   /// Mock mode only: the dev page, from a long press on the top bar.
   final VoidCallback? openDev;
@@ -159,6 +164,11 @@ class _HomePageState extends State<HomePage>
   bool _openingStarted = false;
 
   int _momentId = 0;
+
+  /// The last level end the cubit told of, and one still to open once the
+  /// return's moment has played.
+  int _levelEnds = 0;
+  LevelEnd? _levelEnd;
   int _switches = 0;
   String? _switchTitle;
   Timer? _switchTimer;
@@ -204,6 +214,7 @@ class _HomePageState extends State<HomePage>
       onResume: () => unawaited(_cubit.refresh()),
     );
     _momentId = _cubit.state.momentId;
+    _levelEnds = _cubit.state.levelEnds;
     _switches = _cubit.state.switches;
   }
 
@@ -275,6 +286,15 @@ class _HomePageState extends State<HomePage>
       _momentId = state.momentId;
       final moment = state.moment;
       if (moment != null) _play(moment);
+    }
+    if (state.levelEnds != _levelEnds) {
+      _levelEnds = state.levelEnds;
+      _levelEnd = state.levelEnd;
+    }
+    // After the islands have shown the unit done, as the design orders.
+    if (_levelEnd case final end? when state.moment == null) {
+      _levelEnd = null;
+      unawaited(_openLevelEnd(end));
     }
     // Once played, a new day re-arms the opening; it plays on the map
     // already anchored.
@@ -797,6 +817,18 @@ class _HomePageState extends State<HomePage>
   Future<void> _chooseLevel({required bool move}) async {
     final failure = await _cubit.chooseLevel(move: move);
     if (failure != null && mounted) showFailureSnackBar(context, failure);
+  }
+
+  Future<void> _openLevelEnd(LevelEnd end) async {
+    _cubit.levelEndShown();
+    final choice = await widget.actions.openLevelEnd?.call(end);
+    if (!mounted) return;
+    switch (choice) {
+      case LevelEndChoice.nextGrade:
+        await _startLevel();
+      case null:
+        break;
+    }
   }
 
   Future<void> _startLevel() async {

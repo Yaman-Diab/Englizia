@@ -447,6 +447,23 @@ void main() {
       expect(subject.state.levelJustDone, isTrue);
     });
 
+    test('the level done: «أكملت المستوى» is asked for once', () async {
+      homes.home = _home(HomeMockScenario.lastUnit);
+      final subject = cubit();
+      await subject.start();
+      homes.home = _home(HomeMockScenario.levelComplete);
+
+      await subject.returned();
+
+      expect(subject.state.levelEnd, isNotNull);
+      expect(subject.state.levelEnds, 1);
+      subject.levelEndShown();
+      expect(subject.state.levelEnd, isNull);
+
+      await subject.returned();
+      expect(subject.state.levelEnds, 1, reason: 'celebrated already');
+    });
+
     testWidgets('a slow server: the phone\'s completion is celebrated', (
       tester,
     ) async {

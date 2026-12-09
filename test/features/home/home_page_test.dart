@@ -669,6 +669,28 @@ void main() {
       await _steps(tester, const Duration(seconds: 5));
     });
 
+    testWidgets("the level's last unit done opens «أكملت المستوى» once", (
+      tester,
+    ) async {
+      final actions = RecordedActions();
+      final before = _home(scenario: HomeMockScenario.lastUnit);
+      final repository = FakeHomeRepository(before);
+      await pumpHome(
+        tester,
+        before,
+        size: _design,
+        repository: repository,
+        actions: actions,
+      );
+      final navigator = await _pushLesson(tester);
+      repository.home = _home(scenario: HomeMockScenario.levelComplete);
+      navigator.pop();
+      await _steps(tester, const Duration(seconds: 12));
+
+      expect(actions.levelEnds, hasLength(1));
+      expect(actions.levelEnds.single.done.id, before.level.id);
+    });
+
     testWidgets('the guide crosses the bridge from where it stood (M6)', (
       tester,
     ) async {
