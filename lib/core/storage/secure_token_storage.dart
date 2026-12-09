@@ -37,9 +37,7 @@ final class SecureTokenStorage implements TokenStorage {
               accessToken: access,
               refreshToken: refresh,
               // Tokens stored before guest accounts existed are members'.
-              kind: kind == AccountKind.guest.name
-                  ? AccountKind.guest
-                  : AccountKind.member,
+              kind: AccountKind.values.asNameMap()[kind] ?? AccountKind.member,
               accessExpiresAt: DateTime.tryParse(accessExpiry ?? ''),
               refreshExpiresAt: DateTime.tryParse(refreshExpiry ?? ''),
               userId: user,

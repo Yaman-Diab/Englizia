@@ -1,8 +1,10 @@
 import 'package:equatable/equatable.dart';
 
 /// Whose tokens these are (ADR 10): an anonymous [guest] account tied to
-/// this phone, or a full [member] account that can sign in anywhere.
-enum AccountKind { guest, member }
+/// this phone, a full [member] account that can sign in anywhere, or a
+/// [trial] account a teacher's code made (N-4a): bound to this phone, for
+/// 14 days, never upgraded.
+enum AccountKind { guest, member, trial }
 
 final class AuthTokens extends Equatable {
   const AuthTokens({

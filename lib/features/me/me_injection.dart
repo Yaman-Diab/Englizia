@@ -38,6 +38,7 @@ void registerMeDependencies(GetIt sl) {
         sl(),
         sl(),
         isGuest: () => sl<AppSessionController>().status == SessionStatus.guest,
+        isTrial: () => sl<AppSessionController>().isTrial,
       ),
     );
 }

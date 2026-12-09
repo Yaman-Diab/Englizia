@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- «عندي رمز تجربة» on sign-in: a teacher's printed code signs you in to a trial account, with your name if you want, then onboarding and the placement test. A wrong code, one used on another phone, or one that is over says so under the field, and a trial that ended comes back to this screen.
 - A lesson you began on another phone carries on from the first question you hadn't answered, and its end counts all your answers as the server has them.
 - A grade or a level shows its English name and stage in the English app, and «تغيير الصف» marks the grades that open in kids mode, each by its own setting.
 - A lesson's end shows today against your daily goal and your streak as the server counts them: the ring fills, and the days count up when this lesson reached the goal. A right answer shows the points it earns at once, with or without a connection.

@@ -16,7 +16,8 @@ enum SessionStatus {
   /// be reached from this phone until the learner creates an account.
   guest,
 
-  /// A full account.
+  /// A full account, or a trial code's (`AppSessionController.isTrial`),
+  /// which opens the same app.
   member,
 }
 
@@ -42,8 +43,19 @@ class AppSessionController extends ChangeNotifier {
   bool _expiring = false;
   bool _needsSetup = false;
   bool _deletionCancelled = false;
+  bool _trial = false;
+  bool _trialEnded = false;
 
   SessionStatus get status => _status;
+
+  /// The account in use is a trial code's (N-4a): a member to the app, with
+  /// no offer of an account, as it is never upgraded.
+  bool get isTrial => _trial;
+
+  /// The server ended this run's trial session (its 14 days, or its phone
+  /// freed): the app goes back to the code's screen, not sign-in. Kept for
+  /// the run only, until the next sign-in.
+  bool get trialEnded => _trialEnded;
 
   /// True once after a sign-in that cancelled the account's deletion (the
   /// backend's note B-38), for the app to say so; asking forgets it.
@@ -93,6 +105,7 @@ class AppSessionController extends ChangeNotifier {
       }
       final tokens = await _tokens.read();
       _userId = tokens?.userId;
+      _trial = tokens?.kind == AccountKind.trial;
       // A session from before the owner was kept.
       if (tokens?.userId case final id?
           when _settings.accountDataOwner == null) {
@@ -128,6 +141,8 @@ class AppSessionController extends ChangeNotifier {
     _userId = tokens.userId;
     _needsSetup = false;
     _deletionCancelled = tokens.deletionCancelled;
+    _trial = tokens.kind == AccountKind.trial;
+    _trialEnded = false;
     _setStatus(_statusOf(tokens));
     return saved;
   }
@@ -147,6 +162,7 @@ class AppSessionController extends ChangeNotifier {
   Future<bool> upgrade(AuthTokens tokens) async {
     final saved = await _tokens.write(tokens);
     _userId = tokens.userId ?? _userId;
+    _trial = false;
     await _settings.setAccountDataOwner(_userId);
     _setStatus(_statusOf(tokens));
     return saved;
@@ -206,13 +222,15 @@ class AppSessionController extends ChangeNotifier {
     _userId = null;
     _needsSetup = false;
     _deletionCancelled = false;
+    _trialEnded = _trial && _expiring;
+    _trial = false;
     _setStatus(SessionStatus.signedOut);
   }
 
   static SessionStatus _statusOf(AuthTokens? tokens) => switch (tokens?.kind) {
     null => SessionStatus.signedOut,
     AccountKind.guest => SessionStatus.guest,
-    AccountKind.member => SessionStatus.member,
+    AccountKind.member || AccountKind.trial => SessionStatus.member,
   };
 
   /// Called when the server rejects the refresh token. Parallel failing

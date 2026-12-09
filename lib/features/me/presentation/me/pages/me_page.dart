@@ -162,6 +162,7 @@ class _Me extends StatelessWidget {
             MeIdentity(
               profile: profile,
               guest: state.guest,
+              trial: state.trial,
               onEditName: () => _rename(context, profile),
               onVerify: () => _verify(context),
             ),

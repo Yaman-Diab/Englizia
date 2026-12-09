@@ -240,7 +240,10 @@ class _SettingsPageState extends State<SettingsPage> {
         value: profile.name,
         onPressed: () => _rename(profile),
       ),
-      if (me.guest || email == null)
+      // A trial code's account has no email and is never upgraded.
+      if (me.trial)
+        ...[]
+      else if (me.guest || email == null)
         SettingsRow(
           label: 'me_create_account'.tr(),
           onPressed: _actions.onCreateAccount,

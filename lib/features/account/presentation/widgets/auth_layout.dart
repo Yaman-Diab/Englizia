@@ -175,6 +175,8 @@ class AuthFooter extends StatelessWidget {
     this.switchAction,
     this.onSwitch,
     this.above,
+    this.link,
+    this.onLink,
     super.key,
   });
 
@@ -187,6 +189,11 @@ class AuthFooter extends StatelessWidget {
   final String? switchAction;
   final VoidCallback? onSwitch;
   final Widget? above;
+
+  /// A smaller way in under the switch («عندي رمز تجربة»), hidden with the
+  /// keyboard as the switch is.
+  final String? link;
+  final VoidCallback? onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -242,6 +249,15 @@ class AuthFooter extends StatelessWidget {
                   ),
                 ),
               ],
+              if (!keyboardOpen && link != null)
+                TextButton(
+                  onPressed: onLink,
+                  child: Text(
+                    link!,
+                    textAlign: TextAlign.center,
+                    style: texts.caption.copyWith(color: colors.primary.text),
+                  ),
+                ),
             ],
           ),
         ),

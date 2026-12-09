@@ -1,0 +1,1 @@
+{"statusCode":400,"message":"This trial code is not valid. Check the printed code.","data":null,"error":{"code":"auth.trial_code_invalid","details":null},"traceId":"aaf189ddd52af7ba06ac74e379ecbcd4"}

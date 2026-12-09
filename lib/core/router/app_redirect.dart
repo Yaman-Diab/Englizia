@@ -21,7 +21,8 @@ enum LaunchStatus {
 /// on the splash whatever the route, and a suspended guest on
 /// [suspendedLocation]. Policies come from `app/router/route_policies.dart`.
 /// Guests and members land on [homeLocation]; signed-out users on
-/// [signedOutLocation], the entry to onboarding and sign-in.
+/// [signedOutLocation], the entry to onboarding and sign-in, or on
+/// [trialEndedLocation] when the server has just ended a trial's session.
 final class AppRedirect {
   const AppRedirect({
     required SessionStatus Function() status,
@@ -29,16 +30,19 @@ final class AppRedirect {
     LaunchStatus Function()? launch,
     bool Function()? needsSetup,
     bool Function()? suspended,
+    bool Function()? trialEnded,
     required this.splashLocation,
     required this.homeLocation,
     required this.signedOutLocation,
     String? setupLocation,
     this.suspendedLocation,
+    this.trialEndedLocation,
   }) : _status = status,
        _policyFor = policyFor,
        _launch = launch,
        _needsSetup = needsSetup,
        _suspended = suspended,
+       _trialEnded = trialEnded,
        setupLocation = setupLocation ?? homeLocation;
 
   final SessionStatus Function() _status;
@@ -52,6 +56,9 @@ final class AppRedirect {
   /// The guest in use was suspended from the panel: the account opens
   /// nothing but [suspendedLocation] and the public routes.
   final bool Function()? _suspended;
+
+  /// The session that ended was a trial code's (N-4a).
+  final bool Function()? _trialEnded;
   final String splashLocation;
   final String homeLocation;
   final String signedOutLocation;
@@ -61,6 +68,10 @@ final class AppRedirect {
 
   /// Where a suspended guest is kept; with none, nothing keeps it.
   final String? suspendedLocation;
+
+  /// Where an ended trial goes instead of [signedOutLocation]: its code's
+  /// screen, for the learner to enter again.
+  final String? trialEndedLocation;
 
   String? call(BuildContext context, GoRouterState state) => resolve(
     location: state.matchedLocation,
@@ -88,6 +99,10 @@ final class AppRedirect {
     if (atSplash) return hasSession ? homeLocation : signedOutLocation;
 
     final settingUp = hasSession && (_needsSetup?.call() ?? false);
+    final signedOut = switch (trialEndedLocation) {
+      final trial? when _trialEnded?.call() ?? false => trial,
+      _ => signedOutLocation,
+    };
     final inApp = settingUp ? setupLocation : homeLocation;
     final target = switch (_policyFor(routePattern)) {
       RoutePolicy.public => null,
@@ -97,7 +112,7 @@ final class AppRedirect {
         status == SessionStatus.member ? inApp : null,
       RoutePolicy.requiresSession =>
         !hasSession
-            ? signedOutLocation
+            ? signedOut
             : settingUp
             ? setupLocation
             : null,

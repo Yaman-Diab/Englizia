@@ -6,7 +6,7 @@ import 'package:englizia/core/session/auth_tokens.dart';
 /// docs/api/openapi.json) as [AuthTokens]. [body] may still be wrapped in
 /// the envelope. `expiresIn` (seconds) is counted from [now], the moment
 /// the response arrived. The account's kind is [kind] when given, else its
-/// `user.accountType` (`guest`, `standard`).
+/// `user.accountType` (`guest`, `standard`, `trial`).
 abstract final class TokenResponse {
   static AuthTokens parse(
     Object? body, {
@@ -51,9 +51,11 @@ abstract final class TokenResponse {
       refreshToken: refresh,
       kind:
           kind ??
-          (json.readMap('user')?.readString('accountType') == 'guest'
-              ? AccountKind.guest
-              : AccountKind.member),
+          switch (json.readMap('user')?.readString('accountType')) {
+            'guest' => AccountKind.guest,
+            'trial' => AccountKind.trial,
+            _ => AccountKind.member,
+          },
       accessExpiresAt: accessExpiresAt,
       refreshExpiresAt: refreshExpiresAt,
       deviceId: json.readString('deviceId'),

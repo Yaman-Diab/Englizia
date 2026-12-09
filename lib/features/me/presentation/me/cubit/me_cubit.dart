@@ -17,6 +17,7 @@ final class MeState extends Equatable {
     this.failure,
     this.profile,
     this.guest = false,
+    this.trial = false,
     this.firstView = false,
     this.published,
     this.levels,
@@ -31,6 +32,9 @@ final class MeState extends Equatable {
   final Failure? failure;
   final Profile? profile;
   final bool guest;
+
+  /// A trial code's account (N-4a): no email, and nothing to upgrade.
+  final bool trial;
 
   /// The day's first view: the band and the numbers move.
   final bool firstView;
@@ -55,6 +59,7 @@ final class MeState extends Equatable {
     Failure? Function()? failure,
     Profile? profile,
     bool? guest,
+    bool? trial,
     bool? firstView,
     List<LearningTrack>? published,
     List<TrackLevel>? levels,
@@ -68,6 +73,7 @@ final class MeState extends Equatable {
     failure: failure != null ? failure() : this.failure,
     profile: profile ?? this.profile,
     guest: guest ?? this.guest,
+    trial: trial ?? this.trial,
     firstView: firstView ?? this.firstView,
     published: published ?? this.published,
     levels: levels ?? this.levels,
@@ -84,6 +90,7 @@ final class MeState extends Equatable {
     failure,
     profile,
     guest,
+    trial,
     firstView,
     published,
     levels,
@@ -103,9 +110,11 @@ class MeCubit extends Cubit<MeState> {
     this._profiles,
     this._tracks, {
     required bool Function() isGuest,
+    bool Function()? isTrial,
     DateTime Function()? now,
     Random? random,
   }) : _isGuest = isGuest,
+       _isTrial = isTrial ?? (() => false),
        _now = now ?? DateTime.now,
        _random = random ?? Random(),
        super(const MeState()) {
@@ -115,6 +124,7 @@ class MeCubit extends Cubit<MeState> {
   final ProfileRepository _profiles;
   final TrackRepository _tracks;
   final bool Function() _isGuest;
+  final bool Function() _isTrial;
   final DateTime Function() _now;
   final Random _random;
 
@@ -122,6 +132,7 @@ class MeCubit extends Cubit<MeState> {
     emit(
       state.copyWith(
         guest: _isGuest(),
+        trial: _isTrial(),
         firstView: _profiles.firstViewOn(_now()),
       ),
     );
@@ -142,6 +153,7 @@ class MeCubit extends Cubit<MeState> {
             load: LoadStatus.ready,
             profile: kept,
             guest: _isGuest(),
+            trial: _isTrial(),
           ),
         );
       }
@@ -163,6 +175,7 @@ class MeCubit extends Cubit<MeState> {
             failure: () => null,
             profile: value,
             guest: _isGuest(),
+            trial: _isTrial(),
           ),
         );
       case Err(:final failure):

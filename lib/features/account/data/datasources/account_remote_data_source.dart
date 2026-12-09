@@ -13,6 +13,7 @@ import 'package:englizia/features/account/data/models/guest_account_model.dart';
 import 'package:englizia/features/account/data/models/register_model.dart';
 import 'package:englizia/features/account/data/models/reset_password_model.dart';
 import 'package:englizia/features/account/data/models/sign_in_model.dart';
+import 'package:englizia/features/account/data/models/trial_sign_in_model.dart';
 import 'package:englizia/features/account/domain/entities/account_email.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
 import 'package:flutter/services.dart';
@@ -33,6 +34,9 @@ abstract interface class AccountRemoteDataSource {
 
   /// [request] is [SignInModel.request].
   Future<AuthTokens> signIn(Map<String, Object?> request);
+
+  /// [request] is [TrialSignInModel.request]. Sent without a session.
+  Future<AuthTokens> signInWithTrialCode(Map<String, Object?> request);
 
   /// [request] is [GoogleSignInModel.request]. Signs in, or makes the
   /// account on its first time.
@@ -73,6 +77,17 @@ final class AccountRemoteDataSourceImpl implements AccountRemoteDataSource {
       GuestAccountModel.tokens(
         await _client.post(
           ApiEndpoints.guestAccount,
+          data: request,
+          options: ApiClient.publicOptions,
+        ),
+        now: DateTime.now(),
+      );
+
+  @override
+  Future<AuthTokens> signInWithTrialCode(Map<String, Object?> request) async =>
+      TrialSignInModel.tokens(
+        await _client.post(
+          ApiEndpoints.trialSignIn,
           data: request,
           options: ApiClient.publicOptions,
         ),
@@ -213,6 +228,13 @@ final class AccountFakeDataSource implements AccountRemoteDataSource {
 
   static const asset = 'assets/mock/account/guest.json';
   static const registerAsset = 'assets/mock/account/register.json';
+  static const trialAsset = 'assets/mock/account/trial.json';
+
+  /// A trial code: [trialCode] signs in, [usedTrialCode] is another phone's,
+  /// [expiredTrialCode] is over, anything else is no code.
+  static const trialCode = 'PT-UYRK';
+  static const usedTrialCode = 'PT-USED';
+  static const expiredTrialCode = 'PT-OVER';
 
   /// Signing up with this email shows "this email already has an account".
   static const takenEmail = 'taken@example.com';
@@ -274,6 +296,31 @@ final class AccountFakeDataSource implements AccountRemoteDataSource {
     }
     final body = jsonDecode(await _bundle.loadString(registerAsset));
     return SignInModel.tokens(body, now: DateTime.now());
+  }
+
+  @override
+  Future<AuthTokens> signInWithTrialCode(Map<String, Object?> request) async {
+    await Future<void>.delayed(latency);
+    switch (request['code']) {
+      case trialCode:
+        final body = jsonDecode(await _bundle.loadString(trialAsset));
+        return TrialSignInModel.tokens(body, now: DateTime.now());
+      case usedTrialCode:
+        throw const ApiException(
+          statusCode: ApiStatusCodes.conflict,
+          code: ApiErrorCodes.trialCodeInUse,
+        );
+      case expiredTrialCode:
+        throw const ApiException(
+          statusCode: ApiStatusCodes.unprocessableEntity,
+          code: ApiErrorCodes.trialCodeExpired,
+        );
+      default:
+        throw const ApiException(
+          statusCode: ApiStatusCodes.badRequest,
+          code: ApiErrorCodes.trialCodeInvalid,
+        );
+    }
   }
 
   /// Any Google account is a new learner's.

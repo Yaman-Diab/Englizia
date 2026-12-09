@@ -31,6 +31,7 @@ const routePolicies = <String, RoutePolicy>{
   // Opened as the session ends, so it must stay open when it has.
   AppRoutes.accountDeleted: RoutePolicy.public,
   AppRoutes.signInWithProvider: RoutePolicy.withoutAccount,
+  AppRoutes.trialCode: RoutePolicy.withoutAccount,
   // A recovery link can open these on a phone that is signed in.
   AppRoutes.forgotPassword: RoutePolicy.public,
   AppRoutes.forgotPasswordSent: RoutePolicy.public,

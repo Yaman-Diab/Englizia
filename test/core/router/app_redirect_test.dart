@@ -21,17 +21,20 @@ void main() {
     LaunchStatus launch = LaunchStatus.ready,
     bool needsSetup = false,
     bool suspended = false,
+    bool trialEnded = false,
   }) => AppRedirect(
     status: () => status,
     launch: () => launch,
     policyFor: (pattern) => policies[pattern] ?? RoutePolicy.requiresSession,
     needsSetup: () => needsSetup,
     suspended: () => suspended,
+    trialEnded: () => trialEnded,
     splashLocation: '/splash',
     homeLocation: '/',
     signedOutLocation: '/welcome',
     setupLocation: '/onboarding/audience',
     suspendedLocation: '/account-suspended',
+    trialEndedLocation: '/sign-in/trial-code',
   ).resolve(location: location, routePattern: location);
 
   group('a guest suspended from the panel', () {
@@ -174,5 +177,17 @@ void main() {
       expect(resolve(status, '/about', launch: update), '/splash');
       expect(resolve(status, '/welcome', launch: update), '/splash');
     }
+  });
+
+  test('an ended trial goes back to its code, not to welcome', () {
+    expect(
+      resolve(SessionStatus.signedOut, '/', trialEnded: true),
+      '/sign-in/trial-code',
+    );
+    expect(resolve(SessionStatus.signedOut, '/'), '/welcome');
+    expect(
+      resolve(SessionStatus.signedOut, '/welcome', trialEnded: true),
+      isNull,
+    );
   });
 }

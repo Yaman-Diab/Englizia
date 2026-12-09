@@ -38,6 +38,7 @@ class SignInPage extends StatefulWidget {
     required this.onForgotPassword,
     required this.onCreateAccount,
     required this.onBack,
+    this.onTrialCode,
     this.onSuspended,
     this.lastProvider,
     super.key,
@@ -60,6 +61,10 @@ class SignInPage extends StatefulWidget {
   final ValueChanged<String> onForgotPassword;
   final VoidCallback onCreateAccount;
   final VoidCallback onBack;
+
+  /// Opens «رمز التجربة», for a teacher's trial code (N-4a); with none,
+  /// no link.
+  final VoidCallback? onTrialCode;
 
   /// The account was suspended from the panel: opens the screen that says
   /// so, with the ways to reach support. With none, the band says it.
@@ -199,6 +204,8 @@ class _SignInPageState extends State<SignInPage> {
           switchLead: 'sign_in_no_account'.tr(),
           switchAction: 'account_guest_create'.tr(),
           onSwitch: state.busy ? null : widget.onCreateAccount,
+          link: widget.onTrialCode == null ? null : 'sign_in_trial_code'.tr(),
+          onLink: state.busy ? null : widget.onTrialCode,
         ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

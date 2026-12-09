@@ -146,4 +146,17 @@ void main() {
       isFalse,
     );
   });
+
+  test('`accountType` names the kind: guest, trial, else member', () {
+    AccountKind kindOf(String? type) => TokenResponse.parse({
+      'accessToken': 'a',
+      'refreshToken': 'r',
+      'user': {'id': 'u', 'accountType': type},
+    }, now: DateTime.utc(2026)).kind;
+
+    expect(kindOf('guest'), AccountKind.guest);
+    expect(kindOf('trial'), AccountKind.trial);
+    expect(kindOf('standard'), AccountKind.member);
+    expect(kindOf(null), AccountKind.member);
+  });
 }
