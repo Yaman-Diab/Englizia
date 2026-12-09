@@ -590,6 +590,26 @@ void main() {
       expect(video.choices.map((c) => c.quality), VideoQuality.values);
       expect(video.heightFor(VideoQuality.auto), isNull);
       expect(lesson.exercises, hasLength(6));
+      // The presenter's name and its letter, the server's (N-9).
+      expect(grammar.teacherName, 'Teacher 1');
+      expect(grammar.teacherInitial, 'T');
+    });
+
+    test('no presenter, or a blank one, names no teacher', () {
+      final json = _data('app_lesson_grammar_video');
+      expect(
+        LessonModel({
+          ...json,
+          'presenter': null,
+        }).toEntity('s').grammar!.teacherName,
+        isNull,
+      );
+      final blank = LessonModel({
+        ...json,
+        'presenter': {'displayName': ' ', 'initial': ''},
+      }).toEntity('s').grammar!;
+      expect(blank.teacherName, isNull);
+      expect(blank.teacherInitial, isNull);
     });
 
     test('one height is no choice; of four, the lowest, a middle one and '

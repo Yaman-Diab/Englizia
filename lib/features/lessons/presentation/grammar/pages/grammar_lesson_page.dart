@@ -305,6 +305,10 @@ class _Teacher extends StatelessWidget {
       builder: (context, unlocked) {
         final state = context.read<GrammarLessonCubit>().state;
         final name = state.content?.teacherName;
+        final initial = switch (state.content?.teacherInitial?.trim()) {
+          final String letter when letter.isNotEmpty => letter,
+          _ => name?.characters.first,
+        };
         final watched = unlocked && state.watchedPercent > 0;
         return Row(
           children: [
@@ -319,7 +323,7 @@ class _Teacher extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Text(
-                    name.characters.first,
+                    initial!,
                     style: texts.bodyStrong.copyWith(
                       color: colors.primary.text,
                     ),

@@ -88,6 +88,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- A grammar lesson from the server names its teacher under the video, with the letter the server gives in the circle («س» for «أ. سامر», not the title's «أ»).
+- «أنا» shows one number for your saved words, the same on its card and on the word bank's row.
 - A guest account the team suspended is no longer lost: the phone keeps it, and it works again once restored.
 - After «كرّر بعدي», leaving the exercises or the lesson's end no longer drops you back into the text or the video.
 - A child's unit test opens the test, not a lesson's screen that failed.
@@ -112,6 +114,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- The streak challenge says the count starts on the first day you reach your goal, not with your first lesson.
 - Learning time stops counting after a minute with no touch, unless a video or a sound is playing or you are speaking.
 - A child's daily goal is the school's own: the settings no longer offer one to choose.
 - A concept's card no longer says «أجبت صحيحًا قبل…»: its stations already show how far it has come.

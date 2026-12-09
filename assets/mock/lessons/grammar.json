@@ -58,7 +58,8 @@
       "requiredWatchPercent": 80,
       "questionsEnabled": true,
       "teacher": {
-        "name": "الأستاذ"
+        "name": "الأستاذ",
+        "initial": "أ"
       },
       "video": {
         "id": "vid_1",

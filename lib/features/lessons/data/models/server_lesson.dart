@@ -104,7 +104,13 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     'xpFirstTry': ?json.readInt(ServerLessonExtras.xpFirstTry),
     'xpLater': ?json.readInt(ServerLessonExtras.xpLater),
     'bookRef': ?_bookPage(json.readMap('bookPages')),
-    'content': ?_content(json.readMap('content'), url, video, watching),
+    'content': ?_content(
+      json.readMap('content'),
+      json.readMap('presenter'),
+      url,
+      video,
+      watching,
+    ),
     'reader': ?_reader(json.readMap('content'), url, video, watching),
     'vocabulary': ?_vocabulary(json.readMap('content'), url),
     'exercises': [
@@ -225,6 +231,7 @@ List<Map<String, Object?>> vttCaptions(String? vtt) {
 
 Map<String, Object?>? _content(
   Map<String, Object?>? content,
+  Map<String, Object?>? presenter,
   String? Function(String?) url,
   Map<String, Object?>? video,
   Map<String, Object?> watching,
@@ -234,7 +241,13 @@ Map<String, Object?>? _content(
   // A lesson said to have a video whose video isn't there yet comes with no
   // watch share, and the page says it can't be read.
   final withVideo = content.readBool('withVideo') ?? false;
+  final teacher = presenter?.readString('displayName');
   return {
+    if (teacher != null && teacher.trim().isNotEmpty)
+      'teacher': {
+        'name': teacher,
+        'initial': ?presenter?.readString('initial'),
+      },
     'summary': {
       'ar': card.readString('summaryAr'),
       'table': [

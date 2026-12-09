@@ -62,7 +62,7 @@ final class GrammarContent extends Equatable {
     required this.requiredPercent,
     this.video,
     this.teacherName,
-    this.teacherAvatar,
+    this.teacherInitial,
     this.bookPage,
     this.exercisesOpen = false,
     this.questionsEnabled = false,
@@ -77,7 +77,10 @@ final class GrammarContent extends Equatable {
   /// None: a lesson with no video, whose exercises are open from the start.
   final LessonVideo? video;
   final String? teacherName;
-  final String? teacherAvatar;
+
+  /// The letter in the teacher's circle, the server's own: a name may begin
+  /// with a title («أ. سامر» → «س»). The page takes the name's first without it.
+  final String? teacherInitial;
   final int? bookPage;
 
   /// The server lets the learner on without watching, as when the video is gone.
@@ -95,7 +98,7 @@ final class GrammarContent extends Equatable {
     requiredPercent,
     video,
     teacherName,
-    teacherAvatar,
+    teacherInitial,
     bookPage,
     exercisesOpen,
     questionsEnabled,

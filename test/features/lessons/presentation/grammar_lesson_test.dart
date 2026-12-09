@@ -63,6 +63,7 @@ const _content = GrammarContent(
   requiredPercent: 80,
   video: _video,
   teacherName: 'The teacher',
+  teacherInitial: 'S',
   questionsEnabled: true,
 );
 
@@ -564,6 +565,8 @@ void main() {
       expect(find.text('lesson_gv_summary'.tr()), findsOneWidget);
       expect(find.text('the rule'), findsOneWidget);
       expect(find.text('The teacher'), findsOneWidget);
+      // The server's letter, not the name's first.
+      expect(find.text('S'), findsOneWidget);
       await leave(tester);
     });
 
