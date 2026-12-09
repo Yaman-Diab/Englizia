@@ -111,9 +111,9 @@ The app's side: on a guest's `403 auth.account_disabled` from the refresh, `Auth
 
 Not seen on the dev server: suspending is the panel's, and the app never calls the Admin API. The `403` in the tests is in the server's envelope, written from the note (STATUS D-144). The note adds that an account both suspended and waiting to be deleted is still deleted on its date, and that signing in during the wait answers `403` and doesn't cancel the deletion.
 
-## A trial account: `POST /api/v1/auth/trial` (not used yet)
+## A trial account: `POST /api/v1/auth/trial`
 
-From the backend's answers of 2026-11-26; its full note (N-4a, 2026-11-23) hasn't reached the app's side, and the screen has no design yet (STATUS D-130).
+From the backend's answers of 2026-11-26 and the designer's batch 3 (2026-11-29, rows 8 and 9, in words; the screens aren't drawn). The dev server's refusal of a code that isn't one: `test/fixtures/api/auth_trial_code_invalid.json` (`400 auth.trial_code_invalid`), and of an empty one: `auth_trial_validation_failed.json` (`400 validation.failed`, `code: not_empty`). No real code was tried: codes are made in the panel.
 
 - **What for:** trying the placement test before it is opened to everyone. An admin prints codes such as `PT-UYRK`, a teacher hands them to learners they know, then compares each result with the level they expected, in the panel. It isn't a school's account.
 - **In the app:** a link under «ليس لديك حساب؟ أنشئ حسابًا» on sign-in (4.01), and a new screen «رمز التجربة» (the designer's changes, batch 3, rows 8 and 9).
@@ -121,6 +121,15 @@ From the backend's answers of 2026-11-26; its full note (N-4a, 2026-11-23) hasn'
 - **After 14 days:** the refresh answers `401 auth.refresh_token_invalid`, and the app is to open «رمز التجربة», not sign-in; signing in with the code answers `422 auth.trial_code_expired`. Its answers and progress stay on the server for the report, but the learner doesn't come back to them, and they don't move to another account.
 - **No upgrade:** the guest's upgrade requests answer `409 auth.not_guest`. With `accountType: "trial"` the app is to hide «أنشئ حسابًا» and every offer to upgrade; whoever wants a full account makes a new one.
 - **One phone:** the code is bound to the phone, so `deviceId` is kept and always sent. Signing out doesn't delete a trial account, unlike a guest: the same code on the same phone returns to it.
+
+The app's side:
+
+- **The way in:** «عندي رمز تجربة» under «ليس لديك حساب؟ أنشئ حسابًا» on sign-in opens «رمز التجربة» (`/sign-in/trial-code`, open without a full account, as sign-in is): the code, «اسمك (اختياري)» and «ادخل».
+- **The code** is sent without spaces and in capitals, so `pt-uyrk` and `PT UYRK` are `PT-UYRK` (`ASSUMPTION(api)`: the codes are printed so; the dev server refuses an unknown code the same in small letters, so whether it would fold them itself isn't known).
+- **The name:** the one typed, else «متعلّم» (`Learner` in the English app), as the design says, sent as `displayName` (`ASSUMPTION(api)`: the server keeps it as given; it isn't known whether it names one sent empty).
+- **Refusals,** under the code's field: `400 auth.trial_code_invalid` or `validation.failed` «الرمز غير صحيح. تأكد من الورقة المطبوعة»; `409` «هذا الرمز مستعمل على هاتف آخر. اطلب من مدرسك»; `422 auth.trial_code_expired` «انتهت مدة هذا الرمز». `403 auth.account_disabled` opens the suspended screen, as sign-in does; anything else is the usual band with a retry.
+- **After it:** the tokens are kept as a trial's (`AccountKind.trial`); to the routes it is a member, so it sees no offer of an account, and «أنا» and the settings say «حساب تجربة» in place of the email, with no «أنشئ حسابًا». The account has joined no track, so home sends it through onboarding's steps, then the placement test (ADR 23).
+- **The end:** when the server refuses the trial's refresh, the session ends as any other, and the guard opens «رمز التجربة» in place of welcome, for this run (`AppSessionController.trialEnded`); signing out by hand goes to welcome.
 
 ## Answered by the backend (2026-11-26)
 

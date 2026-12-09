@@ -13,6 +13,8 @@ abstract final class ApiEndpoints {
   // Confirmed in docs/api/openapi.json.
   static const guestAccount = '/api/v1/auth/guest';
   // Confirmed in docs/api/openapi.json.
+  static const trialSignIn = '/api/v1/auth/trial';
+  // Confirmed in docs/api/openapi.json.
   static const upgradeGuestWithEmail = '/api/v1/auth/guest/upgrade/email';
   // Confirmed in docs/api/openapi.json.
   static const upgradeGuestWithGoogle = '/api/v1/auth/guest/upgrade/google';

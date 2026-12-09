@@ -1,0 +1,28 @@
+{
+  "statusCode": 200,
+  "message": "OK",
+  "data": {
+    "accessToken": "mock-trial-access-token",
+    "expiresIn": 900,
+    "tokenType": "Bearer",
+    "refreshToken": "mock-trial-refresh-token",
+    "refreshTokenExpiresAt": "2026-12-31T00:00:00Z",
+    "deviceId": "00000000-0000-4000-8000-000000000000",
+    "isNewUser": true,
+    "user": {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "userName": null,
+      "email": null,
+      "displayName": "Learner",
+      "emailVerified": false,
+      "accountType": "trial",
+      "roles": [
+        "student"
+      ],
+      "timeZone": "Asia/Damascus",
+      "uiLanguage": "ar"
+    }
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

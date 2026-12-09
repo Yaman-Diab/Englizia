@@ -88,6 +88,14 @@ abstract interface class AccountRepository {
   /// already fails with `LinkExpiredFailure`.
   Future<Result<void>> verifyEmail(String token);
 
+  /// Signs in with a teacher's trial [code] (N-4a), as printed or typed in
+  /// small letters; [name] is the learner's, or a default when they gave
+  /// none. The code makes its account the first time, on this phone only.
+  Future<Result<AuthTokens>> signInWithTrialCode({
+    required String code,
+    required String name,
+  });
+
   /// Turns this phone's guest account into a member account with [account]'s
   /// email and password, keeping its progress and its session (ADR 10).
   /// Fails like [createAccount].

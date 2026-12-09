@@ -44,6 +44,8 @@ import 'package:englizia/features/account/presentation/sign_up/cubit/sign_up_cub
 import 'package:englizia/features/account/presentation/sign_up/pages/sign_up_page.dart';
 import 'package:englizia/features/account/presentation/suspended/cubit/suspended_cubit.dart';
 import 'package:englizia/features/account/presentation/suspended/pages/account_suspended_page.dart';
+import 'package:englizia/features/account/presentation/trial_code/cubit/trial_code_cubit.dart';
+import 'package:englizia/features/account/presentation/trial_code/pages/trial_code_page.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/email_link_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/verify_email_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/pages/email_link_page.dart';
@@ -169,11 +171,13 @@ GoRouter createAppRouter(
     policyFor: policyFor,
     needsSetup: () => session.needsSetup,
     suspended: () => suspension?.raised ?? false,
+    trialEnded: () => session.trialEnded,
     splashLocation: AppRoutes.splash,
     homeLocation: AppRoutes.home,
     signedOutLocation: AppRoutes.welcome,
     setupLocation: AppRoutes.onboardingAudience,
     suspendedLocation: AppRoutes.accountSuspended,
+    trialEndedLocation: AppRoutes.trialCode,
   );
 
   // "Preparing" and the kids' welcome start the new account's session, and
@@ -627,10 +631,31 @@ GoRouter createAppRouter(
                   ? context.pop()
                   : context.push(AppRoutes.onboardingLanguage),
               onBack: () => context.pop(),
+              onTrialCode: () => context.push(AppRoutes.trialCode),
               onSuspended: () => context.push<void>(AppRoutes.accountSuspended),
             ),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.trialCode,
+        builder: (context, _) => BlocProvider(
+          create: (_) =>
+              sl<TrialCodeCubit>(param1: 'trial_code_default_name'.tr()),
+          child: TrialCodePage(
+            // A new trial account has joined no track: home sends it through
+            // onboarding's steps, then the placement test (ADR 23).
+            onSignedIn: (account) async {
+              await session.signIn(account);
+              if (context.mounted) context.go(AppRoutes.home);
+            },
+            // An ended trial lands here with nothing under it.
+            onBack: () => context.canPop()
+                ? context.pop()
+                : context.go(AppRoutes.welcome),
+            onSuspended: () => context.push<void>(AppRoutes.accountSuspended),
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.accountSuspended,

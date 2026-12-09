@@ -54,6 +54,16 @@ abstract final class ApiErrorCodes {
   /// was upgraded (a retry after a lost answer).
   static const notGuest = 'auth.not_guest';
 
+  /// 400 from a trial code's sign-in: no such code.
+  static const trialCodeInvalid = 'auth.trial_code_invalid';
+
+  /// 409 from a trial code's sign-in: the code is bound to another phone;
+  /// the teacher asks the admin to free it.
+  static const trialCodeInUse = 'auth.trial_code_in_use';
+
+  /// 422 from a trial code's sign-in: its 14 days are over.
+  static const trialCodeExpired = 'auth.trial_code_expired';
+
   /// 403: the account was disabled from the dashboard.
   static const accountDisabled = 'auth.account_disabled';
 

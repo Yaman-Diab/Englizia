@@ -108,4 +108,17 @@ void main() {
     expect(await storage.read(), isNull);
     expect(keystore.values, isEmpty);
   });
+
+  test("a trial account's tokens are read back as a trial's", () async {
+    const trial = AuthTokens(
+      accessToken: 'a',
+      refreshToken: 'r',
+      kind: AccountKind.trial,
+    );
+    await SecureTokenStorage(keystore).write(trial);
+    expect(
+      (await SecureTokenStorage(keystore).read())?.kind,
+      AccountKind.trial,
+    );
+  });
 }

@@ -107,6 +107,10 @@ class _RecordingDataSource implements AccountRemoteDataSource {
       createAccount(request);
 
   @override
+  Future<AuthTokens> signInWithTrialCode(Map<String, Object?> request) =>
+      createAccount(request);
+
+  @override
   Future<SocialSession> signInWithGoogle(Map<String, Object?> request) async =>
       SocialSession(tokens: await createAccount(request), isNewAccount: true);
 

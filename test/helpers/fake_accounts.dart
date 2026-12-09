@@ -16,6 +16,12 @@ const guestTokens = AuthTokens(
 
 const memberTokens = AuthTokens(accessToken: 'm', refreshToken: 'r');
 
+const trialTokens = AuthTokens(
+  accessToken: 't',
+  refreshToken: 'r',
+  kind: AccountKind.trial,
+);
+
 /// Google signing in to an account that existed, and making a new one.
 const googleSession = SocialSession(tokens: memberTokens, isNewAccount: false);
 const newGoogleSession = SocialSession(
@@ -102,6 +108,20 @@ class FakeAccountRepository implements AccountRepository {
     signIns.add((email, password));
     await gate?.future;
     return _nth(signInResults, signIns.length);
+  }
+
+  /// What trial codes answer, in turn, and the codes and names sent.
+  List<Result<AuthTokens>> trialResults = const [Ok(trialTokens)];
+  final trialSignIns = <(String, String)>[];
+
+  @override
+  Future<Result<AuthTokens>> signInWithTrialCode({
+    required String code,
+    required String name,
+  }) async {
+    trialSignIns.add((code, name));
+    await gate?.future;
+    return _nth(trialResults, trialSignIns.length);
   }
 
   /// What signing in to Google again answers, in turn; `Ok(null)` is its

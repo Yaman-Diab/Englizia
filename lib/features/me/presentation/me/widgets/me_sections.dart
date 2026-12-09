@@ -266,19 +266,21 @@ class MeHeader extends StatelessWidget {
   }
 }
 
-/// The name with its pencil, the email and whether it is confirmed, or «ضيف»,
-/// and since when.
+/// The name with its pencil, the email and whether it is confirmed, or «ضيف»
+/// («حساب تجربة» for a trial code's), and since when.
 class MeIdentity extends StatelessWidget {
   const MeIdentity({
     required this.profile,
     required this.guest,
     required this.onEditName,
     required this.onVerify,
+    this.trial = false,
     super.key,
   });
 
   final Profile profile;
   final bool guest;
+  final bool trial;
   final VoidCallback onEditName;
   final VoidCallback onVerify;
 
@@ -317,7 +319,12 @@ class MeIdentity extends StatelessWidget {
               ),
             ],
           ),
-          if (guest || email == null)
+          if (trial)
+            Text(
+              'me_trial'.tr(),
+              style: texts.body.copyWith(color: colors.textSecondary),
+            )
+          else if (guest || email == null)
             Text(
               'me_guest'.tr(),
               style: texts.body.copyWith(color: colors.textSecondary),

@@ -436,4 +436,58 @@ void main() {
       expect(saved.accountDataOwner, isNull);
     });
   });
+
+  group("a trial code's account (N-4a)", () {
+    const trial = AuthTokens(
+      accessToken: 't',
+      refreshToken: 'r',
+      kind: AccountKind.trial,
+      userId: 'trial-1',
+    );
+
+    Future<AppSessionController> signedIn() async {
+      final session = AppSessionController(
+        tokens: FakeTokenStorage(),
+        settings: await settings(launchedBefore: true),
+      );
+      await session.signIn(trial);
+      return session;
+    }
+
+    test('opens the app as a member does', () async {
+      final session = await signedIn();
+      expect(session.status, SessionStatus.member);
+      expect(session.isTrial, isTrue);
+    });
+
+    test('known again when the app reopens', () async {
+      final session = AppSessionController(
+        tokens: FakeTokenStorage(trial),
+        settings: await settings(launchedBefore: true),
+      );
+      await session.bootstrap();
+      expect(session.isTrial, isTrue);
+    });
+
+    test('ended by the server, it goes back to its code', () async {
+      final session = await signedIn();
+      await session.expire();
+      expect(session.status, SessionStatus.signedOut);
+      expect(session.isTrial, isFalse);
+      expect(session.trialEnded, isTrue);
+
+      await session.signIn(tokens);
+      expect(session.trialEnded, isFalse);
+    });
+
+    test('signed out by the learner, or a member ended, is not', () async {
+      final session = await signedIn();
+      await session.signOut();
+      expect(session.trialEnded, isFalse);
+
+      await session.signIn(tokens);
+      await session.expire();
+      expect(session.trialEnded, isFalse);
+    });
+  });
 }

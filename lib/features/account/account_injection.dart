@@ -18,6 +18,7 @@ import 'package:englizia/features/account/presentation/new_password/cubit/new_pa
 import 'package:englizia/features/account/presentation/sign_in/cubit/sign_in_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_up/cubit/sign_up_cubit.dart';
 import 'package:englizia/features/account/presentation/suspended/cubit/suspended_cubit.dart';
+import 'package:englizia/features/account/presentation/trial_code/cubit/trial_code_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/email_link_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/verify_email_cubit.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
@@ -85,6 +86,9 @@ void registerAccountDependencies(GetIt sl) {
     )
     ..registerFactoryParam<CheckEmailCubit, String, void>(
       (email, _) => CheckEmailCubit(sl(), sl(), email: email),
+    )
+    ..registerFactoryParam<TrialCodeCubit, String, void>(
+      (defaultName, _) => TrialCodeCubit(sl(), defaultName: defaultName),
     )
     ..registerFactoryParam<SignInCubit, String, void>(
       (email, _) => SignInCubit(sl(), email: email),

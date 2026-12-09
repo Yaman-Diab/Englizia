@@ -177,6 +177,7 @@ void main() {
     Future<PreferencesCubit> pump(
       WidgetTester tester, {
       bool guest = false,
+      bool trial = false,
       bool downloads = true,
       Locale locale = const Locale('ar'),
       Size size = defaultViewport,
@@ -191,6 +192,7 @@ void main() {
         profiles,
         FakeTrackRepository(levels: [Ok(mockEmarLevels())]),
         isGuest: () => guest,
+        isTrial: () => trial,
         now: () => today,
       );
       final preferences = cubit();
@@ -251,6 +253,17 @@ void main() {
         300,
       );
       expect(find.text('settings_terms'.tr()), findsOneWidget);
+    });
+
+    testWidgets('a trial account is offered no account, and shows no email', (
+      tester,
+    ) async {
+      await pump(tester, trial: true);
+
+      expect(find.text('settings_name'.tr()), findsOneWidget);
+      expect(find.text('me_create_account'.tr()), findsNothing);
+      expect(find.text('settings_email'.tr()), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('a guest deletes its account from here too', (tester) async {

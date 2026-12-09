@@ -15,6 +15,7 @@ import 'package:englizia/features/account/data/models/guest_account_model.dart';
 import 'package:englizia/features/account/data/models/register_model.dart';
 import 'package:englizia/features/account/data/models/reset_password_model.dart';
 import 'package:englizia/features/account/data/models/sign_in_model.dart';
+import 'package:englizia/features/account/data/models/trial_sign_in_model.dart';
 import 'package:englizia/features/account/domain/entities/account_email.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
@@ -189,6 +190,23 @@ final class AccountRepositoryImpl implements AccountRepository {
         SignInModel.request(
           email: email,
           password: password,
+          deviceId: savedDeviceId(),
+          platform: devicePlatform,
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Future<Result<AuthTokens>> signInWithTrialCode({
+    required String code,
+    required String name,
+  }) => guard(
+    () async => _remembered(
+      await _remote.signInWithTrialCode(
+        TrialSignInModel.request(
+          code: code,
+          name: name,
           deviceId: savedDeviceId(),
           platform: devicePlatform,
         ),
