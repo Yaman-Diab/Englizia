@@ -286,7 +286,7 @@ A grammar lesson also has `content`, and `bookRef` for one tied to a book (desig
 | `content.requiredWatchPercent` | int | Of the video really watched, from the panel. Required |
 | `content.exercisesOpen` | bool | The server lets the learner on without watching, as when the video is gone for good (S §8.1) |
 | `content.questionsEnabled` | bool | By track, level and lesson; never for kids |
-| `content.teacher` | `{name, avatar?}` | |
+| `content.teacher` | `{name, initial?}` | The dev server's `presenter {displayName, initial}`, put in this shape. No picture (the backend's note N-9): the circle shows `initial`, else the name's first letter |
 | `content.video` | object? | None: a lesson with no video, whose exercises are open from the start |
 | `content.video.id` | string | Changes when the video is replaced: the learner starts it over |
 | `content.video.durationSeconds` | int | |

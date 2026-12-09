@@ -59,8 +59,8 @@ void main() {
     testWidgets('a number below the fold has not counted yet', (tester) async {
       await pumpFirstView(tester);
 
-      // «64 كلمة محفوظة» sits about 1000dp down, well past a 812dp screen.
-      expect(find.text('64'), findsNothing);
+      // «48 كلمة محفوظة» sits about 1000dp down, well past a 812dp screen.
+      expect(find.text('48'), findsNothing);
       expect(find.text('23'), findsNothing);
     });
 
@@ -75,7 +75,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1200));
 
-      expect(find.text('64'), findsOneWidget);
+      expect(find.text('48'), findsOneWidget);
       expect(find.text('23'), findsOneWidget);
     });
 
@@ -120,7 +120,7 @@ void main() {
       await tester.pump();
 
       // No first view, so no counting: the value is there on the first frame.
-      expect(find.text('64'), findsOneWidget);
+      expect(find.text('48'), findsOneWidget);
     });
   });
 }

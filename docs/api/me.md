@@ -39,7 +39,7 @@ Everything «أنا» shows, in one response. Needs a session. The phone keeps t
     ],
     "lessonsDone": 18,
     "learningDays": 23,
-    "wordsSaved": 64,
+    "wordsSaved": 48,
     "stars": null,
     "streak": { "current": 7, "longest": 12, "freezes": 2, "maxFreezes": 3, "nextFreezeWeekday": 6 },
     "points": { "total": 1240, "week": 86 },
@@ -76,7 +76,7 @@ Everything «أنا» shows, in one response. Needs a session. The phone keeps t
 | `week.days[]` | The week from Saturday to Friday that holds today (seven days, the first Saturday): `minutes`, or `frozen`, or neither for a day still to come. `today` is its index, Saturday being 0. Decided by the owner, 2026-11-08; the freezes are also added on Saturday morning (SV §17.7) |
 | `week.goalMinutes` | The daily goal, from the effective settings. The day starts at midnight on the learner's clock, with no field for it |
 | `placement` | The last placement test: the level, when, when it can be taken again, and the whole wait (`waitDays`) for the ring |
-| `wordBank` | The bank's words and those due today, for its row. The server writes one number for the bank's words, here and in `wordsSaved` ([practice.md](practice.md)); the example's two differ as the first design did (the designer's batch 3, row 25) |
+| `wordBank` | The bank's words and those due today, for its row. The server writes one number for the bank's words, here and in `wordsSaved` ([practice.md](practice.md)); the app shows `wordBank.words` on the card too, `wordsSaved` only without it (the designer's batch 3, row 25) |
 
 ### Errors
 

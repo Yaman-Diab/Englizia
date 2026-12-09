@@ -154,7 +154,7 @@
     "one": "1 day",
     "other": "{} days"
   },
-  "onboarding_challenge_helper": "Your streak counter starts with your first lesson",
+  "onboarding_challenge_helper": "Your streak counter starts on the first day you reach your goal",
   "onboarding_challenge_cta": "Confirm goal",
   "onboarding_progress_complete": "All steps done",
   "onboarding_save_question": "Great! Save your progress so it isn't lost",

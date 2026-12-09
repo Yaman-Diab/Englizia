@@ -8,6 +8,7 @@ import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
 import 'package:englizia/features/me/data/models/profile_model.dart';
 import 'package:englizia/features/me/data/repositories/profile_repository_impl.dart';
+import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/pages/me_page.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
@@ -117,6 +118,23 @@ void main() {
       expect(profile.placement, isNull);
       expect(profile.wordsSaved, isNull);
       expect(() => const ProfileModel({}).toEntity(), throwsFormatException);
+    });
+
+    test('the saved words are the bank\'s own number (N-5)', () {
+      Profile read(Map<String, Object?> extra) => ProfileModel({
+        'name': 'Learner',
+        'lessonsDone': 0,
+        'learningDays': 0,
+        ...extra,
+      }).toEntity();
+
+      final both = read({
+        'wordsSaved': 64,
+        'wordBank': {'words': 48, 'due': 12},
+      });
+      expect(both.wordsSaved, 48);
+      expect(both.wordBank?.words, 48);
+      expect(read({'wordsSaved': 24}).wordsSaved, 24, reason: 'no bank');
     });
 
     test('kept on the phone; «أنا» moves once a day', () async {

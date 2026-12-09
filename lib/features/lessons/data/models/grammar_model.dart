@@ -32,7 +32,7 @@ GrammarContent? grammarFromJson(Map<String, Object?> lesson) {
       requiredPercent: _requiredInt(json.readInt('requiredWatchPercent')),
       video: video == null ? null : lessonVideoFromJson(video),
       teacherName: teacher?.readString('name'),
-      teacherAvatar: teacher?.readString('avatar'),
+      teacherInitial: teacher?.readString('initial'),
       bookPage: lesson.readMap('bookRef')?.readInt('page'),
       exercisesOpen: json.readBool('exercisesOpen') ?? false,
       questionsEnabled: json.readBool('questionsEnabled') ?? false,

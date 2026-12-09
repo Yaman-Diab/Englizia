@@ -18,6 +18,7 @@ final class ProfileModel {
   Profile toEntity() {
     final name = json.readString('name');
     if (name == null) throw const FormatException('Profile without a name');
+    final bank = _wordBank(json.readMap('wordBank'));
     return Profile(
       name: name,
       email: json.readString('email'),
@@ -31,12 +32,13 @@ final class ProfileModel {
       ],
       lessonsDone: json.readInt('lessonsDone') ?? 0,
       learningDays: json.readInt('learningDays') ?? 0,
-      wordsSaved: json.readInt('wordsSaved'),
+      // One number for the bank's words, on the card and its row (N-5).
+      wordsSaved: bank?.words ?? json.readInt('wordsSaved'),
       streak: streakOf(json.readMap('streak')),
       points: _points(json.readMap('points')),
       week: weekOf(json.readMap('week')),
       placement: _placement(json.readMap('placement')),
-      wordBank: _wordBank(json.readMap('wordBank')),
+      wordBank: bank,
       stars: json.readInt('stars'),
       signIn: switch (json.readString('signIn')) {
         'google' => SignInMethod.google,
