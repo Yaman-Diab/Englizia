@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A matching with a mistake now lists, at its end, the pairs you got wrong at first.
 - «أكملت المستوى»: finishing a level's last unit opens a celebration once the map has shown it. It says the level you are in now, that the next one is coming soon, or, in a school grade, lets you move to the next grade or stay.
 - «عندي رمز تجربة» on sign-in: a teacher's printed code signs you in to a trial account, with your name if you want, then onboarding and the placement test. A wrong code, one used on another phone, or one that is over says so under the field, and a trial that ended comes back to this screen.
 - A lesson you began on another phone carries on from the first question you hadn't answered, and its end counts all your answers as the server has them.

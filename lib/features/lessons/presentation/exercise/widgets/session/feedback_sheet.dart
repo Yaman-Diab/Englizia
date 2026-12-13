@@ -373,6 +373,7 @@ class _Content extends StatelessWidget {
     final explanation = exercise.explanation;
     final listening = exercise is ListenChooseExercise;
     final parts = correctAnswerParts(exercise);
+    final missed = missedPairs(exercise, evaluation);
     final title = correct
         ? exercise is SpeakAnswerExercise
               ? 'lesson_fb_answered'.tr()
@@ -432,6 +433,14 @@ class _Content extends StatelessWidget {
         if (correct && xp != null) ...[
           SizedBox(height: hinted ? AppSpacing.md : AppSpacing.xs),
           _XpBadge(xp: xp),
+        ],
+        if (missed.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _Caption('lesson_fb_missed_pairs'.tr()),
+          for (final pair in missed) ...[
+            const SizedBox(height: AppSpacing.xs),
+            _MissedPair(pair: pair),
+          ],
         ],
         if (spelling != null) ...[
           SizedBox(height: xp == null ? AppSpacing.sm : AppSpacing.lg),
@@ -780,6 +789,49 @@ class _Caption extends StatelessWidget {
     text,
     style: context.texts.caption.copyWith(color: context.colors.textSecondary),
   );
+}
+
+/// A pair missed at the first try: its English word, then what goes with it
+/// (the picture's name for a picture).
+class _MissedPair extends StatelessWidget {
+  const _MissedPair({required this.pair});
+
+  final MatchPair pair;
+
+  @override
+  Widget build(BuildContext context) {
+    final other = pair.meaning.isNotEmpty ? pair.meaning : pair.alt;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          pair.id,
+          locale: const Locale('en'),
+          textDirection: TextDirection.ltr,
+          style: context.texts.bodyStrong.copyWith(
+            color: context.colors.textPrimary,
+          ),
+        ),
+        if (other.isNotEmpty) ...[
+          const SizedBox(width: AppSpacing.sm),
+          Icon(
+            Icons.arrow_forward_rounded,
+            size: AppSizes.iconSm,
+            color: context.colors.textSecondary,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              other,
+              style: context.texts.body.copyWith(
+                color: context.colors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 /// An English sentence, left to right in any app language, its key parts heavier.

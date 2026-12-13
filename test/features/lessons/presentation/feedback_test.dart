@@ -424,8 +424,60 @@ void main() {
 
       expect(find.text('lesson_fb_matched'.tr()), findsOneWidget);
       expect(find.text('lesson_fb_right_answer'.tr()), findsNothing);
+      expect(find.text('lesson_fb_missed_pairs'.tr()), findsNothing);
       await leave(tester);
     });
+
+    testLayouts('matching names the pairs missed at the first try', (
+      tester,
+      layout,
+    ) async {
+      final matching = first<MatchingExercise>();
+      final missed = matching.pairs.first;
+      final subject = await pump(
+        tester,
+        exercise: matching,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      subject.updateDraft(
+        PairsDraft(
+          total: matching.pairs.length,
+          matched: {for (final pair in matching.pairs) pair.id},
+          mistakes: {missed.id},
+          wrong: {missed.id: matching.pairs.last.id},
+        ),
+      );
+
+      await subject.check();
+      await tester.settleEntrance(_settled);
+
+      expect(find.text('lesson_fb_missed_pairs'.tr()), findsOneWidget);
+      expect(find.text(missed.id), findsWidgets);
+      for (final pair in matching.pairs.skip(1)) {
+        expect(
+          find.descendant(
+            of: find.byType(FeedbackSheet),
+            matching: find.text(pair.id),
+          ),
+          findsNothing,
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await leave(tester);
+    });
+  });
+
+  test("missedPairs: the first try's mistakes, in the question's order", () {
+    final matching = first<MatchingExercise>();
+    final ids = [for (final pair in matching.pairs) pair.id];
+    final evaluation = PairsEvaluation(mistakes: {ids.last, ids.first});
+    expect(
+      [for (final pair in missedPairs(matching, evaluation)) pair.id],
+      [ids.first, ids.last],
+    );
+    expect(missedPairs(matching, const PairsEvaluation(mistakes: {})), isEmpty);
   });
 
   group('an order only the server can judge', () {
