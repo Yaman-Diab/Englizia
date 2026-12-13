@@ -22,6 +22,18 @@ final class AnswerPart {
   final bool struck;
 }
 
+/// A matching's pairs that went wrong at the first try, in the question's
+/// order: every pair ends right, so the sheet names them, as the server
+/// counts them. Empty for any other question.
+List<MatchPair> missedPairs(Exercise exercise, Evaluation evaluation) =>
+    switch ((exercise, evaluation)) {
+      (final MatchingExercise e, PairsEvaluation(:final mistakes)) => [
+        for (final pair in e.pairs)
+          if (mistakes.contains(pair.id)) pair,
+      ],
+      _ => const [],
+    };
+
 /// The whole right answer, its key parts strong (S §7.2). Empty for a template
 /// with nothing to show, as each pair of a matching was checked in its time and
 /// the learner's own words have no one right answer.

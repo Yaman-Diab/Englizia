@@ -539,6 +539,7 @@
   "lesson_fb_correct": "صحيح",
   "lesson_fb_wrong": "غير صحيح",
   "lesson_fb_matched": "أكملت المطابقة",
+  "lesson_fb_missed_pairs": "أخطأت فيها أول مرة:",
   "lesson_fb_wrong_said": "غير صحيح، الإجابة الصحيحة {answer}",
   "lesson_fb_assisted": "بمساعدة التلميح",
   "lesson_fb_other_form": "صيغة أخرى صحيحة:",

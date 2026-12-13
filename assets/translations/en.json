@@ -470,6 +470,7 @@
   "lesson_fb_correct": "Correct",
   "lesson_fb_wrong": "Not correct",
   "lesson_fb_matched": "Matching complete",
+  "lesson_fb_missed_pairs": "You missed these at first:",
   "lesson_fb_wrong_said": "Not correct. The right answer is {answer}",
   "lesson_fb_assisted": "With the hint",
   "lesson_fb_other_form": "Another correct form:",
