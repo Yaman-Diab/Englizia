@@ -5,6 +5,7 @@ import 'package:englizia/features/home/data/datasources/home_remote_data_source.
 import 'package:englizia/features/home/data/models/home_model.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/entities/home_moment.dart';
+import 'package:englizia/features/home/domain/entities/level_end.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
@@ -644,5 +645,99 @@ void main() {
         );
       },
     );
+  });
+
+  group('a level finished (N-14)', () {
+    const a2 = HomeLevelRef(id: 'lvl_next', label: 'B1', name: 'Intermediate');
+
+    /// The level's last unit done, with [next] published after it, on a
+    /// track by [label].
+    Future<(HomeSnapshot, HomeSnapshot)> finished({
+      HomeLevelRef? next,
+      HomeLevelLabel label = HomeLevelLabel.level,
+    }) async {
+      final (before, after) = await _played(HomeMockScenario.lastUnit, {
+        'les_mock',
+      });
+      HomeSnapshot shaped(HomeSnapshot home) => home.copyWith(
+        enrollment: HomeEnrollment(
+          id: home.enrollment.id,
+          trackId: home.enrollment.trackId,
+          title: home.enrollment.title,
+          levelLabel: label,
+        ),
+        level: HomeLevel(
+          id: home.level.id,
+          label: home.level.label,
+          name: 'الصف السابع',
+          completed: home.level.completed,
+          next: next,
+        ),
+      );
+      return (shaped(before), shaped(after));
+    }
+
+    test('nothing published after it: the next level is coming', () async {
+      final (before, after) = await finished();
+      final end = HomeRules.levelEnd(before, after)!;
+      expect(end.kind, LevelEndKind.nextSoon);
+      expect(end.done.label, before.level.label);
+      expect(end.next, isNull);
+    });
+
+    test('moved on by the server: the next level is the one now', () async {
+      final (before, _) = await finished(next: a2);
+      final moved = before.copyWith(
+        level: const HomeLevel(id: 'lvl_next', label: 'B1'),
+      );
+      final end = HomeRules.levelEnd(before, moved)!;
+      expect(end.kind, LevelEndKind.moved);
+      expect(end.next?.label, 'B1');
+    });
+
+    test('a grade is the learner\'s to move to', () async {
+      final (before, after) = await finished(
+        next: a2,
+        label: HomeLevelLabel.grade,
+      );
+      final end = HomeRules.levelEnd(before, after)!;
+      expect(end.kind, LevelEndKind.grade);
+      expect(end.next, a2);
+      expect(end.done.name, 'الصف السابع');
+    });
+
+    test('no level end for anything else', () async {
+      final (before, after) = await finished(next: a2);
+      // A level done before: celebrated then.
+      expect(HomeRules.levelEnd(after, after), isNull);
+      // Another grade chosen, or a level that isn't the next one.
+      final (gradeBefore, _) = await finished(
+        next: a2,
+        label: HomeLevelLabel.grade,
+      );
+      expect(
+        HomeRules.levelEnd(
+          gradeBefore,
+          gradeBefore.copyWith(
+            level: const HomeLevel(id: 'lvl_next', label: 'B1'),
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        HomeRules.levelEnd(
+          before,
+          before.copyWith(
+            level: const HomeLevel(id: 'lvl_x', label: 'C1'),
+          ),
+        ),
+        isNull,
+      );
+      // A lesson done with units still left.
+      final (mid, midAfter) = await _played(HomeMockScenario.general, {
+        'les_it',
+      });
+      expect(HomeRules.levelEnd(mid, midAfter), isNull);
+    });
   });
 }

@@ -1773,6 +1773,11 @@
   "home_grade_done": "أكملت {}",
   "home_start_level": "ابدأ {}",
   "home_level_done_semantics": "{title}. ابدأ {next}",
+  "level_end_moved": "أكملت {done}! أنت الآن في {next}",
+  "level_end_soon": "أكملت {}، والمستوى التالي قريبًا",
+  "level_end_next_grade": "انتقل إلى {}",
+  "level_end_stay": "ابقَ في {}",
+  "level_end_to_map": "عُد إلى الخريطة",
   "home_week_in_me": "هذا الأسبوع في «أنا»",
   "home_units_count": {
     "zero": "{done} من 0 وحدات",

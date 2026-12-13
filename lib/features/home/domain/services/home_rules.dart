@@ -1,5 +1,6 @@
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/entities/home_moment.dart';
+import 'package:englizia/features/home/domain/entities/level_end.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
@@ -339,6 +340,61 @@ abstract final class HomeRules {
           : PageHit.lesson(index, lesson);
     }
     return null;
+  }
+
+  /// The level a return from a lesson or a unit's test finished (N-14),
+  /// between [before] and [after]; null when none was. On a track not
+  /// chosen by grade the server moves the learner on by itself, so the
+  /// level found next is the one after, from a level with only its last
+  /// unit left; a level already finished was celebrated then. With nothing
+  /// published after it, the learner stays in it. A grade is moved to by
+  /// the learner's choice, so a change of grade is never one.
+  // ASSUMPTION(api): a level with nothing after it is one not published
+  // yet («قريبًا»); the map doesn't tell it from a track's last level.
+  static LevelEnd? levelEnd(HomeSnapshot before, HomeSnapshot after) {
+    if (before.enrollment.id != after.enrollment.id) return null;
+    final level = before.level;
+    final done = HomeLevelRef(
+      id: level.id,
+      label: level.label,
+      name: level.name,
+      cefr: level.cefr,
+    );
+    final grade = after.enrollment.levelLabel == HomeLevelLabel.grade;
+    if (level.id != after.level.id) {
+      final left = before.units
+          .where((unit) => unit.status != UnitLessonStatus.done)
+          .length;
+      if (grade ||
+          level.completed ||
+          left > 1 ||
+          level.next?.id != after.level.id) {
+        return null;
+      }
+      final now = after.level;
+      return LevelEnd(
+        kind: LevelEndKind.moved,
+        done: done,
+        next: HomeLevelRef(
+          id: now.id,
+          label: now.label,
+          name: now.name,
+          cefr: now.cefr,
+        ),
+      );
+    }
+    if (level.completed || !after.level.completed) return null;
+    final next = after.level.next;
+    return LevelEnd(
+      kind: grade
+          ? LevelEndKind.grade
+          : next == null
+          ? LevelEndKind.nextSoon
+          // The server's move not read yet: it is on its way.
+          : LevelEndKind.moved,
+      done: done,
+      next: next,
+    );
   }
 
   /// What to celebrate between [before] and [after] (a return from a

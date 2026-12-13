@@ -1,4 +1,5 @@
 import 'package:englizia/features/home/domain/entities/home.dart';
+import 'package:englizia/features/home/domain/entities/level_end.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
 import 'package:englizia/features/home/presentation/home/pages/home_page.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
@@ -23,6 +24,10 @@ final class RecordedActions {
   var placements = 0;
   var me = 0;
 
+  /// «أكملت المستوى» opened, and what the learner chooses there.
+  final levelEnds = <LevelEnd>[];
+  LevelEndChoice? levelEndChoice;
+
   HomeActions get actions => HomeActions(
     openLesson: (UnitLesson lesson, {required bool kids}) =>
         lessons.add(lesson.id),
@@ -31,6 +36,10 @@ final class RecordedActions {
     openPlacement: () => placements++,
     openMe: () => me++,
     joinTrack: (_) {},
+    openLevelEnd: (end) async {
+      levelEnds.add(end);
+      return levelEndChoice;
+    },
   );
 }
 

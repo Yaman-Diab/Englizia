@@ -10,6 +10,7 @@ import 'package:englizia/app/shell/kid_tab_shell.dart';
 import 'package:englizia/app/shell/learning_timed.dart';
 import 'package:englizia/app/shell/pending_page.dart';
 import 'package:englizia/app/shell/tab_shell.dart';
+import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/config/app_config.dart';
@@ -55,8 +56,10 @@ import 'package:englizia/features/downloads/domain/entities/lesson_download.dart
 import 'package:englizia/features/downloads/presentation/downloads/cubit/downloads_cubit.dart';
 import 'package:englizia/features/downloads/presentation/downloads/pages/downloads_page.dart';
 import 'package:englizia/features/downloads/presentation/downloads/widgets/download_parts.dart';
+import 'package:englizia/features/home/domain/entities/level_end.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
 import 'package:englizia/features/home/presentation/home/pages/home_page.dart';
+import 'package:englizia/features/home/presentation/level_complete/pages/level_complete_page.dart';
 import 'package:englizia/features/launch/presentation/splash/cubit/splash_cubit.dart';
 import 'package:englizia/features/launch/presentation/splash/pages/splash_page.dart';
 import 'package:englizia/features/launch/presentation/update_reminder/update_reminder.dart';
@@ -1279,6 +1282,17 @@ GoRouter createAppRouter(
         path: AppRoutes.unitStart,
         builder: (_, _) => PendingPage(title: 'lesson_done_next_unit'.tr()),
       ),
+      // Opened by home over itself, with the level it found finished.
+      GoRoute(
+        path: AppRoutes.levelComplete,
+        redirect: (_, state) => state.extra is LevelEnd ? null : AppRoutes.home,
+        builder: (context, state) => LevelCompletePage(
+          end: state.extra! as LevelEnd,
+          onShown: () =>
+              unawaited(sl<SoundPlayer>().play(AppSound.achievement)),
+          onDone: (choice) => context.pop(choice),
+        ),
+      ),
       // After `unitStart`, so «/units/next» isn't taken for a unit's id.
       GoRoute(
         path: AppRoutes.unit,
@@ -1543,6 +1557,10 @@ Widget _homeTab(
               openPlacement: () =>
                   context.push<void>(AppRoutes.onboardingPlacement),
               openMe: () => context.go(AppRoutes.me),
+              openLevelEnd: (end) => context.push<LevelEndChoice>(
+                AppRoutes.levelComplete,
+                extra: end,
+              ),
               joinTrack: (track) => context.push<void>(
                 AppRoutes.meJoin,
                 extra: track.title.of(context.locale.languageCode),

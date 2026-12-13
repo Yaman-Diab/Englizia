@@ -37,6 +37,7 @@ abstract final class AppRoutes {
   static const passwordChanged = '/reset-password/done';
 
   static const unit = '/units/:unitId';
+  static const levelComplete = '/level-complete';
   static const lessonGrammar = '/lessons/:lessonId/grammar';
   static const lessonText = '/lessons/:lessonId/text';
   static const lessonVideo = '/lessons/:lessonId/video';

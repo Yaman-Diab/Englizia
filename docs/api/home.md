@@ -199,7 +199,18 @@ The greeting's hours («صباح الخير» until 12:00) and the streak at ris
 
 ### The next level
 
-On a track that isn't chosen by grade the server moves the learner to the next published level by itself once the last unit is done, says so in the sync's reply (`levels: [{trackId, fromLevelId, toLevelId}]`), and refuses the change (`PUT …/level` answers `422 enrollment.grade_change_not_allowed`); with the next level not published yet, the learner stays at the one completed and moves on the first `GET /app/enrollments` after it is. On a grade track (Emar) the learner doesn't move alone: «الصف الثامن» sends `PUT /api/v1/app/enrollments/{trackId}/level` with `nextLevel.id`. So «ابدأ B1» sends the change, and when the server refuses it that way only asks for home again. Home doesn't celebrate a level the server moved past by itself: it shows the new level as it comes (STATUS D-126).
+On a track that isn't chosen by grade the server moves the learner to the next published level by itself once the last unit is done, says so in the sync's reply (`levels: [{trackId, fromLevelId, toLevelId}]`), and refuses the change (`PUT …/level` answers `422 enrollment.grade_change_not_allowed`); with the next level not published yet, the learner stays at the one completed and moves on the first `GET /app/enrollments` after it is. On a grade track (Emar) the learner doesn't move alone: «الصف الثامن» sends `PUT /api/v1/app/enrollments/{trackId}/level` with `nextLevel.id`. So «ابدأ B1» sends the change, and when the server refuses it that way only asks for home again.
+
+**«أكملت المستوى»** (N-14, the designer's batch 2, row 12) opens over home after a return that finished a level, once its islands have shown the unit done. Home tells it from the map before and after (`HomeRules.levelEnd`), not from the sync's `levels`, which the lessons' side keeps to itself:
+
+| Before → after the return | The screen |
+|---|---|
+| The next level now (`nextLevel.id` of before), on a track not chosen by grade, from a level with only its last unit left | «أكملت A1! أنت الآن في A2», «ابدأ A2» back to home |
+| The same level, `completed` now, nothing after it | «أكملت A1، والمستوى التالي قريبًا», «عُد إلى الخريطة» (`ASSUMPTION(api)`: the map doesn't tell a level not published yet from a track's last) |
+| The same level, `completed` now, with a next one, not by grade | As the first: the server's move hasn't reached the map yet |
+| A grade, `completed` now | «أكملت الصف السابع», «انتقل إلى الصف الثامن» (the `PUT …/level` above) and «ابقَ في الصف السابع»; at the last grade, «عُد إلى الخريطة» alone |
+
+A level that was already `completed` before was celebrated then, and a change of grade is the learner's own: neither opens it. The home card «أكملت مستوى A2» stays as it was.
 
 Back from a lesson, the app waits 2 s for this endpoint before celebrating what the phone knows (a completion still on its way counts); an answer that comes later is shown without a celebration.
 

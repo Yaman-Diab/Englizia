@@ -1518,6 +1518,11 @@
   "home_grade_done": "You finished {}",
   "home_start_level": "Start {}",
   "home_level_done_semantics": "{title}. Start {next}",
+  "level_end_moved": "You finished {done}! You're in {next} now",
+  "level_end_soon": "You finished {}, and the next level is coming soon",
+  "level_end_next_grade": "Move to {}",
+  "level_end_stay": "Stay in {}",
+  "level_end_to_map": "Back to the map",
   "home_week_in_me": "This week in “Me”",
   "home_units_count": {
     "one": "{done} of 1 unit",

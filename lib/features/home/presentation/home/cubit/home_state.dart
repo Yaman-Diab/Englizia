@@ -2,6 +2,7 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/entities/home_moment.dart';
+import 'package:englizia/features/home/domain/entities/level_end.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:equatable/equatable.dart';
 
@@ -28,6 +29,8 @@ final class HomeState extends Equatable {
     this.switches = 0,
     this.switchedTo,
     this.levelJustDone = false,
+    this.levelEnd,
+    this.levelEnds = 0,
   });
 
   /// The clock the greeting and the risk read; it ticks each minute.
@@ -73,6 +76,11 @@ final class HomeState extends Equatable {
   /// The level was completed in this session (M7 played): its card stands at
   /// the horizon, not in the notice area.
   final bool levelJustDone;
+
+  /// A level a return found finished: «أكملت المستوى» opens for it once
+  /// the return's moment has played; [levelEnds] changes with each.
+  final LevelEnd? levelEnd;
+  final int levelEnds;
 
   bool get offline => !online || offlineFetch;
 
@@ -150,6 +158,8 @@ final class HomeState extends Equatable {
     int? switches,
     String? Function()? switchedTo,
     bool? levelJustDone,
+    LevelEnd? Function()? levelEnd,
+    int? levelEnds,
   }) => HomeState(
     now: now ?? this.now,
     load: load ?? this.load,
@@ -170,6 +180,8 @@ final class HomeState extends Equatable {
     switches: switches ?? this.switches,
     switchedTo: switchedTo != null ? switchedTo() : this.switchedTo,
     levelJustDone: levelJustDone ?? this.levelJustDone,
+    levelEnd: levelEnd != null ? levelEnd() : this.levelEnd,
+    levelEnds: levelEnds ?? this.levelEnds,
   );
 
   @override
@@ -193,5 +205,7 @@ final class HomeState extends Equatable {
     switches,
     switchedTo,
     levelJustDone,
+    levelEnd,
+    levelEnds,
   ];
 }

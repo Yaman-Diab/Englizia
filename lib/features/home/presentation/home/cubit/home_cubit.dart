@@ -233,6 +233,7 @@ class HomeCubit extends Cubit<HomeState> {
     final after = _merged(fetched ?? before);
     final moment = HomeRules.diff(before, after);
     final levelDone = moment is UnitDoneMoment && moment.levelDone;
+    final ended = HomeRules.levelEnd(before, after);
     emit(
       state.copyWith(
         load: LoadStatus.ready,
@@ -241,6 +242,8 @@ class HomeCubit extends Cubit<HomeState> {
         moment: moment == null ? null : () => moment,
         momentId: moment == null ? null : state.momentId + 1,
         levelJustDone: levelDone ? true : null,
+        levelEnd: ended == null ? null : () => ended,
+        levelEnds: ended == null ? null : state.levelEnds + 1,
         offlineFetch: switch (result) {
           Ok() => false,
           Err(failure: NetworkFailure()) => true,
@@ -298,6 +301,9 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   void momentPlayed() => emit(state.copyWith(moment: () => null));
+
+  /// «أكملت المستوى» opened: not again for this level.
+  void levelEndShown() => emit(state.copyWith(levelEnd: () => null));
 
   /// A one-time notice closed: never shown again here.
   Future<void> closeEvent(String id) async {
