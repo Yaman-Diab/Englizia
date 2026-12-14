@@ -36,6 +36,7 @@ final class SettingsStorageService {
   static const _conceptsOutboxKey = 'account.concepts_outbox';
   static const _learningTimeOutboxKey = 'account.learning_time_outbox';
   static const _talkKey = 'account.talk';
+  static const _talkOutboxKey = 'account.talk_outbox';
   static const _unitsKey = 'account.units';
   static const _unitsSeenKey = 'account.units_seen';
   static const _profileKey = 'account.profile';
@@ -249,6 +250,13 @@ final class SettingsStorageService {
     await _prefs.setString(_learningTimeOutboxKey, json);
   }
 
+  /// Written conversations' runs still to reach the server, as JSON.
+  String? get talkOutbox => _prefs.getString(_talkOutboxKey);
+
+  Future<void> setTalkOutbox(String json) async {
+    await _prefs.setString(_talkOutboxKey, json);
+  }
+
   /// «تحدّث»'s scenarios as last received, so the tab shows offline.
   String? get talk => _prefs.getString(_talkKey);
 
@@ -400,6 +408,7 @@ final class SettingsStorageService {
       await _prefs.remove(_conceptsOutboxKey);
       await _prefs.remove(_learningTimeOutboxKey);
       await _prefs.remove(_talkKey);
+      await _prefs.remove(_talkOutboxKey);
       await _prefs.remove(_unitsKey);
       await _prefs.remove(_unitsSeenKey);
       await _prefs.remove(_profileKey);

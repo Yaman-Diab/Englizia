@@ -2,7 +2,8 @@ import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
 
-// ASSUMPTION(api): this whole file is proposed (docs/api/talk.md).
+// The app's own shape: `server_talk.dart` puts the server's in it, and the
+// mock's files have it (docs/api/talk.md).
 
 String _required(String? value) =>
     value ?? (throw const FormatException('Talk: a field is missing'));
@@ -16,18 +17,17 @@ TalkLine _line(Map<String, Object?> json) => TalkLine(
   audioUrl: json.readString('audioUrl'),
 );
 
+List<TalkLine> _lines(List<Object?>? json) => [
+  for (final line in json ?? const <Object?>[]) _line(asJsonMap(line)),
+];
+
 TalkCharacter _character(Map<String, Object?> json) => TalkCharacter(
   name: _required(json.readString('name')),
   description: json.readString('descriptionAr') ?? '',
   avatarUrl: json.readString('avatarUrl'),
 );
 
-List<TalkLine> _suggestions(List<Object?>? json) => [
-  for (final line in json ?? const <Object?>[]) _line(asJsonMap(line)),
-];
-
-/// `GET /api/v1/app/talk`, and the copy kept on the phone, which is the same
-/// JSON.
+/// «تحدّث»'s scenarios, and the copy kept on the phone, which is the same JSON.
 final class TalkHomeModel {
   const TalkHomeModel(this.json);
 
@@ -41,12 +41,13 @@ final class TalkHomeModel {
         for (final unit in json.readList('units') ?? const <Object?>[])
           _unit(asJsonMap(unit)),
       ],
-      quotaLeft: quota?.readInt('left') ?? 0,
-      quotaTotal: quota?.readInt('total') ?? 0,
+      quotaLeft: quota?.readInt('left'),
+      quotaTotal: quota?.readInt('total'),
     );
   }
 
   static TalkUnit _unit(Map<String, Object?> json) => TalkUnit(
+    number: json.readInt('number') ?? 0,
     title: json.readString('title') ?? '',
     scenarios: [
       for (final card in json.readList('scenarios') ?? const <Object?>[])
@@ -72,7 +73,7 @@ final class TalkHomeModel {
   }
 }
 
-/// `GET /api/v1/app/talk/scenarios/{id}`.
+/// What a conversation starts from.
 final class ScenarioModel {
   const ScenarioModel(this.json);
 
@@ -83,8 +84,11 @@ final class ScenarioModel {
 
   Scenario toEntity() => Scenario(
     id: _required(json.readString('id')),
+    versionId: json.readString('versionId') ?? '',
     title: _required(json.readString('title')),
     kind: _kind(json.readString('kind')),
+    standIn: json.readBool('standIn') ?? false,
+    canStart: json.readBool('canStart') ?? true,
     character: _character(json.readMap('character') ?? const {}),
     intro: _line(json.readMap('intro') ?? const {}),
     role: json.readString('roleAr') ?? '',
@@ -96,8 +100,8 @@ final class ScenarioModel {
         ),
     ],
     maxTurns: json.readInt('maxTurns') ?? _defaultTurns,
-    opening: _line(json.readMap('opening') ?? const {}),
-    suggestions: _suggestions(json.readList('suggestions')),
+    opening: _lines(json.readList('opening')),
+    suggestions: _lines(json.readList('suggestions')),
     script: [
       for (final turn in json.readList('script') ?? const <Object?>[])
         _turn(asJsonMap(turn)),
@@ -110,19 +114,20 @@ final class ScenarioModel {
           for (final option in json.readList('options') ?? const <Object?>[])
             ScriptOption(
               said: _line(asJsonMap(option).readMap('said') ?? const {}),
-              reply: _line(asJsonMap(option).readMap('reply') ?? const {}),
+              replies: _lines(asJsonMap(option).readList('replies')),
               taskId: asJsonMap(option).readString('taskId'),
+              suitable: asJsonMap(option).readBool('suitable') ?? true,
             ),
         ]),
         _ => RepeatTurn(
           sentence: _line(json.readMap('sentence') ?? const {}),
-          reply: _line(json.readMap('reply') ?? const {}),
+          replies: _lines(json.readList('replies')),
           taskId: json.readString('taskId'),
         ),
       };
 }
 
-/// `GET /api/v1/app/talk/conversations/{id}/notes`.
+/// An AI conversation's notes, which come with its end.
 final class TalkNotesModel {
   const TalkNotesModel(this.json);
 
@@ -135,8 +140,7 @@ final class TalkNotesModel {
   TalkNotes toEntity() => TalkNotes(
     status: switch (json.readString('status')) {
       'ready' => NotesStatus.ready,
-      'failed' => NotesStatus.failed,
-      _ => NotesStatus.pending,
+      _ => NotesStatus.failed,
     },
     notes: [
       for (final note in json.readList('notes') ?? const <Object?>[])
@@ -148,12 +152,12 @@ final class TalkNotesModel {
     try {
       final better = json.readMap('better') ?? const {};
       return BetterSaying(
-        turn: json.readInt('turn') ?? 0,
+        turn: json.readInt('turn'),
         said: _required(json.readString('said')),
         before: better.readString('before') ?? '',
         fix: _required(better.readString('fix')),
         after: better.readString('after') ?? '',
-        concept: _required(json.readMap('concept')?.readString('ar')),
+        concept: json.readMap('concept')?.readString('ar'),
         audioUrl: json.readString('audioUrl'),
       );
     } on FormatException catch (error, stackTrace) {
@@ -163,7 +167,7 @@ final class TalkNotesModel {
   }
 }
 
-/// The answer to `POST /api/v1/app/talk/conversations/{id}/turns`.
+/// The character's answer to a turn.
 final class TalkReplyModel {
   const TalkReplyModel(this.json);
 
@@ -175,30 +179,42 @@ final class TalkReplyModel {
       for (final id in json.readList('tasksDone') ?? const <Object?>[])
         if (id is String) id,
     },
-    suggestions: _suggestions(json.readList('suggestions')),
+    suggestions: switch (json.readList('suggestions')) {
+      final lines? => _lines(lines),
+      null => null,
+    },
     turnsLeft: json.readInt('turnsLeft') ?? 0,
+    over: json.readBool('over') ?? false,
   );
 }
 
-Map<String, Object?> talkStartToJson({
-  required String conversationId,
-  required String scenarioId,
-}) => {'conversationId': conversationId, 'scenarioId': scenarioId};
+/// `StartConversationRequest`.
+Map<String, Object?> talkStartToJson(
+  Scenario scenario, {
+  required String sessionId,
+}) => {
+  'clientSessionId': sessionId,
+  'lessonId': scenario.id,
+  'lessonVersionId': scenario.versionId,
+};
 
+/// `ConversationTurnRequest`.
 Map<String, Object?> talkTurnToJson({
   required String turnId,
   required String text,
   required SaidVia via,
-}) => {
-  'turnId': turnId,
-  'text': text,
-  'via': switch (via) {
-    SaidVia.mic => 'mic',
-    SaidVia.keyboard => 'keyboard',
-    SaidVia.choice => 'choice',
-  },
-};
+}) => {'clientTurnId': turnId, 'text': text, 'spoken': via == SaidVia.mic};
 
-Map<String, Object?> talkEndToJson(Set<String> tasksDone) => {
-  'tasksDone': [...tasksDone],
+/// `SyncConversationRequest`: a written conversation's run.
+Map<String, Object?> talkRunToJson(
+  Scenario scenario, {
+  required String runId,
+  required Set<String> tasksDone,
+  required DateTime at,
+}) => {
+  'clientRunId': runId,
+  'lessonVersionId': scenario.versionId,
+  'mode': scenario.standIn ? 'fallback' : 'scripted',
+  'missionsDone': [...tasksDone],
+  'finishedAt': at.toUtc().toIso8601String(),
 };

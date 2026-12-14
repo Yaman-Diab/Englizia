@@ -93,8 +93,10 @@ abstract final class AppRoutes {
   static String shadowingQuestionOf(String lessonId) =>
       '/lessons/$lessonId/exercises/shadowing';
 
-  static String talkScenarioOf(String scenarioId) =>
-      '/talk/scenarios/$scenarioId';
+  /// A scenario; opened as a unit's lesson, [lessonId] goes on to its
+  /// exercises after the conversation.
+  static String talkScenarioOf(String scenarioId, {String? lessonId}) =>
+      '/talk/scenarios/$scenarioId${lessonId == null ? '' : '?lesson=$lessonId'}';
 
   static String exercisesOf(String lessonId) => '/lessons/$lessonId/exercises';
 

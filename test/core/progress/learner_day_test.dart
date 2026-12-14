@@ -174,6 +174,27 @@ void main() {
       expect(day.streak?['current'], 1);
     });
 
+    test('an AI conversation’s summary carries them, where the document has '
+        'them', () async {
+      final sync = (apiFixture('app_sync_goal_met')['data']! as Map)
+          .cast<String, Object?>();
+      answers['/finish'] = FakeResponse(
+        200,
+        body: {
+          'statusCode': 200,
+          'data': {
+            'id': 's1',
+            'summary': {'today': sync['today'], 'streak': sync['streak']},
+          },
+        },
+      );
+
+      await client.post('/finish');
+
+      expect(day.today?.learningSeconds, 640);
+      expect(day.streak, _streak);
+    });
+
     test('an answer whose `today` is a date says nothing of the day', () async {
       answer('/review-today', 'app_review_today');
 

@@ -954,6 +954,8 @@
   "talk_subtitle": "Use what you've learned in real situations",
   "talk_quota": "AI conversations left today: {left} of {total}",
   "talk_offline": "Conversations need an internet connection",
+  "talk_empty": "Your track has no conversations yet. They will show here once added.",
+  "talk_ai_unavailable": "AI conversations aren't available right now.",
   "talk_with": "With {name}, {tasks}",
   "talk_tasks": {
     "one": "1 task",

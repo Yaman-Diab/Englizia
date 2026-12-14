@@ -554,6 +554,29 @@ void main() {
       expect(island.lessons.last.kind, LessonKind.unitReview);
     });
 
+    test('a conversation lesson is its own scenario, with the assistant '
+        'where the level has it on', () {
+      Map<String, Object?> map({required bool ai}) {
+        final map = _data('app_map_in_progress');
+        final unit = asJsonMap(map.readList('units')!.first);
+        asJsonMap(unit.readList('lessons')!.last)['type'] = 'conversation';
+        map['features'] = {'aiConversation': ai};
+        return map;
+      }
+
+      for (final ai in [true, false]) {
+        final lessons = UnitPlanModel(
+          unitFromMap(map(ai: ai), _unit1)!,
+        ).toEntity().lessons;
+
+        expect(lessons.last.kind, LessonKind.conversation);
+        expect(lessons.last.scenarioId, _lesson2);
+        expect(lessons.last.ai, ai);
+        expect(lessons.first.scenarioId, isNull);
+        expect(lessons.first.ai, isFalse);
+      }
+    });
+
     test('a locked unit names the one that opens it', () {
       final second = unit(_unit2);
 

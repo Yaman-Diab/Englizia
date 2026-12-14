@@ -33,6 +33,11 @@ void main() {
           kind: LessonKind.conversation,
           scenarioId: 'sc_fragile_box',
         ),
+        '/talk/scenarios/sc_fragile_box?lesson=l1',
+      );
+      // From «تحدّث» it is no lesson, so it goes back to the tab.
+      expect(
+        AppRoutes.talkScenarioOf('sc_fragile_box'),
         '/talk/scenarios/sc_fragile_box',
       );
     });
@@ -181,7 +186,7 @@ void main() {
         kind: next.lessonKind,
         scenarioId: next.scenarioId,
       ),
-      '/talk/scenarios/sc_fragile_box',
+      '/talk/scenarios/sc_fragile_box?lesson=les_chat_box',
     );
   });
 }

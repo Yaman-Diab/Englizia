@@ -26,7 +26,7 @@ The published lesson, whole, with its questions and their keys: «تحقق» has
 |---|---|
 | `versionId` | The version the learner sees; every answer names it (`lessonVersionId`). A lesson in progress carries on with the version it started on, kept on the phone |
 | `versionNo` | The version as a number, for what the app still sends to proposed endpoints |
-| `type` | `grammar_video`, `interactive_video`, `interactive_text`, `vocabulary`, `conversation`. `grammar_video`, `interactive_text`, `interactive_video` and `vocabulary` are published and read; a conversation is read from the mock, in the app's own shape (below) |
+| `type` | `grammar_video`, `interactive_video`, `interactive_text`, `vocabulary`, `conversation`. All are published and read; a conversation's content is [talk.md](talk.md)'s |
 | `titleAr`, `titleEn` | The app shows `titleAr` in both languages for now (D-123) |
 | `content.ruleCard` | The rule's summary: `summaryAr`; `forms`, rows whose first cell says who and whose others are joined, the letters between `[` and `]` marked; `examples`, where `highlight` counts the words of `textEn` from 0, split at its spaces |
 | `content.withVideo`, `video` | With no video the exercises are open at once. With one, `video` names it (below); said to have one that isn't there yet (`video: null`), the lesson's content can't be shown, and the page says so |
@@ -408,7 +408,7 @@ A unit's screen (S §6.2, §13.5, §14): what it teaches and its lessons in the 
 | `lessons[].page` | Its page in the book (Emar) |
 | `lessons[].done`, `stars` | Completed, and the stars it earned (kids, 0 to 5) |
 | `lessons[].image`, `audio` | Kids: its card's picture, and its name said when a locked card is pressed |
-| `lessons[].scenarioId` | A conversation lesson is that «تحدّث» scenario, and opens it |
+| `lessons[].scenarioId`, `ai` | A conversation lesson is that «تحدّث» scenario, and opens it; `ai` marks it ✦. Against the server the scenario's id is the lesson's, and `ai` is the map's `features.aiConversation` ([talk.md](talk.md)) |
 | `lessons[].resume` | `{question, share}`: where it stopped on another phone. The phone's own place, and a completion still on its way, come first |
 
 The current lesson is the first not done; `unitReview` waits until every other lesson is done («تُفتح بعد إكمال الدروس»). Offline, only lessons kept on the phone open («يمكنك متابعة ما بدأته فقط»). A lesson that can't be read is left out; with none, the unit can't be shown.

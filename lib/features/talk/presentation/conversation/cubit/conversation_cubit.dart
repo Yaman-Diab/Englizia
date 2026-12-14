@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/audio/clip_player.dart';
@@ -179,8 +180,9 @@ final class ConversationState extends Equatable {
 /// A conversation with a character (requirements v3.0 §8.6, designs "Talk" and
 /// "Talk Summary"): its intro, then turns until the tasks are done, the turns
 /// run out or the learner ends it, then its summary. An AI conversation asks
-/// the server for each answer; a written one follows its script on the phone.
-/// Nothing is corrected on the way: the server keeps the notes for the summary.
+/// the server for each answer; a written one follows its script on the phone,
+/// which keeps its run for the server. Nothing is corrected on the way: the
+/// notes come with the conversation's end.
 class ConversationCubit extends Cubit<ConversationState> {
   ConversationCubit(
     this._talk,
@@ -191,11 +193,14 @@ class ConversationCubit extends Cubit<ConversationState> {
     this.replyDelay = const Duration(milliseconds: 700),
     this.notesRetry = const Duration(seconds: 3),
     this.notesTries = 5,
+    Random? random,
   }) : _playback = ClipPlayback(player),
+       _random = random ?? Random(),
        super(const ConversationState());
 
   final TalkRepository _talk;
   final ClipPlayback _playback;
+  final Random _random;
   final String scenarioId;
 
   /// The intro plays by itself once the screen is up.
@@ -206,8 +211,8 @@ class ConversationCubit extends Cubit<ConversationState> {
   final Duration heardHold;
   final Duration replyDelay;
 
-  /// While the notes are being made, they are asked for again this often, up
-  /// to [notesTries] times; then they come «later».
+  /// Notes that couldn't be reached are asked for again this often, up to
+  /// [notesTries] times; then they come «later».
   final Duration notesRetry;
   final int notesTries;
 
@@ -218,6 +223,12 @@ class ConversationCubit extends Cubit<ConversationState> {
 
   /// What happens when the line playing ends, or is cut short.
   void Function()? _afterLine;
+
+  /// The character's lines after the one playing.
+  var _unsaid = const <TalkLine>[];
+
+  /// The server ended the conversation, whatever is left of it.
+  var _over = false;
 
   Future<void> start() async {
     emit(state.copyWith(stage: TalkStage.loading, failure: () => null));
@@ -238,33 +249,38 @@ class ConversationCubit extends Cubit<ConversationState> {
   }
 
   /// «ابدأ المحادثة»: an AI conversation counts against today's, then the
-  /// character opens with its fixed line.
+  /// character opens with its fixed line. A written one starts on the phone.
   Future<void> begin() async {
     if (state.starting) return;
     _introTimer?.cancel();
     _stopLine();
+    final scenario = state.scenario!;
+    if (scenario.kind == TalkKind.written) {
+      return _open(scenario.shuffled(_random), scenario.script.length);
+    }
     emit(state.copyWith(starting: true, startFailure: () => null));
-    final result = await _talk.start(scenarioId);
+    final result = await _talk.start(scenario);
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
         _conversationId = value;
-        final scenario = state.scenario!;
-        emit(
-          ConversationState(
-            stage: TalkStage.chat,
-            scenario: scenario,
-            messages: [TalkMessage.character(scenario.opening)],
-            turnsLeft: scenario.kind == TalkKind.written
-                ? scenario.script.length
-                : scenario.maxTurns,
-            suggestions: scenario.suggestions,
-          ),
-        );
-        await _speak(scenario.opening);
+        await _open(scenario, scenario.maxTurns);
       case Err(:final failure):
         emit(state.copyWith(starting: false, startFailure: () => failure));
     }
+  }
+
+  Future<void> _open(Scenario scenario, int turns) {
+    _over = false;
+    emit(
+      ConversationState(
+        stage: TalkStage.chat,
+        scenario: scenario,
+        turnsLeft: turns,
+        suggestions: scenario.suggestions,
+      ),
+    );
+    return _say(scenario.opening);
   }
 
   /// What the microphone understood: a draft to read before sending, or in a
@@ -273,7 +289,7 @@ class ConversationCubit extends Cubit<ConversationState> {
     if (state.phase != TalkPhase.turn || text.trim().isEmpty) return;
     if (state.scriptTurn case RepeatTurn(
       :final sentence,
-      :final reply,
+      :final replies,
       :final taskId,
     )) {
       emit(
@@ -284,7 +300,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       );
       _scriptTimer = Timer(
         heardHold,
-        () => _sendScripted(sentence.english, SaidVia.mic, reply, taskId),
+        () => _sendScripted(sentence.english, SaidVia.mic, replies, taskId),
       );
       return;
     }
@@ -311,21 +327,33 @@ class ConversationCubit extends Cubit<ConversationState> {
     return true;
   }
 
-  /// «اختر ردك»: the reply goes, and the character answers it its way.
+  /// «اختر ردك»: the reply goes, and the character answers it its way. One
+  /// that doesn't fit the scene is answered, then the character says its line
+  /// again and the learner chooses again (S §8.6).
   void choose(int index) {
     if (state.phase != TalkPhase.turn) return;
     if (state.scriptTurn case ChooseTurn(:final options)) {
       final option = options[index];
+      final asked = state.messages.where((message) => !message.mine).lastOrNull;
       _sendScripted(
         option.said.english,
         SaidVia.choice,
-        option.reply,
+        option.suitable
+            ? option.replies
+            : [...option.replies, if (asked != null) asked.line],
         option.taskId,
+        again: !option.suitable,
       );
     }
   }
 
-  void _sendScripted(String text, SaidVia via, TalkLine reply, String? taskId) {
+  void _sendScripted(
+    String text,
+    SaidVia via,
+    List<TalkLine> replies,
+    String? taskId, {
+    bool again = false,
+  }) {
     if (isClosed) return;
     emit(
       state.copyWith(
@@ -336,17 +364,16 @@ class ConversationCubit extends Cubit<ConversationState> {
     );
     _scriptTimer = Timer(replyDelay, () {
       if (isClosed) return;
-      final turn = state.turn + 1;
+      final turn = state.turn + (again ? 0 : 1);
       emit(
         state.copyWith(
-          messages: [...state.messages, TalkMessage.character(reply)],
           tasksDone: {...state.tasksDone, ?taskId},
           turn: turn,
           turnsLeft: state.scenario!.script.length - turn,
           phase: TalkPhase.speaking,
         ),
       );
-      unawaited(_speak(reply));
+      unawaited(_say(replies));
     });
   }
 
@@ -378,10 +405,10 @@ class ConversationCubit extends Cubit<ConversationState> {
     );
     if (isClosed) return;
     switch (result) {
-      case Ok(:final value):
+      case Ok(:final value?):
+        _over = value.over;
         emit(
           state.copyWith(
-            messages: [...state.messages, TalkMessage.character(value.line)],
             tasksDone: value.tasksDone,
             turnsLeft: value.turnsLeft,
             suggestions: value.suggestions,
@@ -389,7 +416,10 @@ class ConversationCubit extends Cubit<ConversationState> {
             phase: TalkPhase.speaking,
           ),
         );
-        await _speak(value.line);
+        await _say([value.line]);
+      // It can't go on: what was done so far stays.
+      case Ok():
+        emit(state.copyWith(phase: TalkPhase.ended));
       case Err():
         emit(state.copyWith(phase: TalkPhase.failed));
     }
@@ -411,17 +441,17 @@ class ConversationCubit extends Cubit<ConversationState> {
   /// The better way to say a line.
   Future<void> playBetter(BetterSaying better) => _play(better.audioUrl);
 
-  /// «أنهِ الآن», or «الملخص» once it has ended: the tasks done go to the
-  /// server, and an AI conversation's notes are asked for.
+  /// «أنهِ الآن», or «الملخص» once it has ended: a written conversation's run
+  /// is kept for the server, and an AI one ends there, which brings its notes.
   void finish() {
-    _introTimer?.cancel();
+    if (state.stage != TalkStage.chat) return;
     _scriptTimer?.cancel();
     _stopLine();
-    if (_conversationId case final id?) {
-      unawaited(_talk.end(id, tasksDone: state.tasksDone));
+    final said = state.messages.any((message) => message.mine);
+    if (state.written && said) {
+      unawaited(_talk.addRun(state.scenario!, tasksDone: state.tasksDone));
     }
-    final waitForNotes =
-        !state.written && state.messages.any((message) => message.mine);
+    final waitForNotes = !state.written && said;
     emit(
       state.copyWith(
         stage: TalkStage.summary,
@@ -429,25 +459,23 @@ class ConversationCubit extends Cubit<ConversationState> {
             waitForNotes ? const TalkNotes(status: NotesStatus.pending) : null,
       ),
     );
-    if (waitForNotes) unawaited(_loadNotes(1));
+    if (_conversationId case final id?) unawaited(_end(id, 1));
   }
 
-  Future<void> _loadNotes(int attempt) async {
-    final result = await _talk.notes(_conversationId!);
-    if (isClosed || state.stage != TalkStage.summary) return;
+  /// Nothing said leaves no notes to show, and no reason to try again.
+  Future<void> _end(String conversationId, int attempt) async {
+    final result = await _talk.finish(conversationId);
+    if (isClosed || state.notes == null || conversationId != _conversationId) {
+      return;
+    }
     switch (result) {
-      case Ok(value: TalkNotes(status: NotesStatus.pending)):
-        if (attempt < notesTries) {
-          _notesTimer = Timer(notesRetry, () => _loadNotes(attempt + 1));
-        } else {
-          emit(
-            state.copyWith(
-              notes: () => const TalkNotes(status: NotesStatus.failed),
-            ),
-          );
-        }
       case Ok(:final value):
         emit(state.copyWith(notes: () => value));
+      case Err() when attempt < notesTries:
+        _notesTimer = Timer(
+          notesRetry,
+          () => _end(conversationId, attempt + 1),
+        );
       case Err():
         emit(
           state.copyWith(
@@ -468,13 +496,34 @@ class ConversationCubit extends Cubit<ConversationState> {
     if (scenario.kind == TalkKind.written) await begin();
   }
 
-  Future<void> _speak(TalkLine line) =>
-      _play(line.audioUrl, character: true, after: _afterCharacter);
+  /// The character's [lines], each after the one before it, then the
+  /// learner's turn.
+  Future<void> _say(List<TalkLine> lines) async {
+    if (lines.isEmpty) return _afterCharacter();
+    emit(
+      state.copyWith(
+        messages: [...state.messages, TalkMessage.character(lines.first)],
+      ),
+    );
+    _unsaid = lines.sublist(1);
+    await _play(lines.first.audioUrl, character: true, after: _afterCharacter);
+  }
 
+  /// Cut short, what the character had left to say shows at once.
   void _afterCharacter() {
+    final unsaid = _unsaid;
+    _unsaid = const [];
     if (isClosed || state.phase != TalkPhase.speaking) return;
-    final over = state.allDone || state.turnsLeft <= 0;
-    emit(state.copyWith(phase: over ? TalkPhase.ended : TalkPhase.turn));
+    final over = _over || state.allDone || state.turnsLeft <= 0;
+    emit(
+      state.copyWith(
+        messages: [
+          ...state.messages,
+          for (final line in unsaid) TalkMessage.character(line),
+        ],
+        phase: over ? TalkPhase.ended : TalkPhase.turn,
+      ),
+    );
   }
 
   /// One line at a time: a new one cuts the last short, and what was to follow
@@ -486,10 +535,16 @@ class ConversationCubit extends Cubit<ConversationState> {
   }) async {
     _stopLine();
     _afterLine = after;
-    if (url == null) return _stopLine();
+    if (url == null) return _lineEnded();
     if (character) emit(state.copyWith(speaking: true));
-    final outcome = await _playback.start(url, onEnd: _stopLine);
-    if (outcome is ClipUnavailable) _stopLine();
+    final outcome = await _playback.start(url, onEnd: _lineEnded);
+    if (outcome is ClipUnavailable) _lineEnded();
+  }
+
+  void _lineEnded() {
+    if (_unsaid.isEmpty) return _stopLine();
+    _afterLine = null;
+    unawaited(_say(_unsaid));
   }
 
   void _stopLine() {

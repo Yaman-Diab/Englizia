@@ -42,6 +42,14 @@ class TalkPage extends StatelessWidget {
             ),
             children: [
               _Heading(home: state.home!),
+              // ASSUMPTION(design): a track with no conversation yet.
+              if (state.home!.units.isEmpty) ...[
+                const SizedBox(height: AppSpacing.xxl),
+                AppStateView.empty(
+                  message: 'talk_empty'.tr(),
+                  icon: Icons.chat_bubble_outline_rounded,
+                ),
+              ],
               if (!state.online) ...[
                 const SizedBox(height: AppSpacing.md),
                 const _Offline(),
@@ -93,41 +101,43 @@ class _Heading extends StatelessWidget {
             'talk_subtitle'.tr(),
             style: texts.body.copyWith(color: colors.textSecondary),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            height: _quotaHeight,
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.sm + AppSpacing.xxs,
-              0,
-              AppSpacing.md,
-              0,
-            ),
-            decoration: BoxDecoration(
-              color: colors.ai.surface,
-              borderRadius: BorderRadius.circular(_quotaHeight / 2),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AiSpark(size: 14),
-                const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
-                Flexible(
-                  child: Text(
-                    'talk_quota'.tr(
-                      namedArgs: {
-                        'left': '${home.quotaLeft}',
-                        'total': '${home.quotaTotal}',
-                      },
-                    ),
-                    style: texts.captionStrong.copyWith(
-                      color: colors.ai.text,
-                      height: 1,
+          if ((home.quotaLeft, home.quotaTotal) case (
+            final left?,
+            final total?,
+          )) ...[
+            const SizedBox(height: AppSpacing.md),
+            Container(
+              height: _quotaHeight,
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.sm + AppSpacing.xxs,
+                0,
+                AppSpacing.md,
+                0,
+              ),
+              decoration: BoxDecoration(
+                color: colors.ai.surface,
+                borderRadius: BorderRadius.circular(_quotaHeight / 2),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const AiSpark(size: 14),
+                  const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
+                  Flexible(
+                    child: Text(
+                      'talk_quota'.tr(
+                        namedArgs: {'left': '$left', 'total': '$total'},
+                      ),
+                      style: texts.captionStrong.copyWith(
+                        color: colors.ai.text,
+                        height: 1,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -193,7 +203,9 @@ class _Unit extends StatelessWidget {
           child: Semantics(
             header: true,
             child: Text(
-              unit.title,
+              'lesson_done_unit_title'.tr(
+                namedArgs: {'unit': '${unit.number}', 'title': unit.title},
+              ),
               style: texts.captionStrong.copyWith(
                 color: context.colors.textSecondary,
               ),

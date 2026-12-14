@@ -1,0 +1,41 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "aiQuota": null,
+    "units": [
+      {
+        "unitId": "01a1f24f-eda5-7458-8d96-85170e60ccd1",
+        "unitNo": 1,
+        "titleAr": "التعريف بالنفس",
+        "state": "unlocked",
+        "scenarios": [
+          {
+            "lessonId": "01a25fd7-564a-76a9-b3c5-abcb1fb711b9",
+            "versionId": "01a25fd7-5c70-78b7-a5f1-2565088a2a8f",
+            "titleAr": "حوار: أول يوم في الصف",
+            "character": {
+              "name": "Omar",
+              "initial": "O",
+              "avatarMediaId": "01a25fd7-57da-7c65-a44f-93abda986859",
+              "avatarUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-57da-7c65-a44f-93abda986859.webp"
+            },
+            "missionCount": 2,
+            "contentMode": "ai",
+            "start": {
+              "mode": "fallback",
+              "reason": "ai_off"
+            },
+            "best": {
+              "missionsDone": 2,
+              "missionCount": 2,
+              "finishedAt": "2026-12-14T13:17:46.572Z"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

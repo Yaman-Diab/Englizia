@@ -113,6 +113,24 @@ abstract final class ApiErrorCodes {
   /// be, while its access token still works.
   static const userNotFound = 'user.not_found';
 
+  /// 422 from the AI calls: the assistant was turned off.
+  static const aiOff = 'ai.off';
+
+  /// 422: no AI for a child (NFR-05).
+  static const aiKidsMode = 'ai.kids_mode';
+
+  /// 403: a guest or a trial account has no AI.
+  static const aiAccountNotAllowed = 'ai.account_not_allowed';
+
+  /// 429: today's AI conversations are used up.
+  static const aiDailyLimit = 'ai.daily_limit';
+
+  /// 429: the month's AI budget is spent, for everyone.
+  static const aiMonthlyBudget = 'ai.monthly_budget';
+
+  /// 409 from a turn: the conversation ended; read its summary.
+  static const conversationFinished = 'conversation.finished';
+
   /// 413 from the sync: more answers than one request may carry.
   static const syncBatchTooLarge = 'sync.batch_too_large';
 

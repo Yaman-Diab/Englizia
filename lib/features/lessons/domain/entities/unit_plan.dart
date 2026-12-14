@@ -43,6 +43,7 @@ final class UnitLesson extends Equatable {
     this.imageUrl,
     this.audioUrl,
     this.scenarioId,
+    this.ai = false,
     this.resume,
     this.kept = false,
   });
@@ -67,6 +68,9 @@ final class UnitLesson extends Equatable {
 
   /// A conversation lesson is one of «تحدّث»'s scenarios.
   final String? scenarioId;
+
+  /// A conversation with the assistant, marked ✦.
+  final bool ai;
   final LessonResume? resume;
 
   /// It is kept on the phone, so it opens offline.
@@ -85,6 +89,7 @@ final class UnitLesson extends Equatable {
     imageUrl: imageUrl,
     audioUrl: audioUrl,
     scenarioId: scenarioId,
+    ai: ai,
     // The phone knows its own place better; once done, nothing to resume.
     resume: done || phone.done ? null : phone.resume ?? resume,
     kept: phone.kept,
@@ -102,6 +107,7 @@ final class UnitLesson extends Equatable {
     imageUrl,
     audioUrl,
     scenarioId,
+    ai,
     resume,
     kept,
   ];

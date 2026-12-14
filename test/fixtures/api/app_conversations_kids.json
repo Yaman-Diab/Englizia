@@ -1,0 +1,41 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "aiQuota": null,
+    "units": [
+      {
+        "unitId": "01a1f250-1717-7905-bfc7-b6a02bd7a47f",
+        "unitNo": 2,
+        "titleAr": "الألوان والأرقام",
+        "state": "locked",
+        "scenarios": [
+          {
+            "lessonId": "01a25fd7-62ab-7ba4-b089-5ea2fe59a1fc",
+            "versionId": "01a25fd7-6430-7823-bd4a-e0a2d84027ef",
+            "titleAr": "حوار: في محل الفواكه",
+            "character": {
+              "name": "Sara",
+              "initial": "S",
+              "avatarMediaId": "01a25fd7-62c6-7d44-8e3b-96a94ff1320a",
+              "avatarUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-62c6-7d44-8e3b-96a94ff1320a.webp"
+            },
+            "missionCount": 2,
+            "contentMode": "scripted",
+            "start": {
+              "mode": "scripted",
+              "reason": null
+            },
+            "best": {
+              "missionsDone": 2,
+              "missionCount": 2,
+              "finishedAt": "2026-12-14T13:30:36.384Z"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

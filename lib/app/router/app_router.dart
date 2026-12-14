@@ -1120,16 +1120,31 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.talkScenario,
-        builder: (context, state) => MultiBlocProvider(
-          providers: [
-            BlocProvider(
-              create: (_) => sl<ConversationCubit>(
-                param1: state.pathParameters['scenarioId'],
-              )..start(),
+        // A conversation's time is a lesson's, wherever it opens from
+        // (docs/api/progress.md).
+        builder: timed(
+          LearningKind.lesson,
+          (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) => sl<ConversationCubit>(
+                  param1: state.pathParameters['scenarioId'],
+                )..start(),
+              ),
+              BlocProvider(create: (_) => sl<MicCubit>()),
+            ],
+            child: ConversationPage(
+              onClose: () => _back(context),
+              // A unit's lesson goes on to its exercises, which complete it;
+              // from «تحدّث» it goes back to the tab.
+              onDone: () => switch (state.uri.queryParameters['lesson']) {
+                final lessonId? => context.pushReplacement(
+                  AppRoutes.exercisesOf(lessonId),
+                ),
+                null => _back(context),
+              },
             ),
-            BlocProvider(create: (_) => sl<MicCubit>()),
-          ],
-          child: ConversationPage(onClose: () => _back(context)),
+          ),
         ),
       ),
       GoRoute(

@@ -164,23 +164,24 @@ abstract final class ApiEndpoints {
   static String explanationRating(String explanationId) =>
       '/api/v1/app/explanations/$explanationId/rating';
 
-  // ASSUMPTION(api): docs/api/talk.md.
-  static const talk = '/api/v1/app/talk';
+  /// «تحدّث»: the track's scenarios by unit. Confirmed in
+  /// docs/api/openapi.json, as the next four.
+  static String conversationList(String trackId) =>
+      '/api/v1/app/enrollments/$trackId/conversations';
 
-  static String talkScenario(String scenarioId) =>
-      '/api/v1/app/talk/scenarios/$scenarioId';
+  /// An AI conversation; a written one's runs go through [sync].
+  static const conversations = '/api/v1/app/conversations';
 
-  static const talkConversations = '/api/v1/app/talk/conversations';
+  static String conversation(String sessionId) =>
+      '/api/v1/app/conversations/$sessionId';
 
-  static String talkTurns(String conversationId) =>
-      '/api/v1/app/talk/conversations/$conversationId/turns';
+  static String conversationTurns(String sessionId) =>
+      '/api/v1/app/conversations/$sessionId/turns';
 
-  static String talkEnd(String conversationId) =>
-      '/api/v1/app/talk/conversations/$conversationId/end';
+  static String conversationFinish(String sessionId) =>
+      '/api/v1/app/conversations/$sessionId/finish';
 
-  static String talkNotes(String conversationId) =>
-      '/api/v1/app/talk/conversations/$conversationId/notes';
-
+  // ASSUMPTION(api): docs/api/lessons.md.
   static String lessonWatch(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/watch';
 

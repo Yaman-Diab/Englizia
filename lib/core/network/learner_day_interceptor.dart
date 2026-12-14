@@ -31,9 +31,13 @@ final class LearnerDayInterceptor extends Interceptor {
     handler.next(response);
   }
 
+  /// An AI conversation's day comes in its `summary`.
   void _read(Object? body) {
     if (body is! Map) return;
-    final json = body.cast<String, Object?>();
+    final answer = body.cast<String, Object?>();
+    final json = answer.readMap('today') == null
+        ? answer.readMap('summary') ?? answer
+        : answer;
     final today = dayFromJson(json.readMap('today'));
     if (today == null) return;
     final streak = json.readMap('streak');

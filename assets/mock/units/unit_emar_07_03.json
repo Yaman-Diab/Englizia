@@ -68,7 +68,8 @@
         "minutes": 5,
         "done": false,
         "page": 39,
-        "scenarioId": "sc_fragile_box"
+        "scenarioId": "sc_fragile_box",
+        "ai": true
       },
       {
         "id": "les_mock",

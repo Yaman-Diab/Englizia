@@ -264,7 +264,7 @@ Map<String, Object?> homeFromServer({
           'bookPages': ?unit.readMap('bookPages'),
           'lockedBy': ?(ordered ? lockedByFromMap(units, i) : null),
           if (i == current)
-            'lessons': lessonsFromMap(unit)
+            'lessons': lessonsFromMap(unit, ai: aiConversations(map))
           else if (unit.readString('state') == 'locked')
             'preview': {
               'goal': [
@@ -273,7 +273,11 @@ Map<String, Object?> homeFromServer({
                   if (goal is Map)
                     ?goal.cast<String, Object?>().readString('ar'),
               ].firstOrNull,
-              'lessons': lessonsFromMap(unit, test: false),
+              'lessons': lessonsFromMap(
+                unit,
+                test: false,
+                ai: aiConversations(map),
+              ),
             },
         },
     ],

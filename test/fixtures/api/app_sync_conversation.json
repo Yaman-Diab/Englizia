@@ -1,0 +1,50 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [],
+    "concepts": [],
+    "activity": [],
+    "conversations": [
+      {
+        "clientRunId": "0e45708b-f3b2-48c6-bb6d-8373296a1458",
+        "status": "accepted",
+        "best": {
+          "missionsDone": 2,
+          "missionCount": 2,
+          "finishedAt": "2026-12-14T13:17:46.572Z"
+        },
+        "xp": 10,
+        "error": null
+      }
+    ],
+    "graded": [],
+    "today": {
+      "localDate": "2026-12-14",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 10
+    },
+    "streak": {
+      "current": 0,
+      "longest": 0,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-19"
+      },
+      "lastEvent": null
+    },
+    "serverTime": "2026-12-14T13:17:46.572Z"
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

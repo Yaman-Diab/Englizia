@@ -19,10 +19,25 @@ List<Map<String, Object?>> mapUnits(Map<String, Object?> map) => [
     if (unit is Map) unit.cast<String, Object?>(),
 ];
 
-/// One of a unit's `lessons[]`, as a unit's screen and home read it.
-Map<String, Object?> lessonFromMap(Map<String, Object?> lesson) => {
+/// Whether the learner's conversations are with the assistant in this level;
+/// off, they run on their written dialogue. The map doesn't tell one lesson
+/// from another in this.
+bool aiConversations(Map<String, Object?> map) =>
+    map.readMap('features')?.readBool('aiConversation') ?? false;
+
+/// One of a unit's `lessons[]`, as a unit's screen and home read it. [ai] is
+/// the level's [aiConversations].
+Map<String, Object?> lessonFromMap(
+  Map<String, Object?> lesson, {
+  bool ai = false,
+}) => {
   'id': lesson.readString('id'),
   'kind': _kinds[lesson.readString('type')] ?? lesson.readString('type'),
+  // A scenario is its lesson.
+  if (lesson.readString('type') == 'conversation') ...{
+    'scenarioId': lesson.readString('id'),
+    'ai': ai,
+  },
   // The Arabic title, in both app languages (docs/STATUS.md D-124).
   'title': lesson.readString('titleAr'),
   'minutes': ?lesson.readInt('minutes'),
@@ -36,9 +51,10 @@ Map<String, Object?> lessonFromMap(Map<String, Object?> lesson) => {
 List<Map<String, Object?>> lessonsFromMap(
   Map<String, Object?> unit, {
   bool test = true,
+  bool ai = false,
 }) => [
   for (final lesson in unit.readList('lessons') ?? const <Object?>[])
-    if (lesson is Map) lessonFromMap(lesson.cast()),
+    if (lesson is Map) lessonFromMap(lesson.cast(), ai: ai),
   if (test)
     if (unit.readMap('test') case final test?)
       if (test.readString('id') case final id?)
@@ -117,6 +133,6 @@ Map<String, Object?>? unitFromMap(Map<String, Object?> map, String unitId) {
     'bookPages': ?unit.readMap('bookPages'),
     'lockedBy': ?lockedByFromMap(units, index),
     'next': ?_link(units, index + 1),
-    'lessons': lessonsFromMap(unit),
+    'lessons': lessonsFromMap(unit, ai: aiConversations(map)),
   };
 }

@@ -60,7 +60,7 @@ One file per endpoint group, with request, response and example; the matching mo
 
 | Contract | Used by | Data in the app |
 |---|---|---|
-| [`openapi.json`](openapi.json) | The App API as the dev server gave it on 2026-12-04: auth, the guest and its upgrades, `/app/me`, onboarding, `system/config`, tracks, enrollments and the track's map, the placement test, a lesson with its video link and where it stopped, sync, a unit's test and the level check, the profile, ping, the word bank, the day's review, shadowing, the mistake bank, learning time, the progress summary with the streak, and deleting an account (`POST /app/me/deletion`, not read yet) | live, the endpoints below marked used |
+| [`openapi.json`](openapi.json) | The App API as the dev server gave it on 2026-12-14: auth, the guest and its upgrades, `/app/me`, onboarding, `system/config`, tracks, enrollments and the track's map, the placement test, a lesson with its video link and where it stopped, sync, a unit's test and the level check, the profile, ping, the word bank, the day's review, shadowing, the mistake bank, learning time, the progress summary with the streak, and deleting an account (`POST /app/me/deletion`, not read yet) | live, the endpoints below marked used |
 | [`tracks.md`](tracks.md) | Onboarding "who will learn", the grade step, "preparing" (first unit), «أنا»'s tracks and grades | live, units mock |
 | [`placement.md`](placement.md) | Onboarding "how much English do you know?", "preparing", the placement test's intro, questions and result | live |
 | [`lessons.md`](lessons.md) | A lesson, its questions and their answers: the server's lesson and the sync are live; the other templates and lesson types, the unit and what a lesson reports besides are proposed | live in part |
@@ -69,7 +69,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | [`progress.md`](progress.md) | Learning time sent through the sync, today and the week against the goal, the streak with its freezes and one-time notices, points | live; no backend note on learning time yet |
 | [`concepts.md`](concepts.md) | «مفاهيم للتقوية»: the mistake bank, its list and a session of new questions, their answers through the sync | live; reporting a question proposed |
 | [`explanations.md`](explanations.md) | «اشرح لي» under a wrong answer, in a lesson or a concept's session | mock |
-| [`talk.md`](talk.md) | «تحدّث»: the scenarios, the intro, a conversation's turns and its summary's notes | mock |
+| [`talk.md`](talk.md) | «تحدّث»: the active track's scenarios, a conversation lesson, a written run through the sync, an AI conversation's turns and summary | live; an AI conversation's calls never seen, as the dev server has the assistant off |
 | [`practice.md`](practice.md) | The «تدرّب» tab, a review of the word bank, «كلماتي», the star | live; a child's «كلماتي» on the mock |
 | [`me.md`](me.md) | «أنا» and the settings: the profile, its name, the active track and the grade, the goal and the reminder, the password and deleting the account | live, the profile mock; the deletion seen on the dev server for a guest only |
 | [`home.md`](home.md) | The «تعلّم» tab and a unit's screen: put together from the account, the joined tracks, the active track's map, today with its week and streak, and the day's review | live; `welcomeBack` the app's to work out |
@@ -113,12 +113,11 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/concepts/reports` | POST | `{reportId, conceptId, questionId, reason}` | none; safe to repeat | proposed, mock; no task on the server, the button hidden against it |
 | `/api/v1/app/explanations` | POST | `{questionId, lessonId or conceptId, answer}` | the explanation and the explanations left today, or `quotaOut` ([explanations.md](explanations.md)) | proposed; v0.5 |
 | `/api/v1/app/explanations/{id}/rating` | POST | `{helpful}` | none | proposed; v0.5 |
-| `/api/v1/app/talk` | GET | — | the scenarios by unit and the AI conversations left today ([talk.md](talk.md)) | proposed; v0.5 |
-| `/api/v1/app/talk/scenarios/{id}` | GET | — | the intro, role, tasks, opening line and first suggestions | proposed; v0.5 |
-| `/api/v1/app/talk/conversations` | POST | `{conversationId, scenarioId}` | none; counts against today's limit | proposed; v0.5 |
-| `/api/v1/app/talk/conversations/{id}/turns` | POST | `{turnId, text, via}` | the reply, every task done so far, suggestions, turns left; safe to repeat | proposed; v0.5 |
-| `/api/v1/app/talk/conversations/{id}/end` | POST | `{tasksDone}` | none | proposed; v0.5 |
-| `/api/v1/app/talk/conversations/{id}/notes` | GET | — | the summary's notes: `ready`, `pending` or `failed` | proposed; v0.5 |
+| `/api/v1/app/enrollments/{trackId}/conversations` | GET | — | `ConversationListDto {aiQuota, units[].scenarios[]}`: the scenarios by unit, how each starts now, and the AI conversations left today ([talk.md](talk.md)) | live, used |
+| `/api/v1/app/conversations` | POST | `{clientSessionId, lessonId, lessonVersionId}` | `ConversationSessionDto`; counts against today's limit, once for the same id | live, used; not seen (the assistant is off) |
+| `/api/v1/app/conversations/{id}/turns` | POST | `{clientTurnId, text, spoken}` | `ConversationTurnResultDto`: the reply, every task with whether it is done, the turns left; safe to repeat | live, used; not seen |
+| `/api/v1/app/conversations/{id}/finish` | POST | `{reason: learner or ai_unavailable}` | the session with its `summary` | live, used; not seen |
+| `/api/v1/app/conversations/{id}` | GET | — | the session, with its `summary` once it ended | live, used when the server ended it; not seen |
 | `/api/v1/app/lessons/{id}/shadowing` | POST | `{sentenceId, heard, total}` | none | proposed, the mock's lessons alone; the server's is the sync's `shadowing` ([lessons.md](lessons.md)) |
 | `/api/v1/app/lessons/{id}/content-done` | POST | `{lessonVersion}` | none; safe to repeat | proposed; the server plans it for v0.3 (a text, a video) and v0.4 (vocabulary) |
 | `/api/v1/app/lessons/{id}/watch` | POST | `{videoId, lessonVersion, positionSeconds, watched}` | none; only the latest counts | proposed; the server plans it for v0.2, with where a lesson stopped |

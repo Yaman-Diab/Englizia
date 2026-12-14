@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- «تحدّث» comes from the server: your track's conversations by unit, with what you did in each. A written one runs with no connection once open, and counts when the connection is back; a conversation among a unit's lessons opens it, then goes on to its questions.
 - A matching with a mistake now lists, at its end, the pairs you got wrong at first.
 - «أكملت المستوى»: finishing a level's last unit opens a celebration once the map has shown it. It says the level you are in now, that the next one is coming soon, or, in a school grade, lets you move to the next grade or stay.
 - «عندي رمز تجربة» on sign-in: a teacher's printed code signs you in to a trial account, with your name if you want, then onboarding and the placement test. A wrong code, one used on another phone, or one that is over says so under the field, and a trial that ended comes back to this screen.
@@ -91,6 +92,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- In «اختر ردك» the replies come in a different order each time, and one that doesn't fit is answered, then the character says its line again, so you can choose another.
 - A child's «كلماتي», «العب بكلماتي» and the count on their «أنا» hold their own lessons' words alone, not those of another track on the same account.
 - «الإشعارات» in the settings follows your account: turned off on one phone, it is off on the others, and the server knows not to send.
 - A grammar lesson from the server names its teacher under the video, with the letter the server gives in the circle («س» for «أ. سامر», not the title's «أ»).

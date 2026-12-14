@@ -47,6 +47,7 @@ import 'package:englizia/features/lessons/presentation/unit_test/cubit/unit_test
 import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_lesson_cubit.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
 import 'package:englizia/features/practice/domain/repositories/practice_repository.dart';
+import 'package:englizia/features/talk/domain/repositories/talk_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
@@ -192,6 +193,7 @@ void registerLessonDependencies(GetIt sl) {
           () => sl<LearningTimeRepository>().sendPending(),
           () => sl<PracticeRepository>().sendPending(),
           () => sl<ConceptRepository>().sendPending(),
+          () => sl<TalkRepository>().sendPending(),
         ],
       ),
     )
@@ -216,6 +218,7 @@ void registerLessonDependencies(GetIt sl) {
     ..onLeaving(() => sl<LearningTimeRepository>().sendPending())
     ..onLeaving(() => sl<ConceptRepository>().sendPending())
     ..onLeaving(() => sl<PracticeRepository>().sendPending())
+    ..onLeaving(() => sl<TalkRepository>().sendPending())
     // What the repository holds in memory of the account that leaves.
     ..onClearing(() async => sl<LessonRepository>().forgetCompletions())
     // The day and the streak the server said are one account's.
