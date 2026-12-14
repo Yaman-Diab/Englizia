@@ -73,7 +73,8 @@ abstract interface class LessonRemoteDataSource {
 
   /// `system/config`, for the numbers a lesson is marked by:
   /// `videoWatchPercent`, `typoMinLetters` and `speechAcceptPercent`, and
-  /// whether the assistant judges spoken answers (`aiEnabled`).
+  /// whether the assistant judges spoken answers and explains wrong ones
+  /// (`aiEnabled`).
   Future<Map<String, Object?>> config();
 
   /// Where a lesson stopped and how much of its video was watched, through

@@ -1,50 +1,64 @@
 # Explanations («اشرح لي»)
 
-Status: **proposed**. The app runs on this contract in mock mode (`assets/mock/lessons/explanations.json`); nothing is confirmed by the backend team yet.
+Status: **connected** to the server's document (`docs/api/openapi.json`, 2026-12-14), and never seen answering: the dev server has the AI off, and a guest isn't explained to. Mock mode answers from `assets/mock/lessons/explanations.json`.
 Requirements: student doc §7.2 (the feedback after a wrong answer), §16.3 (daily limits, the AI called by the server only).
 
-«✦ اشرح لي» shows under a wrong answer when the question says so (`explainEnabled`, in [lessons.md](lessons.md) and [concepts.md](concepts.md)): adults only, never in kids mode, and only while the AI is on for the track and level. It explains this learner's mistake, in under 20 seconds of reading.
+«✦ اشرح لي» explains this learner's mistake, in under 20 seconds of reading. It shows under a wrong answer, in a lesson or a concept's session ([concepts.md](concepts.md)), when all of these hold:
+
+- `aiEnabled.explain` of `system/config` is true ([settings.md](settings.md)). A lesson asks for it as it opens and keeps it; the mistake bank once a run. Not known, it is off.
+- The account is a full one: the server refuses a guest and a trial account (`ai.account_not_allowed`).
+- The active track isn't a child's (`ai.kids_mode`).
+- The question can be explained: not a speaking one (`explanation.not_available`), and not one of a text's, whose answers the server takes together while the app checks them one by one. A silent concept's question at a lesson's end has none either.
 
 ## `POST /api/v1/app/explanations`
 
 ```json
-{ "questionId": "Q1", "lessonId": "les_1", "answer": { "optionId": "o1" } }
+{
+  "questionVersionId": "01a2…",
+  "lessonVersionId": "01a2…",
+  "answer": { "optionId": "a" }
+}
 ```
 
-`lessonId` for a lesson's question, `conceptId` for a concept's (only one comes). `answer` is the learner's wrong answer, as an attempt sends it ([lessons.md](lessons.md)). The server gives the AI the question, its options, the learner's answer, the right one, the concept, the lesson and the level, never anything personal.
-
-### Response `200`
+`lessonVersionId` for a lesson's question, `conceptId` for one of the mistake bank's: exactly one of them. `answer` is the learner's wrong answer in the sync's shape ([lessons.md](lessons.md), `serverAnswerOf`).
 
 ```json
 {
-  "statusCode": 200,
-  "message": "Data retrieved successfully",
-  "data": {
-    "status": "ready",
-    "explanation": {
-      "id": "ex_Q1",
-      "yours": [{ "text": "She" }, { "text": "go", "wrong": true }, { "text": "to" }, { "text": "school" }, { "text": "every" }, { "text": "day." }],
-      "right": [{ "text": "She" }, { "text": "goes", "fixed": true }, { "text": "to" }, { "text": "school" }, { "text": "every" }, { "text": "day." }],
-      "whyAr": "الفاعل She مفرد غائب، ومعه نضيف s إلى الفعل في المضارع البسيط.",
-      "example": { "en": "My brother plays football on Fridays.", "ar": "يلعب أخي كرة القدم أيام الجمعة.", "audioUrl": "https://cdn.example.com/explain/ex_Q1.mp3" }
-    },
-    "left": 4
-  }
+  "status": "ready",
+  "explanation": {
+    "id": "0193…",
+    "yours": [{ "text": "She", "wrong": false }, { "text": "go", "wrong": true }],
+    "right": [{ "text": "She", "fixed": false }, { "text": "goes", "fixed": true }],
+    "whyAr": "الفاعل She مفرد غائب، ومعه نضيف s إلى الفعل في المضارع البسيط.",
+    "example": { "en": "My brother plays football on Fridays.", "ar": "يلعب أخي كرة القدم أيام الجمعة." },
+    "helpful": null
+  },
+  "left": 4
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `status` | `ready`, or `quotaOut` when today's explanations are used up: «استخدمت شروحات اليوم. تتجدد غدًا.», with the lesson's own explanation, and the AI isn't called |
-| `explanation.yours[]`, `right[]` | «إجابتك» and «الصحيح», word by word. `wrong` words are struck through, `fixed` ones strong in green. Both empty where the template has no sentence to show; then only «السبب» and «مثال آخر» show |
-| `explanation.whyAr` | «السبب», in Arabic, three sentences at most |
-| `explanation.example` | «مثال آخر», its translation, and its voice (text to speech, kept; absent when it costs too much, and the button goes) |
-| `left` | «شروحات متبقية اليوم: 4». The panel sets the day's limit (default 10, S §16.3) |
+| `status` | `ready`, or `quota_out` with no `explanation` when today's are used up: «استخدمت شروحات اليوم. تتجدد غدًا.», with the lesson's own explanation. The app then asks for none until the next day |
+| `yours[]`, `right[]` | «إجابتك» and «الصحيح», word by word: `wrong` words struck through, `fixed` ones strong in green. Both empty where there is no sentence to show; only «السبب» and «مثال آخر» are left |
+| `whyAr` | «السبب», in Arabic |
+| `example` | «مثال آخر» and its translation. The design gives it a voice, and the server sends none: the app's button shows only with an `audioUrl` (`ASSUMPTION(api)`) |
+| `helpful` | What this learner said of it before: «شكرًا» then shows instead of the thumbs |
+| `left` | «شروحات متبقية اليوم: 4». The panel sets the day's limit |
 
-The server checks the AI's output before sending it: its length, its language, and that `right` matches the answer key. It keeps each explanation by question and wrong answer, so the next learner who makes the same mistake gets it at once, and it doesn't count against their limit. The app keeps the ones it was given while it runs: opened again, the same one shows at once and counts nothing.
+The app keeps the explanations it was given while it runs: the same answer asked about again shows at once and counts nothing.
 
-A failure («تعذّر الشرح الآن» with «إعادة المحاولة», and the lesson's own explanation under it) doesn't count against the limit.
+| Refused with | The app |
+|---|---|
+| no connection, `503 ai.provider_failed`, `5xx` | «تعذّر الشرح الآن» with «إعادة المحاولة», and the lesson's own explanation under it. Nothing is counted |
+| `403`, `404`, `422` (`ai.off`, `ai.kids_mode`, `explanation.*`, `mistake_bank.question_not_for_concept`), `429 ai.monthly_budget`, `400` | The same without «إعادة المحاولة»: the answer would be the same |
 
 ## `POST /api/v1/app/explanations/{explanationId}/rating`
 
-«هل ساعدك الشرح؟»: `{ "helpful": true }`, once; it can't be changed. Kept to improve what the AI is told. A failure is only logged.
+«هل ساعدك الشرح؟»: `{ "helpful": true }`, answered `{explanationId, helpful}`; the same one again is taken, the other is refused (`409 explanation.already_rated`) and the first stays. A rating that doesn't arrive is logged, and the thumbs are there again when the explanation is opened again.
+
+## Questions for the backend
+
+1. Will `example` have a voice, as the design shows? Until then its button is hidden.
+2. May one question of a `reading_comprehension` be explained by itself? Its answer is the whole text's `choices`, so the app offers none under a text's question.
+3. `explanation.not_available` covers "a speaking template": does it cover `speak_answer` too, or may a spoken answer found wrong be explained?

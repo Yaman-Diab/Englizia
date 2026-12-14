@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/lessons/data/models/explanation_model.dart';
@@ -19,7 +20,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
 
-ExplainReady _ready({bool fresh = true}) {
+/// Where the example has a voice, which the server doesn't send yet.
+const _voice = 'https://example.com/mock/lessons/ex_plays.mp3';
+
+ExplainReady _ready({bool fresh = true, String? voice, bool? helpful}) {
   final outcome =
       ExplainModel(
             asJsonMap(
@@ -33,7 +37,21 @@ ExplainReady _ready({bool fresh = true}) {
             ),
           ).toEntity()
           as ExplainReady;
-  return ExplainReady(outcome.explanation, left: outcome.left, fresh: fresh);
+  final given = outcome.explanation;
+  return ExplainReady(
+    Explanation(
+      id: given.id,
+      why: given.why,
+      example: given.example,
+      exampleArabic: given.exampleArabic,
+      yours: given.yours,
+      right: given.right,
+      exampleAudioUrl: voice,
+      helpful: helpful,
+    ),
+    left: outcome.left,
+    fresh: fresh,
+  );
 }
 
 const _request = ExplainRequest(
@@ -108,7 +126,41 @@ void main() {
       expect(out.state.status, ExplainStatus.quotaOut);
     });
 
+    test('what asking again can’t mend isn’t offered again', () async {
+      for (final failure in const <Failure>[
+        ForbiddenFailure(),
+        ValidationFailure(code: ApiErrorCodes.aiOff),
+        RateLimitFailure(code: ApiErrorCodes.aiMonthlyBudget),
+      ]) {
+        explain
+          ..answers = [Err(failure)]
+          ..asked = 0;
+        final subject = cubit();
+        addTearDown(subject.close);
+
+        await subject.start();
+        await subject.retry();
+
+        expect(subject.state.status, ExplainStatus.failed);
+        expect(subject.state.canRetry, isFalse, reason: '$failure');
+        expect(explain.asked, 1);
+      }
+    });
+
+    test('one rated before is thanked for, and not rated twice', () async {
+      explain.answers = [Ok(_ready(fresh: false, helpful: true))];
+      final subject = cubit();
+      addTearDown(subject.close);
+
+      await subject.start();
+      subject.rate(helpful: false);
+
+      expect(subject.state.helpful, isTrue);
+      expect(explain.rated, isEmpty);
+    });
+
     test('the thumbs count once, and the example plays', () async {
+      explain.answers = [Ok(_ready(voice: _voice))];
       final subject = cubit();
       addTearDown(subject.close);
       await subject.start();
@@ -120,7 +172,7 @@ void main() {
 
       expect(explain.rated, [true]);
       expect(subject.state.helpful, isTrue);
-      expect(player.loaded, [subject.state.explanation!.exampleAudioUrl]);
+      expect(player.loaded, [_voice]);
     });
   });
 
@@ -179,6 +231,21 @@ void main() {
         find.text('explain_left'.tr(namedArgs: {'count': '4'})),
         findsOneWidget,
       );
+      expect(find.byTooltip('explain_listen'.tr()), findsNothing);
+    });
+
+    testWidgets('the AI is off: the lesson’s own, with no retry', (
+      tester,
+    ) async {
+      explain.answers = [
+        const Err(ValidationFailure(code: ApiErrorCodes.aiOff)),
+      ];
+      await open(tester);
+      await settle(tester);
+
+      expect(find.text('explain_failed'.tr()), findsOneWidget);
+      expect(find.text(_request.lessonExplanation!), findsOneWidget);
+      expect(find.text('common_retry'.tr()), findsNothing);
     });
 
     testWidgets('the thumbs, then thanks', (tester) async {
@@ -233,8 +300,8 @@ void main() {
 
     testLayouts('every state fits', (tester, layout) async {
       for (final answer in <Result<ExplainOutcome>>[
-        Ok(_ready()),
-        Ok(_ready(fresh: false)),
+        Ok(_ready(voice: _voice)),
+        Ok(_ready(fresh: false, helpful: true)),
         const Err(NetworkFailure()),
         const Ok(ExplainQuotaOut()),
       ]) {

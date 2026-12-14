@@ -16,6 +16,7 @@ import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_so
 import 'package:englizia/features/lessons/data/datasources/teacher_question_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_test_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/explain_subjects.dart';
 import 'package:englizia/features/lessons/data/repositories/concept_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/explain_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/learning_time_repository_impl.dart';
@@ -51,10 +52,20 @@ import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_le
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
 import 'package:englizia/features/practice/domain/repositories/practice_repository.dart';
 import 'package:englizia/features/talk/domain/repositories/talk_repository.dart';
+import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
 void registerLessonDependencies(GetIt sl) {
+  // The server explains to full accounts alone, and nothing in a kids' track.
+  bool mayExplain() {
+    final session = sl<AppSessionController>();
+    return session.status == SessionStatus.member &&
+        !session.isTrial &&
+        sl<ProfileRepository>().keptProfile?.active?.audience !=
+            TrackAudience.child;
+  }
+
   sl
     ..registerLazySingleton<LessonRemoteDataSource>(
       () => AppConfig.isMock
@@ -81,6 +92,7 @@ void registerLessonDependencies(GetIt sl) {
         userId: () => sl<AppSessionController>().userId,
         day: sl(),
         reports: sl(),
+        explains: mayExplain,
         sendTime: () async {
           final time = sl<LearningTimeRepository>();
           await time.sendPending();
@@ -166,7 +178,12 @@ void registerLessonDependencies(GetIt sl) {
           : ConceptRemoteDataSourceImpl(sl()),
     )
     ..registerLazySingleton<ConceptRepository>(
-      () => ConceptRepositoryImpl(sl(), sl(), reports: sl()),
+      () => ConceptRepositoryImpl(
+        sl(),
+        sl(),
+        reports: sl(),
+        explains: mayExplain,
+      ),
     )
     ..registerLazySingleton<ExplainRemoteDataSource>(
       () => AppConfig.isMock
@@ -174,7 +191,17 @@ void registerLessonDependencies(GetIt sl) {
           : ExplainRemoteDataSourceImpl(sl()),
     )
     ..registerLazySingleton<ExplainRepository>(
-      () => ExplainRepositoryImpl(sl()),
+      () => ExplainRepositoryImpl(
+        sl(),
+        requestOf: (request) {
+          final Object asked = request.conceptId == null
+              ? sl<LessonRepository>()
+              : sl<ConceptRepository>();
+          return asked is ExplainSubjects
+              ? asked.explainRequestOf(request)
+              : null;
+        },
+      ),
     )
     ..registerFactoryParam<ExplainCubit, ExplainRequest, void>(
       (request, _) => ExplainCubit(sl(), sl(), request: request),

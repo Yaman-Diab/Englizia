@@ -15,7 +15,9 @@ import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/explain_subjects.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
+import 'package:englizia/features/lessons/data/models/explanation_model.dart';
 import 'package:englizia/features/lessons/data/models/grammar_model.dart';
 import 'package:englizia/features/lessons/data/models/lesson_result_model.dart';
 import 'package:englizia/features/lessons/data/models/reader_model.dart';
@@ -24,6 +26,7 @@ import 'package:englizia/features/lessons/data/models/sync_model.dart';
 import 'package:englizia/features/lessons/data/models/vocabulary_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
@@ -31,7 +34,7 @@ import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 
-final class LessonRepositoryImpl implements LessonRepository {
+final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   LessonRepositoryImpl(
     this._remote, {
     required SettingsStorageService settings,
@@ -41,6 +44,7 @@ final class LessonRepositoryImpl implements LessonRepository {
     String? Function()? userId,
     LearnerDay? day,
     ContentReports? reports,
+    bool Function()? explains,
     Future<bool> Function()? sendTime,
     Duration dayWait = const Duration(seconds: 3),
   }) : _settings = settings,
@@ -50,6 +54,7 @@ final class LessonRepositoryImpl implements LessonRepository {
        _userId = userId ?? (() => null),
        _day = day,
        _reports = reports,
+       _explains = explains ?? (() => true),
        _sendTime = sendTime,
        _dayWait = dayWait;
 
@@ -71,6 +76,9 @@ final class LessonRepositoryImpl implements LessonRepository {
 
   /// Where «أبلغ عن مشكلة» goes; with none, it isn't offered.
   final ContentReports? _reports;
+
+  /// Whether this account may ask for «اشرح لي», where the panel has it on.
+  final bool Function() _explains;
 
   /// Texts answered whole in this opening, by question: what a report on one
   /// of their questions names.
@@ -232,6 +240,7 @@ final class LessonRepositoryImpl implements LessonRepository {
       ask(() => _remote.resume(lessonId), 'its resume'),
     ).wait;
     final xp = config?.readMap('xpValues');
+    final ai = config?.readMap('aiEnabled');
     return LessonModel({
       ...json,
       if (video)
@@ -240,9 +249,8 @@ final class LessonRepositoryImpl implements LessonRepository {
       ServerLessonExtras.speechPercent: ?config?.readInt('speechAcceptPercent'),
       ServerLessonExtras.xpFirstTry: ?xp?.readInt('firstTryCorrect'),
       ServerLessonExtras.xpLater: ?xp?.readInt('laterCorrect'),
-      ServerLessonExtras.aiGrading: ?config
-          ?.readMap('aiEnabled')
-          ?.readBool('grading'),
+      ServerLessonExtras.aiGrading: ?ai?.readBool('grading'),
+      ServerLessonExtras.aiExplain: ?ai?.readBool('explain'),
       ServerLessonExtras.resume: ?resume,
     });
   }
@@ -281,7 +289,11 @@ final class LessonRepositoryImpl implements LessonRepository {
 
   /// Reads [model], and remembers it as the lesson the learner now sees.
   Lesson _open(String lessonId, LessonModel model, String seed) {
-    final lesson = model.toEntity(seed, reports: _reports?.allowed ?? false);
+    final lesson = model.toEntity(
+      seed,
+      reports: _reports?.allowed ?? false,
+      explains: _explains(),
+    );
     _opened[lessonId] = model;
     return lesson;
   }
@@ -1008,6 +1020,34 @@ final class LessonRepositoryImpl implements LessonRepository {
     await _keep(store);
   }
 
+  /// [draft] to a question of the lesson [own], in the server's terms.
+  static Map<String, Object?>? _answerIn(
+    Map<String, Object?> own,
+    String questionId,
+    ExerciseDraft draft,
+  ) {
+    final question = [
+      for (final question in own.readList('exercises') ?? const <Object?>[])
+        if (question is Map && question['id'] == questionId) question,
+    ].firstOrNull;
+    return question == null ? null : serverAnswerOf(question.cast(), draft);
+  }
+
+  @override
+  Map<String, Object?>? explainRequestOf(ExplainRequest request) {
+    final lessonId = request.lessonId;
+    if (lessonId == null) return null;
+    final own = (_opened[lessonId] ?? _keptModel(lessonId))?.own;
+    if (own == null) return null;
+    final answer = _answerIn(own, request.questionId, request.draft);
+    if (answer == null) return null;
+    return explainRequestToJson(
+      questionId: request.questionId,
+      answer: answer,
+      lessonVersionId: own.readString('versionId'),
+    );
+  }
+
   Future<void> _report(
     String lessonId,
     Map<String, Object?> own,
@@ -1015,13 +1055,7 @@ final class LessonRepositoryImpl implements LessonRepository {
     ProblemReason reason,
     ExerciseDraft draft,
   ) async {
-    final question = [
-      for (final question in own.readList('exercises') ?? const <Object?>[])
-        if (question is Map && question['id'] == questionId) question,
-    ].firstOrNull;
-    final answer = question == null
-        ? null
-        : serverAnswerOf(question.cast(), draft);
+    final answer = _answerIn(own, questionId, draft);
     if (answer == null) {
       AppLogger.warning('A report with no answer the server takes');
       return;

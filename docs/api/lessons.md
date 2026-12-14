@@ -239,7 +239,7 @@ The example is `assets/mock/lessons/lesson.json`.
 | `xpPerAnswer` | int? | What a right answer earns, from the panel's table (v1.0). None before then: the feedback shows no badge. Proposed: the package has no such field | yes |
 | `speechPassPercent` | int | The share of words to hear in `repeatSentence`, after inheritance (server doc §17). Without it such a question is skipped | yes |
 | `typoMinLetters` | int | How long a word must be for a slip of one letter (server doc §10.5). Without it none is accepted | yes |
-| `explainEnabled` | bool | «اشرح لي» is on, by the track's settings and the day's limit (S §16). Proposed | yes |
+| `explainEnabled` | bool | «اشرح لي» is on. A lesson of the server's has no such field: it comes from `system/config` ([explanations.md](explanations.md)) | yes |
 | `exercises[].id` | string | Stable question id | yes |
 | `exercises[].template` | string | `multipleChoice`, `imageChoice`, `listenChoose`, `fillChoices`, `wordOrder`, `matching`, `repeatSentence`, `listenWrite`, `fillTyped`, `sentenceOrder`, `spelling`; the rest of §20.6 as they are built. One the app doesn't know is left out | yes |
 | `exercises[].instructionAr` | string | The line over the question | yes |

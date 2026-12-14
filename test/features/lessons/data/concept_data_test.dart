@@ -19,6 +19,7 @@ import 'package:englizia/features/lessons/data/repositories/concept_repository_i
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/domain/services/concept_stations.dart';
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -302,14 +303,17 @@ void main() {
   group('the data source', () {
     late FakeHttpAdapter adapter;
     late ConceptRemoteDataSourceImpl remote;
+    late Object? config;
 
     setUp(() {
+      config = _body('app_system_config');
       adapter = FakeHttpAdapter(
         (options) => FakeResponse(
           200,
           body: switch (options.path) {
             '/api/v1/app/mistake-bank' => _body('app_mistake_bank'),
             '/api/v1/app/sync' => _body('app_sync_mistake_reviews'),
+            '/api/v1/app/system/config' => config,
             _ => {'statusCode': 200},
           },
         ),
@@ -325,8 +329,46 @@ void main() {
     test('the bank, put in the app’s own shape', () async {
       final bank = (await remote.getBank()).toEntity();
 
-      expect(adapter.requests.single.path, '/api/v1/app/mistake-bank');
+      expect(adapter.requests.map((r) => r.path).toSet(), {
+        '/api/v1/app/mistake-bank',
+        '/api/v1/app/system/config',
+      });
       expect(bank.due, hasLength(2));
+      // The dev server has the explanations off.
+      expect(bank.due.map((concept) => concept.explainEnabled).toSet(), {
+        false,
+      });
+    });
+
+    test('«اشرح لي» is as the panel has it, asked once', () async {
+      config = {
+        'statusCode': 200,
+        'data': {
+          'aiEnabled': {'explain': true},
+        },
+      };
+
+      await remote.getBank();
+      final bank = await remote.getBank();
+
+      expect(bank.toEntity().due.map((c) => c.explainEnabled).toSet(), {true});
+      expect(
+        bank.toEntity(explains: false).due.map((c) => c.explainEnabled).toSet(),
+        {false},
+      );
+      expect(
+        adapter.requests.where((r) => r.path == '/api/v1/app/system/config'),
+        hasLength(1),
+      );
+    });
+
+    test('the bank opens without its switches', () async {
+      config = {'statusCode': 200, 'data': 'unreadable'};
+
+      final bank = (await remote.getBank()).toEntity();
+
+      expect(bank.due, hasLength(2));
+      expect(bank.due.first.explainEnabled, isFalse);
     });
 
     test('answers go through the sync with no lesson’s', () async {
@@ -587,6 +629,49 @@ void main() {
         'conceptId': first.id,
         'answer': {'text': 'plays'},
       });
+    });
+
+    test('an explanation is asked with the concept, once its question is '
+        'answered and gone from the bank', () async {
+      remote.bank = conceptBankFromServer(_live('app_mistake_bank'));
+      final subject = repository();
+      await subject.getBank();
+      final concept = subject.keptBank!.due.first;
+      const wrong = ChoiceDraft('a');
+      await subject.answer(concept, wrong, correct: false);
+      await settle();
+
+      expect(
+        subject.explainRequestOf(
+          ExplainRequest(
+            questionId: concept.question!.id,
+            draft: wrong,
+            conceptId: concept.id,
+          ),
+        ),
+        {
+          'questionVersionId': concept.question!.id,
+          'conceptId': concept.id,
+          'answer': {'optionId': 'a'},
+        },
+      );
+    });
+
+    test('an account the AI doesn’t explain to is offered none', () async {
+      final subject = ConceptRepositoryImpl(
+        remote,
+        settings,
+        explains: () => false,
+      );
+
+      await subject.getBank();
+      final of = [
+        for (final concept in subject.keptBank!.due) concept.explainEnabled,
+      ];
+
+      expect(of, isNotEmpty);
+      expect(of, everyElement(isFalse));
+      expect(repository().keptBank!.due.first.explainEnabled, isTrue);
     });
 
     test('a trial account is offered no report', () async {

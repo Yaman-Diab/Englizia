@@ -44,7 +44,7 @@ final class Lesson extends Equatable {
   /// What a right answer earns. With none, no badge.
   final AnswerXp? xp;
 
-  /// «اشرح لي» is on: by the track's settings and the day's limit.
+  /// «اشرح لي» is on, by the panel's switch and for this account.
   final bool explainEnabled;
 
   /// «أبلغ عن مشكلة» is offered: a trial account's reports aren't taken.
@@ -140,6 +140,10 @@ sealed class Exercise extends Equatable {
 
   /// Said aloud: it can be skipped for this lesson, and can't be wrong (S §7.5).
   bool get isSpeech => false;
+
+  /// «اشرح لي» can be asked of a wrong answer to it: the server explains none
+  /// of the speaking templates.
+  bool get explainable => !isSpeech;
 
   /// A clip that fails is the question's business, so it says so. Elsewhere the
   /// clip is only an extra, and goes quiet.
@@ -805,6 +809,11 @@ final class ReadingExercise extends ChoiceExercise {
 
   @override
   String get stayKey => passage.id;
+
+  /// The server marks a text's answers together, so one alone has nothing to
+  /// ask about.
+  @override
+  bool get explainable => false;
 
   @override
   List<Object?> get props => [...super.props, passage, ask, step, steps];

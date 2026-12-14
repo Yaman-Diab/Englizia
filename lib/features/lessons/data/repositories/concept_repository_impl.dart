@@ -11,10 +11,13 @@ import 'package:englizia/core/storage/send_queue.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/concept_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/explain_subjects.dart';
 import 'package:englizia/features/lessons/data/models/concept_model.dart';
+import 'package:englizia/features/lessons/data/models/explanation_model.dart';
 import 'package:englizia/features/lessons/data/models/sync_model.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
 import 'package:englizia/features/lessons/domain/services/concept_stations.dart';
 
@@ -27,13 +30,16 @@ String _dayOf(DateTime day) =>
     '${day.month.toString().padLeft(2, '0')}-'
     '${day.day.toString().padLeft(2, '0')}';
 
-final class ConceptRepositoryImpl implements ConceptRepository {
+final class ConceptRepositoryImpl
+    implements ConceptRepository, ExplainSubjects {
   ConceptRepositoryImpl(
     this._remote,
     this._settings, {
     ContentReports? reports,
+    bool Function()? explains,
     DateTime Function()? now,
   }) : _reports = reports,
+       _explains = explains ?? (() => true),
        _now = now ?? DateTime.now {
     _queue = SendQueue(
       read: () => _settings.conceptsOutbox,
@@ -52,6 +58,9 @@ final class ConceptRepositoryImpl implements ConceptRepository {
 
   /// Where «أبلغ عن مشكلة» goes; with none, it isn't offered.
   final ContentReports? _reports;
+
+  /// Whether this account may ask for «اشرح لي», where the panel has it on.
+  final bool Function() _explains;
   final DateTime Function() _now;
   late final SendQueue _queue;
 
@@ -122,7 +131,7 @@ final class ConceptRepositoryImpl implements ConceptRepository {
   }
 
   ConceptBank _entityOf(ConceptBankModel bank) =>
-      bank.toEntity(reports: _reports?.allowed ?? false);
+      bank.toEntity(reports: _reports?.allowed ?? false, explains: _explains());
 
   Future<void> _keepBank(Map<String, Object?> bank) async {
     try {
@@ -279,19 +288,44 @@ final class ConceptRepositoryImpl implements ConceptRepository {
     ProblemReason reason,
     ExerciseDraft draft,
   ) async {
-    final question = _kept?.questionOf(conceptId) ?? _answered[conceptId];
-    final questionId = question?.readString('id');
-    final answer = question == null ? null : serverAnswerOf(question, draft);
-    if (questionId == null || answer == null) {
+    final asked = _askedOf(conceptId, draft);
+    if (asked == null) {
       AppLogger.warning('A report with no answer the server takes');
       return;
     }
     await _reports?.add(
-      questionId: questionId,
+      questionId: asked.questionId,
       reason: reason,
-      answer: answer,
+      answer: asked.answer,
       conceptId: conceptId,
     );
+  }
+
+  /// The question [conceptId] was asked with, and [draft] to it in the
+  /// server's terms.
+  ({String questionId, Map<String, Object?> answer})? _askedOf(
+    String conceptId,
+    ExerciseDraft draft,
+  ) {
+    final question = _kept?.questionOf(conceptId) ?? _answered[conceptId];
+    final questionId = question?.readString('id');
+    final answer = question == null ? null : serverAnswerOf(question, draft);
+    return questionId == null || answer == null
+        ? null
+        : (questionId: questionId, answer: answer);
+  }
+
+  @override
+  Map<String, Object?>? explainRequestOf(ExplainRequest request) {
+    final conceptId = request.conceptId;
+    final asked = conceptId == null ? null : _askedOf(conceptId, request.draft);
+    return asked == null
+        ? null
+        : explainRequestToJson(
+            questionId: asked.questionId,
+            answer: asked.answer,
+            conceptId: conceptId,
+          );
   }
 
   @override

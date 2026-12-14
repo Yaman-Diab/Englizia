@@ -4,56 +4,68 @@
   "data": {
     "status": "ready",
     "explanation": {
-      "id": "ex_Q1",
+      "id": "0193b7a0-0000-7000-8000-0000000000e1",
       "yours": [
         {
-          "text": "She"
+          "text": "She",
+          "wrong": false
         },
         {
           "text": "go",
           "wrong": true
         },
         {
-          "text": "to"
+          "text": "to",
+          "wrong": false
         },
         {
-          "text": "school"
+          "text": "school",
+          "wrong": false
         },
         {
-          "text": "every"
+          "text": "every",
+          "wrong": false
         },
         {
-          "text": "day."
+          "text": "day.",
+          "wrong": false
         }
       ],
       "right": [
         {
-          "text": "She"
+          "text": "She",
+          "fixed": false
         },
         {
           "text": "goes",
           "fixed": true
         },
         {
-          "text": "to"
+          "text": "to",
+          "fixed": false
         },
         {
-          "text": "school"
+          "text": "school",
+          "fixed": false
         },
         {
-          "text": "every"
+          "text": "every",
+          "fixed": false
         },
         {
-          "text": "day."
+          "text": "day.",
+          "fixed": false
         }
       ],
       "whyAr": "الفاعل She مفرد غائب، ومعه نضيف s إلى الفعل في المضارع البسيط. go تأتي مع I وyou وwe وthey.",
       "example": {
         "en": "My brother plays football on Fridays.",
-        "ar": "يلعب أخي كرة القدم أيام الجمعة.",
-        "audioUrl": "https://example.com/mock/lessons/ex_plays.mp3"
-      }
+        "ar": "يلعب أخي كرة القدم أيام الجمعة."
+      },
+      "helpful": null
     },
     "left": 4
-  }
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
 }

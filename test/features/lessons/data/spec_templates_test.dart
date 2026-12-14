@@ -15,6 +15,7 @@ import 'package:englizia/features/lessons/data/models/unit_test_model.dart';
 import 'package:englizia/features/lessons/data/repositories/lesson_repository_impl.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dart';
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,6 +62,7 @@ class _Server {
   late final adapter = FakeHttpAdapter(_answer);
   var offline = false;
   var grading = true;
+  var explain = false;
   Map<String, Object?>? run;
   Map<String, Object?> Function(Map<String, Object?> attempt) onSpeak =
       (attempt) => attemptResult(
@@ -115,7 +117,7 @@ class _Server {
         body: data({
           'typoMinLetters': 5,
           'aiEnabled': {
-            'explain': false,
+            'explain': explain,
             'grading': grading,
             'examples': false,
             'conversation': false,
@@ -464,6 +466,73 @@ void main() {
 
     Future<Lesson> open() async =>
         (await repository.getLesson('les') as Ok<Lesson>).value;
+
+    test(
+      '«اشرح لي» is on where the panel has it and the account may',
+      () async {
+        expect((await open()).explainEnabled, isFalse);
+
+        server.explain = true;
+        expect((await open()).explainEnabled, isTrue);
+
+        final guest = LessonRepositoryImpl(
+          LessonRemoteDataSourceImpl(ApiClient(server.dio)),
+          settings: settings,
+          explains: () => false,
+        );
+        addTearDown(guest.dispose);
+        expect(
+          (await guest.getLesson('les') as Ok<Lesson>).value.explainEnabled,
+          isFalse,
+        );
+      },
+    );
+
+    test('an explanation is asked with the lesson’s version and the answer '
+        'in the server’s terms', () async {
+      await open();
+      Map<String, Object?>? asked(String questionId, ExerciseDraft draft) =>
+          repository.explainRequestOf(
+            ExplainRequest(
+              questionId: questionId,
+              draft: draft,
+              lessonId: 'les',
+            ),
+          );
+
+      expect(asked(translationId, const TextDraft('I go')), {
+        'questionVersionId': translationId,
+        'lessonVersionId': specLesson()['versionId'],
+        'answer': {'text': 'I go'},
+      });
+      // A text's answers go together, so one alone says nothing.
+      expect(asked('$readingId#0', const ChoiceDraft('r1')), isNull);
+      expect(
+        repository.explainRequestOf(
+          const ExplainRequest(
+            questionId: translationId,
+            draft: TextDraft('I go'),
+            lessonId: 'another',
+          ),
+        ),
+        isNull,
+      );
+    });
+
+    test(
+      'the speaking templates and a text’s questions can’t be explained',
+      () async {
+        final exercises = (await open()).exercises;
+
+        expect(
+          [
+            for (final exercise in exercises)
+              if (!exercise.explainable) exercise.runtimeType,
+          ],
+          [ReadingExercise, ReadingExercise, SpeakAnswerExercise],
+        );
+      },
+    );
 
     test('the judging is on only where the server has it', () async {
       expect(

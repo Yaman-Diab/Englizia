@@ -34,7 +34,7 @@ final class ExplainRemoteDataSourceImpl implements ExplainRemoteDataSource {
 
 /// Mock mode (`env/mock.json`): the bundled explanations by question, with the
 /// day's count going down. The second one asked for fails once, so «تعذّر
-/// الشرح الآن» can be seen. Deleted once the endpoints are confirmed.
+/// الشرح الآن» can be seen (D-005).
 final class ExplainFakeDataSource implements ExplainRemoteDataSource {
   ExplainFakeDataSource(
     this._bundle, {
@@ -59,9 +59,10 @@ final class ExplainFakeDataSource implements ExplainRemoteDataSource {
       _failed = true;
       throw const NetworkException('connectionError');
     }
-    if (_left <= 0) return const ExplainModel({'status': 'quotaOut'});
+    if (_left <= 0) return const ExplainModel({'status': 'quota_out'});
     final all = asJsonMap(jsonDecode(await _bundle.loadString(asset)));
-    final explanation = all[request.readString('questionId')] ?? all['default'];
+    final explanation =
+        all[request.readString('questionVersionId')] ?? all['default'];
     return ExplainModel({
       'status': 'ready',
       'explanation': explanation,

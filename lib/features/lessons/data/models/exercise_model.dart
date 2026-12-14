@@ -28,8 +28,9 @@ final class LessonModel {
       isServerLesson(json) ? lessonFromServer(json) : json;
 
   /// [seed] is this learner's, for the order of the options.
-  /// [reports] says whether this account may report a question.
-  Lesson toEntity(String seed, {bool reports = true}) {
+  /// [reports] says whether this account may report a question, and
+  /// [explains] whether it may ask for «اشرح لي», where that is on.
+  Lesson toEntity(String seed, {bool reports = true, bool explains = true}) {
     final json = own;
     final id = json.readString('id');
     final version = json.readInt('version');
@@ -67,7 +68,7 @@ final class LessonModel {
       version: version,
       exercises: exercises,
       xp: answerXpFromJson(json),
-      explainEnabled: json.readBool('explainEnabled') ?? false,
+      explainEnabled: explains && (json.readBool('explainEnabled') ?? false),
       reports: reports,
       trackId: json.readString('trackId'),
       outline: lessonOutlineFromJson(json),

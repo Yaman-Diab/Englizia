@@ -132,7 +132,8 @@ final class ExerciseState extends Equatable {
   bool get atSilent => silent.contains(question?.id);
 
   /// «اشرح لي» under a wrong answer: a silent question isn't the lesson's.
-  bool get explains => explainEnabled && !atSilent;
+  bool get explains =>
+      explainEnabled && !atSilent && (question?.explainable ?? false);
 
   bool get checked => evaluation != null;
 

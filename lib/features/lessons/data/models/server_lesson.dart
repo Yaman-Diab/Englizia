@@ -61,6 +61,9 @@ abstract final class ServerLessonExtras {
   /// `system/config`'s `aiEnabled.grading`: whether the assistant judges
   /// spoken answers. Off, a question that needs it isn't shown.
   static const aiGrading = 'appAiGrading';
+
+  /// `system/config`'s `aiEnabled.explain`: whether «اشرح لي» is on.
+  static const aiExplain = 'appAiExplain';
 }
 
 /// The video a lesson of the server's has: a grammar lesson's own, or an
@@ -111,6 +114,7 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     'xpFirstTry': ?json.readInt(ServerLessonExtras.xpFirstTry),
     'xpLater': ?json.readInt(ServerLessonExtras.xpLater),
     'aiReviewEnabled': json.readBool(ServerLessonExtras.aiGrading) ?? false,
+    'explainEnabled': json.readBool(ServerLessonExtras.aiExplain) ?? false,
     'bookRef': ?_bookPage(json.readMap('bookPages')),
     'content': ?_content(
       json.readMap('content'),

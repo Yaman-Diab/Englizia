@@ -54,6 +54,7 @@ final class Explanation extends Equatable {
     this.yours = const [],
     this.right = const [],
     this.exampleAudioUrl,
+    this.helpful,
   });
 
   final String id;
@@ -70,6 +71,20 @@ final class Explanation extends Equatable {
   final String exampleArabic;
   final String? exampleAudioUrl;
 
+  /// What this learner said of it before, if anything: it can't change.
+  final bool? helpful;
+
+  Explanation rated({required bool helpful}) => Explanation(
+    id: id,
+    why: why,
+    example: example,
+    exampleArabic: exampleArabic,
+    yours: yours,
+    right: right,
+    exampleAudioUrl: exampleAudioUrl,
+    helpful: helpful,
+  );
+
   @override
   List<Object?> get props => [
     id,
@@ -79,6 +94,7 @@ final class Explanation extends Equatable {
     example,
     exampleArabic,
     exampleAudioUrl,
+    helpful,
   ];
 }
 

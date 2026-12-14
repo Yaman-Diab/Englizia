@@ -44,7 +44,7 @@ final class Concept extends Equatable {
   /// Today's new question; with none, its card is shown alone.
   final Exercise? question;
 
-  /// «اشرح لي» under a wrong answer, by the track's settings.
+  /// «اشرح لي» is on, by the panel's switch and for this account.
   final bool explainEnabled;
 
   @override

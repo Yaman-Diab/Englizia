@@ -69,7 +69,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | [`progress.md`](progress.md) | Learning time sent through the sync, today and the week against the goal, the streak with its freezes and one-time notices, points | live; no backend note on learning time yet |
 | [`concepts.md`](concepts.md) | «مفاهيم للتقوية»: the mistake bank, its list and a session of new questions, their answers through the sync | live |
 | [`content-reports.md`](content-reports.md) | «أبلغ عن مشكلة» on a question, a lesson's or the mistake bank's | live |
-| [`explanations.md`](explanations.md) | «اشرح لي» under a wrong answer, in a lesson or a concept's session | mock |
+| [`explanations.md`](explanations.md) | «اشرح لي» under a wrong answer, in a lesson or a concept's session | live; never seen answering, as the dev server has the assistant off |
 | [`talk.md`](talk.md) | «تحدّث»: the active track's scenarios, a conversation lesson, a written run through the sync, an AI conversation's turns and summary | live; an AI conversation's calls never seen, as the dev server has the assistant off |
 | [`practice.md`](practice.md) | The «تدرّب» tab, a review of the word bank, «كلماتي», the star | live; a child's «كلماتي» on the mock |
 | [`me.md`](me.md) | «أنا» and the settings: the profile, its name, the active track and the grade, the goal and the reminder, the password and deleting the account | live, the profile mock; the deletion seen on the dev server for a guest only |
