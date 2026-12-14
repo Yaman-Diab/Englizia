@@ -104,9 +104,6 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     'version': json.readInt('versionNo'),
     'versionId': json.readString('versionId'),
     'title': json.readString('titleAr'),
-    // The server has no call for a report on a question yet (the backend,
-    // 2026-12-04).
-    'reports': false,
     // A lesson's preview (N-8) doesn't name it.
     'trackId': ?json.readString('trackId'),
     'typoMinLetters': ?json.readInt(ServerLessonExtras.typoMinLetters),

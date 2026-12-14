@@ -7,7 +7,9 @@ import 'package:englizia/core/video/silent_audio_engine.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/core/video/video_player_engine.dart';
 import 'package:englizia/features/lessons/data/answers_sync.dart';
+import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/concept_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/datasources/content_report_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/explain_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/learning_time_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
@@ -58,6 +60,15 @@ void registerLessonDependencies(GetIt sl) {
           ? LessonFakeDataSource(rootBundle)
           : LessonRemoteDataSourceImpl(sl()),
     )
+    ..registerLazySingleton(
+      () => ContentReports(
+        AppConfig.isMock
+            ? const ContentReportFakeDataSource()
+            : ContentReportRemoteDataSourceImpl(sl()),
+        sl(),
+        isTrial: () => sl<AppSessionController>().isTrial,
+      ),
+    )
     ..registerLazySingleton<LessonRepository>(
       () => LessonRepositoryImpl(
         sl(),
@@ -68,6 +79,7 @@ void registerLessonDependencies(GetIt sl) {
         onAccountGone: () => sl<AppSessionController>().expire(),
         userId: () => sl<AppSessionController>().userId,
         day: sl(),
+        reports: sl(),
         sendTime: () async {
           final time = sl<LearningTimeRepository>();
           await time.sendPending();
@@ -152,7 +164,7 @@ void registerLessonDependencies(GetIt sl) {
           : ConceptRemoteDataSourceImpl(sl()),
     )
     ..registerLazySingleton<ConceptRepository>(
-      () => ConceptRepositoryImpl(sl(), sl()),
+      () => ConceptRepositoryImpl(sl(), sl(), reports: sl()),
     )
     ..registerLazySingleton<ExplainRemoteDataSource>(
       () => AppConfig.isMock
@@ -194,6 +206,7 @@ void registerLessonDependencies(GetIt sl) {
           () => sl<PracticeRepository>().sendPending(),
           () => sl<ConceptRepository>().sendPending(),
           () => sl<TalkRepository>().sendPending(),
+          () => sl<ContentReports>().sendPending(),
         ],
       ),
     )
@@ -219,6 +232,8 @@ void registerLessonDependencies(GetIt sl) {
     ..onLeaving(() => sl<ConceptRepository>().sendPending())
     ..onLeaving(() => sl<PracticeRepository>().sendPending())
     ..onLeaving(() => sl<TalkRepository>().sendPending())
+    ..onLeaving(() => sl<ContentReports>().sendPending())
+    ..onClearing(() async => sl<ContentReports>().forget())
     // What the repository holds in memory of the account that leaves.
     ..onClearing(() async => sl<LessonRepository>().forgetCompletions())
     // The day and the streak the server said are one account's.

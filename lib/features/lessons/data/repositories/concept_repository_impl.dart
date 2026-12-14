@@ -9,6 +9,7 @@ import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/send_queue.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
+import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/concept_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/concept_model.dart';
 import 'package:englizia/features/lessons/data/models/sync_model.dart';
@@ -30,8 +31,10 @@ final class ConceptRepositoryImpl implements ConceptRepository {
   ConceptRepositoryImpl(
     this._remote,
     this._settings, {
+    ContentReports? reports,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now {
+  }) : _reports = reports,
+       _now = now ?? DateTime.now {
     _queue = SendQueue(
       read: () => _settings.conceptsOutbox,
       write: _settings.setConceptsOutbox,
@@ -40,15 +43,21 @@ final class ConceptRepositoryImpl implements ConceptRepository {
   }
 
   static const _answerKind = 'answer';
-  static const _reportKind = 'report';
 
   /// The most answers one sync carries (docs/api/concepts.md).
   static const _reviewsLimit = 200;
 
   final ConceptRemoteDataSource _remote;
   final SettingsStorageService _settings;
+
+  /// Where «أبلغ عن مشكلة» goes; with none, it isn't offered.
+  final ContentReports? _reports;
   final DateTime Function() _now;
   late final SendQueue _queue;
+
+  /// The questions answered, by concept: an answer takes its question out of
+  /// the bank, and a report on it comes after.
+  final _answered = <String, Map<String, Object?>>{};
 
   /// The bank as last received, in the app's own shape, so a session runs
   /// offline.
@@ -65,7 +74,7 @@ final class ConceptRepositoryImpl implements ConceptRepository {
 
   @override
   ConceptBank? get keptBank => switch (_kept) {
-    final kept? => _answeredAway(kept.toEntity()),
+    final kept? => _answeredAway(_entityOf(kept)),
     null => null,
   };
 
@@ -101,7 +110,7 @@ final class ConceptRepositoryImpl implements ConceptRepository {
         case Ok(:final value):
           final bank = _meanwhile.fold(value, (bank, change) => change(bank));
           await _keepBank(bank);
-          return Ok(_answeredAway(ConceptBankModel(bank).toEntity()));
+          return Ok(_answeredAway(_entityOf(ConceptBankModel(bank))));
         case Err(:final failure):
           final kept = keptBank;
           if (failure is NetworkFailure && kept != null) return Ok(kept);
@@ -111,6 +120,9 @@ final class ConceptRepositoryImpl implements ConceptRepository {
       if (--_reads == 0) _meanwhile.clear();
     }
   }
+
+  ConceptBank _entityOf(ConceptBankModel bank) =>
+      bank.toEntity(reports: _reports?.allowed ?? false);
 
   Future<void> _keepBank(Map<String, Object?> bank) async {
     try {
@@ -211,6 +223,7 @@ final class ConceptRepositoryImpl implements ConceptRepository {
       AppLogger.warning('A concept\'s answer with nothing to send');
       return false;
     }
+    _answered[conceptId] = question!;
     await _queue.add({
       'kind': _answerKind,
       'conceptId': conceptId,
@@ -248,37 +261,46 @@ final class ConceptRepositoryImpl implements ConceptRepository {
   }
 
   @override
-  Future<void> report(Concept concept, ProblemReason reason) =>
-      _report(concept.id, concept.question?.id, reason);
+  Future<void> report(
+    Concept concept,
+    ProblemReason reason,
+    ExerciseDraft draft,
+  ) => _report(concept.id, reason, draft);
 
   @override
-  Future<void> reportSilent(SilentQuestion silent, ProblemReason reason) =>
-      _report(silent.conceptId, silent.question.id, reason);
+  Future<void> reportSilent(
+    SilentQuestion silent,
+    ProblemReason reason,
+    ExerciseDraft draft,
+  ) => _report(silent.conceptId, reason, draft);
 
   Future<void> _report(
     String conceptId,
-    String? questionId,
     ProblemReason reason,
-  ) => _queue.add({
-    'kind': _reportKind,
-    'request': {
-      'reportId': SettingsStorageService.randomId(),
-      'conceptId': conceptId,
-      'questionId': ?questionId,
-      'reason': reason.name,
-    },
-  });
+    ExerciseDraft draft,
+  ) async {
+    final question = _kept?.questionOf(conceptId) ?? _answered[conceptId];
+    final questionId = question?.readString('id');
+    final answer = question == null ? null : serverAnswerOf(question, draft);
+    if (questionId == null || answer == null) {
+      AppLogger.warning('A report with no answer the server takes');
+      return;
+    }
+    await _reports?.add(
+      questionId: questionId,
+      reason: reason,
+      answer: answer,
+      conceptId: conceptId,
+    );
+  }
 
   @override
   Future<void> sendPending() => _queue.flush();
 
-  /// A report goes alone; the answers waiting at the front go together.
+  /// The answers waiting at the front go together. Any other kind is an
+  /// earlier version's, and has nowhere to go.
   Future<int> _sendRun(List<Map<String, Object?>> waiting) async {
-    final first = waiting.first;
-    if (first.readString('kind') == _reportKind) {
-      await _remote.sendReport(asJsonMap(first['request']));
-      return 1;
-    }
+    if (waiting.first.readString('kind') != _answerKind) return 1;
     final run = [
       ...waiting
           .takeWhile((entry) => entry.readString('kind') == _answerKind)

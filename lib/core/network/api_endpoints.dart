@@ -159,8 +159,8 @@ abstract final class ApiEndpoints {
   /// answers go through [sync].
   static const mistakeBank = '/api/v1/app/mistake-bank';
 
-  // ASSUMPTION(api): docs/api/concepts.md. The server takes no report yet.
-  static const conceptReports = '/api/v1/app/concepts/reports';
+  /// «أبلغ عن مشكلة», from a lesson or the mistake bank.
+  static const contentReports = '/api/v1/app/content-reports';
 
   // ASSUMPTION(api): docs/api/explanations.md.
   static const explanations = '/api/v1/app/explanations';
@@ -198,8 +198,4 @@ abstract final class ApiEndpoints {
   // ASSUMPTION(api): docs/api/downloads.md.
   static String lessonDownload(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/download';
-
-  // ASSUMPTION(api): docs/api/lessons.md.
-  static String lessonReports(String lessonId) =>
-      '/api/v1/app/lessons/$lessonId/reports';
 }

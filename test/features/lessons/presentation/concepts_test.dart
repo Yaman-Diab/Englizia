@@ -319,13 +319,18 @@ void main() {
     test(
       'a report goes with the concept, and leaving sends what waits',
       () async {
-        final subject = cubit();
+        final subject = cubit()
+          ..start()
+          ..tryQuestion()
+          ..updateDraft(const TextDraft('play'));
+        await subject.check();
         await subject.report(ProblemReason.alsoRight);
         await subject.close();
 
         expect(concepts.reports.single, (
           'c_present_s',
           ProblemReason.alsoRight,
+          const TextDraft('play'),
         ));
         expect(concepts.sends, 1);
       },

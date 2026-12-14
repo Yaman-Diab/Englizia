@@ -11,6 +11,7 @@ import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
+import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/concept_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/concept_model.dart';
 import 'package:englizia/features/lessons/data/models/server_mistake_bank.dart';
@@ -22,6 +23,7 @@ import 'package:englizia/features/lessons/domain/services/concept_stations.dart'
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/fake_content_reports.dart';
 import '../../../helpers/fake_http_adapter.dart';
 
 /// A real answer of the dev server's (`test/fixtures/api`), whole.
@@ -68,7 +70,6 @@ class _Remote implements ConceptRemoteDataSource {
   int? refuses;
   String? refusedCode;
   final batches = <List<Map<String, Object?>>>[];
-  final reports = <Map<String, Object?>>[];
 
   /// Holds the bank's answer back until it completes.
   Completer<void>? gate;
@@ -98,12 +99,6 @@ class _Remote implements ConceptRemoteDataSource {
     return [
       for (final _ in reviews) const ConceptReviewResult(status: 'accepted'),
     ];
-  }
-
-  @override
-  Future<void> sendReport(Map<String, Object?> request) async {
-    _reach();
-    reports.add(request);
   }
 }
 
@@ -176,7 +171,6 @@ void main() {
       expect(pronouns.wrongAnswer, 'They is my friends.');
       expect(pronouns.question, isA<FillChoicesExercise>());
       expect(bank.rule, const StationRule());
-      expect(bank.reports, isFalse, reason: 'the server takes no report');
     });
 
     test('an example’s words marked by their places', () {
@@ -355,17 +349,22 @@ void main() {
 
   group('the repository', () {
     late _Remote remote;
+    late FakeReportsRemote reports;
     late SettingsStorageService settings;
+    late bool trial;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       settings = SettingsStorageService(await SharedPreferences.getInstance());
       remote = _Remote();
+      reports = FakeReportsRemote();
+      trial = false;
     });
 
     ConceptRepositoryImpl repository() => ConceptRepositoryImpl(
       remote,
       settings,
+      reports: ContentReports(reports, settings, isTrial: () => trial),
       now: () => DateTime.utc(2026, 12, 1, 9),
     );
 
@@ -574,11 +573,28 @@ void main() {
       await subject.getBank();
       final first = subject.keptBank!.due.first;
 
-      await subject.report(first, ProblemReason.question);
+      await subject.report(
+        first,
+        ProblemReason.question,
+        const TextDraft('plays'),
+      );
       await settle();
 
-      expect(remote.reports.single['conceptId'], first.id);
-      expect(remote.reports.single['reason'], 'question');
+      expect(reports.sent.single, {
+        'clientReportId': isNotEmpty,
+        'reason': 'question_error',
+        'questionVersionId': first.question!.id,
+        'conceptId': first.id,
+        'answer': {'text': 'plays'},
+      });
+    });
+
+    test('a trial account is offered no report', () async {
+      trial = true;
+      final subject = repository();
+
+      expect((await subject.getBank() as Ok<ConceptBank>).value.reports, false);
+      expect(subject.keptBank!.reports, isFalse);
     });
 
     test('one refused for good is dropped', () async {
@@ -637,17 +653,28 @@ void main() {
       expect(sent['hintsUsed'], 1);
     });
 
-    test('a report on a silent question names its concept', () async {
+    test('a report on a silent question, made once it is answered, names '
+        'its concept and the answer', () async {
       remote.bank = conceptBankFromServer(_withSilent());
       final subject = repository();
       await subject.getBank();
       final silent = subject.keptBank!.silent.single;
 
-      await subject.reportSilent(silent, ProblemReason.question);
+      await subject.answerSilent(silent, const ChoiceDraft('a'));
+      await subject.reportSilent(
+        silent,
+        ProblemReason.alsoRight,
+        const ChoiceDraft('a'),
+      );
       await settle();
 
-      expect(remote.reports.single['conceptId'], silent.conceptId);
-      expect(remote.reports.single['questionId'], silent.question.id);
+      expect(reports.sent.single, {
+        'clientReportId': isNotEmpty,
+        'reason': 'answer_also_correct',
+        'questionVersionId': silent.question.id,
+        'conceptId': silent.conceptId,
+        'answer': {'optionId': 'a'},
+      });
     });
 
     test('signing out forgets them', () async {

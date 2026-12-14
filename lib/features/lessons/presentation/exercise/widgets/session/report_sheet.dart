@@ -9,18 +9,23 @@ import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:flutter/material.dart';
 
 /// «ما المشكلة؟» over the feedback sheet (S §18): one reason, then send. Null
-/// when dismissed, as the scrim sends nothing.
-Future<ProblemReason?> showReportSheet(BuildContext context) =>
-    showModalBottomSheet<ProblemReason>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      sheetAnimationStyle: sheetAnimation(context),
-      builder: (_) => const _ReportSheet(),
-    );
+/// when dismissed, as the scrim sends nothing. An answer marked [right] isn't
+/// asked whether it is right too: the server takes no such report.
+Future<ProblemReason?> showReportSheet(
+  BuildContext context, {
+  required bool right,
+}) => showModalBottomSheet<ProblemReason>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  sheetAnimationStyle: sheetAnimation(context),
+  builder: (_) => _ReportSheet(right: right),
+);
 
 class _ReportSheet extends StatefulWidget {
-  const _ReportSheet();
+  const _ReportSheet({required this.right});
+
+  final bool right;
 
   @override
   State<_ReportSheet> createState() => _ReportSheetState();
@@ -56,39 +61,40 @@ class _ReportSheetState extends State<_ReportSheet> {
           child: Text('lesson_report_title'.tr(), style: context.texts.title),
         ),
         const SizedBox(height: AppSpacing.lg),
-        for (final reason in ProblemReason.values) ...[
-          PressScale(
-            child: ChoiceSurface(
-              selected: _reason == reason,
-              radius: AppRadius.md,
-              onTap: () => setState(() => _reason = reason),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: _rowHeight),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.md,
-                  ),
-                  child: Row(
-                    children: [
-                      ChoiceRadio(selected: _reason == reason),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Text(
-                          _label(reason),
-                          style: context.texts.body.copyWith(
-                            color: context.colors.textPrimary,
+        for (final reason in ProblemReason.values)
+          if (!widget.right || reason != ProblemReason.alsoRight) ...[
+            PressScale(
+              child: ChoiceSurface(
+                selected: _reason == reason,
+                radius: AppRadius.md,
+                onTap: () => setState(() => _reason = reason),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: _rowHeight),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Row(
+                      children: [
+                        ChoiceRadio(selected: _reason == reason),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            _label(reason),
+                            style: context.texts.body.copyWith(
+                              color: context.colors.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
+            const SizedBox(height: AppSpacing.sm),
+          ],
         const SizedBox(height: AppSpacing.lg),
         AppButton(
           label: 'lesson_report_send'.tr(),

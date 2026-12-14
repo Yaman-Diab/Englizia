@@ -120,12 +120,15 @@ void main() {
       final subject = cubit();
       await subject.start();
       await answerLesson(subject);
+      subject.updateDraft(const ChoiceDraft('a'));
+      await subject.check();
 
       await subject.report(ProblemReason.question);
 
       expect(concepts.reports.single, (
         silent.conceptId,
         ProblemReason.question,
+        const ChoiceDraft('a'),
       ));
       expect(lessons.reports, isEmpty);
     });

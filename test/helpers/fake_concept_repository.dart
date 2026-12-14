@@ -30,7 +30,7 @@ class FakeConceptRepository implements ConceptRepository {
   Failure? failure;
   final answers = <(String, bool)>[];
   final drafts = <ExerciseDraft>[];
-  final reports = <(String, ProblemReason)>[];
+  final reports = <(String, ProblemReason, ExerciseDraft)>[];
   var sends = 0;
   var fetches = 0;
 
@@ -71,8 +71,11 @@ class FakeConceptRepository implements ConceptRepository {
   }
 
   @override
-  Future<void> report(Concept concept, ProblemReason reason) async =>
-      reports.add((concept.id, reason));
+  Future<void> report(
+    Concept concept,
+    ProblemReason reason,
+    ExerciseDraft draft,
+  ) async => reports.add((concept.id, reason, draft));
 
   /// The silent questions kept, by track.
   var silent = <SilentQuestion>[];
@@ -97,7 +100,8 @@ class FakeConceptRepository implements ConceptRepository {
   Future<void> reportSilent(
     SilentQuestion silent,
     ProblemReason reason,
-  ) async => reports.add((silent.conceptId, reason));
+    ExerciseDraft draft,
+  ) async => reports.add((silent.conceptId, reason, draft));
 
   @override
   Future<void> sendPending() async => sends++;

@@ -425,22 +425,6 @@ A unit's screen (S §6.2, §13.5, §14): what it teaches and its lessons in the 
 
 The current lesson is the first not done; `unitReview` waits until every other lesson is done («تُفتح بعد إكمال الدروس»). Offline, only lessons kept on the phone open («يمكنك متابعة ما بدأته فقط»). A lesson that can't be read is left out; with none, the unit can't be shown.
 
-## `POST /api/v1/app/lessons/{lessonId}/reports`
-
-"A problem with this question" (S §18), kept on the phone and sent like an answer. The app's version and platform go in every request's headers. Proposed, the mock's lessons alone: the server has no such call and no task for one yet, so on a lesson of the server's the button is hidden, as the backend asks (2026-12-04), until reports are built with the panel's page for them.
-
-```json
-{
-  "reportId": "6f1c8f60-0000-4000-8000-000000000001",
-  "lessonVersion": 1,
-  "questionId": "q1",
-  "reason": "audio",
-  "answer": { "optionId": "o2" }
-}
-```
-
-`reason` is `alsoRight`, `audio`, `question`, `translation` or `other`. `reportId` makes it safe to repeat. Proposed.
-
 ## `POST /api/v1/app/lessons/{lessonId}/answers/review`
 
 Asks the server to judge an order in `reviewOrders`, with `{attemptId, lessonVersion, questionId, answer, hinted}`, while the learner waits. `200` with `{ "correct": true }`. On any failure the learner reads "we'll check it later, and it won't count as wrong", and the server judges it when it can (S §16.3). Proposed.

@@ -28,7 +28,8 @@ final class LessonModel {
       isServerLesson(json) ? lessonFromServer(json) : json;
 
   /// [seed] is this learner's, for the order of the options.
-  Lesson toEntity(String seed) {
+  /// [reports] says whether this account may report a question.
+  Lesson toEntity(String seed, {bool reports = true}) {
     final json = own;
     final id = json.readString('id');
     final version = json.readInt('version');
@@ -67,7 +68,7 @@ final class LessonModel {
       exercises: exercises,
       xp: answerXpFromJson(json),
       explainEnabled: json.readBool('explainEnabled') ?? false,
-      reports: json.readBool('reports') ?? true,
+      reports: reports,
       trackId: json.readString('trackId'),
       outline: lessonOutlineFromJson(json),
       grammar: grammarFromJson(json),
@@ -849,15 +850,6 @@ Map<String, Object?> attemptToJson(ExerciseAttempt attempt, String attemptId) =>
       'hinted': attempt.hinted,
     };
 
-/// A report as it is kept and sent, with its stable [reportId].
-Map<String, Object?> reportToJson(ExerciseReport report, String reportId) => {
-  'reportId': reportId,
-  'lessonVersion': report.lessonVersion,
-  'questionId': report.questionId,
-  'reason': report.reason.name,
-  if (report.draft case final draft?) 'answer': answerToJson(draft),
-};
-
 /// A learner's answer as the server reads it.
 Map<String, Object?> answerToJson(ExerciseDraft draft) => switch (draft) {
   ChoiceDraft(:final optionId) => {'optionId': optionId},
@@ -1021,7 +1013,7 @@ final class LessonStoreModel {
 
   /// Adds the choice of the text question [questionId]'s step [stepId]. Once
   /// each of [steps] has one, gives them all as one answer, and forgets them.
-  ({ReadingDraft draft, bool hinted})? addChoice(
+  ({ReadingDraft draft, bool hinted, List<ProblemReason> reports})? addChoice(
     String lessonId,
     String questionId, {
     required String stepId,
@@ -1035,12 +1027,31 @@ final class LessonStoreModel {
     final anyHint = hinted || (kept?.readBool('hinted') ?? false);
     final given = [for (final step in steps) ?choices.readString(step)];
     if (given.length < steps.length) {
-      lesson[questionId] = {'choices': choices, 'hinted': anyHint};
+      lesson[questionId] = {...?kept, 'choices': choices, 'hinted': anyHint};
       return null;
     }
     lesson.remove(questionId);
     if (lesson.isEmpty) readings.remove(lessonId);
-    return (draft: ReadingDraft(given), hinted: anyHint);
+    final reasons = ProblemReason.values.asNameMap();
+    return (
+      draft: ReadingDraft(given),
+      hinted: anyHint,
+      reports: [
+        for (final name in kept?.readList('reports') ?? const <Object?>[])
+          ?reasons[name],
+      ],
+    );
+  }
+
+  /// A report on a text with questions still to answer: it names the text's
+  /// whole answer, so it waits for it ([addChoice]).
+  void addReport(String lessonId, String questionId, ProblemReason reason) {
+    final lesson = readings[lessonId] ??= {};
+    final kept = lesson.readMap(questionId);
+    lesson[questionId] = {
+      ...?kept,
+      'reports': [...?kept?.readList('reports'), reason.name],
+    };
   }
 
   /// Spoken answers the server has and the assistant hasn't judged yet, by the

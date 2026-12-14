@@ -22,7 +22,8 @@ final class ConceptBankModel {
   final Map<String, Object?> json;
 
   /// A concept that can't be read is left out, so one doesn't empty the list.
-  ConceptBank toEntity() => ConceptBank(
+  /// [reports] says whether this account may report a question.
+  ConceptBank toEntity({bool reports = true}) => ConceptBank(
     due: [
       for (final concept in json.readList('due') ?? const <Object?>[])
         ?_concept(asJsonMap(concept)),
@@ -40,7 +41,7 @@ final class ConceptBankModel {
         ?_silent(asJsonMap(item)),
     ],
     rule: _rule(json.readMap('stations')),
-    reports: json.readBool('reports') ?? true,
+    reports: reports,
   );
 
   static SilentQuestion? _silent(Map<String, Object?> json) {

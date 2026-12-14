@@ -114,7 +114,10 @@ class _FeedbackSheetState extends State<FeedbackSheet>
   }
 
   Future<void> _report() async {
-    final reason = await showReportSheet(context);
+    final reason = await showReportSheet(
+      context,
+      right: widget.evaluation.correct,
+    );
     if (reason == null || !mounted) return;
     widget.onReport?.call(reason);
     setState(() => _thanks = true);

@@ -12,7 +12,8 @@ import 'package:englizia/features/lessons/domain/repositories/lesson_repository.
 /// minutes while it is in use. A send that failed is tried again by itself,
 /// after longer and longer (docs/api/lessons.md). The other queues kept on
 /// the phone ([also]: learning time, the word bank's and the mistake bank's
-/// answers, written conversations) go at the same moments, each by its own rule.
+/// answers, written conversations, reports) go at the same moments, each by
+/// its own rule.
 final class AnswersSync {
   AnswersSync(
     this._lessons,

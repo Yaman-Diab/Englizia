@@ -47,7 +47,7 @@ final class Lesson extends Equatable {
   /// «اشرح لي» is on: by the track's settings and the day's limit.
   final bool explainEnabled;
 
-  /// «أبلغ عن مشكلة» has somewhere to go: the server takes no report yet.
+  /// «أبلغ عن مشكلة» is offered: a trial account's reports aren't taken.
   final bool reports;
 
   /// The track the lesson is of, when the server names it.

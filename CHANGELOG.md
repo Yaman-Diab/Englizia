@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ### Added
 - «تحدّث» comes from the server: your track's conversations by unit, with what you did in each. A written one runs with no connection once open, and counts when the connection is back; a conversation among a unit's lessons opens it, then goes on to its questions.
+- «أبلغ عن مشكلة» works with the server, on a lesson's question and on a concept's: your report goes with your answer, and waits on the phone with no connection. An answer marked right isn't asked whether it is right too.
 - Five more kinds of question come from the server: translating, finding a wrong word and correcting it, completing a conversation, a text with its questions, and answering aloud in your own words. An answer said or typed is judged while you wait where the assistant is on, and later by itself when it can't be judged now, without counting as wrong. The app is version 0.5.0 with them.
 - A matching with a mistake now lists, at its end, the pairs you got wrong at first.
 - «أكملت المستوى»: finishing a level's last unit opens a celebration once the map has shown it. It says the level you are in now, that the next one is coming soon, or, in a school grade, lets you move to the next grade or stay.
@@ -126,7 +127,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Learning time stops counting after a minute with no touch, unless a video or a sound is playing or you are speaking.
 - A child's daily goal is the school's own: the settings no longer offer one to choose.
 - A concept's card no longer says «أجبت صحيحًا قبل…»: its stations already show how far it has come.
-- «أبلغ عن مشكلة» is hidden on a question where a report has nowhere to go yet.
 - A concept answered wrongly comes back the next day, whatever its station, as the server schedules it.
 - In «كلماتي», «تتعلّمها» holds every word not yet in the fifth box, and «ثابتة» the fifth box alone, as the server counts them.
 - A typed answer is marked as the server marks it: short forms count either way («I'm» and «I am», «don't» and «do not»), two letters changed over is one slip, and a slip is forgiven in one word only. «تخطَّ» on a sentence to say, and «لا أستطيع التحدث الآن», are told to the server so the lesson still completes.

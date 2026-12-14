@@ -665,9 +665,10 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   /// Sends a problem with this question, with the answer given (S §18).
   Future<void> report(ProblemReason reason) async {
     final question = state.question;
-    if (question == null) return;
+    final draft = state.draft;
+    if (question == null || draft == null) return;
     if (_silentById[question.id] case final silent?) {
-      return _concepts?.reportSilent(silent, reason);
+      return _concepts?.reportSilent(silent, reason, draft);
     }
     await _lessons.saveReport(
       ExerciseReport(
@@ -675,7 +676,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
         lessonVersion: state.lessonVersion,
         questionId: question.id,
         reason: reason,
-        draft: state.draft,
+        draft: draft,
       ),
     );
   }

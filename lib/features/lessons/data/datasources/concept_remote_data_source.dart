@@ -17,8 +17,6 @@ abstract interface class ConceptRemoteDataSource {
     List<Map<String, Object?>> reviews, {
     required DateTime sentAt,
   });
-
-  Future<void> sendReport(Map<String, Object?> request);
 }
 
 final class ConceptRemoteDataSourceImpl implements ConceptRemoteDataSource {
@@ -55,10 +53,6 @@ final class ConceptRemoteDataSourceImpl implements ConceptRemoteDataSource {
         if (result is Map) ConceptReviewResult.fromJson(result.cast()),
     ];
   }
-
-  @override
-  Future<void> sendReport(Map<String, Object?> request) =>
-      _client.post(ApiEndpoints.conceptReports, data: request);
 }
 
 /// Mock mode (`env/mock.json`): a bank in the app's own shape from the
@@ -92,8 +86,4 @@ final class ConceptFakeDataSource implements ConceptRemoteDataSource {
       for (final _ in reviews) const ConceptReviewResult(status: 'accepted'),
     ];
   }
-
-  @override
-  Future<void> sendReport(Map<String, Object?> request) =>
-      Future<void>.delayed(latency);
 }

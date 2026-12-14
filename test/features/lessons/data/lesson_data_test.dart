@@ -16,6 +16,7 @@ import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/core/text/plain_words.dart';
+import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/grammar_model.dart';
@@ -38,6 +39,7 @@ import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/api_fixtures.dart';
+import '../../../helpers/fake_content_reports.dart';
 import '../../../helpers/fake_http_adapter.dart';
 import '../../../helpers/fake_lesson_repository.dart';
 import '../../../helpers/fakes.dart';
@@ -53,7 +55,6 @@ class _Remote implements LessonRemoteDataSource {
   /// What the server says of an answer; it takes them all when null.
   SyncResultModel? Function(Map<String, Object?> attempt)? says;
   final reviewed = <Map<String, Object?>>[];
-  final reports = <Map<String, Object?>>[];
   final completed = <Map<String, Object?>>[];
   final watched = <Map<String, Object?>>[];
   final words = <Map<String, Object?>>[];
@@ -207,12 +208,6 @@ class _Remote implements LessonRemoteDataSource {
         ),
       ),
     ]);
-  }
-
-  @override
-  Future<void> sendReport(String lessonId, Map<String, Object?> request) async {
-    if (offline) throw const NetworkException('connectionError');
-    reports.add(request);
   }
 
   @override
@@ -1711,12 +1706,18 @@ void main() {
     late _Remote remote;
     late SettingsStorageService settings;
     late LessonRepositoryImpl repository;
+    late FakeReportsRemote reports;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       settings = SettingsStorageService(await SharedPreferences.getInstance());
       remote = _Remote();
-      repository = LessonRepositoryImpl(remote, settings: settings);
+      reports = FakeReportsRemote();
+      repository = LessonRepositoryImpl(
+        remote,
+        settings: settings,
+        reports: ContentReports(reports, settings),
+      );
       addTearDown(repository.dispose);
       // An answer is sent in the terms of the lesson the learner saw.
       await repository.getLesson('les');
@@ -3366,27 +3367,13 @@ void main() {
         await repository.saveReport(report);
         await repository.sendSaved();
 
-        expect(remote.reports.single, containsPair('reason', 'alsoRight'));
-        expect(remote.reports.single, containsPair('lessonVersion', 3));
-        expect(remote.reports.single, containsPair('questionId', 'q1'));
-        expect(remote.reports.single['answer'], {'optionId': 'o2'});
-        expect(remote.reports.single['reportId'], isNotEmpty);
+        expect(reports.sent.single, {
+          'clientReportId': isNotEmpty,
+          'reason': 'answer_also_correct',
+          'questionVersionId': 'q1',
+          'answer': {'optionId': 'o2'},
+        });
         expect(remote.sent, isEmpty);
-      });
-
-      test('offline it waits, in order with the answers', () async {
-        remote.offline = true;
-        await repository.saveAttempt(_attempt);
-        await repository.saveReport(report);
-        await settle();
-        expect(unsent(), hasLength(2));
-
-        remote.offline = false;
-        await repository.sendSaved();
-
-        expect(remote.sent, hasLength(1));
-        expect(remote.reports, hasLength(1));
-        expect(unsent(), isEmpty);
       });
     });
 

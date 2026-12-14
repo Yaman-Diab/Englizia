@@ -16,8 +16,6 @@ Map<String, Object?> conceptBankFromServer(Map<String, Object?> json) {
       id == null ? null : media.readMap(id)?.readString('url');
   final stations = json.readMap('stations');
   return {
-    // The server has no call for a report on a question yet.
-    'reports': false,
     'stations': {
       'days': stations?.readList('days'),
       'wrongBackTo': stations?.readList('wrongBackTo'),

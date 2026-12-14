@@ -451,14 +451,14 @@ final class ExerciseReport extends Equatable {
     required this.lessonVersion,
     required this.questionId,
     required this.reason,
-    this.draft,
+    required this.draft,
   });
 
   final String lessonId;
   final int lessonVersion;
   final String questionId;
   final ProblemReason reason;
-  final ExerciseDraft? draft;
+  final ExerciseDraft draft;
 
   @override
   List<Object?> get props => [

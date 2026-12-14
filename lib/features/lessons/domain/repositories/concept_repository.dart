@@ -19,8 +19,13 @@ abstract interface class ConceptRepository {
     required bool correct,
   });
 
-  /// «أبلغ عن مشكلة» on a question: a made one goes straight to review.
-  Future<void> report(Concept concept, ProblemReason reason);
+  /// «أبلغ عن مشكلة» on a question, with the answer given. Kept on the phone
+  /// and sent when it can.
+  Future<void> report(
+    Concept concept,
+    ProblemReason reason,
+    ExerciseDraft draft,
+  );
 
   /// The silent questions of [trackId] kept on the phone, those answered
   /// already left out.
@@ -34,8 +39,12 @@ abstract interface class ConceptRepository {
     bool hinted = false,
   });
 
-  /// «أبلغ عن مشكلة» on a silent question.
-  Future<void> reportSilent(SilentQuestion silent, ProblemReason reason);
+  /// «أبلغ عن مشكلة» on a silent question, with the answer given.
+  Future<void> reportSilent(
+    SilentQuestion silent,
+    ProblemReason reason,
+    ExerciseDraft draft,
+  );
 
   /// Sends what is waiting. Never fails.
   Future<void> sendPending();

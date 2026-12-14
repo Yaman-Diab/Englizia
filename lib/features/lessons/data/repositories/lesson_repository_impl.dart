@@ -13,6 +13,7 @@ import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
+import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/grammar_model.dart';
@@ -39,6 +40,7 @@ final class LessonRepositoryImpl implements LessonRepository {
     Future<void> Function()? onAccountGone,
     String? Function()? userId,
     LearnerDay? day,
+    ContentReports? reports,
     Future<bool> Function()? sendTime,
     Duration dayWait = const Duration(seconds: 3),
   }) : _settings = settings,
@@ -47,6 +49,7 @@ final class LessonRepositoryImpl implements LessonRepository {
        _onAccountGone = onAccountGone,
        _userId = userId ?? (() => null),
        _day = day,
+       _reports = reports,
        _sendTime = sendTime,
        _dayWait = dayWait;
 
@@ -65,6 +68,13 @@ final class LessonRepositoryImpl implements LessonRepository {
 
   /// The server's last word of the learner's day and streak.
   final LearnerDay? _day;
+
+  /// Where «أبلغ عن مشكلة» goes; with none, it isn't offered.
+  final ContentReports? _reports;
+
+  /// Texts answered whole in this opening, by question: what a report on one
+  /// of their questions names.
+  final _readAnswers = <String, ReadingDraft>{};
 
   /// Sends the learning time still on the phone, and says whether all of
   /// it went.
@@ -95,7 +105,6 @@ final class LessonRepositoryImpl implements LessonRepository {
   static final _attemptPlace = RegExp(r'^attempts\[(\d+)\]');
 
   static const _answerKind = 'answer';
-  static const _reportKind = 'report';
   static const _completionKind = 'completion';
   static const _watchKind = 'watch';
   static const _positionKind = 'position';
@@ -272,7 +281,7 @@ final class LessonRepositoryImpl implements LessonRepository {
 
   /// Reads [model], and remembers it as the lesson the learner now sees.
   Lesson _open(String lessonId, LessonModel model, String seed) {
-    final lesson = model.toEntity(seed);
+    final lesson = model.toEntity(seed, reports: _reports?.allowed ?? false);
     _opened[lessonId] = model;
     return lesson;
   }
@@ -407,13 +416,7 @@ final class LessonRepositoryImpl implements LessonRepository {
     final lessonId = attempt.lessonId;
     final own = (_opened[lessonId] ?? _keptModel(lessonId))?.own;
     if (own == null || draft is! ChoiceDraft) return attempt;
-    final text = lessonSteps(own).entries
-        .where(
-          (question) =>
-              question.key != attempt.questionId &&
-              question.value.contains(attempt.questionId),
-        )
-        .firstOrNull;
+    final text = _textOf(own, attempt.questionId);
     if (text == null) return attempt;
     final store = _store();
     final answer = store.addChoice(
@@ -425,16 +428,33 @@ final class LessonRepositoryImpl implements LessonRepository {
       steps: text.value,
     );
     await _keep(store);
-    return answer == null
-        ? null
-        : ExerciseAttempt(
-            lessonId: lessonId,
-            lessonVersion: attempt.lessonVersion,
-            questionId: text.key,
-            draft: answer.draft,
-            hinted: answer.hinted,
-          );
+    if (answer == null) {
+      _readAnswers.remove(text.key);
+      return null;
+    }
+    _readAnswers[text.key] = answer.draft;
+    for (final reason in answer.reports) {
+      await _report(lessonId, own, text.key, reason, answer.draft);
+    }
+    return ExerciseAttempt(
+      lessonId: lessonId,
+      lessonVersion: attempt.lessonVersion,
+      questionId: text.key,
+      draft: answer.draft,
+      hinted: answer.hinted,
+    );
   }
+
+  /// The text [stepId] is a question of, with its questions in their order;
+  /// null for a question of its own.
+  static MapEntry<String, List<String>>? _textOf(
+    Map<String, Object?> own,
+    String stepId,
+  ) => lessonSteps(own).entries
+      .where(
+        (question) => question.key != stepId && question.value.contains(stepId),
+      )
+      .firstOrNull;
 
   /// [attempt] as it is kept and sent, under [id] and the lesson's run; null
   /// when the server has no such answer.
@@ -967,8 +987,51 @@ final class LessonRepositoryImpl implements LessonRepository {
 
   @override
   Future<void> saveReport(ExerciseReport report) async {
-    final id = SettingsStorageService.randomId();
-    await _enqueue(_reportKind, report.lessonId, id, reportToJson(report, id));
+    final lessonId = report.lessonId;
+    final own = (_opened[lessonId] ?? _keptModel(lessonId))?.own;
+    if (own == null) return;
+    final text = _textOf(own, report.questionId);
+    if (text == null) {
+      return _report(
+        lessonId,
+        own,
+        report.questionId,
+        report.reason,
+        report.draft,
+      );
+    }
+    // Its answer is the whole text's, which may still lack a question.
+    if (_readAnswers[text.key] case final whole?) {
+      return _report(lessonId, own, text.key, report.reason, whole);
+    }
+    final store = _store()..addReport(lessonId, text.key, report.reason);
+    await _keep(store);
+  }
+
+  Future<void> _report(
+    String lessonId,
+    Map<String, Object?> own,
+    String questionId,
+    ProblemReason reason,
+    ExerciseDraft draft,
+  ) async {
+    final question = [
+      for (final question in own.readList('exercises') ?? const <Object?>[])
+        if (question is Map && question['id'] == questionId) question,
+    ].firstOrNull;
+    final answer = question == null
+        ? null
+        : serverAnswerOf(question.cast(), draft);
+    if (answer == null) {
+      AppLogger.warning('A report with no answer the server takes');
+      return;
+    }
+    await _reports?.add(
+      questionId: questionId,
+      reason: reason,
+      answer: answer,
+      lessonVersionId: own.readString('versionId'),
+    );
   }
 
   Future<void> _enqueue(
@@ -1017,7 +1080,6 @@ final class LessonRepositoryImpl implements LessonRepository {
       var refused = false;
       try {
         await switch (first['kind']) {
-          _reportKind => _remote.sendReport(lessonId, request),
           _completionKind => _remote.completeLesson(lessonId, request),
           _watchKind => _remote.sendWatch(lessonId, request),
           _positionKind => _remote.sendPosition(request, sentAt: _now()),

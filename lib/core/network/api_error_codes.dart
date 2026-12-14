@@ -131,6 +131,9 @@ abstract final class ApiErrorCodes {
   /// 409 from a turn: the conversation ended; read its summary.
   static const conversationFinished = 'conversation.finished';
 
+  /// 403 from a report: a trial or a team's account, which sends none.
+  static const contentReportNotAllowed = 'content_report.account_not_allowed';
+
   /// 413 from the sync: more answers than one request may carry.
   static const syncBatchTooLarge = 'sync.batch_too_large';
 

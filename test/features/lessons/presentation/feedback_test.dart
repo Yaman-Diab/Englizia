@@ -669,6 +669,21 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('an answer marked right isn’t asked whether it is right too', (
+      tester,
+    ) async {
+      final subject = await pump(
+        tester,
+        exercise: first<MultipleChoiceExercise>(),
+      );
+      await answer(tester, subject, 'goes');
+      await open(tester);
+
+      expect(find.text('lesson_report_also_right'.tr()), findsNothing);
+      expect(find.text('lesson_report_audio'.tr()), findsOneWidget);
+      await leave(tester);
+    });
+
     testWidgets('the scrim sends nothing', (tester) async {
       final subject = await pump(
         tester,

@@ -1,6 +1,6 @@
 # Concepts to strengthen (the mistakes' bank)
 
-Status: **live** for the bank and its answers (the backend's note B-34, 2026-11-29; tried on the dev server 2026-12-01). Mock mode runs on the app's own shape (`assets/mock/practice/concepts.json`). Reporting a question is proposed: the server takes no report yet, for a lesson's either.
+Status: **live** for the bank and its answers (the backend's note B-34, 2026-11-29; tried on the dev server 2026-12-01). Mock mode runs on the app's own shape (`assets/mock/practice/concepts.json`). Reporting a question: [content-reports.md](content-reports.md).
 Requirements: student doc §11 (rules and screens), §10.1 (the row in «تدرّب» and its count in the tab's badge).
 
 A wrong answer in a lesson or a unit's test puts its **concept** in the bank, never the question, by the server alone: the app asks for nothing. The concept is due the next day at the first of five stations. The backend's rule (2026-12-04, its SRS FR-A13-03): right at station 1 to 4 moves to the next after 3, 7, 14 and 30 days, and right at the fifth masters it; wrong stays at 1 from 1, goes back to 1 from 2 and 3, to 2 from 4 and to 3 from 5, and always comes back the **next day** (10.06's «تعود إليه غدًا»). A mistake in a lesson on a concept already in the bank moves it back by the same table, once a day, and a mastered one returns to station 1. Days are the learner's own, by their time zone. The server keeps the stations and the days; the app moves a concept on the phone at once by the same rule, in the bank it keeps too (out of `due`, into `later` with its day or into `mastered`), and takes the server's word when it next reads the bank. An answer given while a read was on its way is laid over that read's answer. The bank is kept on the phone, so the list opens and a session runs offline; answers and reports wait there, in order.
@@ -86,10 +86,6 @@ Each gets a result in their order, `{clientAttemptId, status, attemptId, isCorre
 
 `413 sync.batch_too_large` halves the batch. The app takes no result's `concept`: the bank is read again as the list next opens, and the server's word replaces the phone's. An answer here never counts in a lesson, its stars or its completion. An answer kept by an earlier version of the app, in the shape it once proposed, is let go.
 
-## `POST /api/v1/app/concepts/reports`
-
-«أبلغ عن مشكلة» on a concept's question: `{reportId, conceptId, questionId, reason}`, `reason` as in a lesson's report. Proposed, the mock's alone: the server has no such call and no task for one yet, so against it the button is hidden, as the backend asks (2026-12-04), until reports are built with the panel's page for them.
-
 ## Refusals
 
-`400`, `404`, `409`, `410` and `422` to a whole batch or a report drop the first of them, so it can't hold back the rest. Any other failure leaves them waiting.
+`400`, `404`, `409`, `410` and `422` to a whole batch drop the first of them, so it can't hold back the rest. Any other failure leaves them waiting.

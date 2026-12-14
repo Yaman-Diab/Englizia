@@ -213,7 +213,9 @@ class ConceptSessionCubit extends Cubit<ConceptSessionState> {
 
   Future<void> report(ProblemReason reason) async {
     final concept = state.concept;
-    if (concept != null) await _concepts.report(concept, reason);
+    final draft = state.draft;
+    if (concept == null || draft == null) return;
+    await _concepts.report(concept, reason, draft);
   }
 
   /// Concepts mastered in this session, for the list to see them leave.

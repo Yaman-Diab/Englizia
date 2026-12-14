@@ -63,9 +63,6 @@ abstract interface class LessonRemoteDataSource {
 
   Future<void> sendContentDone(String lessonId, Map<String, Object?> request);
 
-  /// [request] comes from `reportToJson`.
-  Future<void> sendReport(String lessonId, Map<String, Object?> request);
-
   /// The address a lesson's video plays from, and when it runs out
   /// (`GET …/lessons/{id}/video`).
   Future<VideoLink> videoLink(String lessonId);
@@ -210,10 +207,6 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   @override
   Future<void> sendWatch(String lessonId, Map<String, Object?> request) =>
       _client.post(ApiEndpoints.lessonWatch(lessonId), data: request);
-
-  @override
-  Future<void> sendReport(String lessonId, Map<String, Object?> request) =>
-      _client.post(ApiEndpoints.lessonReports(lessonId), data: request);
 
   @override
   Future<VideoLink> videoLink(String lessonId) async {
@@ -415,10 +408,6 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
 
   @override
   Future<void> sendWatch(String lessonId, Map<String, Object?> request) =>
-      Future<void>.delayed(latency);
-
-  @override
-  Future<void> sendReport(String lessonId, Map<String, Object?> request) =>
       Future<void>.delayed(latency);
 
   // The mock's lessons name their videos' addresses themselves, and keep

@@ -121,7 +121,7 @@ final class ConceptBank extends Equatable {
   /// The waits and the steps back the server keeps them by.
   final StationRule rule;
 
-  /// «أبلغ عن مشكلة» has somewhere to go: the server takes no report yet.
+  /// «أبلغ عن مشكلة» is offered: a trial account's reports aren't taken.
   final bool reports;
 
   ConceptBank copyWith({

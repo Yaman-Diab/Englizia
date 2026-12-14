@@ -6,6 +6,7 @@ import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
+import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/server_lesson.dart';
@@ -18,6 +19,7 @@ import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dar
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/fake_content_reports.dart';
 import '../../../helpers/fake_http_adapter.dart';
 import 'spec_templates.dart';
 
@@ -421,15 +423,18 @@ void main() {
     late _Server server;
     late SettingsStorageService settings;
     late LessonRepositoryImpl repository;
+    late FakeReportsRemote reports;
     late List<AttemptVerdict> verdicts;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       settings = SettingsStorageService(await SharedPreferences.getInstance());
       server = _Server();
+      reports = FakeReportsRemote();
       repository = LessonRepositoryImpl(
         LessonRemoteDataSourceImpl(ApiClient(server.dio)),
         settings: settings,
+        reports: ContentReports(reports, settings),
       );
       addTearDown(repository.dispose);
       verdicts = [];
@@ -520,6 +525,61 @@ void main() {
           'choices': ['r1', 'r2'],
         },
       );
+    });
+
+    ExerciseReport report(int step, ProblemReason reason) => ExerciseReport(
+      lessonId: 'les',
+      lessonVersion: 2,
+      questionId: '$readingId#$step',
+      reason: reason,
+      draft: const ChoiceDraft('r1'),
+    );
+
+    test('a report on a text’s question waits for its whole answer, through '
+        'a restart too', () async {
+      await open();
+      await repository.saveAttempt(
+        attempt('$readingId#0', const ChoiceDraft('r1')),
+      );
+      await repository.saveReport(report(0, ProblemReason.alsoRight));
+      await settle();
+      expect(reports.sent, isEmpty);
+
+      final again = LessonRepositoryImpl(
+        LessonRemoteDataSourceImpl(ApiClient(server.dio)),
+        settings: settings,
+        reports: ContentReports(reports, settings),
+      );
+      addTearDown(again.dispose);
+      await again.getLesson('les');
+      await again.saveAttempt(attempt('$readingId#1', const ChoiceDraft('r2')));
+      await settle();
+
+      expect(reports.sent.single, {
+        'clientReportId': isNotEmpty,
+        'reason': 'answer_also_correct',
+        'questionVersionId': readingId,
+        'lessonVersionId': specLesson()['versionId'],
+        'answer': {
+          'choices': ['r1', 'r2'],
+        },
+      });
+    });
+
+    test('a report on a text’s last question goes at once', () async {
+      await open();
+      await repository.saveAttempt(
+        attempt('$readingId#0', const ChoiceDraft('r1')),
+      );
+      await repository.saveAttempt(
+        attempt('$readingId#1', const ChoiceDraft('r2')),
+      );
+      await repository.saveReport(report(1, ProblemReason.question));
+      await settle();
+
+      expect(reports.sent.single['answer'], {
+        'choices': ['r1', 'r2'],
+      });
     });
 
     test('a lesson started over asks for the text’s choices anew', () async {
