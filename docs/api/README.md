@@ -23,8 +23,8 @@ Backend: **.NET** (ASP.NET Core) REST API, separate team. Per `docs/product/dash
 | User | `UserDto {id (uuid), userName, email?, displayName, emailVerified, roles[], authMethods[], timeZone, uiLanguage (ar\|en)}`, changed through `PUT /api/v1/app/me`. `authMethods` says how the account signs in: read for the ways to confirm its deletion ([me.md](me.md)). `TokenResponse.isNewUser` says a sign-in made the account, and `deletionCancelled` that it cancelled the account's deletion | confirmed |
 | Rate limiting | Register and login document `429`; the app treats it as "wait and retry" and reads `Retry-After` in seconds when present | 429 confirmed, wait time not |
 | Localization | The app sends `Accept-Language` (`ar` / `en`); `message` is English only and doesn't follow it. The app shows its own text by `error.code` | confirmed |
-| App gate | The server returns the minimum allowed app version per platform (v0.1) and the recommended one (v1.0) (§19.2, required); no endpoint yet | required, not in the document |
-| Effective settings | The server returns settings after inheritance (global → track → level → lesson); the app reads them on open and caches them; no setting is hardcoded in the app (§19.2, student §2 principle 6) | required, proposed in [settings.md](settings.md) |
+| App gate | `system/config` gives each platform's least allowed version and its latest, and every `/app/` call below the least answers `426 app.update_required` ([settings.md](settings.md)) | confirmed |
+| Effective settings | The server returns settings after inheritance (global → track → level → lesson); the app reads them on open and caches them; no setting is hardcoded in the app (§19.2, student §2 principle 6) | in part: `system/config` has the goals, the challenges, the percentages and the assistant's switches; the rest is proposed in [settings.md](settings.md), and bundled until then |
 | Times | A full ISO-8601 UTC instant with three decimals (`2026-11-23T12:13:59.529Z`), shown in the learner's time zone; a time of day is `HH:mm:ss`. The learner's day starts at midnight on their clock, with no setting | confirmed |
 
 The server's rules for every response (the backend's answers of 2026-11-23, §3): enum values are snake_case (`school_student`, `interactive_video`, `picture_choice`, `quota_out`); a field with no value is written as `null`, except in `GET /app/me/profile`, which leaves it out; a success with no data is `200` with `data: null`, never `204`, deleting included; a list is always `data.items`, never a bare array; a breaking change is `/api/v2` or a forced update (`426`), and a new field never breaks. The app's proposed contracts were written before these and use lower-camel enums in places: each will take the server's form when its task comes, as the backend announces its shape. Ids are strings, media URLs absolute, an unknown enum value is treated as the least privileged one, and bilingual text is `{ "ar": "…", "en": "…" }`.
@@ -111,8 +111,8 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/lessons/{id}/answers/review` | POST | `{attemptId, lessonVersion, questionId, answer, hinted}` | `{correct}` ([lessons.md](lessons.md)) | proposed, mock; not needed on the server: word orders take saved alternatives only |
 | `/api/v1/app/lessons/{id}/words` | POST | `{wordId, saved, base?, kind?, ar?, sentence?}` | none: a vocabulary card's star, on the mock's lesson ([lessons.md](lessons.md)) | proposed; the server's is above |
 | `/api/v1/app/mistake-bank` | GET | — | `MistakeBankDto {today, stations, counts, due[] with their questions and keys, later[], mastered[], silent[], media}` ([concepts.md](concepts.md)) | live, used; `silent` at a lesson's end |
-| `/api/v1/app/explanations` | POST | `{questionId, lessonId or conceptId, answer}` | the explanation and the explanations left today, or `quotaOut` ([explanations.md](explanations.md)) | proposed; v0.5 |
-| `/api/v1/app/explanations/{id}/rating` | POST | `{helpful}` | none | proposed; v0.5 |
+| `/api/v1/app/explanations` | POST | `{questionVersionId, lessonVersionId or conceptId, answer}` | the explanation and the explanations left today, or `quota_out` ([explanations.md](explanations.md)) | live, used; not seen (the assistant is off) |
+| `/api/v1/app/explanations/{id}/rating` | POST | `{helpful}` | none | live, used; not seen |
 | `/api/v1/app/enrollments/{trackId}/conversations` | GET | — | `ConversationListDto {aiQuota, units[].scenarios[]}`: the scenarios by unit, how each starts now, and the AI conversations left today ([talk.md](talk.md)) | live, used |
 | `/api/v1/app/conversations` | POST | `{clientSessionId, lessonId, lessonVersionId}` | `ConversationSessionDto`; counts against today's limit, once for the same id | live, used; not seen (the assistant is off) |
 | `/api/v1/app/conversations/{id}/turns` | POST | `{clientTurnId, text, spoken}` | `ConversationTurnResultDto`: the reply, every task with whether it is done, the turns left; safe to repeat | live, used; not seen |
@@ -160,6 +160,11 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/lessons/{id}/download` | GET | — | `{lessonId, lessonVersion, lesson, files[]}` ([downloads.md](downloads.md)) | proposed, mock; not planned on the server (an open decision) |
 | `/api/v1/auth/guest/upgrade/email` | POST | `{email, password, displayName}`, with the guest's session | `UserDto`; the session carries on ([auth.md](auth.md)) | live, used |
 | `/api/v1/auth/guest/upgrade/google` | POST | `{idToken}`, with the guest's session | `UserDto`; `409 auth.external_login_conflict` signs in to that account instead ([auth.md](auth.md)) | live, used |
+| `/api/v1/app/enrollments` | POST | `JoinTrackRequest {trackId, start, levelId, child}` | `EnrollmentDto` | live, not used: joining another track has no design (STATUS D-090) |
+| `/api/v1/app/enrollments/{trackId}/child` | PUT | `ChildRequest {name, age}` | `EnrollmentDto` | live, not used: no screen (STATUS D-150) |
+| `/api/v1/app/me/password` | POST | `{newPassword, confirm}` | `UserDto` | live, not used: no screen (STATUS D-150) |
+| `/api/v1/app/me/sign-in-methods/google`, `…/apple`, `…/{provider}/unlink` | POST | the provider's token, `confirm` | `UserDto` | live, not used: no screen (STATUS D-150); Apple's waits for D-031 |
+| `/api/v1/app/speech/transcriptions` | POST | multipart, a recording | the words heard | live, not used while the backend keeps speech on the phone (STATUS D-063) |
 
 ## Requests to raise with the backend team
 
