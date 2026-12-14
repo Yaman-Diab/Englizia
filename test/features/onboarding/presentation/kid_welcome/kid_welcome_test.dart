@@ -73,21 +73,25 @@ void main() {
       expect(sound.played, isEmpty);
     });
 
-    test('speaks the welcome, says hello, then ends', () async {
+    // Widget tests for their clock, which moves only when told to.
+    testWidgets('speaks the welcome, says hello, then ends', (tester) async {
       final welcome = cubit();
       await welcome.start(memberTokens);
       final playing = welcome.play();
-      await pumpEventQueue();
+      await tester.pump();
       expect(welcome.state.phase, KidWelcomePhase.speaking);
       expect(sound.played, [AppSound.guideWelcome]);
 
-      await Future<void>.delayed(helloCue);
+      await tester.pump(helloCue);
       expect(welcome.state.phase, KidWelcomePhase.hello);
+      await tester.pump(endCue - helloCue);
       await playing;
       expect(welcome.state.phase, KidWelcomePhase.done);
     });
 
-    test('a silent phone waits, and turning it up starts over', () async {
+    testWidgets('a silent phone waits, and turning it up starts over', (
+      tester,
+    ) async {
       volume.muted = true;
       final welcome = cubit();
       await welcome.start(memberTokens);
@@ -96,9 +100,10 @@ void main() {
       expect(sound.played, isEmpty);
 
       volume.muted = false;
-      await pumpEventQueue();
+      await tester.pump();
       expect(welcome.state.phase, KidWelcomePhase.speaking);
       expect(sound.played, [AppSound.guideWelcome]);
+      await tester.pump(endCue);
     });
 
     test('turning it down while speaking asks to turn it up', () async {
