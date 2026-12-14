@@ -27,9 +27,9 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
 
   // ASSUMPTION(api): the server has no effective settings until v0.5 (the
   // backend's answers of 2026-11-23, settings.md 1): until then onboarding's
-  // goal, challenge and reminder read the bundled ones, with the goals and
-  // the streak challenges `system/config` offers in their place
-  // (docs/api/settings.md).
+  // goal, challenge and reminder read the bundled ones, with the goals, the
+  // streak challenges and the reminder's words `system/config` has in their
+  // place (docs/api/settings.md).
   @override
   Future<EffectiveSettingsModel> getSettings() async {
     try {
@@ -75,7 +75,32 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
         byDefault: 'defaultChallenge',
       );
     }
+    _reworded(
+      json.readMap('notifications')?.readMap('dailyReminder'),
+      config.readMap('notifications')?.readMap('goalReminder'),
+    );
     return EffectiveSettingsModel.fromJson(json);
+  }
+
+  static final _place = RegExp(r'\{[^{}]*\}');
+
+  /// Puts the panel's words for the daily reminder ([words]) in the bundled
+  /// [reminder]'s place, those it has.
+  static void _reworded(
+    Map<String, Object?>? reminder,
+    Map<String, Object?>? words,
+  ) {
+    if (reminder == null || words == null) return;
+    for (final text in const ['title', 'body']) {
+      final arabic = words.readString('${text}Ar');
+      if (arabic == null || arabic.isEmpty) continue;
+      final english = words.readString('${text}En');
+      reminder[text] = {
+        // The one place the text has is the goal's, named in Arabic there.
+        'ar': arabic.replaceAll(_place, '{minutes}'),
+        'en': english == null || english.isEmpty ? arabic : english,
+      };
+    }
   }
 
   /// Puts what `system/config` offers ([offered], each `{value, labelAr,

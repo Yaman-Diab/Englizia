@@ -368,6 +368,48 @@ void main() {
       expect(settings.dailyGoal.options.first.label.ar, 'مريح');
     });
 
+    test('the daily reminder’s words are the panel’s, as the dev server '
+        'answered (2026-12-14)', () async {
+      answers['/api/v1/app/system/config'] = FakeResponse(
+        200,
+        body: apiFixture('app_system_config_ai'),
+      );
+
+      final reminder = (await source().getSettings()).entity.reminder;
+
+      expect(reminder.title.ar, 'حان وقت درسك اليومي');
+      expect(reminder.title.en, 'Time for your daily lesson');
+      expect(
+        reminder.bodyIn('ar', goalMinutes: 15),
+        '15 دقائق فقط وتحافظ على أيامك المتتالية',
+      );
+      expect(
+        reminder.bodyIn('en', goalMinutes: 15),
+        'Just 15 minutes keeps your streak going',
+      );
+      expect(reminder.presets, testSettings.reminder.presets);
+    });
+
+    test('a reminder with no English text shows its Arabic, and one with no '
+        'Arabic keeps the bundled words', () async {
+      answers['/api/v1/app/system/config'] = const FakeResponse(
+        200,
+        body: {
+          'statusCode': 200,
+          'data': {
+            'notifications': {
+              'goalReminder': {'titleAr': 'هيا نتعلم', 'bodyAr': ''},
+            },
+          },
+        },
+      );
+
+      final reminder = (await source().getSettings()).entity.reminder;
+
+      expect(reminder.title.en, 'هيا نتعلم');
+      expect(reminder.body, testSettings.reminder.body);
+    });
+
     test('the config\u2019s own English name, once it sends one', () async {
       answers['/api/v1/app/system/config'] = const FakeResponse(
         200,

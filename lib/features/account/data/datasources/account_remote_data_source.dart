@@ -44,7 +44,9 @@ abstract interface class AccountRemoteDataSource {
 
   Future<void> requestPasswordReset(String email);
 
-  Future<void> verifyPasswordLink(String token);
+  /// The least length of the new password (`minPasswordLength`), when the
+  /// server says it.
+  Future<int?> verifyPasswordLink(String token);
 
   /// [request] is [ResetPasswordModel.request].
   Future<AuthTokens?> resetPassword(Map<String, Object?> request);
@@ -145,11 +147,16 @@ final class AccountRemoteDataSourceImpl implements AccountRemoteDataSource {
   );
 
   @override
-  Future<void> verifyPasswordLink(String token) => _client.post(
-    ApiEndpoints.verifyPasswordLink,
-    data: {'token': token},
-    options: ApiClient.publicOptions,
-  );
+  Future<int?> verifyPasswordLink(String token) async {
+    final link = await _client.post(
+      ApiEndpoints.verifyPasswordLink,
+      data: {'token': token},
+      options: ApiClient.publicOptions,
+    );
+    return link is Map
+        ? link.cast<String, Object?>().readInt('minPasswordLength')
+        : null;
+  }
 
   @override
   Future<AuthTokens?> resetPassword(Map<String, Object?> request) async =>
@@ -337,11 +344,12 @@ final class AccountFakeDataSource implements AccountRemoteDataSource {
       Future<void>.delayed(latency);
 
   @override
-  Future<void> verifyPasswordLink(String token) async {
+  Future<int?> verifyPasswordLink(String token) async {
     await Future<void>.delayed(latency);
     if (token == expiredResetToken) {
       throw _linkInvalid;
     }
+    return null;
   }
 
   @override

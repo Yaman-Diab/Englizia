@@ -130,7 +130,7 @@ class _RecordingDataSource implements AccountRemoteDataSource {
   Future<void> verifyEmail(String token) async {}
 
   @override
-  Future<void> verifyPasswordLink(String token) async {}
+  Future<int?> verifyPasswordLink(String token) async => null;
 
   @override
   Future<AuthTokens?> resetPassword(Map<String, Object?> request) =>

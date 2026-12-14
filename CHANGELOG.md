@@ -124,6 +124,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- The daily reminder's text, as its preview shows it, is the team's own, in both languages.
+- Setting a new password from the email's link asks for the length the server says.
 - The streak challenge says the count starts on the first day you reach your goal, not with your first lesson.
 - Learning time stops counting after a minute with no touch, unless a video or a sound is playing or you are speaking.
 - A child's daily goal is the school's own: the settings no longer offer one to choose.

@@ -147,7 +147,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/preview/lessons/{externalId}` | GET | — | `LessonPreviewDto`: a lesson in the shape of the lesson's call, with `preview {savedAt, skippedQuestions}` | live, **not used**: it is for authors to see a draft, not for learners |
 | `/api/v1/app/me/onboarding` | POST | `OnboardingRequest`, with the new account's token | `OnboardingResultDto` ([auth.md](auth.md)) | live, used |
 | `/api/v1/auth/password/forgot` | POST | `ForgotPasswordRequest {email}` | `202`, the same whether or not the email has an account ([auth.md](auth.md)) | live, used |
-| `/api/v1/auth/password/reset/check` | POST | `CheckResetTokenRequest {token}` | `ResetTokenInfo {email}`; `400 auth.reset_token_invalid` for a link expired, used or unknown ([auth.md](auth.md)) | live, used |
+| `/api/v1/auth/password/reset/check` | POST | `CheckResetTokenRequest {token}` | `ResetTokenInfo {email, purpose, minPasswordLength}`; `400 auth.reset_token_invalid` for a link expired, used or unknown ([auth.md](auth.md)) | live, used |
 | `/api/v1/auth/password/reset` | POST | `ResetPasswordRequest {token, newPassword, deviceId, platform}` | `TokenResponse`; `400 auth.reset_token_invalid` as above, `400 validation.failed` for a refused password ([auth.md](auth.md)) | live, used |
 | `/api/v1/auth/password/change` | POST | `ChangePasswordRequest {currentPassword, newPassword, deviceId, platform}` | `TokenResponse`, the session this phone keeps ([me.md](me.md)) | live, used |
 | `/api/v1/auth/email/verify` | POST | `VerifyEmailRequest {token}` | none; `400 auth.email_link_invalid` for a link expired, used or unknown ([auth.md](auth.md)) | live, used |

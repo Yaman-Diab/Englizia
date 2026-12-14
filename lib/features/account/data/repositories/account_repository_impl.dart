@@ -288,8 +288,12 @@ final class AccountRepositoryImpl implements AccountRepository {
       guard(() => _remote.requestPasswordReset(email.trim()));
 
   @override
-  Future<Result<void>> verifyPasswordLink(String token) =>
-      guard(() => _remote.verifyPasswordLink(token));
+  Future<Result<int>> verifyPasswordLink(String token) => guard(() async {
+    final length = await _remote.verifyPasswordLink(token);
+    return length != null && length > 0
+        ? length
+        : AccountRules.passwordMinLength;
+  });
 
   @override
   Future<Result<AuthTokens?>> resetPassword({

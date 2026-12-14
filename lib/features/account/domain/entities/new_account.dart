@@ -23,6 +23,8 @@ final class NewAccount extends Equatable {
 abstract final class AccountRules {
   /// S §4.3, and the server's own minimum: register refuses fewer with
   /// `minimum_length` (`test/fixtures/api/auth_register_validation_failed.json`).
+  /// A recovery link says its own; no other call says the rule before it is
+  /// broken.
   static const passwordMinLength = 8;
 
   /// ASSUMPTION(api): no limit in docs/api/openapi.json; long enough for a
@@ -36,5 +38,6 @@ abstract final class AccountRules {
 
   static bool isEmail(String value) => _email.hasMatch(value.trim());
 
-  static bool isPassword(String value) => value.length >= passwordMinLength;
+  static bool isPassword(String value, {int minLength = passwordMinLength}) =>
+      value.length >= minLength;
 }
