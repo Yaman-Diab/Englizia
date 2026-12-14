@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ### Added
 - «تحدّث» comes from the server: your track's conversations by unit, with what you did in each. A written one runs with no connection once open, and counts when the connection is back; a conversation among a unit's lessons opens it, then goes on to its questions.
+- Five more kinds of question come from the server: translating, finding a wrong word and correcting it, completing a conversation, a text with its questions, and answering aloud in your own words. An answer said or typed is judged while you wait where the assistant is on, and later by itself when it can't be judged now, without counting as wrong. The app is version 0.5.0 with them.
 - A matching with a mistake now lists, at its end, the pairs you got wrong at first.
 - «أكملت المستوى»: finishing a level's last unit opens a celebration once the map has shown it. It says the level you are in now, that the next one is coming soon, or, in a school grade, lets you move to the next grade or stay.
 - «عندي رمز تجربة» on sign-in: a teacher's printed code signs you in to a trial account, with your name if you want, then onboarding and the placement test. A wrong code, one used on another phone, or one that is over says so under the field, and a trial that ended comes back to this screen.

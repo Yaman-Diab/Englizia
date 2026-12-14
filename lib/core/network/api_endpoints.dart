@@ -122,6 +122,10 @@ abstract final class ApiEndpoints {
   /// docs/api/openapi.json.
   static const sync = '/api/v1/app/sync';
 
+  /// One spoken answer, judged while the learner waits. Its reply is the
+  /// sync's.
+  static const speakAnswers = '/api/v1/app/speak-answers';
+
   // ASSUMPTION(api): docs/api/lessons.md.
   static String lessonAnswerReview(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/answers/review';
@@ -190,9 +194,6 @@ abstract final class ApiEndpoints {
 
   static String lessonCompletion(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/complete';
-
-  static String lessonSpokenReview(String lessonId) =>
-      '/api/v1/app/lessons/$lessonId/answers/spoken-review';
 
   // ASSUMPTION(api): docs/api/downloads.md.
   static String lessonDownload(String lessonId) =>

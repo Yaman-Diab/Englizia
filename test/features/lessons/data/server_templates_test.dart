@@ -323,6 +323,32 @@ void main() {
         expect(versions[template], '0.4.0', reason: template);
       }
     });
+
+    test('with the assistant’s switches, and the five templates of 0.5.0', () {
+      final config = _data('app_system_config_ai');
+
+      expect(asJsonMap(config['aiEnabled']), {
+        'explain': false,
+        'grading': false,
+        'examples': false,
+        'conversation': false,
+      });
+      final versions = asJsonMap(config['templateMinVersions']);
+      expect(versions.keys.toSet(), serverTemplates);
+      expect(
+        {
+          for (final MapEntry(:key, :value) in versions.entries)
+            if (value == '0.5.0') key,
+        },
+        {
+          'translation',
+          'error_correction',
+          'dialogue_completion',
+          'reading_comprehension',
+          'speak_answer',
+        },
+      );
+    });
   });
 
   group('in a unit’s test', () {

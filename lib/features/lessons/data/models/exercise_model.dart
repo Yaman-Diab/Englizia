@@ -239,6 +239,7 @@ Exercise? _exercise(
       instruction: instruction,
       ask: _required(prompt.readString('en')),
       audioUrl: audio,
+      canType: json.readBool('allowTyping') ?? true,
       hint: hint,
       bookReference: bookReference,
     ),
@@ -569,13 +570,16 @@ DialogueExercise _dialogue(
   final character = json.readMap('character');
   final lines = [
     for (final line in json.readList('lines') ?? const <Object?>[])
-      asJsonMap(line).readString('speaker') == 'student'
-          ? const DialogueLine.learner()
-          : DialogueLine.character(
-              _required(asJsonMap(line).readString('text')),
-            ),
+      switch ((
+        asJsonMap(line).readString('speaker') == 'student',
+        asJsonMap(line).readString('text'),
+      )) {
+        (true, null || '') => const DialogueLine.learner(),
+        (true, final said?) => DialogueLine.said(said),
+        (false, final text) => DialogueLine.character(_required(text)),
+      },
   ];
-  if (lines.where((line) => line.isLearner).length != 1) {
+  if (lines.where((line) => line.isBlank).length != 1) {
     throw const FormatException('Exercise: not one line for the learner');
   }
   return DialogueExercise(
@@ -598,8 +602,7 @@ List<ReadingExercise> _reading(Map<String, Object?> json, String seed) {
   if (json.readBool('reviewOnly') ?? false) return const [];
   final passage = ReadingPassage(
     id: _required(json.readString('id')),
-    // ASSUMPTION(api): server doc §20.6 has `title_ar`; the design's is English.
-    title: _required(json.readString('title')),
+    title: json.readString('title'),
     text: _required(json.readString('passage')),
     audioUrl: json.readString('audio'),
   );
@@ -614,6 +617,7 @@ List<ReadingExercise> _reading(Map<String, Object?> json, String seed) {
         instruction: _required(json.readString('instructionAr')),
         step: i + 1,
         steps: questions.length,
+        keepOrder: json.readBool('keepOrder') ?? false,
       ),
   ];
 }
@@ -625,6 +629,7 @@ ReadingExercise _readingQuestion(
   required String instruction,
   required int step,
   required int steps,
+  required bool keepOrder,
 }) {
   final id = _required(json.readString('id'));
   final answer = _required(json.readString('answer'));
@@ -638,7 +643,7 @@ ReadingExercise _readingQuestion(
   return ReadingExercise(
     id: id,
     instruction: instruction,
-    options: stableOrder(options, '$seed:$id'),
+    options: _shuffled(options, keepOrder ? '' : '$seed:$id'),
     answerId: answer,
     passage: passage,
     ask: _required(json.readMap('prompt')?.readString('en')),
@@ -874,6 +879,7 @@ Map<String, Object?> answerToJson(ExerciseDraft draft) => switch (draft) {
     'replacement': replacement,
   },
   SpokenDraft(:final text, :final typed) => {'text': text, 'typed': typed},
+  ReadingDraft(:final optionIds) => {'choices': optionIds},
   SkippedDraft() => {'skipped': true},
   ShadowingDraft(:final heard) => {
     'heardWords': heard.expand((sentence) => sentence).where((w) => w).length,
@@ -885,17 +891,24 @@ Map<String, Object?> answerToJson(ExerciseDraft draft) => switch (draft) {
 bool reviewFromJson(Map<String, Object?> json) =>
     json.readBool('correct') ?? false;
 
-/// What the server's AI found of the learner's own words.
-Evaluation spokenReviewFromJson(Map<String, Object?> json) =>
-    switch (json.readString('outcome')) {
-      'answered' => SpokenAnswered(
-        note: _required(json.readString('note')),
-        better: json.readString('better'),
-      ),
-      'offTopic' => SpokenOffTopic(note: _required(json.readString('note'))),
-      'quotaOut' => const ReviewQuotaOut(),
-      _ => throw const FormatException('Spoken review: no known outcome'),
-    };
+/// Each question of a lesson in the app's own shape that is shown, with the ids
+/// of its steps: a text's questions are steps of their own, and any other is
+/// one step, itself.
+Map<String, List<String>> lessonSteps(Map<String, Object?> own) => {
+  for (final question in own.readList('exercises') ?? const <Object?>[])
+    if (question is Map)
+      if (question['id'] case final String id
+          when question['template'] != 'speakAnswer' ||
+              (own.readBool('aiReviewEnabled') ?? false))
+        id: question['template'] == 'reading'
+            ? [
+                for (final step
+                    in question.cast<String, Object?>().readList('questions') ??
+                        const <Object?>[])
+                  ?asJsonMap(step).readString('id'),
+              ]
+            : [id],
+};
 
 /// What is kept on the phone: each lesson's progress and run, and the answers
 /// not on the server yet.
@@ -907,6 +920,9 @@ final class LessonStoreModel {
     Set<String>? carried,
     Map<String, Map<String, Object?>>? bests,
     Set<String>? ended,
+    Map<String, Map<String, Object?>>? readings,
+    Map<String, Map<String, Object?>>? awaiting,
+    this.syncedAt,
     List<Map<String, Object?>>? unsent,
   }) : lessons = lessons ?? {},
        runs = runs ?? {},
@@ -914,43 +930,57 @@ final class LessonStoreModel {
        carried = carried ?? {},
        bests = bests ?? {},
        ended = ended ?? {},
+       readings = readings ?? {},
+       awaiting = awaiting ?? {},
        unsent = unsent ?? [];
 
-  factory LessonStoreModel.fromJson(Map<String, Object?> json) =>
-      LessonStoreModel(
-        lessons: {
-          for (final entry
-              in (json.readMap('lessons') ?? const <String, Object?>{}).entries)
-            entry.key: asJsonMap(entry.value),
-        },
-        runs: {
-          for (final entry
-              in (json.readMap('runs') ?? const <String, Object?>{}).entries)
-            if (entry.value case final String run) entry.key: run,
-        },
-        points: {
-          for (final entry
-              in (json.readMap('points') ?? const <String, Object?>{}).entries)
-            if (entry.value is Map) entry.key: asJsonMap(entry.value),
-        },
-        carried: {
-          for (final id in json.readList('carried') ?? const <Object?>[])
-            if (id is String) id,
-        },
-        bests: {
-          for (final entry
-              in (json.readMap('bests') ?? const <String, Object?>{}).entries)
-            if (entry.value is Map) entry.key: asJsonMap(entry.value),
-        },
-        ended: {
-          for (final id in json.readList('ended') ?? const <Object?>[])
-            if (id is String) id,
-        },
-        unsent: [
-          for (final answer in json.readList('unsent') ?? const <Object?>[])
-            asJsonMap(answer),
-        ],
-      );
+  factory LessonStoreModel.fromJson(
+    Map<String, Object?> json,
+  ) => LessonStoreModel(
+    lessons: {
+      for (final entry
+          in (json.readMap('lessons') ?? const <String, Object?>{}).entries)
+        entry.key: asJsonMap(entry.value),
+    },
+    runs: {
+      for (final entry
+          in (json.readMap('runs') ?? const <String, Object?>{}).entries)
+        if (entry.value case final String run) entry.key: run,
+    },
+    points: {
+      for (final entry
+          in (json.readMap('points') ?? const <String, Object?>{}).entries)
+        if (entry.value is Map) entry.key: asJsonMap(entry.value),
+    },
+    carried: {
+      for (final id in json.readList('carried') ?? const <Object?>[])
+        if (id is String) id,
+    },
+    bests: {
+      for (final entry
+          in (json.readMap('bests') ?? const <String, Object?>{}).entries)
+        if (entry.value is Map) entry.key: asJsonMap(entry.value),
+    },
+    ended: {
+      for (final id in json.readList('ended') ?? const <Object?>[])
+        if (id is String) id,
+    },
+    readings: {
+      for (final entry
+          in (json.readMap('readings') ?? const <String, Object?>{}).entries)
+        if (entry.value is Map) entry.key: asJsonMap(entry.value),
+    },
+    awaiting: {
+      for (final entry
+          in (json.readMap('awaiting') ?? const <String, Object?>{}).entries)
+        if (entry.value is Map) entry.key: asJsonMap(entry.value),
+    },
+    syncedAt: json.readString('syncedAt'),
+    unsent: [
+      for (final answer in json.readList('unsent') ?? const <Object?>[])
+        asJsonMap(answer),
+    ],
+  );
 
   final Map<String, Map<String, Object?>> lessons;
 
@@ -984,6 +1014,42 @@ final class LessonStoreModel {
   /// Lessons whose run ended on this phone: done here, their answers gone
   /// or not, until the server's map says where they stand.
   final Set<String> ended;
+
+  /// A lesson's texts being answered, by lesson id: each text question's
+  /// choices so far, `{questionId: {choices: {step: option}, hinted}}`.
+  final Map<String, Map<String, Object?>> readings;
+
+  /// Adds the choice of the text question [questionId]'s step [stepId]. Once
+  /// each of [steps] has one, gives them all as one answer, and forgets them.
+  ({ReadingDraft draft, bool hinted})? addChoice(
+    String lessonId,
+    String questionId, {
+    required String stepId,
+    required String optionId,
+    required bool hinted,
+    required List<String> steps,
+  }) {
+    final lesson = readings[lessonId] ??= {};
+    final kept = lesson.readMap(questionId);
+    final choices = {...?kept?.readMap('choices'), stepId: optionId};
+    final anyHint = hinted || (kept?.readBool('hinted') ?? false);
+    final given = [for (final step in steps) ?choices.readString(step)];
+    if (given.length < steps.length) {
+      lesson[questionId] = {'choices': choices, 'hinted': anyHint};
+      return null;
+    }
+    lesson.remove(questionId);
+    if (lesson.isEmpty) readings.remove(lessonId);
+    return (draft: ReadingDraft(given), hinted: anyHint);
+  }
+
+  /// Spoken answers the server has and the assistant hasn't judged yet, by the
+  /// id the phone gave each: `{lessonId, questionId}`.
+  final Map<String, Map<String, Object?>> awaiting;
+
+  /// The server's own time at its last word on them, sent back to ask for what
+  /// was judged since.
+  String? syncedAt;
 
   /// `{id, kind, lessonId, request}`, in the order to send them.
   final List<Map<String, Object?>> unsent;
@@ -1022,6 +1088,9 @@ final class LessonStoreModel {
     'carried': carried.toList(),
     'bests': bests,
     'ended': ended.toList(),
+    'readings': readings,
+    'awaiting': awaiting,
+    'syncedAt': syncedAt,
     'unsent': unsent,
   };
 }

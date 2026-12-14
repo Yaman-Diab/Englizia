@@ -60,9 +60,7 @@ Map<String, Object?>? serverAnswerOf(
   ('matching', final PairsDraft d) => {'pairs': _places(question, d)},
   ('matching', final LinksDraft d) => {'pairs': _linked(question, d)},
   // As the learner wrote it: the server does the comparing.
-  ('listenWrite' || 'fillTyped', final TextDraft d) => {
-    'text': d.text.length > _maxText ? d.text.substring(0, _maxText) : d.text,
-  },
+  ('listenWrite' || 'fillTyped', final TextDraft d) => {'text': _cut(d.text)},
   // Each slot's sentence, as it came.
   ('sentenceOrder', final SlotsDraft d) => {
     'sentences': [for (final chip in d.chips) chip?.text ?? ''],
@@ -90,12 +88,46 @@ Map<String, Object?>? serverAnswerOf(
         ],
     ],
   },
-  ('repeatSentence' || 'shadowing', SkippedDraft()) => {'skipped': true},
+  ('translation', final TextDraft d) => {'text': _cut(d.text)},
+  ('errorCorrection', final CorrectionDraft d) => _corrected(question, d),
+  ('dialogueCompletion', final ChoiceDraft d) => {'optionId': d.optionId},
+  // A text's questions go together: one's choice alone is no answer.
+  ('reading', final ReadingDraft d) => {'choices': d.optionIds},
+  ('speakAnswer', final SpokenDraft d) => {
+    'text': _cut(d.text),
+    'typed': d.typed,
+  },
+  ('repeatSentence' || 'shadowing' || 'speakAnswer', SkippedDraft()) => {
+    'skipped': true,
+  },
   _ => null,
 };
 
 /// The longest typed answer the server takes.
+// ASSUMPTION(api): a spoken answer's is the same; the spec gives none.
 const _maxText = 200;
+
+String _cut(String text) =>
+    text.length > _maxText ? text.substring(0, _maxText) : text;
+
+/// The word by its place in the sentence, and its correction by its id; null
+/// when either isn't the question's.
+Map<String, Object?>? _corrected(
+  Map<String, Object?> question,
+  CorrectionDraft draft,
+) {
+  final tokens =
+      question.readMap('prompt')?.readList('tokens') ?? const <Object?>[];
+  final place = tokens.indexWhere(
+    (token) => token is Map && token['id'] == draft.tokenId,
+  );
+  final option = [
+    for (final option in question.readList('options') ?? const <Object?>[])
+      if (option is Map && option['text'] == draft.replacement) option['id'],
+  ].firstOrNull;
+  if (place < 0 || option == null) return null;
+  return {'wordIndex': place, 'optionId': option};
+}
 
 /// For each word, in the order it came, the place of what the learner put it
 /// with, among what came on the other side.
@@ -181,6 +213,10 @@ enum SyncStatus {
   /// Kept before: the reply carries its first marking.
   duplicate,
 
+  /// Kept now, for the assistant to judge later: its marking comes in a later
+  /// reply's `graded`.
+  pendingAi,
+
   /// Refused for good, and not kept.
   rejected,
 
@@ -196,6 +232,7 @@ final class SyncResultModel {
     this.correct,
     this.errorCode,
     this.xp,
+    this.review,
   });
 
   factory SyncResultModel.fromJson(Map<String, Object?> json) {
@@ -205,6 +242,7 @@ final class SyncResultModel {
       status: switch (name) {
         'accepted' => SyncStatus.accepted,
         'duplicate' => SyncStatus.duplicate,
+        'pending_ai' => SyncStatus.pendingAi,
         'rejected' => SyncStatus.rejected,
         _ => SyncStatus.unknown,
       },
@@ -212,8 +250,17 @@ final class SyncResultModel {
       correct: json.readBool('isCorrect'),
       errorCode: json.readMap('error')?.readString('code'),
       xp: json.readInt('xp'),
+      review: SpokenReviewModel.fromJson(json.readMap('evaluation')),
     );
   }
+
+  /// An entry of a reply's `graded`: an answer taken before, judged since.
+  factory SyncResultModel.graded(Map<String, Object?> json) => SyncResultModel(
+    attemptId: json.readString('clientAttemptId') ?? '',
+    status: SyncStatus.accepted,
+    correct: json.readBool('isCorrect'),
+    review: SpokenReviewModel.fromJson(json.readMap('evaluation')),
+  );
 
   /// The id the phone gave the answer (`clientAttemptId`).
   final String attemptId;
@@ -227,6 +274,67 @@ final class SyncResultModel {
   /// The points the answer earned: 2 right at the first try, 1 after a
   /// mistake or a hint, by `system/config`'s `xpValues`.
   final int? xp;
+
+  /// The assistant's word on a spoken answer; null for any other.
+  final SpokenReviewModel? review;
+
+  /// Whether the assistant has still to judge it.
+  bool get awaits =>
+      status == SyncStatus.pendingAi || review?.state == SpokenReview.pending;
+
+  /// What it means to the learner who gave it, a spoken answer's result.
+  Evaluation get spoken {
+    final review = this.review;
+    return switch ((status, correct)) {
+      _ when awaits => const ReviewLater(),
+      (SyncStatus.accepted || SyncStatus.duplicate, final correct?) =>
+        correct
+            ? SpokenAnswered(note: review?.note, better: review?.better)
+            : SpokenOffTopic(note: review?.note),
+      _ when review?.reason == 'daily_limit' => const ReviewQuotaOut(),
+      _ => const ReviewUnavailable(),
+    };
+  }
+}
+
+/// Where the assistant's judging of a spoken answer stands.
+enum SpokenReview {
+  pending,
+  graded,
+
+  /// It won't be judged: the day's limit, an account with no assistant, or too
+  /// long with no judging.
+  ungradable,
+}
+
+/// `SpeakEvaluationDto`.
+final class SpokenReviewModel {
+  const SpokenReviewModel({
+    required this.state,
+    this.reason,
+    this.note,
+    this.better,
+  });
+
+  static SpokenReviewModel? fromJson(Map<String, Object?>? json) => json == null
+      ? null
+      : SpokenReviewModel(
+          state: switch (json.readString('state')) {
+            'pending' => SpokenReview.pending,
+            'graded' => SpokenReview.graded,
+            _ => SpokenReview.ungradable,
+          },
+          reason: json.readString('reason'),
+          note: json.readString('noteAr'),
+          better: json.readString('betterEn'),
+        );
+
+  final SpokenReview state;
+
+  /// `daily_limit`, `not_allowed` or `expired`, for one that won't be judged.
+  final String? reason;
+  final String? note;
+  final String? better;
 }
 
 /// A sync's reply: what it says of each answer, and the points of each
@@ -237,6 +345,8 @@ final class SyncReplyModel {
     this.results, {
     this.lessonXp = const {},
     this.lessonBest = const {},
+    this.graded = const [],
+    this.serverTime,
   });
 
   factory SyncReplyModel.fromJson(Map<String, Object?> json) {
@@ -256,6 +366,11 @@ final class SyncReplyModel {
                 case (final right?, final counted?))
               id: (right: right, counted: counted),
       },
+      graded: [
+        for (final answer in json.readList('graded') ?? const <Object?>[])
+          if (answer is Map) SyncResultModel.graded(answer.cast()),
+      ],
+      serverTime: json.readString('serverTime'),
     );
   }
 
@@ -265,6 +380,12 @@ final class SyncReplyModel {
   /// Each lesson's best run as the server keeps it, in a reply where its
   /// state changed: right at the first try, of the questions counted.
   final Map<String, ({int right, int counted})> lessonBest;
+
+  /// Spoken answers judged since the time the request named (`lastSyncAt`).
+  final List<SyncResultModel> graded;
+
+  /// The server's clock, as it wrote it.
+  final String? serverTime;
 }
 
 /// The reply's results, one for each answer sent.

@@ -231,6 +231,9 @@ final class LessonRepositoryImpl implements LessonRepository {
       ServerLessonExtras.speechPercent: ?config?.readInt('speechAcceptPercent'),
       ServerLessonExtras.xpFirstTry: ?xp?.readInt('firstTryCorrect'),
       ServerLessonExtras.xpLater: ?xp?.readInt('laterCorrect'),
+      ServerLessonExtras.aiGrading: ?config
+          ?.readMap('aiEnabled')
+          ?.readBool('grading'),
       ServerLessonExtras.resume: ?resume,
     });
   }
@@ -251,26 +254,19 @@ final class LessonRepositoryImpl implements LessonRepository {
         !store.progress(lessonId).isEmpty) {
       return;
     }
-    final asked = {
-      for (final question
-          in model.own.readList('exercises') ?? const <Object?>[])
-        if (question is Map)
-          if (question['id'] case final String id) id,
-    };
+    final asked = lessonSteps(model.own);
     final answered = {
       for (final id
           in run?.readList('answeredQuestionVersionIds') ?? const <Object?>[])
-        if (id is String && asked.contains(id)) id,
+        if (id is String && asked.containsKey(id)) id,
     };
     if (answered.isEmpty || answered.length == asked.length) return;
+    final steps = {for (final id in answered) ...?asked[id]};
     store
       ..runs[lessonId] = runId
       ..carried.add(lessonId)
       ..bests.remove(lessonId)
-      ..setProgress(
-        lessonId,
-        ExerciseProgress(done: answered, uncounted: answered),
-      );
+      ..setProgress(lessonId, ExerciseProgress(done: steps, uncounted: steps));
     await _keep(store);
   }
 
@@ -395,9 +391,60 @@ final class LessonRepositoryImpl implements LessonRepository {
   @override
   Future<String> saveAttempt(ExerciseAttempt attempt) async {
     final id = SettingsStorageService.randomId();
+    final whole = await _wholeAnswer(attempt);
+    final entry = whole == null ? null : await _entryOf(whole, id);
+    if (entry == null) return id;
+    await _queue(entry);
+    unawaited(sendSaved());
+    return id;
+  }
+
+  /// A choice in a text waits on the phone for the text's other questions:
+  /// to the server they are one question, with one answer. Null until it is
+  /// whole; any other answer is whole as it is.
+  Future<ExerciseAttempt?> _wholeAnswer(ExerciseAttempt attempt) async {
+    final draft = attempt.draft;
+    final lessonId = attempt.lessonId;
+    final own = (_opened[lessonId] ?? _keptModel(lessonId))?.own;
+    if (own == null || draft is! ChoiceDraft) return attempt;
+    final text = lessonSteps(own).entries
+        .where(
+          (question) =>
+              question.key != attempt.questionId &&
+              question.value.contains(attempt.questionId),
+        )
+        .firstOrNull;
+    if (text == null) return attempt;
+    final store = _store();
+    final answer = store.addChoice(
+      lessonId,
+      text.key,
+      stepId: attempt.questionId,
+      optionId: draft.optionId,
+      hinted: attempt.hinted,
+      steps: text.value,
+    );
+    await _keep(store);
+    return answer == null
+        ? null
+        : ExerciseAttempt(
+            lessonId: lessonId,
+            lessonVersion: attempt.lessonVersion,
+            questionId: text.key,
+            draft: answer.draft,
+            hinted: answer.hinted,
+          );
+  }
+
+  /// [attempt] as it is kept and sent, under [id] and the lesson's run; null
+  /// when the server has no such answer.
+  Future<Map<String, Object?>?> _entryOf(
+    ExerciseAttempt attempt,
+    String id,
+  ) async {
     final lessonId = attempt.lessonId;
     final lesson = _opened[lessonId] ?? _keptModel(lessonId);
-    if (lesson == null) return id;
+    if (lesson == null) return null;
     final store = _store();
     if (!store.runs.containsKey(lessonId)) {
       // A run of this phone's own: nothing of another's counts in it.
@@ -413,20 +460,20 @@ final class LessonRepositoryImpl implements LessonRepository {
       runId: store.runs[lessonId]!,
       at: _now(),
     );
-    // A template the server doesn't mark yet is neither kept nor sent.
-    if (request == null) return id;
+    // A template the server doesn't mark is neither kept nor sent.
+    if (request == null) return null;
     await _keep(store);
-    final answers = _answers()
-      ..add({
-        'id': id,
-        'lessonId': lessonId,
-        'userId': ?_userId(),
-        'request': request,
-      });
-    await _keepAnswers(answers);
-    unawaited(sendSaved());
-    return id;
+    return {
+      'id': id,
+      'lessonId': lessonId,
+      'userId': ?_userId(),
+      'request': request,
+    };
   }
+
+  /// Keeps an answer on the phone, to go with the others.
+  Future<void> _queue(Map<String, Object?> entry) =>
+      _keepAnswers(_answers()..add(entry));
 
   /// The answers not on the server yet, every account's, oldest first.
   List<Map<String, Object?>> _answers() {
@@ -491,20 +538,38 @@ final class LessonRepositoryImpl implements LessonRepository {
     ),
   );
 
+  /// Its own call judges it while the learner waits. Not reached, the answer
+  /// goes with the others, under the same id, and the sync has it judged.
   @override
-  Future<Result<Evaluation>> reviewSpoken(ExerciseAttempt attempt) => guard(
-    () => _remote.reviewSpoken(
-      attempt.lessonId,
-      attemptToJson(attempt, SettingsStorageService.randomId()),
-    ),
-  );
+  Future<Result<Evaluation>> reviewSpoken(ExerciseAttempt attempt) async {
+    final id = SettingsStorageService.randomId();
+    final entry = await _entryOf(attempt, id);
+    if (entry == null) return const Ok(ReviewUnavailable());
+    final judged = await guard(() async {
+      final reply = await _remote.speakAnswer(
+        asJsonMap(entry['request']),
+        sentAt: _now(),
+      );
+      final result = reply.results
+          .where((result) => result.attemptId == id)
+          .firstOrNull;
+      if (result == null) {
+        throw const FormatException('Spoken answer: no result');
+      }
+      await _settle([entry], reply);
+      return result.spoken;
+    });
+    if (judged is Err) await _queue(entry);
+    return judged;
+  }
 
   @override
   Future<Result<LessonResult>> completeLesson(LessonSummary summary) async {
     final lessonId = summary.lessonId;
     // Opened again, it is a new run.
     final store = _store();
-    if (store.runs.remove(lessonId) != null) await _keep(store);
+    final texts = store.readings.remove(lessonId) != null;
+    if (store.runs.remove(lessonId) != null || texts) await _keep(store);
     if (_fromServer(lessonId)) return _endOnServer(summary);
     final id = _completionIds[lessonId] ??= SettingsStorageService.randomId();
     final request = completionToJson(summary, id);
@@ -986,15 +1051,22 @@ final class LessonRepositoryImpl implements LessonRepository {
   /// `POST /app/sync`: the oldest answers first, a batch at a time, until none
   /// is left. Each answer leaves the phone once the server has said what it
   /// did with it; a request that fails whole leaves them all for the next try.
+  /// Each request asks too for the spoken answers the assistant judged since,
+  /// and with none to send, one goes to ask only that.
   Future<void> _sendAnswers() async {
+    var asked = false;
     while (!_syncBroken) {
       final batch = await _nextBatch();
-      if (batch.isEmpty) return;
+      final waiting = _store();
+      if (batch.isEmpty && (asked || waiting.awaiting.isEmpty)) return;
       final SyncReplyModel reply;
       try {
-        reply = await _remote.sync([
-          for (final entry in batch) asJsonMap(entry['request']),
-        ], sentAt: _now());
+        reply = await _remote.sync(
+          [for (final entry in batch) asJsonMap(entry['request'])],
+          sentAt: _now(),
+          judgedSince: waiting.awaiting.isEmpty ? null : waiting.syncedAt,
+        );
+        asked = true;
       } on ApiException catch (error, stackTrace) {
         _askedToWait = error.retryAfter;
         // The account was deleted while its token still works: the session
@@ -1010,7 +1082,8 @@ final class LessonRepositoryImpl implements LessonRepository {
         if (_syncBroken) return;
         rethrow;
       }
-      if (await _settle(batch, reply) == 0) {
+      final settled = await _settle(batch, reply, asked: true);
+      if (settled == 0 && batch.isNotEmpty) {
         throw const FormatException('Sync: no result for the answers sent');
       }
     }
@@ -1087,13 +1160,19 @@ final class LessonRepositoryImpl implements LessonRepository {
 
   /// Takes out of the queue every answer the server has decided on, whatever
   /// it decided, and returns how many. Its marking replaces the phone's where
-  /// the two differ.
+  /// the two differ. [asked] when the request asked also for what the
+  /// assistant judged since the last: only then, or with none waiting, does
+  /// this reply's time become the one to ask from.
   Future<int> _settle(
     List<Map<String, Object?>> batch,
-    SyncReplyModel reply,
-  ) async {
+    SyncReplyModel reply, {
+    bool asked = false,
+  }) async {
     final byId = {for (final result in reply.results) result.attemptId: result};
     final store = _store();
+    if (asked || store.awaiting.isEmpty) {
+      store.syncedAt = reply.serverTime ?? store.syncedAt;
+    }
     final settled = <Object?>{};
     final verdicts = <AttemptVerdict>[];
     for (final entry in batch) {
@@ -1101,29 +1180,40 @@ final class LessonRepositoryImpl implements LessonRepository {
       final result = byId[request['clientAttemptId']];
       if (result == null) continue;
       settled.add(entry['id']);
+      final lessonId = entry['lessonId']! as String;
+      final questionId = request.readString('questionVersionId') ?? '';
+      if (result.awaits) {
+        store.awaiting[result.attemptId] = {
+          'lessonId': lessonId,
+          'questionId': questionId,
+        };
+        continue;
+      }
       switch (result.status) {
         case SyncStatus.accepted || SyncStatus.duplicate:
           // The answer's points, for its run's end.
           if (result.xp case final xp? when xp > 0) {
-            store.addPoints(
-              entry['lessonId']! as String,
-              request.readString('runId'),
-              xp,
-            );
+            store.addPoints(lessonId, request.readString('runId'), xp);
           }
-          final correct = result.correct;
-          if (correct == null) continue;
-          final verdict = AttemptVerdict(
-            lessonId: entry['lessonId']! as String,
-            questionId: request['questionVersionId']! as String,
-            correct: correct,
-          );
-          verdicts.add(verdict);
-          _mark(store, verdict);
+          if (_verdictOf(result, lessonId, questionId) case final verdict?) {
+            verdicts.add(verdict);
+            _mark(store, verdict);
+          }
         case SyncStatus.rejected:
           AppLogger.warning('Sync: an answer refused, ${result.errorCode}');
-        case SyncStatus.unknown:
+        case SyncStatus.pendingAi || SyncStatus.unknown:
           AppLogger.warning('Sync: unknown status ${result.statusName}');
+      }
+    }
+    for (final result in reply.graded) {
+      if (result.awaits) continue;
+      final place = store.awaiting.remove(result.attemptId);
+      if ((place?.readString('lessonId'), place?.readString('questionId'))
+          case (final lessonId?, final questionId?)) {
+        if (_verdictOf(result, lessonId, questionId) case final verdict?) {
+          verdicts.add(verdict);
+          _mark(store, verdict);
+        }
       }
     }
     // A lesson's completion, the first time: its points join its run's.
@@ -1144,31 +1234,33 @@ final class LessonRepositoryImpl implements LessonRepository {
     return settled.length;
   }
 
-  /// The lesson's progress on the phone takes the server's marking of a
-  /// question it counted.
-  void _mark(LessonStoreModel store, AttemptVerdict verdict) {
-    final id = verdict.questionId;
-    final progress = store.progress(verdict.lessonId);
-    if (!progress.done.contains(id) ||
-        progress.uncounted.contains(id) ||
-        progress.pending.contains(id) ||
-        progress.right.contains(id) == verdict.correct) {
-      return;
-    }
-    AppLogger.warning('Sync: the server marked an answer the other way');
-    store.setProgress(
-      verdict.lessonId,
-      ExerciseProgress(
-        done: progress.done,
-        hinted: progress.hinted,
-        right: verdict.correct
-            ? {...progress.right, id}
-            : ({...progress.right}..remove(id)),
-        uncounted: progress.uncounted,
-        pending: progress.pending,
-        seconds: progress.seconds,
-      ),
+  /// What the server says of an answer; null when it marked none. An answer
+  /// the assistant won't judge has its word too: it counts neither way.
+  AttemptVerdict? _verdictOf(
+    SyncResultModel result,
+    String lessonId,
+    String questionId,
+  ) {
+    final byAssistant = result.review != null;
+    if (result.correct == null && !byAssistant) return null;
+    return AttemptVerdict(
+      lessonId: lessonId,
+      questionId: questionId,
+      correct: result.correct ?? false,
+      counted: result.correct != null,
+      byAssistant: byAssistant,
     );
+  }
+
+  /// The lesson's progress on the phone takes the server's marking.
+  void _mark(LessonStoreModel store, AttemptVerdict verdict) {
+    final before = store.progress(verdict.lessonId);
+    final after = before.marked(verdict);
+    if (after == before) return;
+    if (!verdict.byAssistant) {
+      AppLogger.warning('Sync: the server marked an answer the other way');
+    }
+    store.setProgress(verdict.lessonId, after);
   }
 
   @override
@@ -1191,8 +1283,9 @@ final class LessonRepositoryImpl implements LessonRepository {
     final done = progress(lessonId).done.length;
     LessonResume? resume;
     if (cached != null && done > 0) {
-      final total =
-          LessonModel(asJsonMap(cached)).own.readList('exercises')?.length ?? 0;
+      final total = lessonSteps(
+        LessonModel(asJsonMap(cached)).own,
+      ).values.expand((steps) => steps).length;
       if (total > done) {
         resume = LessonResume(question: done + 1, share: done / total);
       }
@@ -1215,6 +1308,7 @@ final class LessonRepositoryImpl implements LessonRepository {
     final store = _store();
     store.lessons.remove(lessonId);
     store.runs.remove(lessonId);
+    store.readings.remove(lessonId);
     await _keep(store);
   }
 

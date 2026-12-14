@@ -344,19 +344,15 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   /// The server's marking is the one that counts: where it differs from the
   /// phone's, the lesson's count takes it, and nothing on the screen changes.
   void _takeVerdict(AttemptVerdict verdict) {
-    final id = verdict.questionId;
-    if (verdict.lessonId != lessonId ||
-        !state.done.contains(id) ||
-        state.uncounted.contains(id) ||
-        state.pending.contains(id) ||
-        state.right.contains(id) == verdict.correct) {
-      return;
-    }
+    if (verdict.lessonId != lessonId) return;
+    final before = _progress;
+    final after = before.marked(verdict);
+    if (after == before) return;
     emit(
       state.copyWith(
-        right: verdict.correct
-            ? {...state.right, id}
-            : ({...state.right}..remove(id)),
+        right: after.right,
+        uncounted: after.uncounted,
+        pending: after.pending,
       ),
     );
   }
@@ -548,7 +544,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
         evaluation: () => judged,
         done: {...state.done, question.id},
         right: judged is SpokenAnswered ? {...state.right, question.id} : null,
-        uncounted: judged is ReviewQuotaOut
+        uncounted: judged is ReviewQuotaOut || judged is ReviewUnavailable
             ? {...state.uncounted, question.id}
             : null,
         pending: judged is ReviewLater ? {...state.pending, question.id} : null,
@@ -691,17 +687,16 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     await _showFrom(state.index + 1);
   }
 
-  Future<void> _saveProgress() => _lessons.saveProgress(
-    lessonId,
-    ExerciseProgress(
-      done: state.done,
-      hinted: state.hinted,
-      right: state.right,
-      uncounted: state.uncounted,
-      pending: state.pending,
-      seconds: _seconds,
-    ),
+  ExerciseProgress get _progress => ExerciseProgress(
+    done: state.done,
+    hinted: state.hinted,
+    right: state.right,
+    uncounted: state.uncounted,
+    pending: state.pending,
+    seconds: _seconds,
   );
+
+  Future<void> _saveProgress() => _lessons.saveProgress(lessonId, _progress);
 
   /// The big button: plays the clip, or stops it.
   Future<void> togglePlay() async {

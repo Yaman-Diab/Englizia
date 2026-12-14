@@ -127,7 +127,7 @@ class _PassageCardState extends State<PassageCard> {
                     const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
-                      passage.title,
+                      passage.title ?? '',
                       locale: const Locale('en'),
                       textDirection: TextDirection.ltr,
                       maxLines: 1,
@@ -290,15 +290,17 @@ class _WholePassage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        passage.title,
-                        locale: const Locale('en'),
-                        style: texts.title,
+                    if (passage.title case final title?) ...[
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          locale: const Locale('en'),
+                          style: texts.title,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                     ValueListenableBuilder(
                       valueListenable: clip,
                       builder: (context, clip, _) => _PassageText(

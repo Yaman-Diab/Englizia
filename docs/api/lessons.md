@@ -174,6 +174,18 @@ From the backend's notes B-24a and B-24b (2026-11-27), tried on the dev server a
 | `repeat_sentence` | `{sentence: {source, textEn, textAr, audioMediaId, startMs, endMs, words[]}}` | `{wordCounts[]}` | The sentence's words are its `textEn` split at its spaces. A reader's sentence (`source` set) is a stretch of its lesson's whole sound, played from `startMs` to `endMs`; one written for the question has its own file. Sent as `{heard: [[0, 1, 3]]}`, the places of the words heard, or `{skipped: true}` |
 | `shadowing` | `{mode, sentences[]}`, each as above: sentences of the unit's readers, stretches of one sound, each word with its time; `mode` is `repeat_after_me`, `synced` or `no_text` | `{wordCounts[]}` | The question opens the shadowing screens on its own sentences, in the way `mode` names (the learner may change it): each is said as often as wanted, and coming back answers with each sentence's best try. Sent as `{heard: [[0, 1], [0, 2, 3]]}`, a list for each sentence in their order, whatever was heard, or `{skipped: true}`. Right when the words heard of all of them reach `speechAcceptPercent` (17 of 20 at 70%, as the server found). Sentences of more than one sound, or with no times, can't be run: the question is left out (STATUS D-140) |
 
+### The templates of the app's 0.5.0 (from the document)
+
+From `docs/api/openapi.json` (2026-12-14). The dev server's `templateMinVersions` names all five at `0.5.0` (`test/fixtures/api/app_system_config_ai.json`), which the app's version now is, and no lesson of it has one yet: their shapes are the document's, tried by tests only (`test/features/lessons/data/spec_templates.dart`, STATUS D-148).
+
+| Template | `body` | `answerKey` | The app |
+|---|---|---|---|
+| `translation` | `{sentenceAr}` | `{answers[], typoTolerance}` | «ترجم»: marked as any typed answer. Sent as `{text}`, 200 letters at most |
+| `error_correction` | `{words[], options[{id, text}]}` | `{wordIndex, optionId}` | The wrong word, then its correction among the options. Sent as `{wordIndex, optionId}`, right only together |
+| `dialogue_completion` | `{character{name, imageMediaId}, lines[{speaker, text}], options[]}`; `speaker` is `character` or `learner` | `{optionId}` | The learner's line with no `text` is the one to fill (`ASSUMPTION(api)`, question 13); one with a text shows as already said. Sent as `{optionId}` |
+| `reading_comprehension` | `{passage{titleEn?, textEn, audioMediaId?}, items[{prompt, options[], explanationAr?}]}` | `{choices[]}`, an option's id for each item | Each item is a step of its own under the text (S §7.3), checked alone; the question's hint and explanation serve an item with none of its own. The choices wait on the phone, through a stop, until each item has one, and go as one answer, `{choices[]}`. To the server it is one question: one item wrong makes it wrong, while the lesson's end counts the steps the learner saw |
+| `speak_answer` | `{promptEn, promptAudioMediaId, allowTyping}` | `{modelAnswerEn}`, not shown | Shown only where `system/config`'s `aiEnabled.grading` is true. Judged by `POST …/speak-answers` (below). Sent as `{text, typed}`, 200 letters at most (`ASSUMPTION(api)`, question 13), or `{skipped: true}` |
+
 **A typed answer** is marked by the backend's own rule (their grading document, B-20), written again in `text_answers.dart`. The contract is their cases file, kept as `test/fixtures/grading/text-answers.cases.json` (version 1) and run whole by a test: lower case, an apostrophe only between two letters, anything that isn't a letter or a digit a space; each of 49 short forms equal to its readings both ways (`I'm` = `I am`, `don't` = `do not` = `dont`, never `its`, `were` or `wont`); every answer tried for an exact match before any slip; then one slip (a letter added, dropped, changed, or two changed over) in one word of `typoMinLetters` letters or more, the apostrophe not counted, where the question's `typoTolerance` is on, and never in a unit's test. Dart has no NFKC, which the rule begins with: the app turns full-width letters and joined pairs alone (STATUS D-140).
 
 **The two numbers** come from `system/config` (`typoMinLetters` 5, `speechAcceptPercent` 70 on the dev server; `app_system_config_templates.json`), asked for beside a lesson with questions and kept with it, as are the points a right answer earns (`xpValues`, [progress.md](progress.md)). With none to be had no slip is forgiven on the phone, and a sentence to say, which then can't be judged, is left out.
@@ -186,7 +198,7 @@ From the backend's notes B-24a and B-24b (2026-11-27), tried on the dev server a
 
 ## The app's own shape (proposed)
 
-The templates and lesson types the server doesn't have yet come from the mock in this shape, which is also the one the server's lesson is put in. Its fields are those of the content package (server doc §20.6), under the API's rules (`README.md`): camelCase, lower-camel enum values, absolute media URLs. So `instruction_ar` is `instructionAr`, `book_ref` is `bookRef`, `multiple_choice` is `multipleChoice`. The backend sends each new template's shape, answer and marking rule before the app needs it; until then these are the app's guesses.
+The lesson types the server doesn't have yet come from the mock in this shape, which is also the one the server's lesson is put in. Its fields are those of the content package (server doc §20.6), under the API's rules (`README.md`): camelCase, lower-camel enum values, absolute media URLs. So `instruction_ar` is `instructionAr`, `book_ref` is `bookRef`, `multiple_choice` is `multipleChoice`. The backend sends each new template's shape, answer and marking rule before the app needs it; until then these are the app's guesses.
 
 ### Response `200`
 
@@ -544,21 +556,24 @@ The last question is done. Sent after the lesson's answers, and returns the offi
 
 Open with the backend team: what counts as completing a lesson with content before its exercises (S §7.6: 80% of a video and so on) is the server's, and needs the watching reported somewhere; no endpoint exists for that.
 
-## `POST /api/v1/app/lessons/{lessonId}/answers/spoken-review`
+## `POST /api/v1/app/speak-answers`
 
-The learner's own words on a `speakAnswer` question, judged by the server's AI while they wait, with `{attemptId, lessonVersion, questionId, answer: {text, typed}, hinted}`. Only the words are sent, never a recording. The app holds no AI key (S §16.3). Proposed.
+The learner's own words on a `speak_answer` question, judged by the server's AI while they wait: `{sentAt, attempt}`, `attempt` being the sync's own (below), and the answer is the sync's too. Only the words are sent, never a recording. The app holds no AI key (S §16.3). From the document: the dev server has the judging off (`aiEnabled.grading`), so it was never answered (STATUS D-148).
 
-| `outcome` | With | The app |
-|---|---|---|
-| `answered` | `note`, `better?`, and `misconceptions[]` for the server's own use | Shows the note and the better form, and moves on |
-| `offTopic` | `note` | Neutral: another try or a skip, not counted, and the question stays |
-| `quotaOut` | | Says the day's allowance is over, and moves on, uncounted |
+Its result's `evaluation` is `{state, reason, noteAr, betterEn, concepts[], gradedAt}`; `concepts` isn't read.
 
-On any failure the learner reads "we'll check it later, and it won't count as wrong". The answer isn't kept: the server has no such template yet, and will take it through the sync with a `pending_ai` status when it has (STATUS D-123).
+| Result | The app |
+|---|---|
+| `isCorrect: true` | «أجبت عن السؤال», with the note and the better form where they are, and moves on |
+| `isCorrect: false` | «لم تجب عن السؤال» with the note: another try or a skip, and the question stays. Another try is another answer of the same run |
+| `pending_ai`, or an evaluation still `pending` | "We'll check it later, and it won't count as wrong", and moves on. The server has the answer: its judging is asked for with the sync (`lastSyncAt`) |
+| `ungradable`, for `daily_limit` | The day's allowance is over: skipped, uncounted |
+| `ungradable` for any other reason, or `rejected` | «تقييم هذه الإجابة غير متاح»: skipped, uncounted |
+| Any failure | As `pending_ai` to the learner. The answer is kept and goes through the sync, under the same `clientAttemptId` |
 
 ## `POST /api/v1/app/sync` (live)
 
-The answers kept on the phone, together. An answer is marked on the phone at «تحقق», kept in a queue under a new id, and sent when the phone can; the server marks it again on the version the learner saw, and keeps it once however often it comes. Only questions of the templates the server marks go (the six basic ones and `0.4.0`'s six): an answer to any other is neither kept nor sent, as the server would refuse it. Nothing of the placement test goes here.
+The answers kept on the phone, together. An answer is marked on the phone at «تحقق», kept in a queue under a new id, and sent when the phone can; the server marks it again on the version the learner saw, and keeps it once however often it comes. An answer the server has no shape for is neither kept nor sent, as it would be refused. Nothing of the placement test goes here.
 
 ```json
 { "sentAt": "2026-11-20T14:00:05.000Z",
@@ -571,9 +586,10 @@ The answers kept on the phone, together. An answer is marked on the phone at «�
 | `clientAttemptId` | A UUID made at «تحقق», the same on every send |
 | `lessonVersionId`, `questionVersionId` | The lesson's and the question's `versionId`, as the learner saw them. An old version is always taken, so a changed lesson never empties the queue |
 | `runId` | A UUID for one go at the lesson: made with its first answer, kept through a stop, and new once the lesson is finished. The server tells a first try by it |
-| `answer` | One field: `{optionId}`, `{gaps[]}` (each card's text as it came), `{chips[]}` (as placed), `{pairs[]}`, and for `0.4.0`'s templates `{text}`, `{sentences[]}`, `{heard[[]]}` or `{skipped: true}` |
+| `answer` | One field: `{optionId}`, `{gaps[]}` (each card's text as it came), `{chips[]}` (as placed), `{pairs[]}`, and for the later templates `{text}`, `{sentences[]}`, `{heard[[]]}`, `{wordIndex, optionId}`, `{choices[]}`, `{text, typed}` or `{skipped: true}` |
 | `hintsUsed` | 0 to 10. The app has one hint a question: 1 when it was opened |
 | `clientCreatedAt`, `sentAt` | The phone's clock in UTC, ending in `Z`; the server corrects a wrong clock by `sentAt` |
+| `lastSyncAt` | The `serverTime` of the reply before, as the server wrote it, and only while a spoken answer waits for its judging: `graded` then has what was judged since. With no answer to send, one request goes to ask only that. The dev server takes it, and refuses one that isn't a time (`400`, 2026-12-14) |
 
 **A matching.** The app corrects each pair as it is made (S §7.3), so its pairs always end right, while the server marks one whole answer and refuses one where a place is used twice (`question.answer_invalid`, checked on the dev server). So with no mistake the key goes; with one, the word's first wrong try goes as its two pairs changed over, each pair once at most. Question 2. Its sheet says «أكملت المطابقة» either way, and with a mistake names under «أخطأت فيها أول مرة:» each pair missed at the first try, its word and what goes with it (a picture by its name), with no points shown, as the server counts the question wrong.
 
@@ -590,7 +606,8 @@ The answers kept on the phone, together. An answer is marked on the phone at «�
 | `accepted` | Takes it off the phone. Where `isCorrect` differs from the phone's marking, the lesson's count takes the server's, with no word to the learner |
 | `duplicate` | The same: the reply carries its first marking |
 | `rejected` | Takes it off the phone and logs `error.code`: `validation.failed`, `lesson.version_unknown`, `enrollment.not_found`, `question.version_unknown` or `question.answer_invalid` |
-| Any other | Takes it off the phone, keeps its own marking, and logs it. `pending_ai` will come with the AI's templates |
+| `pending_ai` | Takes it off the phone, and remembers it: its judging comes in a later reply's `graded[]` (`{clientAttemptId, isCorrect, evaluation}`), and the lesson's count takes it then, or leaves the question out when it can't be judged |
+| Any other | Takes it off the phone, keeps its own marking, and logs it |
 
 An answer the reply doesn't mention stays for the next send. `lessons`, `units` and `levels` say what the answers completed and opened; the app doesn't read them, as home and the unit ask the map again when the learner comes back ([home.md](home.md)). Fields it doesn't know are ignored.
 
@@ -606,7 +623,7 @@ When the request fails whole, the server keeps nothing:
 
 When it is sent: as each answer is checked, when the app opens with a session, when the connection returns, when a lesson ends, and every 3 minutes while the app is open. One send at a time, the oldest answers first, 200 at most in a request.
 
-Each answer is kept under its account's id (`user.id` of the sign-in's `TokenResponse`), apart from the account's other data, so that signing out or in clears neither (the backend's note B-28, 2026-11-23). Only the account in use sends its own: the server keeps an answer for the token's owner, so another learner's waits on the phone until they sign in again. Signing out tries to send first (5 seconds at most), then keeps what is left. A session that ended (`401 auth.refresh_token_invalid`) and a trial account keep theirs too. The phone forgets an account's answers in two cases only: a guest who signs out, as the server deletes its account and answers (B-09), and `404 user.not_found`. An answer kept before answers had an owner goes with whoever is signed in. Nothing goes in the request but `sentAt` and `attempts`.
+Each answer is kept under its account's id (`user.id` of the sign-in's `TokenResponse`), apart from the account's other data, so that signing out or in clears neither (the backend's note B-28, 2026-11-23). Only the account in use sends its own: the server keeps an answer for the token's owner, so another learner's waits on the phone until they sign in again. Signing out tries to send first (5 seconds at most), then keeps what is left. A session that ended (`401 auth.refresh_token_invalid`) and a trial account keep theirs too. The phone forgets an account's answers in two cases only: a guest who signs out, as the server deletes its account and answers (B-09), and `404 user.not_found`. An answer kept before answers had an owner goes with whoever is signed in. Nothing goes in the request but `sentAt`, `attempts` and `lastSyncAt`.
 
 ## Answered by the backend (2026-11-23)
 
@@ -638,3 +655,4 @@ Each answer is kept under its account's id (`user.id` of the sign-in's `TokenRes
 10. Answered (2026-11-29): a lesson whose questions are all hidden doesn't complete, and keeps the next one locked (above). «He plays, she works» was named here by mistake: it sends 1 of its 5 at `0.2.0`.
 11. Two phones in one run (STATUS D-137): a phone with an answer still waiting, offline, while the other carries the run on, may send the same question under the same `runId` as the other did. Which answer counts, the first to arrive or the first given (`clientCreatedAt`), and is the other `duplicate`? And an answer sent under a run the server has completed already (the first phone carrying on from its own copy after the second finished): is it a later run's, a new run's, or refused?
 12. A matching counted pair by pair (asked 2026-12-13): today one pair wrong at the first try makes the whole question wrong, its points lost and the mistake on the question's concept. Could the server count each pair at its first try (4 of 5 right, points by the share right), and put on the mistake bank only the words missed? The app already sends each word's first wrong try; it would need the pairs' results back in the answer's result (STATUS D-146).
+13. The templates of `0.5.0`: in a `dialogue_completion`, is the line to fill the `learner` line with no `text`, and is there always exactly one? How long may a spoken answer's `text` be (the app stops at 200 letters, as for a typed one)? Does a lesson complete without its `speak_answer` questions where `aiEnabled.grading` is off, as S §16.2 asks? And can a unit's test or the mistake bank carry `reading_comprehension` or `speak_answer`? The app asks a test's text whole; a concept whose question is a text is shown with no question, and neither shows a spoken answer (STATUS D-148).

@@ -938,12 +938,12 @@ void main() {
     test('a status from a later server is unknown, with its name', () {
       final result = SyncResultModel.fromJson(const {
         'clientAttemptId': 'a',
-        'status': 'pending_ai',
+        'status': 'held',
         'isCorrect': null,
       });
 
       expect(result.status, SyncStatus.unknown);
-      expect(result.statusName, 'pending_ai');
+      expect(result.statusName, 'held');
     });
 
     test('a request refused whole names the answer by its place', () {

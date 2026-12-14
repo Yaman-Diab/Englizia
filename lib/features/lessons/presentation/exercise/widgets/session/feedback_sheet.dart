@@ -138,7 +138,8 @@ class _FeedbackSheetState extends State<FeedbackSheet>
       ReviewPending() ||
       ReviewLater() ||
       SpokenOffTopic() ||
-      ReviewQuotaOut() => colors.info,
+      ReviewQuotaOut() ||
+      ReviewUnavailable() => colors.info,
       SpeechEvaluation(correct: false) => colors.info,
       _ when evaluation.correct => colors.success,
       _ => colors.error,
@@ -333,10 +334,12 @@ class _Content extends StatelessWidget {
         ),
       );
     }
-    if (evaluation is ReviewQuotaOut) {
+    if (evaluation is ReviewQuotaOut || evaluation is ReviewUnavailable) {
       return _Waiting(
         tone: tone,
-        title: 'lesson_fb_quota'.tr(),
+        title: evaluation is ReviewQuotaOut
+            ? 'lesson_fb_quota'.tr()
+            : 'lesson_fb_unjudged'.tr(),
         leading: Container(
           width: _Mark.size,
           height: _Mark.size,
@@ -362,7 +365,7 @@ class _Content extends StatelessWidget {
       return _SpeechRetry(
         tone: tone,
         title: 'lesson_fb_off_title'.tr(),
-        body: evaluation.note,
+        body: evaluation.note ?? 'lesson_fb_off_body'.tr(),
         icon: Icons.info_outline_rounded,
       );
     }
@@ -458,7 +461,10 @@ class _Content extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           _EnglishLine(parts: [AnswerPart(other)]),
         ],
-        if (evaluation case SpokenAnswered(:final note, :final better)) ...[
+        if (evaluation case SpokenAnswered(
+          :final note,
+          :final better,
+        ) when note != null || better != null) ...[
           const SizedBox(height: AppSpacing.md),
           _AiNote(note: note, better: better),
         ],
@@ -1074,13 +1080,14 @@ class _ExplainButton extends StatelessWidget {
 class _AiNote extends StatelessWidget {
   const _AiNote({required this.note, required this.better});
 
-  final String note;
+  final String? note;
   final String? better;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
+    final note = this.note;
     final better = this.better;
     return Container(
       width: double.infinity,
@@ -1111,12 +1118,14 @@ class _AiNote extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            note,
-            textDirection: TextDirection.rtl,
-            style: texts.caption.copyWith(color: colors.textPrimary),
-          ),
+          if (note != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              note,
+              textDirection: TextDirection.rtl,
+              style: texts.caption.copyWith(color: colors.textPrimary),
+            ),
+          ],
           if (better != null) ...[
             const SizedBox(height: AppSpacing.sm),
             _Caption('lesson_fb_ai_better'.tr()),

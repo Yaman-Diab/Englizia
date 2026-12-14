@@ -121,6 +121,20 @@ final class ShadowingDraft extends ExerciseDraft {
   List<Object?> get props => [heard];
 }
 
+/// The choice of each of a text's questions, in their order. They are steps of
+/// their own here, and one question to the server, which takes them together.
+final class ReadingDraft extends ExerciseDraft {
+  const ReadingDraft(this.optionIds);
+
+  final List<String> optionIds;
+
+  @override
+  bool get isComplete => true;
+
+  @override
+  List<Object?> get props => [optionIds];
+}
+
 /// «تخطَّ» or «لا أستطيع التحدث الآن» on a question to say aloud: the server
 /// takes it as an answer, counts it for nothing, and the lesson completes.
 final class SkippedDraft extends ExerciseDraft {
@@ -316,11 +330,11 @@ final class CorrectionEvaluation extends Evaluation {
 }
 
 /// The server's AI found the question answered, and has a word on how: [note],
-/// and a [better] way to say it when there is one.
+/// and a [better] way to say it, when there is one.
 final class SpokenAnswered extends Evaluation {
-  const SpokenAnswered({required this.note, this.better});
+  const SpokenAnswered({this.note, this.better});
 
-  final String note;
+  final String? note;
   final String? better;
 
   @override
@@ -333,9 +347,9 @@ final class SpokenAnswered extends Evaluation {
 /// It heard an answer to something else. Not wrong, and not counted: another
 /// try, or moving on (S §16.2).
 final class SpokenOffTopic extends Evaluation {
-  const SpokenOffTopic({required this.note});
+  const SpokenOffTopic({this.note});
 
-  final String note;
+  final String? note;
 
   @override
   bool get correct => false;
@@ -347,6 +361,18 @@ final class SpokenOffTopic extends Evaluation {
 /// The day's AI allowance has run out: the question is skipped, uncounted.
 final class ReviewQuotaOut extends Evaluation {
   const ReviewQuotaOut();
+
+  @override
+  bool get correct => false;
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// The answer won't be judged, now or later, as for a guest, who has no
+/// assistant: the question is skipped, uncounted.
+final class ReviewUnavailable extends Evaluation {
+  const ReviewUnavailable();
 
   @override
   bool get correct => false;
@@ -389,14 +415,29 @@ final class AttemptVerdict extends Equatable {
     required this.lessonId,
     required this.questionId,
     required this.correct,
+    this.counted = true,
+    this.byAssistant = false,
   });
 
   final String lessonId;
   final String questionId;
   final bool correct;
 
+  /// False when the assistant won't judge it after all: it counts neither way.
+  final bool counted;
+
+  /// The assistant's word on the learner's own words, which settles an answer
+  /// left waiting for it.
+  final bool byAssistant;
+
   @override
-  List<Object?> get props => [lessonId, questionId, correct];
+  List<Object?> get props => [
+    lessonId,
+    questionId,
+    correct,
+    counted,
+    byAssistant,
+  ];
 }
 
 /// What a learner can report about a question (S §18).
@@ -460,6 +501,26 @@ final class ExerciseProgress extends Equatable {
   final int seconds;
 
   bool get isEmpty => done.isEmpty && hinted.isEmpty;
+
+  /// With the server's marking of one of its questions, and the same where
+  /// that changes nothing: one not answered, one counted neither way, or one
+  /// waiting for the assistant, which only the assistant's word settles.
+  ExerciseProgress marked(AttemptVerdict verdict) {
+    final id = verdict.questionId;
+    if (!done.contains(id) ||
+        uncounted.contains(id) ||
+        pending.contains(id) != verdict.byAssistant) {
+      return this;
+    }
+    return ExerciseProgress(
+      done: done,
+      hinted: hinted,
+      right: verdict.correct ? {...right, id} : ({...right}..remove(id)),
+      uncounted: verdict.counted ? uncounted : {...uncounted, id},
+      pending: {...pending}..remove(id),
+      seconds: seconds,
+    );
+  }
 
   @override
   List<Object?> get props => [done, hinted, right, uncounted, pending, seconds];

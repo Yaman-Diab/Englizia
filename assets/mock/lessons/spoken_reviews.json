@@ -1,14 +1,41 @@
 {
   "answered": {
-    "outcome": "answered",
-    "note": "إجابتك واضحة وتجيب عن السؤال. بعد usually نستخدم الفعل بصيغته البسيطة: visit لا visiting.",
-    "better": "I usually visit my grandparents on Fridays."
+    "status": "accepted",
+    "isCorrect": true,
+    "xp": 2,
+    "evaluation": {
+      "state": "graded",
+      "reason": null,
+      "noteAr": "إجابتك واضحة وتجيب عن السؤال. بعد usually نستخدم الفعل بصيغته البسيطة: visit لا visiting.",
+      "betterEn": "I usually visit my grandparents on Fridays.",
+      "concepts": [],
+      "gradedAt": null
+    }
   },
   "offTopic": {
-    "outcome": "offTopic",
-    "note": "السؤال عمّا تفعله عادةً يوم الجمعة. جرّب أن تبدأ بـ: On Fridays, I usually…"
+    "status": "accepted",
+    "isCorrect": false,
+    "xp": 0,
+    "evaluation": {
+      "state": "graded",
+      "reason": null,
+      "noteAr": "السؤال عمّا تفعله عادةً يوم الجمعة. جرّب أن تبدأ بـ: On Fridays, I usually…",
+      "betterEn": null,
+      "concepts": [],
+      "gradedAt": null
+    }
   },
   "quotaOut": {
-    "outcome": "quotaOut"
+    "status": "accepted",
+    "isCorrect": null,
+    "xp": null,
+    "evaluation": {
+      "state": "ungradable",
+      "reason": "daily_limit",
+      "noteAr": null,
+      "betterEn": null,
+      "concepts": [],
+      "gradedAt": null
+    }
   }
 }

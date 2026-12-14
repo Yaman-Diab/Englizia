@@ -37,8 +37,10 @@ abstract interface class LessonRepository {
   Future<Result<bool>> reviewAttempt(ExerciseAttempt attempt, String attemptId);
 
   /// Asks the server's AI to judge the learner's own words: [SpokenAnswered],
-  /// [SpokenOffTopic] or [ReviewQuotaOut]. When it can't, the answer stays on the
-  /// phone to be judged later, and the failure says so.
+  /// [SpokenOffTopic], [ReviewQuotaOut] or [ReviewUnavailable], or
+  /// [ReviewLater] when the server has it and will judge it later. When the
+  /// server can't be reached the answer stays on the phone to go with the
+  /// others, and the failure says so. Judged later, it comes in [verdicts].
   Future<Result<Evaluation>> reviewSpoken(ExerciseAttempt attempt);
 
   /// Tells the server the lesson is done, once it has the answers, and returns

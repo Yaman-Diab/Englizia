@@ -190,13 +190,23 @@ class _Remote implements LessonRemoteDataSource {
   }
 
   @override
-  Future<Evaluation> reviewSpoken(
-    String lessonId,
-    Map<String, Object?> request,
-  ) async {
+  Future<SyncReplyModel> speakAnswer(
+    Map<String, Object?> attempt, {
+    required DateTime sentAt,
+  }) async {
     if (offline) throw const NetworkException('connectionError');
-    reviewed.add(request);
-    return const SpokenAnswered(note: 'A note.');
+    reviewed.add(attempt);
+    return SyncReplyModel([
+      SyncResultModel(
+        attemptId: attempt['clientAttemptId']! as String,
+        status: SyncStatus.accepted,
+        correct: true,
+        review: const SpokenReviewModel(
+          state: SpokenReview.graded,
+          note: 'A note.',
+        ),
+      ),
+    ]);
   }
 
   @override
@@ -209,6 +219,7 @@ class _Remote implements LessonRemoteDataSource {
   Future<SyncReplyModel> sync(
     List<Map<String, Object?>> attempts, {
     required DateTime sentAt,
+    String? judgedSince,
   }) async {
     if (offline) throw const NetworkException('connectionError');
     batches.add(attempts);
@@ -1065,29 +1076,6 @@ void main() {
       expect(LessonModel(withAi(null)).toEntity('s').exercises, hasLength(1));
     });
 
-    test('what the AI says is read by its outcome', () {
-      expect(
-        spokenReviewFromJson({
-          'outcome': 'answered',
-          'note': 'n',
-          'better': 'b',
-        }),
-        const SpokenAnswered(note: 'n', better: 'b'),
-      );
-      expect(
-        spokenReviewFromJson({'outcome': 'offTopic', 'note': 'n'}),
-        const SpokenOffTopic(note: 'n'),
-      );
-      expect(
-        spokenReviewFromJson({'outcome': 'quotaOut'}),
-        const ReviewQuotaOut(),
-      );
-      expect(
-        () => spokenReviewFromJson({'outcome': 'new'}),
-        throwsFormatException,
-      );
-    });
-
     test('a spoken answer is sent as its words, never more', () {
       const attempt = ExerciseAttempt(
         lessonId: 'les',
@@ -1777,7 +1765,10 @@ void main() {
       () async {
         expect(repository.onPhone('never'), const LessonOnPhone());
 
-        final total = remote.lesson.readList('exercises')!.length;
+        // As the learner counts them: each of a text's questions is one.
+        final total = LessonModel(
+          remote.lesson,
+        ).toEntity('seed').exercises.length;
         await repository.saveProgress(
           'les',
           const ExerciseProgress(done: {'q1', 'q2'}),
@@ -2703,16 +2694,17 @@ void main() {
       expect(remote.sent, isEmpty);
     });
 
-    test('a spoken answer the server missed is not kept', () async {
+    test('a spoken answer the server missed goes with the others', () async {
       remote.offline = true;
       final result = await repository.reviewSpoken(spoken);
       await settle();
       expect(result, isA<Err<Evaluation>>());
+      expect(unsent(), hasLength(1));
 
       remote.offline = false;
       await repository.sendSaved();
 
-      expect(remote.sent, isEmpty);
+      expect(remote.sent.single['questionVersionId'], spoken.questionId);
       expect(unsent(), isEmpty);
     });
 
@@ -3644,13 +3636,14 @@ void main() {
         expect(remote.sent.last['runId'], isNot(first.single));
       });
 
-      test('a template the server doesn\u2019t mark is not kept', () async {
+      test('an answer the server has no shape for is not kept', () async {
         await repository.saveAttempt(
           const ExerciseAttempt(
             lessonId: 'les',
             lessonVersion: 3,
-            questionId: 'q14',
-            draft: TextDraft('I go to work by bus every day.'),
+            // The mock's corrections have no ids to send.
+            questionId: 'q15',
+            draft: CorrectionDraft(tokenId: 't2', replacement: "doesn't"),
             hinted: false,
           ),
         );

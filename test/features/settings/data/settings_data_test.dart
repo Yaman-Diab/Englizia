@@ -481,7 +481,7 @@ void main() {
       // that template's questions out.
       final least = asJsonMap(
         asJsonMap(
-          ApiClient.unwrap(apiFixture('app_system_config_templates')),
+          ApiClient.unwrap(apiFixture('app_system_config_ai')),
         )['templateMinVersions'],
       );
       final version = RegExp(
@@ -489,20 +489,7 @@ void main() {
         multiLine: true,
       ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1)!;
       final own = AppVersion.tryParse(version)!;
-      for (final template in const [
-        'multiple_choice',
-        'picture_choice',
-        'gap_choice',
-        'word_order',
-        'matching',
-        'listen_choose',
-        'listen_write',
-        'gap_typing',
-        'sentence_order',
-        'shadowing',
-        'repeat_sentence',
-        'spelling',
-      ]) {
+      for (final template in serverTemplates) {
         final needed = AppVersion.tryParse(least.readString(template))!;
         expect(own.compareTo(needed) >= 0, isTrue, reason: template);
       }

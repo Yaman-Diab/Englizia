@@ -246,6 +246,12 @@ class _Questions extends StatelessWidget {
       onSlow: cubit.playSlow,
       onStop: cubit.stopAudio,
     );
+    // A text's questions come with the text over each of them.
+    final pinned = exercisePinned(
+      question,
+      clip,
+      screenHeight: MediaQuery.sizeOf(context).height,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -275,6 +281,10 @@ class _Questions extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (pinned != null) ...[
+                      SizedBox(height: pinned.height, child: pinned.child),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                     Semantics(
                       header: true,
                       child: Text(

@@ -707,14 +707,19 @@ final class ErrorCorrectionExercise extends Exercise {
   ];
 }
 
-/// A line of a conversation: the character's, or the learner's to fill.
+/// A line of a conversation: the character's, the learner's to fill, or one
+/// the learner has already said.
 final class DialogueLine extends Equatable {
   const DialogueLine.character(this.text) : isLearner = false;
 
   const DialogueLine.learner() : text = '', isLearner = true;
 
+  const DialogueLine.said(this.text) : isLearner = true;
+
   final String text;
   final bool isLearner;
+
+  bool get isBlank => isLearner && text.isEmpty;
 
   @override
   List<Object?> get props => [text, isLearner];
@@ -753,13 +758,13 @@ final class DialogueExercise extends ChoiceExercise {
 final class ReadingPassage extends Equatable {
   const ReadingPassage({
     required this.id,
-    required this.title,
     required this.text,
+    this.title,
     this.audioUrl,
   });
 
   final String id;
-  final String title;
+  final String? title;
   final String text;
   final String? audioUrl;
 
@@ -813,12 +818,16 @@ final class SpeakAnswerExercise extends Exercise {
     required super.instruction,
     required this.ask,
     this.audioUrl,
+    this.canType = true,
     super.hint,
     super.bookReference,
   });
 
   final String ask;
   final String? audioUrl;
+
+  /// Whether it may be written instead of said.
+  final bool canType;
 
   @override
   String? get clipUrl => audioUrl;
@@ -833,5 +842,5 @@ final class SpeakAnswerExercise extends Exercise {
   bool get isSpeech => true;
 
   @override
-  List<Object?> get props => [...super.props, ask, audioUrl];
+  List<Object?> get props => [...super.props, ask, audioUrl, canType];
 }
