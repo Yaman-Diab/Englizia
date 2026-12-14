@@ -1,0 +1,256 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a1f250-15ea-702a-9a10-4f74ae9d6a1a",
+    "versionId": "01a1f250-1663-768e-9ee7-1c570a998fcb",
+    "versionNo": 1,
+    "unitId": "01a1f250-15db-7d0d-a61e-be2b3daf4ac9",
+    "trackId": "01a1f250-159d-7f56-ab10-3620890bf827",
+    "type": "grammar_video",
+    "titleAr": "حيوانات البيت",
+    "titleEn": "Pets",
+    "objectiveAr": "أن تعرف أسماء حيوانات البيت.",
+    "objectiveEn": null,
+    "minutes": 5,
+    "bookPages": null,
+    "publishedAt": "2026-11-19T05:38:17.313Z",
+    "presenter": null,
+    "content": {
+      "type": "grammar_video",
+      "withVideo": false,
+      "video": null,
+      "ruleCard": {
+        "summaryAr": "نقول It is a ثم اسم الحيوان.",
+        "forms": [
+          [
+            "قطة",
+            "It is a [cat]."
+          ],
+          [
+            "كلب",
+            "It is a [dog]."
+          ],
+          [
+            "عصفور",
+            "It is a [bird]."
+          ]
+        ],
+        "examples": [
+          {
+            "textEn": "It is a cat.",
+            "highlight": [
+              3
+            ],
+            "translationAr": "إنها قطة.",
+            "audioMediaId": "01a1f250-15f6-708e-a98b-24eae5b55f82"
+          },
+          {
+            "textEn": "It is a dog.",
+            "highlight": [
+              3
+            ],
+            "translationAr": "إنه كلب.",
+            "audioMediaId": "01a1f250-15fb-7c99-903e-96a6975a5567"
+          },
+          {
+            "textEn": "It is a fish.",
+            "highlight": [
+              3
+            ],
+            "translationAr": "إنها سمكة.",
+            "audioMediaId": "01a1f250-1601-745b-b244-d80ef26683a6"
+          }
+        ]
+      },
+      "card": "rule",
+      "letterCard": null
+    },
+    "questions": [
+      {
+        "versionId": "01a1f250-1662-706d-bcdc-864192b3f3e3",
+        "template": "picture_choice",
+        "instructionAr": "اختر الصورة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "هذه هي القطة: cat.",
+        "bookPages": null,
+        "body": {
+          "prompt": "Where is the cat?",
+          "promptAudioMediaId": "01a1f250-161e-7c57-be90-300e5f8af4d3",
+          "options": [
+            {
+              "id": "a",
+              "imageMediaId": "01a1f250-1613-7a48-a2de-e6542ca7c82c"
+            },
+            {
+              "id": "b",
+              "imageMediaId": "01a1f250-1617-7fb7-897f-98ec9647312a"
+            },
+            {
+              "id": "c",
+              "imageMediaId": "01a1f250-161a-789d-ac4f-07a60daedded"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a1f250-1662-7564-ace6-31c2fb973ad4",
+        "template": "listen_choose",
+        "instructionAr": "استمع واختر ما سمعته",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "سمعت dog: كلب.",
+        "bookPages": null,
+        "body": {
+          "audioMediaId": "01a1f250-1632-705b-870c-2340c4791334",
+          "transcript": "dog",
+          "options": [
+            {
+              "id": "a",
+              "text": "dog"
+            },
+            {
+              "id": "b",
+              "text": "cat"
+            },
+            {
+              "id": "c",
+              "text": "fish"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a1f250-1662-7375-bd81-e0b6d2164332",
+        "template": "matching",
+        "instructionAr": "طابق كل كلمة بمعناها",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "cat قطة، وdog كلب، وbird عصفور.",
+        "bookPages": null,
+        "body": {
+          "rightKind": "image",
+          "left": [
+            "cat",
+            "dog",
+            "bird"
+          ],
+          "right": [
+            {
+              "text": null,
+              "imageMediaId": "01a1f250-1613-7a48-a2de-e6542ca7c82c"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a1f250-1617-7fb7-897f-98ec9647312a"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a1f250-161a-789d-ac4f-07a60daedded"
+            }
+          ]
+        },
+        "answerKey": {
+          "pairs": [
+            0,
+            1,
+            2
+          ]
+        }
+      },
+      {
+        "versionId": "01a1f250-1662-733e-9ed5-9d41e52c3471",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "cat حيوان، أما car وcup فلا.",
+        "bookPages": null,
+        "body": {
+          "prompt": "Which one is an animal?",
+          "options": [
+            {
+              "id": "a",
+              "text": "cat"
+            },
+            {
+              "id": "b",
+              "text": "car"
+            },
+            {
+              "id": "c",
+              "text": "cup"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      }
+    ],
+    "media": {
+      "01a1f250-15f6-708e-a98b-24eae5b55f82": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a1f250-15f6-708e-a98b-24eae5b55f82.mp3",
+        "sizeBytes": 8220,
+        "video": null
+      },
+      "01a1f250-15fb-7c99-903e-96a6975a5567": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a1f250-15fb-7c99-903e-96a6975a5567.mp3",
+        "sizeBytes": 8534,
+        "video": null
+      },
+      "01a1f250-1601-745b-b244-d80ef26683a6": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a1f250-1601-745b-b244-d80ef26683a6.mp3",
+        "sizeBytes": 8063,
+        "video": null
+      },
+      "01a1f250-161e-7c57-be90-300e5f8af4d3": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a1f250-161e-7c57-be90-300e5f8af4d3.mp3",
+        "sizeBytes": 9631,
+        "video": null
+      },
+      "01a1f250-1613-7a48-a2de-e6542ca7c82c": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a1f250-1613-7a48-a2de-e6542ca7c82c.webp",
+        "sizeBytes": 5640,
+        "video": null
+      },
+      "01a1f250-1617-7fb7-897f-98ec9647312a": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a1f250-1617-7fb7-897f-98ec9647312a.webp",
+        "sizeBytes": 4446,
+        "video": null
+      },
+      "01a1f250-161a-789d-ac4f-07a60daedded": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a1f250-161a-789d-ac4f-07a60daedded.webp",
+        "sizeBytes": 3842,
+        "video": null
+      },
+      "01a1f250-1632-705b-870c-2340c4791334": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a1f250-1632-705b-870c-2340c4791334.mp3",
+        "sizeBytes": 6183,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null,
+  "traceId": "b82385d1b4034f43db076ecd6ba4badc"
+}

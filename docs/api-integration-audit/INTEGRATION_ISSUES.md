@@ -58,6 +58,12 @@ Found by reading each call from the screen to the server's document, and by tryi
 - **Where:** `lib/features/practice/data/datasources/practice_remote_data_source.dart` (`getBank`).
 - **What happens:** «كلماتي» and «العب بكلماتي» ask for the bank without `kids=true`, so a child whose account has another track too sees that track's words among theirs, some with no picture.
 
+### I-23 A choice with no blank is left out, and its lesson never ends
+
+- **Where:** `lib/features/lessons/data/models/exercise_model.dart:797` (`_multipleChoice`), and `lib/features/placement/data/models/placement_models.dart:269`.
+- **What happens:** the app asks for one `___` in a `multiple_choice`'s prompt, which the document doesn't. A question with none («Which one is an animal?») was skipped, and the server completes a lesson only when every question of it is answered. In the placement test it was shown with a blank after it. Two kids' lessons on the dev server have one; no adults' lesson does today, and nothing stops an author from writing one.
+- **Found** late in the audit, by running the app's own data layer over every published lesson.
+
 ### I-22 A kids' lesson of the server's doesn't open
 
 - **Where:** `lib/features/lessons/data/models/server_lesson.dart` (no `kids` part is made of the server's content), `lesson_paths.dart` (`kidsOf`).

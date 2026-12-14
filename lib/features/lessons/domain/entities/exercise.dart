@@ -205,7 +205,8 @@ sealed class ChoiceExercise extends Exercise {
   List<Object?> get props => [...super.props, options, answerId];
 }
 
-/// A sentence with its blank, and the words for it.
+/// A sentence with its blank and the words for it, or a question and its
+/// answers.
 final class MultipleChoiceExercise extends ChoiceExercise {
   const MultipleChoiceExercise({
     required super.id,
@@ -220,8 +221,11 @@ final class MultipleChoiceExercise extends ChoiceExercise {
     super.answerAudioUrl,
   });
 
+  /// Before the blank; the whole question when [after] is null.
   final String before;
-  final String after;
+
+  /// After the blank. Null for a question with none.
+  final String? after;
 
   @override
   List<Object?> get props => [...super.props, before, after];

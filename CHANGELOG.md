@@ -95,6 +95,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- A question to choose an answer for, with no blank in it («Which one is an animal?»), is asked as any other. It was left out, so its lesson could never be finished; in the placement test a blank was drawn after it.
 - In «اختر ردك» the replies come in a different order each time, and one that doesn't fit is answered, then the character says its line again, so you can choose another.
 - A child's «كلماتي», «العب بكلماتي» and the count on their «أنا» hold their own lessons' words alone, not those of another track on the same account.
 - «الإشعارات» in the settings follows your account: turned off on one phone, it is off on the others, and the server knows not to send.

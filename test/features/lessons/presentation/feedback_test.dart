@@ -134,6 +134,40 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('a question with no blank: its answer alone is the right one', (
+      tester,
+    ) async {
+      const exercise = MultipleChoiceExercise(
+        id: 'whole',
+        instruction: 'اختر',
+        before: 'Which one is an animal?',
+        after: null,
+        options: [
+          ExerciseOption(id: 'a', text: 'cat'),
+          ExerciseOption(id: 'b', text: 'car'),
+        ],
+        answerId: 'a',
+      );
+      final subject = await pump(tester, exercise: exercise);
+
+      expect(find.text('Which one is an animal?'), findsOneWidget);
+      expect(find.bySemanticsLabel('question_blank'.tr()), findsNothing);
+
+      await answer(tester, subject, 'car');
+
+      // The question stays as asked: no word goes into it.
+      expect(find.text('Which one is an animal?'), findsOneWidget);
+      expect(
+        [
+          for (final part in correctAnswerParts(exercise))
+            (part.text, part.strong),
+        ],
+        [('cat', true)],
+      );
+      expect(find.text('lesson_fb_right_answer'.tr()), findsOneWidget);
+      await leave(tester);
+    });
+
     testWidgets('the hint is mentioned only on a right answer', (tester) async {
       final subject = await pump(
         tester,

@@ -283,6 +283,24 @@ void main() {
       expect(vocabulary.maxPlays, 0);
     });
 
+    test('a question with no blank is the whole question', () {
+      final json = data('app_placement_session_stage_1');
+      final session = PlacementSessionModel({
+        ...json,
+        'questions': [
+          {
+            ...asJsonMap(json.readList('questions')!.first),
+            'prompt': 'Which one is an animal?',
+          },
+        ],
+      });
+
+      final question = session.questions('seed').single;
+
+      expect(question.before, 'Which one is an animal?');
+      expect(question.after, isNull);
+    });
+
     test('each learner\'s own order of the options, the same each time', () {
       final session = PlacementSessionModel(
         data('app_placement_session_stage_1'),

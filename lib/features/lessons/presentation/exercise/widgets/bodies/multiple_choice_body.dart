@@ -6,7 +6,8 @@ import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/b
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/answer_card.dart';
 import 'package:flutter/widgets.dart';
 
-/// A sentence with its blank: the word chosen shows inside it before checking.
+/// A sentence with its blank, where the word chosen shows before checking; or
+/// a question with none, as written.
 class MultipleChoiceBody extends StatelessWidget {
   const MultipleChoiceBody({
     required this.exercise,

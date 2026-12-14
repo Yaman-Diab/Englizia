@@ -471,6 +471,23 @@ void main() {
       expect(story.kids, isNull);
     });
 
+    test('a choice whose question has no blank is read, not left out', () {
+      final lesson = LessonModel(
+        _data('app_lesson_kids_grammar'),
+      ).toEntity('seed');
+
+      expect(lesson.exercises.map((e) => e.runtimeType), [
+        ImageChoiceExercise,
+        ListenChooseExercise,
+        MatchingExercise,
+        MultipleChoiceExercise,
+      ]);
+      final choice = lesson.exercises.last as MultipleChoiceExercise;
+      expect(choice.before, 'Which one is an animal?');
+      expect(choice.after, isNull);
+      expect(choice.answerId, 'a');
+    });
+
     test('an interactive video with no video yet has no reader', () {
       final json = _data('app_lesson_interactive_text');
       asJsonMap(json['content'])

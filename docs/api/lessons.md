@@ -39,7 +39,7 @@ The six templates, each with its `body` and `answerKey`:
 
 | `template` | `body` | `answerKey` | The app's name |
 |---|---|---|---|
-| `multiple_choice` | `prompt` with one `___`, `options[{id, text}]` | `{optionId}` | `multipleChoice` |
+| `multiple_choice` | `prompt`: a sentence with one `___`, or a question with none («Which one is an animal?», `app_lesson_kids_grammar.json`), shown as written; `options[{id, text}]` | `{optionId}` | `multipleChoice` |
 | `picture_choice` | `prompt`, `promptAudioMediaId`, `options[{id, imageMediaId}]` | `{optionId}` | `imageChoice` |
 | `listen_choose` | `audioMediaId`, `transcript`, `options[{id, text}]` | `{optionId}` | `listenChoose` |
 | `gap_choice` | `sentence` with a `___` for each gap, `gapCount`, `chips[]`: the answers and the extra ones | `{gaps[]}` | `fillChoices` |
@@ -244,7 +244,7 @@ The example is `assets/mock/lessons/lesson.json`.
 | `exercises[].template` | string | `multipleChoice`, `imageChoice`, `listenChoose`, `fillChoices`, `wordOrder`, `matching`, `repeatSentence`, `listenWrite`, `fillTyped`, `sentenceOrder`, `spelling`; the rest of §20.6 as they are built. One the app doesn't know is left out | yes |
 | `exercises[].instructionAr` | string | The line over the question | yes |
 | `exercises[].instructionArAudio` | string? | Required for kids | not yet |
-| `exercises[].prompt.en` | string | `multipleChoice`: the sentence with one `___`. `fillChoices`: with one `___` per blank. `imageChoice`: the word | yes |
+| `exercises[].prompt.en` | string | `multipleChoice`: the sentence with one `___`, or a whole question with none. `fillChoices`: with one `___` per blank. `imageChoice`: the word | yes |
 | `exercises[].prompt.audio` | string | `imageChoice`: the word said (optional). `listenChoose`: the clip, which "Slower" plays at 0.75. The other templates: the right sentence said, for the feedback (optional; none hides its button) | yes |
 | `exercises[].prompt.transcript` | string | `listenChoose`: what the clip says, for the feedback | yes |
 | `exercises[].options[].id` | string | Stable option id | yes |
@@ -620,3 +620,4 @@ Each answer is kept under its account's id (`user.id` of the sign-in's `TokenRes
 11. Two phones in one run (STATUS D-137): a phone with an answer still waiting, offline, while the other carries the run on, may send the same question under the same `runId` as the other did. Which answer counts, the first to arrive or the first given (`clientCreatedAt`), and is the other `duplicate`? And an answer sent under a run the server has completed already (the first phone carrying on from its own copy after the second finished): is it a later run's, a new run's, or refused?
 12. A matching counted pair by pair (asked 2026-12-13): today one pair wrong at the first try makes the whole question wrong, its points lost and the mistake on the question's concept. Could the server count each pair at its first try (4 of 5 right, points by the share right), and put on the mistake bank only the words missed? The app already sends each word's first wrong try; it would need the pairs' results back in the answer's result (STATUS D-146).
 13. The templates of `0.5.0`: in a `dialogue_completion`, is the line to fill the `learner` line with no `text`, and is there always exactly one? How long may a spoken answer's `text` be (the app stops at 200 letters, as for a typed one)? Does a lesson complete without its `speak_answer` questions where `aiEnabled.grading` is off, as S §16.2 asks? And can a unit's test or the mistake bank carry `reading_comprehension` or `speak_answer`? The app asks a test's text whole; a concept whose question is a text is shown with no question, and neither shows a spoken answer (STATUS D-148).
+14. A `multiple_choice`'s `prompt`: the document doesn't ask for a `___`, and the kids' demo lessons have questions with none. The app shows one with none, or with more than one, as written. Can it have more than one?

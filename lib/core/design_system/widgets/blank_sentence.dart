@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 /// An English sentence with its blank, left to right in any app language. A
 /// chosen [word] takes the blank's place, so the whole sentence reads; a long
-/// one wraps inside it.
+/// one wraps inside it. With no [after] there is no blank: [before] is the
+/// whole question.
 class BlankSentence extends StatelessWidget {
   const BlankSentence({
     required this.before,
@@ -15,7 +16,7 @@ class BlankSentence extends StatelessWidget {
   });
 
   final String before;
-  final String after;
+  final String? after;
   final String? word;
 
   /// The line of the empty blank; the outline color by default.
@@ -31,6 +32,17 @@ class BlankSentence extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final word = this.word;
+    final after = this.after;
+    if (after == null) {
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: Text(
+          before,
+          locale: const Locale('en'),
+          style: texts.reading.copyWith(color: colors.textPrimary),
+        ),
+      );
+    }
     // Punctuation sits against a chosen word, but leaves the blank room.
     final gap = word != null && _punctuation.hasMatch(after) ? '' : ' ';
     return Directionality(

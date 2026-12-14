@@ -412,18 +412,6 @@ void main() {
     });
 
     for (final (name, broken) in <(String, Map<String, Object?>)>[
-      (
-        'no blank',
-        {
-          'prompt': {'en': 'She runs.'},
-        },
-      ),
-      (
-        'two blanks',
-        {
-          'prompt': {'en': 'She ___ and ___.'},
-        },
-      ),
       ('a right answer not among the options', {'answer': 'nope'}),
       ('no instruction', {'instructionAr': null}),
     ]) {
@@ -433,6 +421,24 @@ void main() {
           _question({'id': 'good'}),
         ]);
         expect(parsed.exercises.single.id, 'good');
+      });
+    }
+
+    for (final (name, text, before, after) in [
+      ('a blank', 'She ___ here.', 'She', 'here.'),
+      ('no blank', 'Which one is an animal?', 'Which one is an animal?', null),
+      ('two blanks', 'She ___ and ___.', 'She ___ and ___.', null),
+    ]) {
+      test('a choice with $name is asked', () {
+        final question =
+            _parse([
+                  _question({
+                    'prompt': {'en': text},
+                  }),
+                ]).exercises.single
+                as MultipleChoiceExercise;
+
+        expect((question.before, question.after), (before, after));
       });
     }
 

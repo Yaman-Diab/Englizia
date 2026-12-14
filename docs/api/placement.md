@@ -53,7 +53,7 @@ The session, to carry on after a stop; the same body comes from «ابدأ» and
 
 | Field | The app |
 |---|---|
-| `skill` | `vocabulary`, `grammar` (the sentence split at its `___`), `reading` (its `passage`, 3.04), `listening` (its `audioMediaId`, 3.05) |
+| `skill` | `vocabulary`, `grammar` (the sentence split at its `___`, or a question with none, as written), `reading` (its `passage`, 3.04), `listening` (its `audioMediaId`, 3.05) |
 | `template` | `multiple_choice` or `listen_choose`, four options `a`–`d`; anything else can't be shown, and the stage fails |
 | `options` | Shuffled by the phone, the same for this phone each time (no `correct`, `transcript` or `cefr` comes) |
 | `instructionAr` | Shown as it is in Arabic; the app's own words in English |

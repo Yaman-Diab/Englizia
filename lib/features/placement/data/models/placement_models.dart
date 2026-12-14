@@ -266,7 +266,7 @@ final class PlacementSessionModel {
       before: sentence
           ? (blank == null ? prompt : prompt.substring(0, blank.start))
           : '',
-      after: sentence && blank != null ? prompt.substring(blank.end) : '',
+      after: sentence && blank != null ? prompt.substring(blank.end) : null,
       passage: json.readString('passage') ?? '',
       ask: sentence ? '' : prompt,
       audioUrl: audioId == null

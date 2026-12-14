@@ -799,17 +799,19 @@ MultipleChoiceExercise _multipleChoice({
   required String? audio,
   required String? sentence,
 }) {
-  final parts = _required(sentence).split(_blank);
-  if (parts.length != 2) {
-    throw const FormatException('Exercise: not one blank in the sentence');
-  }
+  // A blank isn't required: a question with none, or with more than the one a
+  // word can fill, shows as written. Left out, the lesson would never be done:
+  // the server waits for an answer to each of its questions.
+  final text = _required(sentence);
+  final parts = text.split(_blank);
+  final gap = parts.length == 2;
   return MultipleChoiceExercise(
     id: id,
     instruction: instruction,
     options: options,
     answerId: answer,
-    before: parts.first.trim(),
-    after: parts.last.trim(),
+    before: gap ? parts.first.trim() : text.trim(),
+    after: gap ? parts.last.trim() : null,
     hint: hint,
     bookReference: bookReference,
     explanation: explanation,
