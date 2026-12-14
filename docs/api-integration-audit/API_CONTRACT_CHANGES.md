@@ -64,11 +64,11 @@ The dev server's document of 2026-12-14 against the copy the app was built on (`
 | `reading_comprehension` | `{passage {titleEn, textEn, audioMediaId}, items[{prompt, options[], explanationAr}]}` | `{choices[]}` | `{choices[]}`, one answer for the whole question |
 | `speak_answer` | `{promptEn, promptAudioMediaId, allowTyping}` | `{modelAnswerEn}` | `{text, typed}` |
 
-No lesson on the dev server has any of the five yet (the 22 of the three demo tracks, read at version 0.5.0), so their shapes come from the document alone.
+No lesson on the dev server has any of the five yet (the 23 of the three demo tracks that were opened, read at version 0.5.0), so their shapes come from the document alone.
 
 ## Seen on the dev server
 
-Tried on 2026-12-14 with a throwaway guest account, deleted afterwards. Nothing else on the server was touched.
+Tried on 2026-12-14 with throwaway guest accounts, each deleted afterwards. Nothing else on the server was touched.
 
 | Call | Answer |
 |---|---|
@@ -92,3 +92,5 @@ Tried on 2026-12-14 with a throwaway guest account, deleted afterwards. Nothing 
 | `POST …/seen` | `200 {unreadCount: 0}` with a body or without |
 | The password and the sign-in methods, as a guest | `403 account.not_allowed` |
 | `POST /app/speak-answers` with a choice question | `422 attempt.not_speak_answer` |
+| `POST /app/me/onboarding`, then the same again | `200`, then `409 onboarding.already_done` |
+| `PUT …/level`, from one grade to another | `200` with the enrollment |
