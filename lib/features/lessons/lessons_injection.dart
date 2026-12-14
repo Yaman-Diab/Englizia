@@ -41,6 +41,7 @@ import 'package:englizia/features/lessons/presentation/explain/cubit/explain_cub
 import 'package:englizia/features/lessons/presentation/grammar/cubit/grammar_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/grammar/cubit/teacher_questions_cubit.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
+import 'package:englizia/features/lessons/presentation/questions/cubit/my_questions_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_text_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_video_cubit.dart';
 import 'package:englizia/features/lessons/presentation/shadowing/cubit/shadowing_cubit.dart';
@@ -115,6 +116,7 @@ void registerLessonDependencies(GetIt sl) {
     ..registerFactoryParam<TeacherQuestionsCubit, String, void>(
       (lessonId, _) => TeacherQuestionsCubit(sl(), lessonId: lessonId),
     )
+    ..registerFactory<MyQuestionsCubit>(() => MyQuestionsCubit(sl()))
     ..registerFactoryParam<InteractiveTextCubit, String, void>(
       (lessonId, _) => InteractiveTextCubit(
         sl(),

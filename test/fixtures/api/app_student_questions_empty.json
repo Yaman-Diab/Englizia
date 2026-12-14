@@ -1,0 +1,14 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "unreadCount": 0,
+    "items": [],
+    "currentPage": 1,
+    "pageSize": 20,
+    "totalItems": 0,
+    "totalPages": 0
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

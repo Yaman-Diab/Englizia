@@ -1,31 +1,97 @@
 {
   "statusCode": 200,
-  "data": [
-    {
-      "questionId": "q_mine_1",
-      "text": "متى نستخدم does بدل do في السؤال؟",
-      "askedAt": "2026-11-01T08:00:00Z",
-      "videoSeconds": 134,
-      "reply": {
-        "name": "الأستاذ",
-        "role": "teacher",
-        "text": "مع he وshe وit نقول Does she work here? والفعل بعد does يبقى بلا s."
+  "message": "Data retrieved successfully",
+  "data": {
+    "canAsk": true,
+    "blockedBy": null,
+    "ban": null,
+    "leftToday": 10,
+    "maxLength": 500,
+    "unreadCount": 1,
+    "lessonTitleAr": "المضارع البسيط",
+    "items": [
+      {
+        "id": "q_mine_1",
+        "lessonId": "les_gv",
+        "status": "answered",
+        "positionSeconds": 134,
+        "createdAt": "2026-11-01T08:00:00Z",
+        "unread": true,
+        "canFollowUp": true,
+        "messages": [
+          {
+            "id": "m_1",
+            "from": "student",
+            "authorName": null,
+            "text": "متى نستخدم does بدل do في السؤال؟",
+            "createdAt": "2026-11-01T08:00:00Z"
+          },
+          {
+            "id": "m_2",
+            "from": "teacher",
+            "authorName": "الأستاذ",
+            "text": "مع he وshe وit نقول Does she work here? والفعل بعد does يبقى بلا s.",
+            "createdAt": "2026-11-01T10:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "q_mine_2",
+        "lessonId": "les_gv",
+        "status": "waiting",
+        "positionSeconds": null,
+        "createdAt": "2026-10-31T09:00:00Z",
+        "unread": false,
+        "canFollowUp": false,
+        "messages": [
+          {
+            "id": "m_3",
+            "from": "student",
+            "authorName": null,
+            "text": "هل نضيف s إذا كان الفاعل اسمًا مثل Omar؟",
+            "createdAt": "2026-10-31T09:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "q_mine_3",
+        "lessonId": "les_gv",
+        "status": "answered",
+        "positionSeconds": null,
+        "createdAt": "2026-10-29T09:00:00Z",
+        "unread": false,
+        "canFollowUp": true,
+        "messages": [
+          {
+            "id": "m_4",
+            "from": "student",
+            "authorName": null,
+            "text": "لماذا نقول watches وليس watchs؟",
+            "createdAt": "2026-10-29T09:00:00Z"
+          },
+          {
+            "id": "m_5",
+            "from": "admin",
+            "authorName": "الإدارة",
+            "text": "الأفعال المنتهية بـ ch وsh وx وo نضيف لها es: watches، goes.",
+            "createdAt": "2026-10-29T12:00:00Z"
+          },
+          {
+            "id": "m_6",
+            "from": "student",
+            "authorName": null,
+            "text": "وماذا عن study؟",
+            "createdAt": "2026-10-29T15:00:00Z"
+          },
+          {
+            "id": "m_7",
+            "from": "teacher",
+            "authorName": "الأستاذ",
+            "text": "تصير studies: نحذف y ونضيف ies.",
+            "createdAt": "2026-10-30T08:00:00Z"
+          }
+        ]
       }
-    },
-    {
-      "questionId": "q_mine_2",
-      "text": "هل نضيف s إذا كان الفاعل اسمًا مثل Omar؟",
-      "askedAt": "2026-10-31T09:00:00Z"
-    },
-    {
-      "questionId": "q_mine_3",
-      "text": "لماذا نقول watches وليس watchs؟",
-      "askedAt": "2026-10-29T09:00:00Z",
-      "reply": {
-        "name": "الإدارة",
-        "role": "admin",
-        "text": "الأفعال المنتهية بـ ch وsh وx وo نضيف لها es: watches، goes."
-      }
-    }
-  ]
+    ]
+  }
 }

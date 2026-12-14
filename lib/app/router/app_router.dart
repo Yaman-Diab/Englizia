@@ -83,6 +83,9 @@ import 'package:englizia/features/lessons/presentation/grammar/cubit/teacher_que
 import 'package:englizia/features/lessons/presentation/grammar/pages/grammar_lesson_page.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/kids/pages/kid_lesson_page.dart';
+import 'package:englizia/features/lessons/presentation/questions/cubit/my_questions_cubit.dart';
+import 'package:englizia/features/lessons/presentation/questions/pages/my_questions_page.dart';
+import 'package:englizia/features/lessons/presentation/questions/widgets/my_questions_row.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_text_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_video_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/pages/interactive_text_page.dart';
@@ -767,6 +770,9 @@ GoRouter createAppRouter(
             ],
             child: GrammarLessonPage(
               openQuestions: state.extra is OpenQuestions,
+              onCreateAccount: session.status == SessionStatus.guest
+                  ? () => context.push<void>(AppRoutes.signUp)
+                  : null,
               onStartExercises: () =>
                   context.pushReplacement(AppRoutes.exercisesOf(lessonId)),
               onExit: () =>
@@ -1165,6 +1171,18 @@ GoRouter createAppRouter(
                         context.push<void>(AppRoutes.notificationPrompt),
                   ),
                 ),
+                // Asking the teacher is for a full account: the server takes
+                // no question of a guest's or a trial's.
+                questions:
+                    session.status == SessionStatus.member && !session.isTrial
+                    ? BlocProvider(
+                        create: (_) => sl<MyQuestionsCubit>()..load(),
+                        child: MyQuestionsRow(
+                          onOpen: () =>
+                              context.push<void>(AppRoutes.meQuestions),
+                        ),
+                      )
+                    : null,
                 actions: MeActions(
                   // What the settings changed (the goal, the name) shows
                   // on the way back.
@@ -1206,6 +1224,19 @@ GoRouter createAppRouter(
                       ),
               );
             },
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.meQuestions,
+        builder: (context, _) => BlocProvider(
+          create: (_) => sl<MyQuestionsCubit>()..load(),
+          child: MyQuestionsPage(
+            onBack: () => _back(context),
+            onOpen: (question) => context.push<void>(
+              AppRoutes.grammarOf(question.lessonId),
+              extra: const OpenQuestions(),
+            ),
           ),
         ),
       ),

@@ -47,12 +47,15 @@ final class MeActions {
 
 /// The «أنا» tab (S §19.1, §13.5; design "Me v2"); kids get their own.
 class MePage extends StatelessWidget {
-  const MePage({required this.actions, this.notice, super.key});
+  const MePage({required this.actions, this.notice, this.questions, super.key});
 
   final MeActions actions;
 
   /// A word on top of an adult's «أنا», as the reminders' card.
   final Widget? notice;
+
+  /// «أسئلتي للمدرس», above an adult's settings row.
+  final Widget? questions;
 
   static bool isKids(MeState state) =>
       state.profile?.active?.audience == TrackAudience.child;
@@ -79,7 +82,12 @@ class MePage extends StatelessWidget {
       }
       return isKids(state)
           ? _KidMe(state: state, actions: actions)
-          : _Me(state: state, actions: actions, notice: notice);
+          : _Me(
+              state: state,
+              actions: actions,
+              notice: notice,
+              questions: questions,
+            );
     },
   );
 }
@@ -91,11 +99,17 @@ void _failed(BuildContext context, Failure? failure) {
 }
 
 class _Me extends StatelessWidget {
-  const _Me({required this.state, required this.actions, this.notice});
+  const _Me({
+    required this.state,
+    required this.actions,
+    this.notice,
+    this.questions,
+  });
 
   final MeState state;
   final MeActions actions;
   final Widget? notice;
+  final Widget? questions;
 
   Future<void> _rename(BuildContext context, Profile profile) async {
     final cubit = context.read<MeCubit>();
@@ -214,6 +228,13 @@ class _Me extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            if (questions case final questions?) ...[
+                              questions,
+                              Divider(
+                                height: 1,
+                                color: context.scheme.outlineVariant,
+                              ),
+                            ],
                             MeMenuRow(
                               icon: Icons.settings_outlined,
                               label: 'me_settings'.tr(),

@@ -30,7 +30,6 @@ import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
-import 'package:englizia/features/lessons/domain/entities/teacher_question.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dart';
@@ -1414,7 +1413,6 @@ void main() {
       ).toEntity('s').grammar!;
 
       expect(grammar.requiredPercent, 80);
-      expect(grammar.questionsEnabled, isTrue);
       expect(grammar.teacherName, isNotEmpty);
       expect(grammar.video?.sources, hasLength(4));
       expect(grammar.video?.captions, isNotEmpty);
@@ -1429,7 +1427,6 @@ void main() {
 
       expect(grammar.video, isNull);
       expect(grammar.bookPage, 34);
-      expect(grammar.questionsEnabled, isFalse);
     });
 
     test('other lessons have none, and a broken one costs only itself', () {
@@ -1494,24 +1491,6 @@ void main() {
 
       expect(watchFromJson(watchToJson(watch)), watch);
       expect(watchToJson(watch, lessonVersion: 3)['lessonVersion'], 3);
-    });
-
-    test('questions are read with their answers and sent as little', () {
-      final question = questionFromJson({
-        'questionId': 'q',
-        'text': 't',
-        'askedAt': '2026-11-01T08:00:00Z',
-        'videoSeconds': 134,
-        'reply': {'name': 'n', 'role': 'admin', 'text': 'r'},
-      });
-
-      expect(question.videoPosition, const Duration(seconds: 134));
-      expect(question.reply?.role, ReplierRole.admin);
-      expect(questionToJson(question), {
-        'questionId': 'q',
-        'text': 't',
-        'videoSeconds': 134,
-      });
     });
   });
 

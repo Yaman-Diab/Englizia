@@ -1,0 +1,10 @@
+{
+  "statusCode": 403,
+  "message": "This account cannot ask questions. Create an account to ask.",
+  "data": null,
+  "error": {
+    "code": "student_question.account_not_allowed",
+    "details": null
+  },
+  "traceId": "00000000000000000000000000000000"
+}

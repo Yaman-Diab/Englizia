@@ -121,8 +121,11 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/lessons/{id}/shadowing` | POST | `{sentenceId, heard, total}` | none | proposed, the mock's lessons alone; the server's is the sync's `shadowing` ([lessons.md](lessons.md)) |
 | `/api/v1/app/lessons/{id}/content-done` | POST | `{lessonVersion}` | none; safe to repeat | proposed; the server plans it for v0.3 (a text, a video) and v0.4 (vocabulary) |
 | `/api/v1/app/lessons/{id}/watch` | POST | `{videoId, lessonVersion, positionSeconds, watched}` | none; only the latest counts | proposed; the server plans it for v0.2, with where a lesson stopped |
-| `/api/v1/app/lessons/{id}/questions` | GET | — | **Only the caller's** questions and replies ([lessons.md](lessons.md), ADR 14) | proposed; v1.0 |
-| `/api/v1/app/lessons/{id}/questions` | POST | `{questionId, text, videoSeconds?}` | The question; safe to repeat | proposed; v1.0 |
+| `/api/v1/app/lessons/{id}/student-questions` | GET | — | `LessonQuestionsDto`: whether the learner may ask here and why not, **only their own** questions with each one's messages, and how many replies are new ([student-questions.md](student-questions.md), ADR 14) | live, used |
+| `/api/v1/app/lessons/{id}/student-questions` | POST | `{clientQuestionId, text, positionSeconds}` | The question; safe to repeat; `429 student_question.daily_limit` | live, used; from the document (a guest may not ask) |
+| `/api/v1/app/lessons/{id}/student-questions/seen` | POST | — | `{unreadCount}`, not read | live, used |
+| `/api/v1/app/student-questions/{id}/messages` | POST | `{clientMessageId, text}`, once the question is answered | The question; safe to repeat | live, used; from the document |
+| `/api/v1/app/student-questions` | GET | `?page&pageSize` | `MyQuestionsDto`: every question of the learner's, whatever the lesson | live, used |
 | `/api/v1/app/lessons/{id}/complete` | POST | `{completionId, lessonVersion, seconds}` | The official numbers ([lessons.md](lessons.md)) | proposed, mock lessons only; not needed on the server: the sync completes a lesson |
 | `/api/v1/app/speak-answers` | POST | `{sentAt, attempt}`, the sync's own attempt | the sync's answer, its result with an `evaluation` ([lessons.md](lessons.md)) | used, from the document; never answered by the dev server, whose AI is off (STATUS D-148) |
 | `/api/v1/app/content-reports` | POST | `{clientReportId, reason, questionVersionId, lessonVersionId or conceptId, answer}` | `201`, or `200` for one sent again, not read; `429 content_report.daily_limit` with `Retry-After` ([content-reports.md](content-reports.md)) | live, used |

@@ -185,12 +185,20 @@ abstract final class ApiEndpoints {
   static String conversationFinish(String sessionId) =>
       '/api/v1/app/conversations/$sessionId/finish';
 
+  static const studentQuestions = '/api/v1/app/student-questions';
+
+  static String questionMessages(String questionId) =>
+      '$studentQuestions/$questionId/messages';
+
+  static String lessonQuestions(String lessonId) =>
+      '/api/v1/app/lessons/$lessonId/student-questions';
+
+  static String lessonQuestionsSeen(String lessonId) =>
+      '${lessonQuestions(lessonId)}/seen';
+
   // ASSUMPTION(api): docs/api/lessons.md.
   static String lessonWatch(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/watch';
-
-  static String lessonQuestions(String lessonId) =>
-      '/api/v1/app/lessons/$lessonId/questions';
 
   static String lessonCompletion(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/complete';

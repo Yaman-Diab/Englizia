@@ -43,5 +43,5 @@ An FCM message with a `notification` (title and body, shown by the phone while t
 
 1. Answered: the endpoints above. When does the sending start on the dev server?
 2. Send by registration token through FCM HTTP v1, with the project's service account (`firebase-adminsdk-fbsvc@engleazia.iam.gserviceaccount.com`, made with the Firebase project; its key is the backend's to create and keep).
-3. Confirm the `data` above, `lessonId` with every `teacher_reply` especially: without it the tap can only open home.
+3. Confirm the `data` above, `lessonId` with every `teacher_reply` especially: without it the tap can only open home, and the learner finds the reply in «أنا», under «أسئلتي للمدرس».
 4. iOS needs an APNs key uploaded to the Firebase project before anything reaches an iPhone (STATUS D-113).

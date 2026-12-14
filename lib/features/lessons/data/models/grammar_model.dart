@@ -2,7 +2,6 @@ import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/domain/entities/grammar_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
-import 'package:englizia/features/lessons/domain/entities/teacher_question.dart';
 
 // ASSUMPTION(api): this whole file is proposed (docs/api/lessons.md).
 
@@ -35,7 +34,6 @@ GrammarContent? grammarFromJson(Map<String, Object?> lesson) {
       teacherInitial: teacher?.readString('initial'),
       bookPage: lesson.readMap('bookRef')?.readInt('page'),
       exercisesOpen: json.readBool('exercisesOpen') ?? false,
-      questionsEnabled: json.readBool('questionsEnabled') ?? false,
       savedWatch: switch (json.readMap('watch')) {
         final watch? => watchFromJson(watch),
         null => null,
@@ -147,34 +145,3 @@ Map<String, Object?> watchToJson(WatchState watch, {int? lessonVersion}) => {
 
 VideoQuality videoQualityFromName(String? name) =>
     _qualities[name] ?? VideoQuality.auto;
-
-List<TeacherQuestion> questionsFromJson(Object? json) => [
-  for (final question in json is List ? json : const <Object?>[])
-    questionFromJson(asJsonMap(question)),
-];
-
-TeacherQuestion questionFromJson(Map<String, Object?> json) {
-  final reply = json.readMap('reply');
-  final seconds = json.readInt('videoSeconds');
-  return TeacherQuestion(
-    id: _required(json.readString('questionId')),
-    text: _required(json.readString('text')),
-    askedAt: DateTime.parse(_required(json.readString('askedAt'))),
-    videoPosition: seconds == null ? null : Duration(seconds: seconds),
-    reply: reply == null
-        ? null
-        : TeacherReply(
-            name: _required(reply.readString('name')),
-            role: reply.readString('role') == 'admin'
-                ? ReplierRole.admin
-                : ReplierRole.teacher,
-            text: _required(reply.readString('text')),
-          ),
-  );
-}
-
-Map<String, Object?> questionToJson(TeacherQuestion question) => {
-  'questionId': question.id,
-  'text': question.text,
-  'videoSeconds': ?question.videoPosition?.inSeconds,
-};

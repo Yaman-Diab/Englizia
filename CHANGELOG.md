@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ### Added
 - «تحدّث» comes from the server: your track's conversations by unit, with what you did in each. A written one runs with no connection once open, and counts when the connection is back; a conversation among a unit's lessons opens it, then goes on to its questions.
+- «أسئلتك للمدرس» under a grammar lesson's video comes from the server: your question goes with where the video was, an answered one takes a follow-up, and a new reply is marked. «أسئلتي للمدرس» in «أنا» lists them all, whatever the lesson. At the day's limit, or while asking is stopped for you, a line says so and until when; a guest is led to an account.
 - «أبلغ عن مشكلة» works with the server, on a lesson's question and on a concept's: your report goes with your answer, and waits on the phone with no connection. An answer marked right isn't asked whether it is right too.
 - Five more kinds of question come from the server: translating, finding a wrong word and correcting it, completing a conversation, a text with its questions, and answering aloud in your own words. An answer said or typed is judged while you wait where the assistant is on, and later by itself when it can't be judged now, without counting as wrong. The app is version 0.5.0 with them.
 - A matching with a mistake now lists, at its end, the pairs you got wrong at first.

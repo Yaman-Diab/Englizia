@@ -65,7 +65,6 @@ final class GrammarContent extends Equatable {
     this.teacherInitial,
     this.bookPage,
     this.exercisesOpen = false,
-    this.questionsEnabled = false,
     this.savedWatch,
   });
 
@@ -86,9 +85,6 @@ final class GrammarContent extends Equatable {
   /// The server lets the learner on without watching, as when the video is gone.
   final bool exercisesOpen;
 
-  /// By the track, level and lesson, and never for kids (S §17).
-  final bool questionsEnabled;
-
   /// As the server last heard, from any phone.
   final WatchState? savedWatch;
 
@@ -101,7 +97,6 @@ final class GrammarContent extends Equatable {
     teacherInitial,
     bookPage,
     exercisesOpen,
-    questionsEnabled,
     savedWatch,
   ];
 }

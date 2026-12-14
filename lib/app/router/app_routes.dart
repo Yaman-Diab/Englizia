@@ -70,6 +70,7 @@ abstract final class AppRoutes {
   static const accountDeleted = '/account-deleted';
   static const meSettingsDownloads = '/me/settings/downloads';
   static const meJoin = '/me/join';
+  static const meQuestions = '/me/questions';
   static const unitStart = '/units/next';
 
   /// «نذكّرك بدرسك؟», once after the first lesson (design "Notifications").

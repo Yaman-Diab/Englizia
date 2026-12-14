@@ -1,6 +1,6 @@
 # Lessons
 
-Status: **partly live.** On the dev server (docs/api/openapi.json): a lesson (`GET /api/v1/app/lessons/{lessonId}`) and its answers (`POST /api/v1/app/sync`), with six question templates and one lesson type published, a grammar lesson with no video. The app uses both. Real answers: `test/fixtures/api/app_lesson_*.json` and `app_sync_*.json`. Everything else on this page is **proposed** and runs in mock mode only (`assets/mock/lessons/`): the other templates and lesson types, the unit, reports, words, watching, the teacher's questions, completion and the AI's review.
+Status: **partly live.** On the dev server (docs/api/openapi.json): a lesson (`GET /api/v1/app/lessons/{lessonId}`) and its answers (`POST /api/v1/app/sync`), with six question templates and one lesson type published, a grammar lesson with no video. The app uses both. Real answers: `test/fixtures/api/app_lesson_*.json` and `app_sync_*.json`. Everything else on this page is **proposed** and runs in mock mode only (`assets/mock/lessons/`): the other templates and lesson types, the unit, reports, words, watching, completion and the AI's review.
 Requirements: student doc §7.1 (the exercise container), §7.3 (templates), §2 principle 6; server doc §19.2, §19.3 and §20.6. For what is live, the backend's notes B-18 and B-19 (2026-11-19) and its answers of 2026-11-20 are the reference.
 
 ## `GET /api/v1/app/lessons/{lessonId}` (live)
@@ -489,29 +489,9 @@ How much of the video was really watched, kept on the phone and sent like an ans
 
 Both a grammar lesson and an interactive video send it. `watched` is `[from, to)` in seconds, counted from what played: moving the bar adds nothing. The server should take the union, and decide completion from it (S §7.6).
 
-## `GET /api/v1/app/lessons/{lessonId}/questions`
+## The learner's questions to the teacher
 
-**Only the caller's own questions on this lesson, and the replies to them, newest first. The server must enforce this: no other learner's question may ever appear in this response (ADR 14).** Proposed.
-
-```json
-[
-  {
-    "questionId": "6f1c8f60-0000-4000-8000-000000000003",
-    "text": "...",
-    "askedAt": "2026-11-01T08:00:00Z",
-    "videoSeconds": 134,
-    "reply": { "name": "...", "role": "teacher", "text": "..." }
-  }
-]
-```
-
-`role` is `teacher` or `admin`. `videoSeconds` and `reply` are optional.
-
-## `POST /api/v1/app/lessons/{lessonId}/questions`
-
-`{questionId, text, videoSeconds?}`, and answers with the question as above, including `askedAt`. `questionId` is made on the phone and the same on every try, so a repeat keeps one question. A reply should notify only this learner (S §17). Proposed.
-
-Open with the backend team: the panel's questions page (SV §9.1) was designed around public questions; moderation by report and block no longer applies, as nothing is shown to other learners.
+Under a grammar lesson's video: [student-questions.md](student-questions.md).
 
 ## `POST /api/v1/app/lessons/{lessonId}/complete`
 

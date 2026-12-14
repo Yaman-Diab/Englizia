@@ -56,7 +56,6 @@
     "content": {
       "kind": "grammarVideo",
       "requiredWatchPercent": 80,
-      "questionsEnabled": true,
       "teacher": {
         "name": "الأستاذ",
         "initial": "أ"

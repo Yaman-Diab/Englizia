@@ -1824,6 +1824,7 @@ class MeMenuRow extends StatelessWidget {
     required this.label,
     required this.tone,
     required this.onPressed,
+    this.badge,
     this.below,
     super.key,
   });
@@ -1834,6 +1835,9 @@ class MeMenuRow extends StatelessWidget {
   /// The circle's tint, or the neutral one.
   final ToneColors? tone;
   final VoidCallback onPressed;
+
+  /// What is new behind it, at its end.
+  final Widget? badge;
 
   /// What sits under the row: the account number.
   final Widget? below;
@@ -1872,6 +1876,7 @@ class MeMenuRow extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(child: Text(label, style: context.texts.body)),
+                  ?badge,
                   Icon(
                     Icons.chevron_right_rounded,
                     color: colors.textSecondary,

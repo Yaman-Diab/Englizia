@@ -1,13 +1,10 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
-import 'package:englizia/core/error/failure.dart';
-import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/domain/entities/grammar_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/lessons/domain/entities/teacher_question.dart';
-import 'package:englizia/features/lessons/domain/repositories/teacher_question_repository.dart';
 import 'package:englizia/features/lessons/domain/services/watch_progress.dart';
 import 'package:englizia/features/lessons/presentation/grammar/cubit/grammar_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/grammar/cubit/teacher_questions_cubit.dart';
@@ -20,6 +17,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_lesson_repository.dart';
+import '../../../helpers/fake_teacher_questions.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
 
@@ -64,7 +62,6 @@ const _content = GrammarContent(
   video: _video,
   teacherName: 'The teacher',
   teacherInitial: 'S',
-  questionsEnabled: true,
 );
 
 VideoSnapshot _at(int seconds, {bool playing = true, bool buffering = false}) =>
@@ -75,29 +72,6 @@ VideoSnapshot _at(int seconds, {bool playing = true, bool buffering = false}) =>
       buffering: buffering,
       ready: true,
     );
-
-class _FakeQuestions implements TeacherQuestionRepository {
-  List<TeacherQuestion> questions = const [];
-  Result<TeacherQuestion>? answer;
-  final asked = <TeacherQuestion>[];
-  var ids = 0;
-
-  @override
-  Future<Result<List<TeacherQuestion>>> list(String lessonId) async =>
-      Ok(questions);
-
-  @override
-  String newQuestionId() => 'id${ids++}';
-
-  @override
-  Future<Result<TeacherQuestion>> ask(
-    String lessonId,
-    TeacherQuestion question,
-  ) async {
-    asked.add(question);
-    return answer ?? Ok(question.withStatus(QuestionStatus.sent));
-  }
-}
 
 void main() {
   setUpAll(initLocalizationForTests);
@@ -448,74 +422,15 @@ void main() {
     });
   });
 
-  group('the private questions', () {
-    TeacherQuestionsCubit questions(_FakeQuestions repository) {
-      final subject = TeacherQuestionsCubit(repository, lessonId: 'les');
-      addTearDown(subject.close);
-      return subject;
-    }
-
-    test('a new one shows first, with where the video was', () async {
-      final repository = _FakeQuestions();
-      final subject = questions(repository);
-      await subject.load();
-
-      await subject.ask(
-        '  why?  ',
-        videoPosition: const Duration(minutes: 2, seconds: 14),
-      );
-
-      final asked = repository.asked.single;
-      expect(asked.text, 'why?');
-      expect(asked.videoPosition, const Duration(minutes: 2, seconds: 14));
-      expect(subject.state.questions.single.status, QuestionStatus.sent);
-    });
-
-    test('nothing is sent for an empty one', () async {
-      final repository = _FakeQuestions();
-      final subject = questions(repository);
-      await subject.load();
-
-      await subject.ask('   ');
-
-      expect(repository.asked, isEmpty);
-      expect(subject.state.questions, isEmpty);
-    });
-
-    test('one that could not go stays, and goes again as the same', () async {
-      final repository = _FakeQuestions()..answer = const Err(NetworkFailure());
-      final subject = questions(repository);
-      await subject.load();
-
-      await subject.ask('why?');
-      final failed = subject.state.questions.single;
-      expect(failed.status, QuestionStatus.failed);
-
-      repository.answer = null;
-      await subject.resend(failed);
-
-      expect(subject.state.questions, hasLength(1));
-      expect(subject.state.questions.single.status, QuestionStatus.sent);
-      expect(repository.asked.map((q) => q.id).toSet(), hasLength(1));
-    });
-  });
-
   group('the page', () {
-    late _FakeQuestions questions;
+    late FakeTeacherQuestions questions;
 
-    final mine = TeacherQuestion(
-      id: 'q1',
-      text: 'my own question',
-      askedAt: DateTime(2026),
+    final mine = askedQuestion(
       videoPosition: const Duration(minutes: 2, seconds: 14),
-      reply: const TeacherReply(
-        name: 'The teacher',
-        role: ReplierRole.teacher,
-        text: 'the answer',
-      ),
+      replies: [teacherReply()],
     );
 
-    setUp(() => questions = _FakeQuestions());
+    setUp(() => questions = FakeTeacherQuestions());
 
     Future<GrammarLessonCubit> pump(
       WidgetTester tester, {
@@ -524,6 +439,8 @@ void main() {
       ThemeMode themeMode = ThemeMode.light,
       VoidCallback? onStart,
       VoidCallback? onExit,
+      Future<void> Function()? onCreateAccount,
+      bool openQuestions = false,
     }) async {
       final subject = cubit();
       final asking = TeacherQuestionsCubit(questions, lessonId: 'les');
@@ -537,6 +454,8 @@ void main() {
           child: GrammarLessonPage(
             onStartExercises: onStart ?? () {},
             onExit: onExit ?? () {},
+            onCreateAccount: onCreateAccount,
+            openQuestions: openQuestions,
           ),
         ),
         locale: locale,
@@ -723,105 +642,55 @@ void main() {
       await leave(tester);
     });
 
-    group('the questions under the video', () {
-      testWidgets('are said to be private, and name no one else', (
-        tester,
-      ) async {
-        questions.questions = [mine];
-        await pump(tester);
+    testWidgets('the questions are under the video, with a guest\'s way in', (
+      tester,
+    ) async {
+      var asked = 0;
+      questions.lesson = const LessonQuestions(
+        maxLength: 500,
+        block: AskBlock.account,
+      );
+      await pump(tester, onCreateAccount: () async => asked++);
 
-        expect(find.text('lesson_q_title'.tr()), findsOneWidget);
-        expect(find.text('lesson_q_private'.tr()), findsOneWidget);
-        expect(find.text('lesson_q_you'.tr()), findsOneWidget);
-        expect(find.text('my own question'), findsOneWidget);
-        expect(find.text('the answer'), findsOneWidget);
-        expect(find.text('lesson_q_role_teacher'.tr()), findsOneWidget);
-        expect(find.textContaining('2:14'), findsOneWidget);
-        await leave(tester);
-      });
+      expect(find.text('lesson_q_title'.tr()), findsOneWidget);
+      final create = find.text('me_create_account'.tr());
+      await tester.ensureVisible(create);
+      await tester.pump();
+      await tester.tap(create);
+      await tester.pump();
 
-      testWidgets('an answer from the admins says so', (tester) async {
-        questions.questions = [
-          TeacherQuestion(
-            id: 'q',
-            text: 'mine',
-            askedAt: DateTime(2026),
-            reply: const TeacherReply(
-              name: 'Support',
-              role: ReplierRole.admin,
-              text: 'the answer',
-            ),
-          ),
-        ];
-        await pump(tester);
+      expect(asked, 1);
+      expect(questions.lists, 2, reason: 'an account now may ask');
+      await leave(tester);
+    });
 
-        expect(find.text('lesson_q_role_admin'.tr()), findsOneWidget);
-        await leave(tester);
-      });
+    testWidgets('a lesson with no video has no questions', (tester) async {
+      lessons.grammar = const GrammarContent(
+        summary: _summary,
+        requiredPercent: 80,
+        bookPage: 34,
+      );
+      await pump(tester);
 
-      testWidgets('not answered yet says so', (tester) async {
-        questions.questions = [
-          TeacherQuestion(id: 'q', text: 'mine', askedAt: DateTime(2026)),
-        ];
-        await pump(tester);
+      expect(find.text('lesson_q_title'.tr()), findsNothing);
+      await leave(tester);
+    });
 
-        expect(find.text('lesson_q_waiting'.tr()), findsOneWidget);
-        await leave(tester);
-      });
+    testWidgets('a teacher\'s reply opens the questions by itself', (
+      tester,
+    ) async {
+      questions.lesson = LessonQuestions(
+        maxLength: 500,
+        unread: 1,
+        items: [
+          askedQuestion(unread: true, replies: [teacherReply()]),
+        ],
+      );
+      await pump(tester, openQuestions: true);
 
-      testWidgets('none yet: asking is one press away, in the sheet', (
-        tester,
-      ) async {
-        await pump(tester);
-
-        await tester.ensureVisible(find.text('lesson_q_ask'.tr()));
-        await tester.pump();
-        await tester.tap(find.text('lesson_q_ask'.tr()));
-        await tester.pump();
-        await tester.settleEntrance(_settled);
-
-        expect(find.text('lesson_q_empty_title'.tr()), findsOneWidget);
-        await tester.enterText(find.byType(TextField), 'why?');
-        await tester.pump();
-        await tester.tap(find.byTooltip('lesson_q_send'.tr()));
-        await tester.pump();
-        await tester.settleEntrance(_settled);
-
-        expect(questions.asked.single.text, 'why?');
-        expect(find.text('why?'), findsWidgets);
-        await leave(tester);
-      });
-
-      testWidgets('send stays off until there is something to send', (
-        tester,
-      ) async {
-        await pump(tester);
-        await tester.ensureVisible(find.text('lesson_q_ask'.tr()));
-        await tester.pump();
-        await tester.tap(find.text('lesson_q_ask'.tr()));
-        await tester.pump();
-        await tester.settleEntrance(_settled);
-
-        await tester.tap(find.byTooltip('lesson_q_send'.tr()));
-        await tester.pump();
-
-        expect(questions.asked, isEmpty);
-        await leave(tester);
-      });
-
-      testWidgets('where the feature is off, there is no section', (
-        tester,
-      ) async {
-        lessons.grammar = const GrammarContent(
-          summary: _summary,
-          requiredPercent: 80,
-          video: _video,
-        );
-        await pump(tester);
-
-        expect(find.text('lesson_q_title'.tr()), findsNothing);
-        await leave(tester);
-      });
+      expect(find.byTooltip('lesson_q_send'.tr()), findsOneWidget);
+      expect(questions.seens, 1);
+      await leave(tester);
     });
 
     testWidgets('full screen fills it and comes back with the phone back', (
@@ -861,7 +730,7 @@ void main() {
     });
 
     testLayouts('every state fits', (tester, layout) async {
-      questions.questions = [mine];
+      questions.lesson = LessonQuestions(maxLength: 500, items: [mine]);
       final subject = await pump(
         tester,
         locale: layout.locale,
@@ -884,7 +753,7 @@ void main() {
     });
 
     testLayouts('the resume card and the sheet fit', (tester, layout) async {
-      questions.questions = [mine];
+      questions.lesson = LessonQuestions(maxLength: 500, items: [mine]);
       lessons.watches['les'] = const WatchState(
         videoId: 'v1',
         positionSeconds: 134,
