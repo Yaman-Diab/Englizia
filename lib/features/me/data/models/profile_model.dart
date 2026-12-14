@@ -186,6 +186,10 @@ final class ProfileModel {
   static WordBankTally? _wordBank(Map<String, Object?>? json) {
     final words = json?.readInt('words');
     if (json == null || words == null) return null;
-    return WordBankTally(words: words, due: json.readInt('due') ?? 0);
+    return WordBankTally(
+      words: words,
+      due: json.readInt('due') ?? 0,
+      kidsWords: json.readInt('kidsWords'),
+    );
   }
 }

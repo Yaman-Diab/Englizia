@@ -52,6 +52,7 @@ final class WordBankModel {
       ),
       null => const KidWordsVoice(),
     },
+    kids: json.readBool('kids') ?? false,
   );
 
   static BankWord? _word(Map<String, Object?> json) {
@@ -102,6 +103,7 @@ final class WordBankModel {
 
   /// To keep the bank on the phone.
   static Map<String, Object?> fromEntity(WordBank bank) => {
+    'kids': bank.kids,
     'sessionSize': ?bank.sessionSize,
     'conceptsDue': ?bank.conceptsDue,
     'savedSentences': bank.savedSentences,

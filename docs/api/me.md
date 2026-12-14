@@ -49,7 +49,7 @@ Everything «أنا» shows, in one response. Needs a session. The phone keeps t
       "days": [{ "date": "2026-11-01", "minutes": 14 }, { "date": "2026-11-03", "frozen": true }, { "date": "2026-11-06" }]
     },
     "placement": { "level": "A2", "takenAt": "2026-09-25", "retestAt": "2026-11-17", "waitDays": 30 },
-    "wordBank": { "words": 48, "due": 12 }
+    "wordBank": { "words": 48, "due": 12, "kidsWords": 6, "kidsDue": 0 }
   },
   "error": null,
   "traceId": "0HN7…"
@@ -76,7 +76,7 @@ Everything «أنا» shows, in one response. Needs a session. The phone keeps t
 | `week.days[]` | The week from Saturday to Friday that holds today (seven days, the first Saturday): `minutes`, or `frozen`, or neither for a day still to come. `today` is its index, Saturday being 0. Decided by the owner, 2026-11-08; the freezes are also added on Saturday morning (SV §17.7) |
 | `week.goalMinutes` | The daily goal, from the effective settings. The day starts at midnight on the learner's clock, with no field for it |
 | `placement` | The last placement test: the level, when, when it can be taken again, and the whole wait (`waitDays`) for the ring |
-| `wordBank` | The bank's words and those due today, for its row. The server writes one number for the bank's words, here and in `wordsSaved` ([practice.md](practice.md)); the app shows `wordBank.words` on the card too, `wordsSaved` only without it (the designer's batch 3, row 25) |
+| `wordBank` | The bank's words and those due today, for its row. The server writes one number for the bank's words, here and in `wordsSaved` ([practice.md](practice.md)); the app shows `wordBank.words` on the card too, `wordsSaved` only without it (the designer's batch 3, row 25). `kidsWords` is the count on a child's «أنا»; `kidsDue` isn't shown |
 
 ### Errors
 

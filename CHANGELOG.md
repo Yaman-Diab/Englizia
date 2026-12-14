@@ -91,6 +91,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- A child's «كلماتي», «العب بكلماتي» and the count on their «أنا» hold their own lessons' words alone, not those of another track on the same account.
 - «الإشعارات» in the settings follows your account: turned off on one phone, it is off on the others, and the server knows not to send.
 - A grammar lesson from the server names its teacher under the video, with the letter the server gives in the circle («س» for «أ. سامر», not the title's «أ»).
 - «أنا» shows one number for your saved words, the same on its card and on the word bank's row.

@@ -1,6 +1,6 @@
 # Practice: the word bank
 
-Status: **live** for the bank, its reviews, deleting a word and the star (the backend's note N-5, 2026-11-27; tried on the dev server 2026-11-29). A child's «كلماتي» is the server's v0.5 and runs on the mock.
+Status: **live** for the bank, its reviews, deleting a word and the star (the backend's note N-5, 2026-11-27; tried on the dev server 2026-11-29). A child's «كلماتي» is live too (`?kids=true`, tried 2026-12-14).
 Requirements: student doc §10 (the «تدرّب» tab, the bank and its boxes, the review, «كلماتي»), §6 (the tab's badge), §21 (working offline).
 
 One bank per learner across all their tracks (§10.2). Words reach it through the star, from a reader's span or a vocabulary card. The app keeps the last bank on the phone, so the tab opens and a review runs offline; answers and deletions wait there, in order, and go when they can.
@@ -57,7 +57,9 @@ It comes with an `ETag`, and `If-None-Match` answers `304` when nothing changed 
 
 ### A child's «كلماتي» (S §13.4)
 
-Not on the server until v0.5, and a kids' card has no star. The app's own shape, on the mock (`assets/mock/practice/kid_word_bank.json`), from design `Kid Media`: words with no sentence and a `unitId`, `units[]` (`{id, title, image}`, a chip each) and `kidsVoice` (`{words, empty, review, done}`, the guide's recorded lines). The mock's bank for an adult (`word_bank.json`) is in that same shape, which is also how the app keeps any bank on the phone: `sessionSize`, `conceptsDue`, `savedSentences`, and words of `{id, base, kind, ar, sentence {en, ar, highlight, audio, startMs, endMs}, image, audio, source {title, lessonId, itemId}, video, box, dueAt}`.
+`GET /api/v1/app/word-bank?kids=true`: the words of the kids' tracks alone, in the same shape (`test/fixtures/api/app_word_bank_kids.json`). Without `kids`, or with `false`, the bank is the whole account's, the child's words among them. A kids' card has no star: finishing the lesson puts its words in the bank (seen: the six of «الفواكه», in the first box and due the next day). The app keeps one of the two banks on the phone and never shows one for the other; the child's doesn't touch what the lessons' stars are read from.
+
+The server's has no units and no voice lines, so the chips of the units and the guide's lines don't show (question 4). On the mock (`assets/mock/practice/kid_word_bank.json`), from design `Kid Media`: words with no sentence and a `unitId`, `units[]` (`{id, title, image}`, a chip each) and `kidsVoice` (`{words, empty, review, done}`, the guide's recorded lines). The mock's bank for an adult (`word_bank.json`) is in that same shape, which is also how the app keeps any bank on the phone: `sessionSize`, `conceptsDue`, `savedSentences`, and words of `{id, base, kind, ar, sentence {en, ar, highlight, audio, startMs, endMs}, image, audio, source {title, lessonId, itemId}, video, box, dueAt}`.
 
 ## A review, on the phone
 
@@ -106,3 +108,4 @@ The whole request is refused only when it can't be read (`400 validation.failed`
 1. Answered (2026-12-01): «راجع على أي حال» counts nothing and sends nothing (above).
 2. Answered (2026-12-01): «تتعلّمها» is boxes 1 to 4 and «ثابتة» the fifth, by the server's rule; the owner took it, and S §10.4 says so now. The backend asked which file had «the first two boxes»: the student app's requirements, §10.4.
 3. Answered (2026-12-01): `noteAr` shows in the reader's grey box on 9.03 and 9.06 (above).
+4. A child's bank: each word's unit, with the units' names and pictures, to filter by (S §13.4, design `Kid Media`)? And is it meant that the whole bank (`kids=false`) holds the child's words too, so a parent's «تدرّب» reviews them?

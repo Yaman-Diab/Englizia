@@ -56,7 +56,13 @@ Found by reading each call from the screen to the server's document, and by tryi
 ### I-10 A child gets the account's word bank, not theirs
 
 - **Where:** `lib/features/practice/data/datasources/practice_remote_data_source.dart` (`getBank`).
-- **What happens:** «كلماتي» and «العب بكلماتي» ask for the bank without `kids=true`, so a child on the server sees the account's own words.
+- **What happens:** «كلماتي» and «العب بكلماتي» ask for the bank without `kids=true`, so a child whose account has another track too sees that track's words among theirs, some with no picture.
+
+### I-22 A kids' lesson of the server's doesn't open
+
+- **Where:** `lib/features/lessons/data/models/server_lesson.dart` (no `kids` part is made of the server's content), `lesson_paths.dart` (`kidsOf`).
+- **What happens:** the kids' track's map shows its lessons, and opening one shows the kids' failed state. The five contents are on the dev server: a grammar video, a story, a song, a vocabulary lesson and, new, a written conversation.
+- **Known:** STATUS D-133. It waits for the owner: a kids' lesson has written questions (`multiple_choice`), and no kids' screen is designed for one.
 
 ## P2
 

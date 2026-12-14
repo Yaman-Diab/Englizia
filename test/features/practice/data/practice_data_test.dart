@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/fake_http_adapter.dart';
 
 const _fixture = 'test/fixtures/api/word_bank_ok.json';
@@ -71,10 +72,15 @@ class _Remote implements PracticeRemoteDataSource {
     }
   }
 
+  /// A child's words, when asked for them alone.
+  Map<String, Object?>? kidsBank;
+
   @override
-  Future<WordBankModel> getBank() async {
+  Future<WordBankModel> getBank({bool kids = false}) async {
     if (offline) throw const NetworkException('connectionError');
-    return WordBankModel(bank ?? asJsonMap(ApiClient.unwrap(_body())));
+    return WordBankModel(
+      (kids ? kidsBank : null) ?? bank ?? asJsonMap(ApiClient.unwrap(_body())),
+    );
   }
 
   @override
@@ -356,6 +362,36 @@ void main() {
       ]);
     });
 
+    test('a child\'s words are asked for with kids=true', () async {
+      final adapter = FakeHttpAdapter(
+        (_) => FakeResponse(200, body: apiFixture('app_word_bank_kids')),
+      );
+      final remote = PracticeRemoteDataSourceImpl(
+        ApiClient(
+          Dio(BaseOptions(baseUrl: 'https://api.test'))
+            ..httpClientAdapter = adapter,
+        ),
+      );
+
+      final bank = (await remote.getBank(kids: true)).toEntity();
+      await remote.getBank();
+
+      expect(
+        [for (final request in adapter.requests) request.query],
+        [
+          {'kids': true},
+          isEmpty,
+        ],
+      );
+      // Pictures that say themselves; no units to filter by.
+      expect(bank.words.map((word) => word.word), contains('apple'));
+      for (final word in bank.words) {
+        expect(word.imageUrl, isNotNull);
+        expect(word.audioUrl, isNotNull);
+      }
+      expect(bank.units, isEmpty);
+    });
+
     test('the server’s bank is read as it comes, and a review’s answers go '
         'together with when they were sent', () async {
       Object? file(String name) =>
@@ -431,6 +467,32 @@ void main() {
       expect((offline as Ok<WordBank>).value.words, hasLength(12));
     });
 
+    test('a child\'s bank and the whole one never stand for each '
+        'other', () async {
+      final subject = repository();
+      final kid = bankFromServer(
+        asJsonMap(ApiClient.unwrap(apiFixture('app_word_bank_kids'))),
+      );
+      remote.kidsBank = kid;
+      final whole = (await subject.getBank() as Ok<WordBank>).value;
+      final sources = settings.wordBankSources;
+      expect(sources, isNotNull);
+      expect(subject.keptBank(), whole);
+      expect(subject.keptBank(kids: true), isNull);
+
+      final child = (await subject.getBank(kids: true) as Ok<WordBank>).value;
+      expect(child.words, hasLength(6));
+      expect(subject.keptBank(kids: true), child);
+      expect(subject.keptBank(), isNull);
+      // The lessons' stars stay those of the whole bank.
+      expect(settings.wordBankSources, sources);
+
+      // With no connection, a child isn't shown the account's other words.
+      remote.offline = true;
+      expect(await subject.getBank(), isA<Err<WordBank>>());
+      expect(await subject.getBank(kids: true), isA<Ok<WordBank>>());
+    });
+
     test('offline with nothing kept, it says so', () async {
       remote.offline = true;
 
@@ -442,13 +504,13 @@ void main() {
     test('an answer moves the word at once and goes with its own id', () async {
       final subject = repository();
       await subject.getBank();
-      final word = subject.keptBank!.words.first;
+      final word = subject.keptBank()!.words.first;
 
       final moved = await subject.answer(word, known: true);
       await settle();
 
       expect(moved.box, word.box + 1);
-      expect(subject.keptBank!.words.first.box, word.box + 1);
+      expect(subject.keptBank()!.words.first.box, word.box + 1);
       final sent = remote.reviews.single;
       expect(sent['wordId'], word.id);
       expect(sent['known'], isTrue);
@@ -458,7 +520,7 @@ void main() {
     test('offline, answers wait in order and the bank keeps them', () async {
       final subject = repository();
       await subject.getBank();
-      final words = subject.keptBank!.words;
+      final words = subject.keptBank()!.words;
       remote.offline = true;
 
       await subject.answer(words[0], known: false);
@@ -486,7 +548,7 @@ void main() {
     test('one refused for good is dropped, and the rest go', () async {
       final subject = repository();
       await subject.getBank();
-      final words = subject.keptBank!.words;
+      final words = subject.keptBank()!.words;
       remote.refuses = 404;
       await subject.remove(words[0]);
       await settle();
@@ -505,7 +567,7 @@ void main() {
 
       await settings.clearAccountData();
 
-      expect(subject.keptBank, isNull);
+      expect(subject.keptBank(), isNull);
       expect(settings.wordBankSources, isNull);
     });
 
@@ -513,7 +575,7 @@ void main() {
         'each card stands', () async {
       final subject = repository();
       await subject.getBank();
-      final words = subject.keptBank!.words;
+      final words = subject.keptBank()!.words;
       remote
         ..offline = true
         ..says = (review) => review['wordId'] == words[0].id
@@ -532,7 +594,7 @@ void main() {
       await subject.answer(words[0], known: true);
       await subject.answer(words[1], known: true);
       await settle();
-      final phones = subject.keptBank!.words[1];
+      final phones = subject.keptBank()!.words[1];
 
       remote.offline = false;
       await subject.sendPending();
@@ -541,7 +603,7 @@ void main() {
       expect(remote.batches, hasLength(1));
       expect(remote.batches.single, hasLength(2));
       expect(settings.wordBankOutbox, '[]');
-      final kept = subject.keptBank!.words;
+      final kept = subject.keptBank()!.words;
       expect(kept[0].box, 4);
       expect(kept[0].dueAt, DateTime(2026, 11, 16));
       expect(kept[1], phones, reason: 'one refused changes nothing here');
@@ -550,7 +612,7 @@ void main() {
     test('more than the server takes at once go by halves', () async {
       final subject = repository();
       await subject.getBank();
-      final words = subject.keptBank!.words;
+      final words = subject.keptBank()!.words;
       remote.offline = true;
       for (final word in words.take(4)) {
         await subject.answer(word, known: true);
@@ -572,7 +634,9 @@ void main() {
       () async {
         final subject = repository();
         await subject.getBank();
-        final later = subject.keptBank!.words.firstWhere((w) => !isDue(w, now));
+        final later = subject.keptBank()!.words.firstWhere(
+          (w) => !isDue(w, now),
+        );
 
         final same = await subject.answer(later, known: true);
         await settle();
@@ -595,7 +659,7 @@ void main() {
       expect(sources[text], ['sp3', 'sp2', 'sp4']);
 
       await subject.remove(
-        subject.keptBank!.words.firstWhere((w) => w.sourceItemId == 'sp2'),
+        subject.keptBank()!.words.firstWhere((w) => w.sourceItemId == 'sp2'),
       );
 
       expect(asJsonMap(jsonDecode(settings.wordBankSources!))[text], [

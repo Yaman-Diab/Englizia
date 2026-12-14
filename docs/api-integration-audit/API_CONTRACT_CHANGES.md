@@ -32,7 +32,7 @@ The dev server's document of 2026-12-14 against the copy the app was built on (`
 
 | Operation | Change |
 |---|---|
-| `GET /app/word-bank` | A new optional `kids` query: a child's words, apart from the account's own |
+| `GET /app/word-bank` | A new optional `kids` query: the words of the kids' tracks alone. Without it the bank is the whole account's, the child's words among them |
 
 ## Changed schemas
 
@@ -86,6 +86,8 @@ Tried on 2026-12-14 with a throwaway guest account, deleted afterwards. Nothing 
 | The push token of another device | `404 device.not_found` |
 | `PUT /app/me/learning` with `notifications` | kept; the same call with no `notifications` leaves them as they were |
 | `PUT …/child` | `200` with the enrollment |
+| A kids' vocabulary lesson finished, then `GET /app/word-bank?kids=true` | its six words are in the bank by themselves; the same six are in the whole bank, and `wordBank.kidsWords` counts them |
+| A new account's `notifications` | all three on |
 | `GET …/student-questions` as a guest | `canAsk: false`, `blockedBy: account_not_allowed`; asking is `403 student_question.account_not_allowed` |
 | `POST …/seen` | `200 {unreadCount: 0}` with a body or without |
 | The password and the sign-in methods, as a guest | `403 account.not_allowed` |

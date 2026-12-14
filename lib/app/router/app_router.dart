@@ -1106,11 +1106,13 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.kidsReview,
-        builder: (context, _) => BlocProvider(
-          create: (_) => sl<ReviewCubit>()..start(),
+        builder: (context, state) => BlocProvider(
+          create: (context) =>
+              sl<ReviewCubit>()
+                ..start(refresh: state.extra == true, kids: true),
           child: KidReviewPage(
             voice:
-                sl<PracticeRepository>().keptBank?.kidsVoice ??
+                sl<PracticeRepository>().keptBank(kids: true)?.kidsVoice ??
                 const KidWordsVoice(),
             onExit: () => _back(context),
           ),

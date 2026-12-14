@@ -307,7 +307,7 @@ class _KidMeState extends State<_KidMe> {
     final profile = state.profile!;
     final whatsapp = profile.whatsapp;
     final stars = profile.stars ?? 0;
-    final words = profile.wordsSaved ?? 0;
+    final words = profile.wordBank?.kidsWords ?? profile.wordsSaved ?? 0;
     Widget tally(Widget mark, String text, String semantics, Color color) =>
         Expanded(
           child: Semantics(

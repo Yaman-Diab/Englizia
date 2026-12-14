@@ -52,13 +52,17 @@ class FakePracticeRepository implements PracticeRepository {
   final DateTime now;
   final answers = <(String, bool)>[];
   final removed = <String>[];
+
+  /// Whether each ask was for a child's bank.
+  final asked = <bool>[];
   var sends = 0;
 
   @override
-  WordBank? get keptBank => nothingKept ? null : bank;
+  WordBank? keptBank({bool kids = false}) => nothingKept ? null : bank;
 
   @override
-  Future<Result<WordBank>> getBank() async {
+  Future<Result<WordBank>> getBank({bool kids = false}) async {
+    asked.add(kids);
     final failure = this.failure;
     if (failure != null) return Err(failure);
     return Ok(server ?? bank!);

@@ -138,6 +138,11 @@ void main() {
       });
       expect(both.wordsSaved, 48);
       expect(both.wordBank?.words, 48);
+      expect(both.wordBank?.kidsWords, isNull);
+      final child = read({
+        'wordBank': {'words': 48, 'due': 12, 'kidsWords': 6, 'kidsDue': 0},
+      });
+      expect(child.wordBank?.kidsWords, 6);
       expect(read({'wordsSaved': 24}).wordsSaved, 24, reason: 'no bank');
     });
 
