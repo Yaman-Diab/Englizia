@@ -27,7 +27,7 @@ abstract interface class ProfileRemoteDataSource {
   /// them, and how it signs in.
   Future<Map<String, Object?>> getPreferences();
 
-  /// The goal and the reminder; the notifications' switch stays on the phone.
+  /// The goal, the reminder and the notifications (`UpdateLearningRequest`).
   Future<void> savePreferences(Map<String, Object?> request);
 
   /// The server ends the account's sessions and answers with one for this
@@ -91,7 +91,8 @@ final class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     data: {'levelId': levelId},
   );
 
-  /// `UserDto`'s `dailyGoalMinutes` and `reminderTime` ("HH:mm:ss").
+  /// `UserDto`'s `dailyGoalMinutes`, `reminderTime` ("HH:mm:ss") and
+  /// `notifications`.
   @override
   Future<Map<String, Object?>> getPreferences() async =>
       asJsonMap(await _client.get(ApiEndpoints.me));
@@ -106,6 +107,7 @@ final class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         final String time => '$time:00',
         _ => null,
       },
+      'notifications': request['notifications'],
     },
   );
 
@@ -257,7 +259,11 @@ final class ProfileFakeDataSource implements ProfileRemoteDataSource {
 
   Map<String, Object?> _preferences = const {
     'dailyGoalMinutes': 10,
-    'notifications': true,
+    'notifications': {
+      'goalReminder': true,
+      'streakRisk': true,
+      'teacherReply': true,
+    },
     'reminderTime': '20:00',
   };
 

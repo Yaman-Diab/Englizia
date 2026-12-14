@@ -27,7 +27,6 @@ final class SettingsStorageService {
   static const _readerTipKey = 'settings.reader_tip_seen';
   static const _soundEffectsKey = 'settings.sound_effects';
   static const _vibrationKey = 'settings.vibration';
-  static const _notificationsKey = 'settings.notifications';
   static const _downloadsWifiOnlyKey = 'settings.downloads_wifi_only';
   static const _savedWordsKey = 'account.saved_words';
   static const _wordBankKey = 'account.word_bank';
@@ -194,13 +193,6 @@ final class SettingsStorageService {
     await _prefs.setBool(_downloadsWifiOnlyKey, on);
   }
 
-  /// «الإشعارات», every kind or none (ADR 16), until the server keeps it.
-  bool get notifications => _prefs.getBool(_notificationsKey) ?? true;
-
-  Future<void> setNotifications({required bool on}) async {
-    await _prefs.setBool(_notificationsKey, on);
-  }
-
   bool get readerTipSeen => _prefs.getBool(_readerTipKey) ?? false;
 
   Future<void> setReaderTipSeen() async {
@@ -306,6 +298,10 @@ final class SettingsStorageService {
 
   Future<void> setPushTokenSent(String token) async {
     await _prefs.setString(_pushTokenSentKey, token);
+  }
+
+  Future<void> clearPushTokenSent() async {
+    await _prefs.remove(_pushTokenSentKey);
   }
 
   /// A teacher's reply came during a lesson: «أنا» carries a dot.

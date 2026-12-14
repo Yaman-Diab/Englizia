@@ -46,7 +46,11 @@ class _Remote implements ProfileRemoteDataSource {
   @override
   Future<Map<String, Object?>> getPreferences() async => const {
     'dailyGoalMinutes': 15,
-    'notifications': false,
+    'notifications': {
+      'goalReminder': false,
+      'streakRisk': false,
+      'teacherReply': false,
+    },
     'reminderTime': '07:30',
   };
 

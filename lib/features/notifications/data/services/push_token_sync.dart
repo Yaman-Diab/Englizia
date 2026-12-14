@@ -9,8 +9,10 @@ import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/notifications/domain/repositories/push_token_repository.dart';
 
 /// Keeps the server told where this account's notifications go: once an
-/// account is on the phone and the phone allows notifications, and again
-/// when the address changes or another account signs in.
+/// account is on the phone and the phone allows notifications, again when
+/// the address changes or another account signs in, and taken back once the
+/// phone no longer allows them. Signing out needs no word of it: the server
+/// stops with the device's session.
 final class PushTokenSync {
   PushTokenSync(
     this._channel,
@@ -43,7 +45,12 @@ final class PushTokenSync {
   Future<void> _sync() async {
     if (!_session.hasSession) return;
     try {
-      if (await _permission.status() != NotificationAccess.granted) return;
+      switch (await _permission.status()) {
+        case NotificationAccess.granted:
+          break;
+        case NotificationAccess.denied:
+          return await _takeBack();
+      }
     } catch (error, stackTrace) {
       // No way to ask the phone (a test or desktop run): nothing to send.
       AppLogger.error(error, stackTrace, 'Reading the notification permission');
@@ -62,6 +69,17 @@ final class PushTokenSync {
       case Err(:final failure):
         // Tried again on the next open, sign-in or allowance.
         AppLogger.info('Push token not sent: ${failure.runtimeType}');
+    }
+  }
+
+  /// The phone was told, and its notifications were turned off since.
+  Future<void> _takeBack() async {
+    if (_storage.pushTokenSent == null) return;
+    switch (await _tokens.unregister()) {
+      case Ok():
+        await _storage.clearPushTokenSent();
+      case Err(:final failure):
+        AppLogger.info('Push token not taken back: ${failure.runtimeType}');
     }
   }
 

@@ -102,6 +102,10 @@ abstract final class ApiErrorCodes {
   static const levelCheckClosed = 'level_check.closed';
   static const levelCheckNotFound = 'level_check.not_found';
 
+  /// 409 from the push token: another account saved the same one at that
+  /// moment; sent again, it is taken.
+  static const contentDuplicate = 'content.duplicate';
+
   /// 404: no such endpoint on this server.
   static const routeNotFound = 'route.not_found';
 

@@ -15,6 +15,11 @@ import '../../helpers/fakes.dart';
 
 /// The live account calls «أنا» and the settings make
 /// (docs/api/openapi.json): enrollments by track, `/me` and `/me/learning`.
+/// The server's switches, all [on] or all off.
+Map<String, Object?> _all({required bool on}) => {
+  for (final kind in ['goalReminder', 'streakRisk', 'teacherReply']) kind: on,
+};
+
 void main() {
   late FakeHttpAdapter adapter;
   late SettingsStorageService settings;
@@ -207,6 +212,7 @@ void main() {
       expect(request.data, {
         'dailyGoalMinutes': 15,
         'reminderTime': '08:05:00',
+        'notifications': _all(on: true),
       });
     });
 
@@ -218,18 +224,36 @@ void main() {
       expect(adapter.requests.single.data, {
         'dailyGoalMinutes': 5,
         'reminderTime': null,
+        'notifications': _all(on: true),
       });
     });
 
-    test('the notifications switch is kept on the phone', () async {
-      await answer(() => FakeResponse(200, body: apiFixture('app_me_guest')));
-      await repository.savePreferences(
-        const Preferences(dailyGoalMinutes: 10, notifications: false),
-      );
-      expect(settings.notifications, isFalse);
+    test(
+      'one switch for the server\'s three: off sends them all off',
+      () async {
+        await answer(() => const FakeResponse(200));
+        await repository.savePreferences(
+          const Preferences(dailyGoalMinutes: 10, notifications: false),
+        );
+        expect(
+          (adapter.requests.single.data as Map)['notifications'],
+          _all(on: false),
+        );
+      },
+    );
 
-      final preferences = (await repository.getPreferences() as Ok).value;
-      expect((preferences as Preferences).notifications, isFalse);
+    test('the switch is on while the server would send any of them', () async {
+      Future<bool> read(Object? notifications) async {
+        final me = apiFixture('app_me_guest');
+        (me['data']! as Map<String, Object?>)['notifications'] = notifications;
+        await answer(() => FakeResponse(200, body: me));
+        final preferences = (await repository.getPreferences() as Ok).value;
+        return (preferences as Preferences).notifications;
+      }
+
+      expect(await read(_all(on: false)), isFalse);
+      expect(await read({..._all(on: false), 'teacherReply': true}), isTrue);
+      expect(await read(null), isTrue, reason: 'an answer without them');
     });
   });
 }

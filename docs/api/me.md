@@ -99,17 +99,20 @@ The common errors (`README.md`).
 The settings that follow the account (S §19.2, design `Settings`). Read from the account (`UserDto.dailyGoalMinutes`, `UserDto.reminderTime` as `"HH:mm:ss"` or null); each change sends `UpdateLearningRequest`:
 
 ```json
-{ "dailyGoalMinutes": 10, "reminderTime": "20:00:00" }
+{
+  "dailyGoalMinutes": 10,
+  "reminderTime": "20:00:00",
+  "notifications": { "goalReminder": true, "streakRisk": true, "teacherReply": true }
+}
 ```
 
 | Field | Meaning |
 |---|---|
 | `dailyGoalMinutes` | One of the panel's daily goals (`dailyGoal.options` in the effective settings) |
 | `reminderTime` | `HH:mm:ss` in the learner's time zone, or `null` for none |
+| `notifications` | The goal's reminder, the warning before the streak breaks, a teacher's reply. The app has one switch, «الإشعارات» (ADR 16): it sends the three alike, and shows on while any of them is. A new account has all three on; a call without the field leaves them as they were |
 
 Live; seen on the dev server: `test/fixtures/api/app_me_guest.json`.
-
-«الإشعارات» (every kind or none, ADR 16: the goal's reminder, the warning before the streak breaks, a teacher's reply) has no field on the server, so the phone keeps it (STATUS D-117).
 
 The appearance, sound effects, vibration and video quality stay on the phone. The profile also says how the learner signs in, `signIn`: `email` (a password to change), `google` or `apple`.
 
@@ -141,5 +144,5 @@ The warning doesn't say how many days: no answer carries the wait before the del
 
 ## Questions for the backend team
 
-1. The notifications' switch: where does the server keep it, so it follows the account to another phone? And the deletion's wait in days, for the warning to say before the request: could `system/config` or the settings carry it?
+1. The deletion's wait in days, for the warning to say before the request: could `system/config` or the settings carry it?
 2. Joining another track from «أنا» (`«انضم»`): `POST /api/v1/app/enrollments` (`JoinTrackRequest {trackId, start, levelId, child}`) enrols; the flow per entry method (the placement test, the grade step) still has no design.

@@ -39,8 +39,9 @@ abstract final class ApiEndpoints {
   // Confirmed in docs/api/openapi.json: the goal and the reminder.
   static const learning = '/api/v1/app/me/learning';
 
-  // ASSUMPTION(api): proposed, docs/api/notifications.md.
-  static const pushToken = '/api/v1/app/me/push-token';
+  // Confirmed in docs/api/openapi.json: `PUT` and `DELETE`.
+  static String pushToken(String deviceId) =>
+      '/api/v1/app/devices/$deviceId/push-token';
 
   // Confirmed in docs/api/openapi.json.
   static const changePassword = '/api/v1/auth/password/change';

@@ -1,5 +1,4 @@
 import 'package:englizia/core/config/app_config.dart';
-import 'package:englizia/core/session/device_platform.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/notifications/data/datasources/push_token_remote_data_source.dart';
 import 'package:englizia/features/notifications/data/repositories/push_token_repository_impl.dart';
@@ -20,7 +19,6 @@ void registerNotificationsDependencies(GetIt sl) {
     ..registerLazySingleton<PushTokenRepository>(
       () => PushTokenRepositoryImpl(
         sl(),
-        devicePlatform: devicePlatform(),
         deviceId: () => sl<SettingsStorageService>().deviceId,
       ),
     )

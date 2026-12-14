@@ -73,7 +73,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | [`practice.md`](practice.md) | The «تدرّب» tab, a review of the word bank, «كلماتي», the star | live; a child's «كلماتي» on the mock |
 | [`me.md`](me.md) | «أنا» and the settings: the profile, its name, the active track and the grade, the goal and the reminder, the password and deleting the account | live, the profile mock; the deletion seen on the dev server for a guest only |
 | [`home.md`](home.md) | The «تعلّم» tab and a unit's screen: put together from the account, the joined tracks, the active track's map, today with its week and streak, and the day's review | live; `welcomeBack` the app's to work out |
-| [`notifications.md`](notifications.md) | Notifications: the push token, what the server sends and what a tap opens (ADR 21) | proposed, mock |
+| [`notifications.md`](notifications.md) | Notifications: the push token, what the server sends and what a tap opens (ADR 21) | the address live; the sending not yet |
 | [`downloads.md`](downloads.md) | Lessons downloaded to open with no connection: a lesson's files, and the panel's limits (ADR 22) | proposed, mock |
 | [`settings.md`](settings.md) | Onboarding reminder step (reminder times, the reminder's text), the splash's version gate, later every screen that reads a setting | mock |
 
@@ -91,7 +91,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/auth/logout` | POST | `LogoutRequest {refreshToken}` | — | live, used (sign-out, never waited on) |
 | `/api/v1/app/me` | GET | — | `UserDto`; the goal and the reminder ([me.md](me.md)) | live, used |
 | `/api/v1/app/me` | PUT | `UpdateMeRequest {displayName, timeZone, uiLanguage}` | `UserDto` | live, used (the name) |
-| `/api/v1/app/me/learning` | PUT | `UpdateLearningRequest {dailyGoalMinutes, reminderTime}` | `UserDto` ([me.md](me.md)) | live, used |
+| `/api/v1/app/me/learning` | PUT | `UpdateLearningRequest {dailyGoalMinutes, reminderTime, notifications {goalReminder, streakRisk, teacherReply}}` | `UserDto` ([me.md](me.md)) | live, used |
 | `/api/v1/app/me/deletion` | POST | `DeleteAccountRequest`: one of `password`, `google {idToken}`, `apple {…}`; `{}` for a guest | `AccountDeletionDto {status, requestedAt, deletesAt, source, channel}` ([me.md](me.md)) | live, used; seen on the dev server for a guest |
 | `/api/v1/app/enrollments/{trackId}/active` | PUT | — | the enrollments ([me.md](me.md)) | live, used |
 | `/api/v1/app/enrollments/{trackId}/level` | PUT | `ChangeLevelRequest {levelId}` | `EnrollmentDto` ([me.md](me.md)) | live, used |
@@ -153,7 +153,8 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/auth/email` | PUT | `ChangeEmailRequest {newEmail}` | `202`; `409` when it has an account ([auth.md](auth.md)) | live, used |
 | `/api/v1/auth/google` | POST | `GoogleSignInRequest {idToken, deviceId, platform}` | `TokenResponse` with `isNewUser`; `401 auth.google_token_invalid`, `403 auth.account_disabled`, `409 auth.email_taken` or `auth.external_login_conflict` ([auth.md](auth.md)) | live, used (no real token sent yet, STATUS D-110) |
 | `/api/v1/auth/apple` | POST | `AppleSignInRequest {identityToken, authorizationCode, nonce, givenName, familyName, deviceId, platform}` | `TokenResponse` | live, not used |
-| `/api/v1/app/me/push-token` | PUT | `{token, platform, deviceId}` | `204` ([notifications.md](notifications.md)) | proposed, mock; v1.0, answering `200` with no data |
+| `/api/v1/app/devices/{deviceId}/push-token` | PUT | `SetPushTokenRequest {fcmToken}` | `DevicePushDto {deviceId, platform, pushAvailable}` ([notifications.md](notifications.md)) | live, used |
+| `/api/v1/app/devices/{deviceId}/push-token` | DELETE | — | none ([notifications.md](notifications.md)) | live, used when the phone's permission goes |
 | `/api/v1/app/lessons/{id}/download` | GET | — | `{lessonId, lessonVersion, lesson, files[]}` ([downloads.md](downloads.md)) | proposed, mock; not planned on the server (an open decision) |
 | `/api/v1/auth/guest/upgrade/email` | POST | `{email, password, displayName}`, with the guest's session | `UserDto`; the session carries on ([auth.md](auth.md)) | live, used |
 | `/api/v1/auth/guest/upgrade/google` | POST | `{idToken}`, with the guest's session | `UserDto`; `409 auth.external_login_conflict` signs in to that account instead ([auth.md](auth.md)) | live, used |
