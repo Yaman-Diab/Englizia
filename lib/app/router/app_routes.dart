@@ -70,6 +70,7 @@ abstract final class AppRoutes {
   static const accountDeleted = '/account-deleted';
   static const meSettingsDownloads = '/me/settings/downloads';
   static const meJoin = '/me/join';
+  static const meQuestions = '/me/questions';
   static const unitStart = '/units/next';
 
   /// «نذكّرك بدرسك؟», once after the first lesson (design "Notifications").
@@ -93,8 +94,10 @@ abstract final class AppRoutes {
   static String shadowingQuestionOf(String lessonId) =>
       '/lessons/$lessonId/exercises/shadowing';
 
-  static String talkScenarioOf(String scenarioId) =>
-      '/talk/scenarios/$scenarioId';
+  /// A scenario; opened as a unit's lesson, [lessonId] goes on to its
+  /// exercises after the conversation.
+  static String talkScenarioOf(String scenarioId, {String? lessonId}) =>
+      '/talk/scenarios/$scenarioId${lessonId == null ? '' : '?lesson=$lessonId'}';
 
   static String exercisesOf(String lessonId) => '/lessons/$lessonId/exercises';
 

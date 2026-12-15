@@ -206,7 +206,7 @@ class _SpeakAnswerBodyState extends State<SpeakAnswerBody>
               onTap: _tapMic,
               onOpenSettings: _mic.openSettings,
               onSkip: widget.onSkipSpeech,
-              onType: _toTyping,
+              onType: widget.exercise.canType ? _toTyping : null,
             ),
         ],
       ),

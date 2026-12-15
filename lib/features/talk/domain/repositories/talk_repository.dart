@@ -7,25 +7,31 @@ abstract interface class TalkRepository {
 
   Future<Result<TalkHome>> getHome();
 
+  /// The scenario of the lesson [id], as it can start now.
   Future<Result<Scenario>> getScenario(String id);
 
-  /// Starts a conversation, which counts against today's AI conversations.
-  /// Returns its id.
-  Future<Result<String>> start(String scenarioId);
+  /// Starts an AI conversation, which counts against today's. Returns its id.
+  /// Asking again after a failure is safe: it is the same conversation.
+  Future<Result<String>> start(Scenario scenario);
 
   /// Sends the learner's [turn]-th line. Sending the same turn again after a
-  /// failure is safe: it goes with the same id.
-  Future<Result<TalkReply>> say(
+  /// failure is safe: it goes with the same id. Null when the conversation
+  /// can't go on: the assistant was turned off, or it had ended already.
+  Future<Result<TalkReply?>> say(
     String conversationId, {
     required int turn,
     required String text,
     required SaidVia via,
   });
 
-  /// The learner ended it, or it ended by itself, with the tasks done: a
-  /// written conversation's are known only to the phone.
-  Future<void> end(String conversationId, {required Set<String> tasksDone});
+  /// Ends an AI conversation, or reads one that has ended, with its notes for
+  /// the summary. Asking again after a failure is safe.
+  Future<Result<TalkNotes>> finish(String conversationId);
 
-  /// An AI conversation's notes for the summary, which may still be coming.
-  Future<Result<TalkNotes>> notes(String conversationId);
+  /// Keeps a written conversation's run, with the tasks done in it, until the
+  /// server has it.
+  Future<void> addRun(Scenario scenario, {required Set<String> tasksDone});
+
+  /// Sends the runs the phone kept. Never fails.
+  Future<void> sendPending();
 }

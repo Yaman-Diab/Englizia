@@ -1707,7 +1707,7 @@
             }
           },
           "400": {
-            "description": "`auth.reset_token_invalid`: the link is unknown, used, replaced by a newer one or expired. `validation.failed`: a field is missing or invalid; the details list names each field. The link stays valid after this one.",
+            "description": "`auth.reset_token_invalid`: the link is unknown, used, replaced by a newer one or expired. `auth.password_too_weak`: an Admin or Teacher account's new password is shorter than 12 characters (detail `minimum_length`) or too easy to guess (detail `too_common`) (B-44). `validation.failed`: a field is missing or invalid; the details list names each field. The link stays valid after this one.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1786,7 +1786,7 @@
             }
           },
           "400": {
-            "description": "`auth.current_password_invalid`: the current password is wrong (400, not 401: the session is still valid). `validation.failed`: a field is missing or invalid; the details list names each field.",
+            "description": "`auth.current_password_invalid`: the current password is wrong (400, not 401: the session is still valid). `auth.password_too_weak`: an Admin or Teacher account's new password is shorter than 12 characters (detail `minimum_length`) or too easy to guess (detail `too_common`) (B-44). `validation.failed`: a field is missing or invalid; the details list names each field.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1847,6 +1847,765 @@
           },
           "500": {
             "description": "`server.unexpected`: a fault on our side; quote the traceId when reporting it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/content-reports": {
+      "post": {
+        "tags": [
+          "ContentReportApp"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContentReportRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContentReportRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContentReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfContentReportAppDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfContentReportAppDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`: clientReportId, reason, questionVersionId and answer required; lessonVersionId or conceptId (`one_of`). `question.answer_invalid`: not the template's answer shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`content_report.account_not_allowed`: a trial or a dashboard account. `auth.account_disabled`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`, `lesson.version_unknown`, `enrollment.not_found`, `question.version_unknown`, `mistake_bank.concept_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`content_report.reason_not_allowed`: «إجابتي صحيحة أيضًا» on a right answer or a skip. `mistake_bank.question_not_for_concept`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`content_report.daily_limit`: 20 reports a day; Retry-After = the learner's next midnight.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/conversations": {
+      "post": {
+        "tags": [
+          "ConversationSessions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversationRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfConversationSessionDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfConversationSessionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`: a field is missing or too long (text: 1 to 300 after trimming).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ai.account_not_allowed`: a guest or trial account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`lesson.not_found`: not shown to this learner (R110). `lesson.version_unknown`: not a version of this lesson.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`conversation.not_ai`: the version's scenario is scripted. `ai.kids_mode`: a kids level or a child's account (NFR-05). `ai.off`: the AI switch or key is off (also when a turn comes after the Admin turned it off: the app shows the fixed closing and sends finish with ai_unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`ai.daily_limit`: today's AI conversations are used (Retry-After = the learner's next midnight). `ai.monthly_budget`: the month's AI cap is reached (Retry-After = the next month).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/conversations/{sessionId}": {
+      "get": {
+        "tags": [
+          "ConversationSessions"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfConversationSessionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`conversation.session_not_found`: no conversation of this learner has this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/conversations/{sessionId}/turns": {
+      "post": {
+        "tags": [
+          "ConversationSessions"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationTurnRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationTurnRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationTurnRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfConversationTurnResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`: a field is missing or too long (text: 1 to 300 after trimming).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ai.account_not_allowed`: a guest or trial account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`conversation.session_not_found`: no conversation of this learner has this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conversation.finished`: the conversation ended; read its summary. `conversation.turn_conflict`: another turn was saved meanwhile (R470); reload the session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`ai.kids_mode`: a kids level or a child's account (NFR-05). `ai.off`: the AI switch or key is off (also when a turn comes after the Admin turned it off: the app shows the fixed closing and sends finish with ai_unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`ai.daily_limit`: today's AI conversations are used (Retry-After = the learner's next midnight). `ai.monthly_budget`: the month's AI cap is reached (Retry-After = the next month).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ai.provider_failed`: the model did not answer twice; nothing is saved or counted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/conversations/{sessionId}/finish": {
+      "post": {
+        "tags": [
+          "ConversationSessions"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FinishConversationRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FinishConversationRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FinishConversationRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfConversationSessionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`: reason is not learner or ai_unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`conversation.session_not_found`: no conversation of this learner has this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/devices/{deviceId}/push-token": {
+      "put": {
+        "tags": [
+          "Devices"
+        ],
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPushTokenRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPushTokenRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPushTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfDevicePushDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`: fcmToken 1 to 512 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`device.not_found`: no device of this account with that deviceId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content.duplicate`: another account saved the same token at the same moment; send it again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`device.push_not_supported`: the dashboard's web device.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Devices"
+        ],
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
             "content": {
               "application/json": {
                 "schema": {
@@ -2199,6 +2958,111 @@
         ]
       }
     },
+    "/api/v1/app/enrollments/{trackId}/child": {
+      "put": {
+        "tags": [
+          "Enrollments"
+        ],
+        "parameters": [
+          {
+            "name": "trackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfEnrollmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/app/enrollments/{trackId}/map": {
       "get": {
         "tags": [
@@ -2261,6 +3125,310 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/enrollments/{trackId}/conversations": {
+      "get": {
+        "tags": [
+          "Enrollments"
+        ],
+        "parameters": [
+          {
+            "name": "trackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfConversationListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/explanations": {
+      "post": {
+        "tags": [
+          "Explanations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfExplainResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed` (`lesson_or_concept`: exactly one of lessonVersionId and conceptId), `question.answer_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ai.account_not_allowed`: a guest or a trial account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`lesson.version_unknown`, `enrollment.not_found`, `question.version_unknown`, `mistake_bank.concept_not_found`, `user.not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`explanation.not_available` (a speaking template), `explanation.answer_correct`, `mistake_bank.question_not_for_concept`, `ai.off`, `ai.kids_mode`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`ai.monthly_budget` with Retry-After: this month's AI budget is used up and nothing is saved for this mistake.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ai.provider_failed`: the AI did not answer, or its answer was refused. Nothing counted, nothing saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/explanations/{explanationId}/rating": {
+      "post": {
+        "tags": [
+          "Explanations"
+        ],
+        "parameters": [
+          {
+            "name": "explanationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateExplanationRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateExplanationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateExplanationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfExplanationRatingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`explanation.not_found`: no such explanation, it was deleted, or it never reached this learner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`explanation.already_rated`: rated before with the other value.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3972,6 +5140,1244 @@
         ]
       }
     },
+    "/api/v1/app/me/sign-in-methods/google": {
+      "post": {
+        "tags": [
+          "SignInMethods"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkGoogleRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkGoogleRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkGoogleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's. `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `auth.google_token_invalid`: the Google account to link failed its checks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account.not_allowed`: a guest (it upgrades instead), a trial or a team account. `auth.account_disabled`: suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted or waits for deletion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`auth.external_login_conflict`: that Google account is another learner's, or this account has another Google account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`auth.locked_out`: 5 wrong passwords lock the account for 5 minutes (Retry-After). `rate_limit.exceeded`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/me/sign-in-methods/apple": {
+      "post": {
+        "tags": [
+          "SignInMethods"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkAppleRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkAppleRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkAppleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's. `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `auth.apple_token_invalid`: the Apple account to link failed its checks or its nonce.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account.not_allowed`: a guest (it upgrades instead), a trial or a team account. `auth.account_disabled`: suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted or waits for deletion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`auth.external_login_conflict`: that Apple account is another learner's, or this account has another Apple account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`auth.locked_out`: 5 wrong passwords lock the account for 5 minutes (Retry-After). `rate_limit.exceeded`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/me/sign-in-methods/{provider}/unlink": {
+      "post": {
+        "tags": [
+          "SignInMethods"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SignInProvider"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlinkSignInMethodRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlinkSignInMethodRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlinkSignInMethodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's. `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. A provider other than `google` or `apple` is `validation.failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account.not_allowed`: a guest (it upgrades instead), a trial or a team account. `auth.account_disabled`: suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted or waits for deletion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`account.last_sign_in_method`: the account would have no way in left. Add a password or another account first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`auth.locked_out`: 5 wrong passwords lock the account for 5 minutes (Retry-After). `rate_limit.exceeded`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/me/password": {
+      "post": {
+        "tags": [
+          "SignInMethods"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's. `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `validation.failed` on `newPassword`: 8 to 128 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account.not_allowed`: a guest (it upgrades instead), a trial or a team account. `auth.account_disabled`: suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted or waits for deletion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`account.password_exists`: the account has a password; change it with POST /auth/password/change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`account.no_email`: the account has no email to sign in with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`auth.locked_out`: 5 wrong passwords lock the account for 5 minutes (Retry-After). `rate_limit.exceeded`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/speak-answers": {
+      "post": {
+        "tags": [
+          "SpeakAnswers"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakAnswerRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakAnswerRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfSyncResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/speech/transcriptions": {
+      "post": {
+        "tags": [
+          "Speech"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "audio": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  },
+                  "durationMs": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "format": "int32"
+                  },
+                  "lessonVersionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "questionVersionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "itemId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfSpeechTranscriptionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`: a field missing or out of range, or both or neither of questionVersionId and itemId. `speech.audio_format`: not m4a, wav, webm or ogg.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`speech.account_not_allowed`: a guest or trial account stays on the device.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`lesson.not_found`: no such lesson version, or not of a track the learner joined. `question.not_found`: the question is not in that version. `shadowing.sentence_unknown`: no sentence with that itemId. `user.not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`speech.audio_too_large`: above 2 MB. `request.too_large`: the request above 3 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`speech.cloud_off`: A20.10 says device, or no provider key on the server. `speech.not_speaking`: not a shadowing or repeat_sentence question. `speech.kids_mode`: a child's voice never reaches the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`speech.daily_limit`: cloudDailyMinutes of today are used (Retry-After = the learner's next 00:00). `speech.monthly_budget`: ai_monthly_budget_usd of this month in Damascus is used (Retry-After = the first of next month). `rate_limit.exceeded`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`speech.provider_failed`: no answer within 15 seconds, an error, or an answer without text.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/lessons/{lessonId}/student-questions": {
+      "get": {
+        "tags": [
+          "StudentQuestionsApp"
+        ],
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfLessonQuestionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`lesson.not_found`: not shown to this learner (R110). `user.not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "StudentQuestionsApp"
+        ],
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskQuestionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskQuestionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfStudentQuestionItemDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfStudentQuestionItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`: text 1 to 500 after trimming; positionSeconds 0 or more (`out_of_range`: after the video's end).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`student_question.account_not_allowed`: a guest, a trial, a child's or a dashboard account. `student_question.banned`: banned from asking for now (GET shows until when). `auth.account_disabled`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`lesson.not_found`: not shown to this learner (R110). `user.not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`student_question.not_available`: not a grammar video, the track's questions are off, or a kids level.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`student_question.daily_limit`: 10 new questions a day; Retry-After = the learner's next midnight.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/student-questions/{questionId}/messages": {
+      "post": {
+        "tags": [
+          "StudentQuestionsApp"
+        ],
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfStudentQuestionItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`: text 1 to 500 after trimming.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`student_question.account_not_allowed`: a guest, a trial, a child's or a dashboard account. `student_question.banned`: banned from asking for now (GET shows until when). `auth.account_disabled`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`student_question.not_found`: not one of his questions. `lesson.not_found`: not shown to this learner (R110). `user.not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`student_question.hidden`: the team hid it. `student_question.waiting`: still waiting for the teacher's reply.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`student_question.not_available`: the track's questions were turned off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/lessons/{lessonId}/student-questions/seen": {
+      "post": {
+        "tags": [
+          "StudentQuestionsApp"
+        ],
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUnreadDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`lesson.not_found`: not shown to this learner (R110). `user.not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/app/student-questions": {
+      "get": {
+        "tags": [
+          "StudentQuestionsApp"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfMyQuestionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/app/sync": {
       "post": {
         "tags": [
@@ -4430,6 +6836,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "kids",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -4450,7 +6864,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "`validation.failed` (kids is not true or false)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4836,6 +7250,28 @@
           }
         }
       },
+      "AddPasswordRequest": {
+        "required": [
+          "newPassword",
+          "confirm"
+        ],
+        "type": "object",
+        "properties": {
+          "newPassword": {
+            "type": "string"
+          },
+          "confirm": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            ]
+          }
+        }
+      },
       "AiEnabledSettings": {
         "required": [
           "explain",
@@ -4858,6 +7294,16 @@
             "type": "boolean"
           }
         }
+      },
+      "AiStartReason": {
+        "enum": [
+          "ai_off",
+          "account_not_allowed",
+          "kids_mode",
+          "daily_limit",
+          "monthly_budget",
+          null
+        ]
       },
       "ApiError": {
         "required": [
@@ -4926,6 +7372,236 @@
           }
         }
       },
+      "ApiResponseOfContentReportAppDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentReportAppDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfConversationListDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationListDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfConversationSessionDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationSessionDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfConversationTurnResultDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationTurnResultDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfDevicePushDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DevicePushDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
       "ApiResponseOfEnrollmentDto": {
         "required": [
           "statusCode",
@@ -4954,6 +7630,98 @@
               },
               {
                 "$ref": "#/components/schemas/EnrollmentDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfExplainResultDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExplainResultDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfExplanationRatingDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExplanationRatingDto"
               }
             ]
           },
@@ -5046,6 +7814,52 @@
               },
               {
                 "$ref": "#/components/schemas/LessonPreviewDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfLessonQuestionsDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LessonQuestionsDto"
               }
             ]
           },
@@ -5368,6 +8182,52 @@
               },
               {
                 "$ref": "#/components/schemas/MistakeBankDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfMyQuestionsDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MyQuestionsDto"
               }
             ]
           },
@@ -5837,6 +8697,98 @@
           }
         }
       },
+      "ApiResponseOfSpeechTranscriptionDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpeechTranscriptionDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfStudentQuestionItemDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StudentQuestionItemDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
       "ApiResponseOfSyncResponseDto": {
         "required": [
           "statusCode",
@@ -6049,6 +9001,52 @@
               },
               {
                 "$ref": "#/components/schemas/UnitTestResultDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfUnreadDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UnreadDto"
               }
             ]
           },
@@ -6286,6 +9284,47 @@
           }
         }
       },
+      "AskBlock": {
+        "enum": [
+          "account_not_allowed",
+          "not_available",
+          "banned",
+          "daily_limit",
+          null
+        ]
+      },
+      "AskQuestionRequest": {
+        "required": [
+          "clientQuestionId",
+          "text",
+          "positionSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "clientQuestionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "positionSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "AttemptAnswerRequest": {
         "required": [
           "optionId",
@@ -6366,6 +9405,30 @@
             }
           },
           "skipped": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "wordIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "choices": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "typed": {
             "type": [
               "null",
               "boolean"
@@ -6458,6 +9521,16 @@
                 "$ref": "#/components/schemas/AttemptErrorDto"
               }
             ]
+          },
+          "evaluation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpeakEvaluationDto"
+              }
+            ]
           }
         }
       },
@@ -6465,7 +9538,8 @@
         "enum": [
           "accepted",
           "duplicate",
-          "rejected"
+          "rejected",
+          "pending_ai"
         ]
       },
       "BookPagesDto": {
@@ -6608,7 +9682,7 @@
             "type": "string"
           }
         },
-        "description": "answerKey when `template` is multiple_choice, picture_choice, listen_choose."
+        "description": "answerKey when `template` is multiple_choice, picture_choice, listen_choose, dialogue_completion."
       },
       "ChooseLevelCheckRequest": {
         "required": [
@@ -6650,6 +9724,904 @@
           }
         }
       },
+      "ConfirmRequest": {
+        "required": [
+          "password",
+          "google",
+          "apple"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "google": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GoogleReauth"
+              }
+            ]
+          },
+          "apple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AppleReauth"
+              }
+            ]
+          }
+        }
+      },
+      "ContentReportAppDto": {
+        "required": [
+          "id",
+          "reason",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReportReason"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConversationBestDto": {
+        "required": [
+          "missionsDone",
+          "missionCount",
+          "finishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "missionsDone": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "missionCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConversationCardCharacterDto": {
+        "required": [
+          "name",
+          "initial",
+          "avatarMediaId",
+          "avatarUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string"
+          },
+          "avatarMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "avatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ConversationEndReason": {
+        "enum": [
+          "learner",
+          "turns_used",
+          "character",
+          "ai_unavailable",
+          "abandoned",
+          null
+        ]
+      },
+      "ConversationFinishReason": {
+        "enum": [
+          "learner",
+          "ai_unavailable",
+          null
+        ]
+      },
+      "ConversationLessonDto": {
+        "required": [
+          "type",
+          "mode",
+          "character",
+          "intro",
+          "studentRole",
+          "openingLine",
+          "missions",
+          "suggestions",
+          "maxTurns",
+          "fallbackEnabled",
+          "script"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "conversation"
+            ]
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ConversationMode"
+          },
+          "character": {
+            "$ref": "#/components/schemas/LearnerCharacterDto"
+          },
+          "intro": {
+            "$ref": "#/components/schemas/ConversationTextDto"
+          },
+          "studentRole": {
+            "$ref": "#/components/schemas/ConversationRoleDto"
+          },
+          "openingLine": {
+            "$ref": "#/components/schemas/ConversationTextDto"
+          },
+          "missions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerMissionDto"
+            }
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationSuggestionDto"
+            }
+          },
+          "maxTurns": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fallbackEnabled": {
+            "type": "boolean"
+          },
+          "script": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ScriptLineDto"
+            }
+          }
+        },
+        "description": "content when `type` is conversation."
+      },
+      "ConversationListDto": {
+        "required": [
+          "aiQuota",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "aiQuota": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationQuotaDto"
+              }
+            ]
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationUnitDto"
+            }
+          }
+        }
+      },
+      "ConversationMode": {
+        "enum": [
+          "ai",
+          "scripted"
+        ]
+      },
+      "ConversationQuotaDto": {
+        "required": [
+          "used",
+          "limit",
+          "left"
+        ],
+        "type": "object",
+        "properties": {
+          "used": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "left": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ConversationResultDto": {
+        "required": [
+          "clientRunId",
+          "status",
+          "best",
+          "xp",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "clientRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttemptResultStatus"
+          },
+          "best": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationBestDto"
+              }
+            ]
+          },
+          "xp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttemptErrorDto"
+              }
+            ]
+          }
+        }
+      },
+      "ConversationRoleDto": {
+        "required": [
+          "textAr",
+          "textEn"
+        ],
+        "type": "object",
+        "properties": {
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ConversationScenarioDto": {
+        "required": [
+          "lessonId",
+          "versionId",
+          "titleAr",
+          "character",
+          "missionCount",
+          "contentMode",
+          "start",
+          "best"
+        ],
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "character": {
+            "$ref": "#/components/schemas/ConversationCardCharacterDto"
+          },
+          "missionCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "contentMode": {
+            "$ref": "#/components/schemas/ConversationMode"
+          },
+          "start": {
+            "$ref": "#/components/schemas/ConversationStartDto"
+          },
+          "best": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationBestDto"
+              }
+            ]
+          }
+        }
+      },
+      "ConversationSessionDto": {
+        "required": [
+          "id",
+          "clientSessionId",
+          "lessonId",
+          "lessonVersionId",
+          "status",
+          "endReason",
+          "maxTurns",
+          "turnsUsed",
+          "turnsLeft",
+          "missions",
+          "turns",
+          "transcriptDeleted",
+          "aiQuota",
+          "startedAt",
+          "finishedAt",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientSessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lessonVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConversationSessionStatus"
+          },
+          "endReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationEndReason"
+              }
+            ]
+          },
+          "maxTurns": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "turnsUsed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "turnsLeft": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "missions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissionStateDto"
+            }
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationTurnDto"
+            }
+          },
+          "transcriptDeleted": {
+            "type": "boolean"
+          },
+          "aiQuota": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationQuotaDto"
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationSummaryDto"
+              }
+            ]
+          }
+        }
+      },
+      "ConversationSessionStatus": {
+        "enum": [
+          "open",
+          "finished"
+        ]
+      },
+      "ConversationStartDto": {
+        "required": [
+          "mode",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationStartMode"
+              }
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AiStartReason"
+              }
+            ]
+          }
+        }
+      },
+      "ConversationStartMode": {
+        "enum": [
+          "scripted",
+          "ai",
+          "fallback",
+          null
+        ]
+      },
+      "ConversationSuggestionDto": {
+        "required": [
+          "textEn",
+          "audioMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ConversationSummaryDto": {
+        "required": [
+          "missionsDone",
+          "missionCount",
+          "corrections",
+          "best",
+          "xp",
+          "today",
+          "streak"
+        ],
+        "type": "object",
+        "properties": {
+          "missionsDone": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "missionCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "corrections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryCorrectionDto"
+            }
+          },
+          "best": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationBestDto"
+              }
+            ]
+          },
+          "xp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "today": {
+            "$ref": "#/components/schemas/TodayDto"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakDto"
+          }
+        }
+      },
+      "ConversationTextDto": {
+        "required": [
+          "textEn",
+          "textAr",
+          "audioMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ConversationTurnDto": {
+        "required": [
+          "no",
+          "text",
+          "spoken",
+          "reply",
+          "replyAr",
+          "missionsDone"
+        ],
+        "type": "object",
+        "properties": {
+          "no": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
+          },
+          "spoken": {
+            "type": "boolean"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "replyAr": {
+            "type": "string"
+          },
+          "missionsDone": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ConversationTurnRequest": {
+        "required": [
+          "clientTurnId",
+          "text",
+          "spoken"
+        ],
+        "type": "object",
+        "properties": {
+          "clientTurnId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "spoken": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "ConversationTurnResultDto": {
+        "required": [
+          "turn",
+          "missions",
+          "turnsLeft",
+          "canContinue",
+          "endReason",
+          "aiQuota",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "turn": {
+            "$ref": "#/components/schemas/ConversationTurnDto"
+          },
+          "missions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissionStateDto"
+            }
+          },
+          "turnsLeft": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "canContinue": {
+            "type": "boolean"
+          },
+          "endReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationEndReason"
+              }
+            ]
+          },
+          "aiQuota": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationQuotaDto"
+              }
+            ]
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationSummaryDto"
+              }
+            ]
+          }
+        }
+      },
+      "ConversationUnitDto": {
+        "required": [
+          "unitId",
+          "unitNo",
+          "titleAr",
+          "state",
+          "scenarios"
+        ],
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitNo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/UnitState"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationScenarioDto"
+            }
+          }
+        }
+      },
+      "CreateContentReportRequest": {
+        "required": [
+          "clientReportId",
+          "reason",
+          "questionVersionId",
+          "lessonVersionId",
+          "conceptId",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "clientReportId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReportReason"
+              }
+            ]
+          },
+          "questionVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "lessonVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "conceptId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttemptAnswerRequest"
+              }
+            ]
+          }
+        }
+      },
       "CreateGuestRequest": {
         "required": [
           "deviceId",
@@ -6686,6 +10658,7 @@
         "required": [
           "minutes",
           "labelAr",
+          "labelEn",
           "isDefault"
         ],
         "type": "object",
@@ -6699,6 +10672,9 @@
             "format": "int16"
           },
           "labelAr": {
+            "type": "string"
+          },
+          "labelEn": {
             "type": "string"
           },
           "isDefault": {
@@ -6811,6 +10787,57 @@
           "ios",
           "web",
           null
+        ]
+      },
+      "DevicePushDto": {
+        "required": [
+          "deviceId",
+          "platform",
+          "pushAvailable"
+        ],
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/DevicePlatform"
+          },
+          "pushAvailable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DialogueBody": {
+        "required": [
+          "character",
+          "lines",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "character": {
+            "$ref": "#/components/schemas/LearnerCharacter"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerDialogueLine"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerOption"
+            }
+          }
+        },
+        "description": "body when `template` is dialogue_completion."
+      },
+      "DialogueSpeaker": {
+        "enum": [
+          "character",
+          "learner"
         ]
       },
       "EmailTokenPurpose": {
@@ -7022,6 +11049,49 @@
           "direct"
         ]
       },
+      "ErrorCorrectionBody": {
+        "required": [
+          "words",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerOption"
+            }
+          }
+        },
+        "description": "body when `template` is error_correction."
+      },
+      "ErrorCorrectionKey": {
+        "required": [
+          "wordIndex",
+          "optionId"
+        ],
+        "type": "object",
+        "properties": {
+          "wordIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "optionId": {
+            "type": "string"
+          }
+        },
+        "description": "answerKey when `template` is error_correction."
+      },
       "ErrorDetail": {
         "required": [
           "field",
@@ -7066,6 +11136,197 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ExplainRequest": {
+        "required": [
+          "questionVersionId",
+          "lessonVersionId",
+          "conceptId",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "questionVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "lessonVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "conceptId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttemptAnswerRequest"
+              }
+            ]
+          }
+        }
+      },
+      "ExplainResultDto": {
+        "required": [
+          "status",
+          "explanation",
+          "left"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ExplainStatus"
+          },
+          "explanation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExplanationDto"
+              }
+            ]
+          },
+          "left": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ExplainStatus": {
+        "enum": [
+          "ready",
+          "quota_out"
+        ]
+      },
+      "ExplanationDto": {
+        "required": [
+          "id",
+          "yours",
+          "right",
+          "whyAr",
+          "example",
+          "helpful"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "yours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YourWordDto"
+            }
+          },
+          "right": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RightWordDto"
+            }
+          },
+          "whyAr": {
+            "type": "string"
+          },
+          "example": {
+            "$ref": "#/components/schemas/ExplanationExampleDto"
+          },
+          "helpful": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "ExplanationExampleDto": {
+        "required": [
+          "en",
+          "ar"
+        ],
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ar": {
+            "type": "string"
+          }
+        }
+      },
+      "ExplanationRatingDto": {
+        "required": [
+          "explanationId",
+          "helpful"
+        ],
+        "type": "object",
+        "properties": {
+          "explanationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "helpful": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FinishConversationRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationFinishReason"
+              }
+            ]
+          }
+        }
+      },
+      "FollowUpRequest": {
+        "required": [
+          "clientMessageId",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "clientMessageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7182,6 +11443,34 @@
           }
         }
       },
+      "GradedAttemptDto": {
+        "required": [
+          "clientAttemptId",
+          "attemptId",
+          "isCorrect",
+          "evaluation"
+        ],
+        "type": "object",
+        "properties": {
+          "clientAttemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isCorrect": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "evaluation": {
+            "$ref": "#/components/schemas/SpeakEvaluationDto"
+          }
+        }
+      },
       "GradeLevelDto": {
         "required": [
           "id",
@@ -7277,6 +11566,10 @@
         },
         "description": "content when `type` is grammar_video."
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
       "JoinTrackRequest": {
         "required": [
           "trackId",
@@ -7360,6 +11653,69 @@
           }
         }
       },
+      "LearnerCharacter": {
+        "required": [
+          "name",
+          "imageMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "imageMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "LearnerCharacterDto": {
+        "required": [
+          "name",
+          "descriptionAr",
+          "avatarMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "descriptionAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "avatarMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "LearnerDialogueLine": {
+        "required": [
+          "speaker",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "speaker": {
+            "$ref": "#/components/schemas/DialogueSpeaker"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LearnerKind": {
         "enum": [
           "adult",
@@ -7367,6 +11723,21 @@
           "school_student",
           null
         ]
+      },
+      "LearnerMissionDto": {
+        "required": [
+          "id",
+          "textAr"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "textAr": {
+            "type": "string"
+          }
+        }
       },
       "LearnerOption": {
         "required": [
@@ -7380,6 +11751,32 @@
           },
           "text": {
             "type": "string"
+          }
+        }
+      },
+      "LearnerPassage": {
+        "required": [
+          "titleEn",
+          "textEn",
+          "audioMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textEn": {
+            "type": "string"
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7496,6 +11893,21 @@
               },
               {
                 "$ref": "#/components/schemas/SpellingBody"
+              },
+              {
+                "$ref": "#/components/schemas/TranslationBody"
+              },
+              {
+                "$ref": "#/components/schemas/ErrorCorrectionBody"
+              },
+              {
+                "$ref": "#/components/schemas/DialogueBody"
+              },
+              {
+                "$ref": "#/components/schemas/ReadingBody"
+              },
+              {
+                "$ref": "#/components/schemas/SpeakAnswerBody"
               }
             ],
             "description": "Its shape follows `template`; each shape says when it comes."
@@ -7522,9 +11934,43 @@
               },
               {
                 "$ref": "#/components/schemas/SpeechKey"
+              },
+              {
+                "$ref": "#/components/schemas/ErrorCorrectionKey"
+              },
+              {
+                "$ref": "#/components/schemas/ReadingKey"
+              },
+              {
+                "$ref": "#/components/schemas/SpeakAnswerKey"
               }
             ],
             "description": "Its shape follows `template`; each shape says when it comes."
+          }
+        }
+      },
+      "LearnerReadingItem": {
+        "required": [
+          "prompt",
+          "options",
+          "explanationAr"
+        ],
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerOption"
+            }
+          },
+          "explanationAr": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7575,6 +12021,7 @@
           "versionId",
           "versionNo",
           "unitId",
+          "trackId",
           "type",
           "titleAr",
           "titleEn",
@@ -7608,6 +12055,10 @@
             "format": "int32"
           },
           "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trackId": {
             "type": "string",
             "format": "uuid"
           },
@@ -7671,9 +12122,6 @@
           "content": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/GrammarVideoLessonDto"
               },
               {
@@ -7681,9 +12129,12 @@
               },
               {
                 "$ref": "#/components/schemas/VocabularyLessonDto"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationLessonDto"
               }
             ],
-            "description": "Its shape follows `type`; each shape says when it comes. null when the lesson has no content (conversation)."
+            "description": "Its shape follows `type`; each shape says when it comes."
           },
           "questions": {
             "type": "array",
@@ -7916,9 +12367,6 @@
           "content": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/GrammarVideoLessonDto"
               },
               {
@@ -7926,9 +12374,12 @@
               },
               {
                 "$ref": "#/components/schemas/VocabularyLessonDto"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationLessonDto"
               }
             ],
-            "description": "Its shape follows `type`; each shape says when it comes. null when the lesson has no content (conversation)."
+            "description": "Its shape follows `type`; each shape says when it comes."
           },
           "questions": {
             "type": "array",
@@ -7952,6 +12403,73 @@
           },
           "preview": {
             "$ref": "#/components/schemas/PreviewInfoDto"
+          }
+        }
+      },
+      "LessonQuestionsDto": {
+        "required": [
+          "canAsk",
+          "blockedBy",
+          "ban",
+          "leftToday",
+          "maxLength",
+          "unreadCount",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "canAsk": {
+            "type": "boolean"
+          },
+          "blockedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AskBlock"
+              }
+            ]
+          },
+          "ban": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuestionBanStateDto"
+              }
+            ]
+          },
+          "leftToday": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxLength": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "unreadCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentQuestionItemDto"
+            }
           }
         }
       },
@@ -8234,6 +12752,58 @@
           "placement",
           null
         ]
+      },
+      "LinkAppleRequest": {
+        "required": [
+          "identityToken",
+          "authorizationCode",
+          "nonce",
+          "confirm"
+        ],
+        "type": "object",
+        "properties": {
+          "identityToken": {
+            "type": "string"
+          },
+          "authorizationCode": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "confirm": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            ]
+          }
+        }
+      },
+      "LinkGoogleRequest": {
+        "required": [
+          "idToken",
+          "confirm"
+        ],
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string"
+          },
+          "confirm": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            ]
+          }
+        }
       },
       "ListDataOfEnrollmentDto": {
         "required": [
@@ -8807,6 +13377,28 @@
           "video"
         ]
       },
+      "MessageAuthorRole": {
+        "enum": [
+          "student",
+          "teacher",
+          "admin"
+        ]
+      },
+      "MissionStateDto": {
+        "required": [
+          "id",
+          "done"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          }
+        }
+      },
       "MistakeBankDto": {
         "required": [
           "today",
@@ -9222,6 +13814,212 @@
           }
         },
         "description": "body when `template` is multiple_choice."
+      },
+      "MyQuestionDto": {
+        "required": [
+          "id",
+          "lessonId",
+          "lessonTitleAr",
+          "text",
+          "status",
+          "lastMessageAt",
+          "unread"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lessonTitleAr": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StudentQuestionStatus"
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unread": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MyQuestionsDto": {
+        "required": [
+          "unreadCount",
+          "items",
+          "currentPage",
+          "pageSize",
+          "totalItems",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyQuestionDto"
+            }
+          },
+          "currentPage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalItems": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "NotificationPrefsDto": {
+        "required": [
+          "goalReminder",
+          "streakRisk",
+          "teacherReply"
+        ],
+        "type": "object",
+        "properties": {
+          "goalReminder": {
+            "type": "boolean"
+          },
+          "streakRisk": {
+            "type": "boolean"
+          },
+          "teacherReply": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationPrefsRequest": {
+        "required": [
+          "goalReminder",
+          "streakRisk",
+          "teacherReply"
+        ],
+        "type": "object",
+        "properties": {
+          "goalReminder": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "streakRisk": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "teacherReply": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "NotificationsConfigDto": {
+        "required": [
+          "goalReminder",
+          "streakRisk",
+          "teacherReply",
+          "quietHours"
+        ],
+        "type": "object",
+        "properties": {
+          "goalReminder": {
+            "$ref": "#/components/schemas/NotificationTextValue"
+          },
+          "streakRisk": {
+            "$ref": "#/components/schemas/StreakRiskValue"
+          },
+          "teacherReply": {
+            "$ref": "#/components/schemas/TeacherReplyConfigDto"
+          },
+          "quietHours": {
+            "$ref": "#/components/schemas/QuietHoursValue"
+          }
+        }
+      },
+      "NotificationTextValue": {
+        "required": [
+          "enabled",
+          "titleAr",
+          "bodyAr",
+          "titleEn",
+          "bodyEn"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "OnboardingAudience": {
         "enum": [
@@ -10383,7 +15181,9 @@
       "ProfileWordBankDto": {
         "required": [
           "words",
-          "due"
+          "due",
+          "kidsWords",
+          "kidsDue"
         ],
         "type": "object",
         "properties": {
@@ -10396,6 +15196,22 @@
             "format": "int32"
           },
           "due": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kidsWords": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kidsDue": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -10446,7 +15262,8 @@
           "today",
           "week",
           "points",
-          "streak"
+          "streak",
+          "lastActiveOn"
         ],
         "type": "object",
         "properties": {
@@ -10461,6 +15278,13 @@
           },
           "streak": {
             "$ref": "#/components/schemas/StreakDto"
+          },
+          "lastActiveOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -10480,6 +15304,53 @@
           }
         }
       },
+      "QuestionBanStateDto": {
+        "required": [
+          "until"
+        ],
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "QuestionMessageDto": {
+        "required": [
+          "id",
+          "from",
+          "authorName",
+          "text",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "$ref": "#/components/schemas/MessageAuthorRole"
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "QuestionTemplate": {
         "enum": [
           "multiple_choice",
@@ -10493,8 +15364,54 @@
           "sentence_order",
           "shadowing",
           "repeat_sentence",
-          "spelling"
+          "spelling",
+          "translation",
+          "error_correction",
+          "dialogue_completion",
+          "reading_comprehension",
+          "speak_answer"
         ]
+      },
+      "QuietHoursValue": {
+        "required": [
+          "enabled",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "from": {
+            "examples": [
+              "20:00:00"
+            ],
+            "type": "string",
+            "format": "time"
+          },
+          "to": {
+            "examples": [
+              "20:00:00"
+            ],
+            "type": "string",
+            "format": "time"
+          }
+        }
+      },
+      "RateExplanationRequest": {
+        "required": [
+          "helpful"
+        ],
+        "type": "object",
+        "properties": {
+          "helpful": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
       },
       "ReaderLessonDto": {
         "required": [
@@ -10700,6 +15617,40 @@
           }
         }
       },
+      "ReadingBody": {
+        "required": [
+          "passage",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "passage": {
+            "$ref": "#/components/schemas/LearnerPassage"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerReadingItem"
+            }
+          }
+        },
+        "description": "body when `template` is reading_comprehension."
+      },
+      "ReadingKey": {
+        "required": [
+          "choices"
+        ],
+        "type": "object",
+        "properties": {
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "answerKey when `template` is reading_comprehension."
+      },
       "RefreshRequest": {
         "required": [
           "refreshToken"
@@ -10770,6 +15721,15 @@
         },
         "description": "body when `template` is repeat_sentence."
       },
+      "ReportReason": {
+        "enum": [
+          "answer_also_correct",
+          "audio_problem",
+          "question_error",
+          "translation_inaccurate",
+          "other"
+        ]
+      },
       "ResetPasswordRequest": {
         "required": [
           "token",
@@ -10806,7 +15766,8 @@
       "ResetTokenInfo": {
         "required": [
           "email",
-          "purpose"
+          "purpose",
+          "minPasswordLength"
         ],
         "type": "object",
         "properties": {
@@ -10815,6 +15776,14 @@
           },
           "purpose": {
             "$ref": "#/components/schemas/EmailTokenPurpose"
+          },
+          "minPasswordLength": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -10996,6 +15965,21 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "RightWordDto": {
+        "required": [
+          "text",
+          "fixed"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "fixed": {
+            "type": "boolean"
           }
         }
       },
@@ -11294,6 +16278,169 @@
           }
         }
       },
+      "ScriptChoiceDto": {
+        "required": [
+          "id",
+          "textEn",
+          "audioMediaId",
+          "imageMediaId",
+          "suitable",
+          "reply"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "imageMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "suitable": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "reply": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConversationTextDto"
+              }
+            ]
+          }
+        }
+      },
+      "ScriptLineDto": {
+        "required": [
+          "id",
+          "speaker",
+          "kind",
+          "textEn",
+          "textAr",
+          "audioMediaId",
+          "imageMediaId",
+          "instruction",
+          "missionId",
+          "choices"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "speaker": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScriptSpeaker"
+              }
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScriptTurnKind"
+              }
+            ]
+          },
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "imageMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "instruction": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TurnInstructionDto"
+              }
+            ]
+          },
+          "missionId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "choices": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ScriptChoiceDto"
+            }
+          }
+        }
+      },
+      "ScriptSpeaker": {
+        "enum": [
+          "character",
+          "learner",
+          null
+        ]
+      },
+      "ScriptTurnKind": {
+        "enum": [
+          "repeat",
+          "choose",
+          null
+        ]
+      },
       "SentenceOrderBody": {
         "required": [
           "sentences"
@@ -11323,6 +16470,20 @@
           }
         },
         "description": "answerKey when `template` is sentence_order."
+      },
+      "SetPushTokenRequest": {
+        "required": [
+          "fcmToken"
+        ],
+        "type": "object",
+        "properties": {
+          "fcmToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "ShadowingBestDto": {
         "required": [
@@ -11503,6 +16664,12 @@
           "trial"
         ]
       },
+      "SignInProvider": {
+        "enum": [
+          "google",
+          "apple"
+        ]
+      },
       "SkippedQuestionDto": {
         "required": [
           "position",
@@ -11547,6 +16714,126 @@
           "word",
           "phrasal_verb",
           "expression"
+        ]
+      },
+      "SpeakAnswerBody": {
+        "required": [
+          "promptEn",
+          "promptAudioMediaId",
+          "allowTyping"
+        ],
+        "type": "object",
+        "properties": {
+          "promptEn": {
+            "type": "string"
+          },
+          "promptAudioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "allowTyping": {
+            "type": "boolean"
+          }
+        },
+        "description": "body when `template` is speak_answer."
+      },
+      "SpeakAnswerKey": {
+        "required": [
+          "modelAnswerEn"
+        ],
+        "type": "object",
+        "properties": {
+          "modelAnswerEn": {
+            "type": "string"
+          }
+        },
+        "description": "answerKey when `template` is speak_answer."
+      },
+      "SpeakAnswerRequest": {
+        "required": [
+          "sentAt",
+          "attempt"
+        ],
+        "type": "object",
+        "properties": {
+          "sentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "attempt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SyncAttemptRequest"
+              }
+            ]
+          }
+        }
+      },
+      "SpeakEvaluationDto": {
+        "required": [
+          "state",
+          "reason",
+          "noteAr",
+          "betterEn",
+          "concepts",
+          "gradedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/SpeakEvaluationState"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UngradableReason"
+              }
+            ]
+          },
+          "noteAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "betterEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryConceptDto"
+            }
+          },
+          "gradedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "SpeakEvaluationState": {
+        "enum": [
+          "pending",
+          "graded",
+          "ungradable"
         ]
       },
       "SpeechKey": {
@@ -11643,7 +16930,8 @@
         "required": [
           "mode",
           "cloudFallbackToDevice",
-          "deleteRecording"
+          "deleteRecording",
+          "cloudDailyMinutes"
         ],
         "type": "object",
         "properties": {
@@ -11655,6 +16943,43 @@
           },
           "deleteRecording": {
             "type": "boolean"
+          },
+          "cloudDailyMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SpeechTranscriptionDto": {
+        "required": [
+          "text",
+          "seconds",
+          "remainingSecondsToday"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "remainingSecondsToday": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -11728,6 +17053,37 @@
           }
         },
         "description": "body when `template` is spelling."
+      },
+      "StartConversationRequest": {
+        "required": [
+          "clientSessionId",
+          "lessonId",
+          "lessonVersionId"
+        ],
+        "type": "object",
+        "properties": {
+          "clientSessionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "lessonId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "lessonVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
       },
       "StartPlacementRequest": {
         "required": [
@@ -11863,6 +17219,7 @@
         "required": [
           "days",
           "labelAr",
+          "labelEn",
           "isDefault"
         ],
         "type": "object",
@@ -11878,10 +17235,119 @@
           "labelAr": {
             "type": "string"
           },
+          "labelEn": {
+            "type": "string"
+          },
           "isDefault": {
             "type": "boolean"
           }
         }
+      },
+      "StreakRiskValue": {
+        "required": [
+          "enabled",
+          "hoursBefore",
+          "titleAr",
+          "bodyAr",
+          "titleEn",
+          "bodyEn"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "hoursBefore": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "StudentQuestionItemDto": {
+        "required": [
+          "id",
+          "lessonId",
+          "status",
+          "positionSeconds",
+          "createdAt",
+          "unread",
+          "canFollowUp",
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StudentQuestionStatus"
+          },
+          "positionSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unread": {
+            "type": "boolean"
+          },
+          "canFollowUp": {
+            "type": "boolean"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionMessageDto"
+            }
+          }
+        }
+      },
+      "StudentQuestionStatus": {
+        "enum": [
+          "waiting",
+          "answered",
+          "hidden"
+        ]
       },
       "SubmitPlacementStageRequest": {
         "required": [
@@ -11930,6 +17396,52 @@
             "items": {
               "$ref": "#/components/schemas/UnitTestAnswerRequest"
             }
+          }
+        }
+      },
+      "SummaryConceptDto": {
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          }
+        }
+      },
+      "SummaryCorrectionDto": {
+        "required": [
+          "original",
+          "corrected",
+          "concept"
+        ],
+        "type": "object",
+        "properties": {
+          "original": {
+            "type": "string"
+          },
+          "corrected": {
+            "type": "string"
+          },
+          "concept": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SummaryConceptDto"
+              }
+            ]
           }
         }
       },
@@ -12033,6 +17545,54 @@
             "format": "int32"
           },
           "clientCreatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "SyncConversationRequest": {
+        "required": [
+          "clientRunId",
+          "lessonVersionId",
+          "mode",
+          "missionsDone",
+          "finishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "clientRunId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "lessonVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missionsDone": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "finishedAt": {
             "type": [
               "null",
               "string"
@@ -12156,6 +17716,21 @@
             "items": {
               "$ref": "#/components/schemas/SyncActivityRequest"
             }
+          },
+          "conversations": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SyncConversationRequest"
+            }
+          },
+          "lastSyncAt": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12171,6 +17746,8 @@
           "reviews",
           "concepts",
           "activity",
+          "conversations",
+          "graded",
           "today",
           "streak",
           "serverTime"
@@ -12235,6 +17812,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ActivityResultDto"
+            }
+          },
+          "conversations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationResultDto"
+            }
+          },
+          "graded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradedAttemptDto"
             }
           },
           "today": {
@@ -12331,7 +17920,8 @@
           "supportEmail",
           "kidsDailyGoalMinutes",
           "streakGoalOptions",
-          "xpValues"
+          "xpValues",
+          "notifications"
         ],
         "type": "object",
         "properties": {
@@ -12460,6 +18050,20 @@
           },
           "xpValues": {
             "$ref": "#/components/schemas/XpValuesValue"
+          },
+          "notifications": {
+            "$ref": "#/components/schemas/NotificationsConfigDto"
+          }
+        }
+      },
+      "TeacherReplyConfigDto": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
           }
         }
       },
@@ -12480,7 +18084,7 @@
             "type": "boolean"
           }
         },
-        "description": "answerKey when `template` is listen_write, gap_typing, spelling."
+        "description": "answerKey when `template` is listen_write, gap_typing, spelling, translation."
       },
       "TodayDto": {
         "required": [
@@ -12663,6 +18267,18 @@
           null
         ]
       },
+      "TranslationBody": {
+        "required": [
+          "sentenceAr"
+        ],
+        "type": "object",
+        "properties": {
+          "sentenceAr": {
+            "type": "string"
+          }
+        },
+        "description": "body when `template` is translation."
+      },
       "TrialSignInRequest": {
         "required": [
           "code",
@@ -12699,6 +18315,28 @@
           }
         }
       },
+      "TurnInstructionDto": {
+        "required": [
+          "textAr",
+          "audioMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "TypoNoteDto": {
         "required": [
           "written",
@@ -12718,6 +18356,14 @@
         "enum": [
           "ar",
           "en"
+        ]
+      },
+      "UngradableReason": {
+        "enum": [
+          "daily_limit",
+          "not_allowed",
+          "expired",
+          null
         ]
       },
       "UnitState": {
@@ -12919,6 +18565,21 @@
               },
               {
                 "$ref": "#/components/schemas/SpellingBody"
+              },
+              {
+                "$ref": "#/components/schemas/TranslationBody"
+              },
+              {
+                "$ref": "#/components/schemas/ErrorCorrectionBody"
+              },
+              {
+                "$ref": "#/components/schemas/DialogueBody"
+              },
+              {
+                "$ref": "#/components/schemas/ReadingBody"
+              },
+              {
+                "$ref": "#/components/schemas/SpeakAnswerBody"
               }
             ],
             "description": "Its shape follows `template`; each shape says when it comes."
@@ -13080,6 +18741,40 @@
           "passed"
         ]
       },
+      "UnlinkSignInMethodRequest": {
+        "required": [
+          "confirm"
+        ],
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            ]
+          }
+        }
+      },
+      "UnreadDto": {
+        "required": [
+          "unreadCount"
+        ],
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "UpdateLearningRequest": {
         "required": [
           "dailyGoalMinutes",
@@ -13105,6 +18800,16 @@
               "string"
             ],
             "format": "time"
+          },
+          "notifications": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NotificationPrefsRequest"
+              }
+            ]
           }
         }
       },
@@ -13219,7 +18924,8 @@
           "dailyGoalMinutes",
           "streakGoalDays",
           "reminderTime",
-          "onboardedAt"
+          "onboardedAt",
+          "notifications"
         ],
         "type": "object",
         "properties": {
@@ -13319,6 +19025,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "notifications": {
+            "$ref": "#/components/schemas/NotificationPrefsDto"
           }
         }
       },
@@ -13848,6 +19557,21 @@
             "format": "int32"
           }
         }
+      },
+      "YourWordDto": {
+        "required": [
+          "text",
+          "wrong"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "wrong": {
+            "type": "boolean"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -13864,7 +19588,19 @@
       "name": "Auth"
     },
     {
+      "name": "ContentReportApp"
+    },
+    {
+      "name": "ConversationSessions"
+    },
+    {
+      "name": "Devices"
+    },
+    {
       "name": "Enrollments"
+    },
+    {
+      "name": "Explanations"
     },
     {
       "name": "LessonContent"
@@ -13892,6 +19628,18 @@
     },
     {
       "name": "Shadowing"
+    },
+    {
+      "name": "SignInMethods"
+    },
+    {
+      "name": "SpeakAnswers"
+    },
+    {
+      "name": "Speech"
+    },
+    {
+      "name": "StudentQuestionsApp"
     },
     {
       "name": "Sync"

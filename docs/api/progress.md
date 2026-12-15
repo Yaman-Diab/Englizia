@@ -34,7 +34,7 @@ Each gets a result in their order, `{clientActivityId, status, error}`, `status`
 | A unit's test | `unit_test` |
 | The placement test's questions | `placement` |
 
-A stretch is said as its page starts to leave, kept on the phone, and sent at once or when the connection is back; signing out sends what waits first. Not counted: the lesson's end, the lists («تدرّب», the concepts' list, «كلماتي») and a child's «العب بكلماتي» (not on the server). A conversation with the AI will be a lesson of `type: conversation`, its time `kind: lesson`, once it is built.
+A stretch is said as its page starts to leave, kept on the phone, and sent at once or when the connection is back; signing out sends what waits first. Not counted: the lesson's end, the lists («تدرّب», the concepts' list, «كلماتي») and a child's «العب بكلماتي» (not on the server). A conversation is a lesson of `type: conversation`: its time is `kind: lesson`, opened from a unit or from «تحدّث».
 
 ## Today and the week: `GET /api/v1/app/progress/summary`
 

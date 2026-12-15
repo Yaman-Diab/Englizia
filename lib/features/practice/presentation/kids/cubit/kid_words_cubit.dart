@@ -83,8 +83,8 @@ class KidWordsCubit extends Cubit<KidWordsState> {
   var _greeted = false;
 
   Future<void> start() async {
-    if (_practice.keptBank case final kept?) _show(kept);
-    final result = await _practice.getBank();
+    if (_practice.keptBank(kids: true) case final kept?) _show(kept);
+    final result = await _practice.getBank(kids: true);
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):

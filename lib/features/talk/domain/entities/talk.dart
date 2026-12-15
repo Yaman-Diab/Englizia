@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 
 /// A conversation with the AI, or one written ahead of time (S §8.6).
@@ -76,26 +78,30 @@ final class ScenarioCard extends Equatable {
 }
 
 final class TalkUnit extends Equatable {
-  const TalkUnit({required this.title, required this.scenarios});
+  const TalkUnit({
+    required this.title,
+    required this.scenarios,
+    required this.number,
+  });
 
+  final int number;
   final String title;
   final List<ScenarioCard> scenarios;
 
   @override
-  List<Object?> get props => [title, scenarios];
+  List<Object?> get props => [number, title, scenarios];
 }
 
 /// «تحدّث»: the scenarios by unit, and the AI conversations left today.
 final class TalkHome extends Equatable {
-  const TalkHome({
-    required this.units,
-    required this.quotaLeft,
-    required this.quotaTotal,
-  });
+  const TalkHome({required this.units, this.quotaLeft, this.quotaTotal});
 
   final List<TalkUnit> units;
-  final int quotaLeft;
-  final int quotaTotal;
+
+  /// Null while the learner has no AI conversations to count: the assistant
+  /// is off, or their account has none.
+  final int? quotaLeft;
+  final int? quotaTotal;
 
   @override
   List<Object?> get props => [units, quotaLeft, quotaTotal];
@@ -114,7 +120,7 @@ final class TalkTask extends Equatable {
 }
 
 /// What a conversation starts from: the intro, the tasks, and the character's
-/// fixed opening line, so every conversation starts the same way at once.
+/// fixed opening, so every conversation starts the same way at once.
 final class Scenario extends Equatable {
   const Scenario({
     required this.id,
@@ -128,11 +134,25 @@ final class Scenario extends Equatable {
     required this.opening,
     required this.suggestions,
     this.script = const [],
+    this.versionId = '',
+    this.standIn = false,
+    this.canStart = true,
   });
 
+  /// The scenario is a lesson, and this is the lesson's id.
   final String id;
+
+  /// The lesson's version the learner has, which their conversation is on.
+  final String versionId;
   final String title;
   final TalkKind kind;
+
+  /// An AI scenario whose written dialogue stands in for the assistant.
+  final bool standIn;
+
+  /// False when nothing can start now: the assistant can't answer this
+  /// learner, and the scenario has no written dialogue.
+  final bool canStart;
   final TalkCharacter character;
   final TalkLine intro;
 
@@ -140,19 +160,50 @@ final class Scenario extends Equatable {
   final String role;
   final List<TalkTask> tasks;
   final int maxTurns;
-  final TalkLine opening;
 
-  /// «جرّب أن تقول» for the first turn.
+  /// The character's first lines: one, unless a written dialogue has more.
+  final List<TalkLine> opening;
+
+  /// «جرّب أن تقول».
   final List<TalkLine> suggestions;
 
   /// A written conversation's turns, in order; empty for an AI one.
   final List<ScriptTurn> script;
 
+  /// The same, with each «اختر ردك»'s replies in an order of chance (S §8.6).
+  Scenario shuffled(Random random) => Scenario(
+    id: id,
+    versionId: versionId,
+    title: title,
+    kind: kind,
+    standIn: standIn,
+    canStart: canStart,
+    character: character,
+    intro: intro,
+    role: role,
+    tasks: tasks,
+    maxTurns: maxTurns,
+    opening: opening,
+    suggestions: suggestions,
+    script: [
+      for (final turn in script)
+        switch (turn) {
+          ChooseTurn(:final options) => ChooseTurn(
+            [...options]..shuffle(random),
+          ),
+          RepeatTurn() => turn,
+        },
+    ],
+  );
+
   @override
   List<Object?> get props => [
     id,
+    versionId,
     title,
     kind,
+    standIn,
+    canStart,
     character,
     intro,
     role,
@@ -171,16 +222,23 @@ sealed class ScriptTurn extends Equatable {
 
 /// «ردّد»: a sentence to say after hearing it. Any attempt counts (S §8.6).
 final class RepeatTurn extends ScriptTurn {
-  const RepeatTurn({required this.sentence, required this.reply, this.taskId});
+  const RepeatTurn({
+    required this.sentence,
+    required this.replies,
+    this.taskId,
+  });
 
   final TalkLine sentence;
-  final TalkLine reply;
+
+  /// What the character says next, up to the learner's next turn; none when
+  /// the script ends with the learner.
+  final List<TalkLine> replies;
 
   /// The task it does, if any.
   final String? taskId;
 
   @override
-  List<Object?> get props => [sentence, reply, taskId];
+  List<Object?> get props => [sentence, replies, taskId];
 }
 
 /// «اختر ردك»: two or three replies, and the character answers each its way.
@@ -194,40 +252,53 @@ final class ChooseTurn extends ScriptTurn {
 }
 
 final class ScriptOption extends Equatable {
-  const ScriptOption({required this.said, required this.reply, this.taskId});
+  const ScriptOption({
+    required this.said,
+    required this.replies,
+    this.taskId,
+    this.suitable = true,
+  });
 
   final TalkLine said;
-  final TalkLine reply;
 
-  /// The task this reply does; a reply that doesn't fit the scene does none.
+  /// What the character answers it with, up to the learner's next turn.
+  final List<TalkLine> replies;
+
+  /// The task this reply does, if any.
   final String? taskId;
 
+  /// False for one that doesn't fit the scene: the character answers it, then
+  /// says its line again, and the learner chooses again. It isn't a mistake
+  /// (S §8.6).
+  final bool suitable;
+
   @override
-  List<Object?> get props => [said, reply, taskId];
+  List<Object?> get props => [said, replies, taskId, suitable];
 }
 
 /// A better way to say one of the learner's lines: [before], the corrected
 /// [fix] and [after] make the whole sentence.
 final class BetterSaying extends Equatable {
   const BetterSaying({
-    required this.turn,
     required this.said,
     required this.before,
     required this.fix,
     required this.after,
-    required this.concept,
+    this.turn,
+    this.concept,
     this.audioUrl,
   });
 
-  /// Which of the learner's lines, from 0.
-  final int turn;
+  /// Which of the learner's lines, from 0; null when it can't be told.
+  final int? turn;
   final String said;
   final String before;
   final String fix;
   final String after;
 
-  /// The concept's Arabic name; it went to the concepts to strengthen.
-  final String concept;
+  /// The concept's Arabic name, when the server knows one; it went to the
+  /// concepts to strengthen.
+  final String? concept;
   final String? audioUrl;
 
   String get sentence => '$before$fix$after';
@@ -264,17 +335,23 @@ final class TalkReply extends Equatable {
   const TalkReply({
     required this.line,
     required this.tasksDone,
-    required this.suggestions,
     required this.turnsLeft,
+    this.suggestions,
+    this.over = false,
   });
 
   final TalkLine line;
 
   /// Every task done so far, by id.
   final Set<String> tasksDone;
-  final List<TalkLine> suggestions;
+
+  /// What to try next; null leaves the scenario's own.
+  final List<TalkLine>? suggestions;
   final int turnsLeft;
 
+  /// The server ended the conversation with this answer.
+  final bool over;
+
   @override
-  List<Object?> get props => [line, tasksDone, suggestions, turnsLeft];
+  List<Object?> get props => [line, tasksDone, suggestions, turnsLeft, over];
 }

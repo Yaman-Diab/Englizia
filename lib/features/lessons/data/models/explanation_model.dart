@@ -1,18 +1,23 @@
 import 'package:englizia/core/network/json_reader.dart';
-import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/domain/entities/explanation.dart';
-
-// ASSUMPTION(api): this whole file is proposed (docs/api/explanations.md).
 
 String _required(String? value) =>
     value ?? (throw const FormatException('Explanation: a field is missing'));
 
-/// The request of `POST /api/v1/app/explanations`.
-Map<String, Object?> explainRequestToJson(ExplainRequest request) => {
-  'questionId': request.questionId,
-  'lessonId': ?request.lessonId,
-  'conceptId': ?request.conceptId,
-  'answer': answerToJson(request.draft),
+/// The request of `POST /app/explanations` (docs/api/explanations.md):
+/// [questionId] is its version's id, and [answer] the learner's in the
+/// server's terms (`serverAnswerOf`). A lesson's question names the lesson's
+/// version, one of the mistake bank's the concept: never both.
+Map<String, Object?> explainRequestToJson({
+  required String questionId,
+  required Map<String, Object?> answer,
+  String? lessonVersionId,
+  String? conceptId,
+}) => {
+  'questionVersionId': questionId,
+  'lessonVersionId': ?lessonVersionId,
+  'conceptId': ?conceptId,
+  'answer': answer,
 };
 
 /// Its answer: the explanation and the day's count, or none left today.
@@ -22,7 +27,9 @@ final class ExplainModel {
   final Map<String, Object?> json;
 
   ExplainOutcome toEntity() {
-    if (json.readString('status') == 'quotaOut') return const ExplainQuotaOut();
+    if (json.readString('status') == 'quota_out') {
+      return const ExplainQuotaOut();
+    }
     final explanation = json.readMap('explanation') ?? const {};
     final example = explanation.readMap('example') ?? const {};
     return ExplainReady(
@@ -33,7 +40,10 @@ final class ExplainModel {
         why: _required(explanation.readString('whyAr')),
         example: _required(example.readString('en')),
         exampleArabic: example.readString('ar') ?? '',
+        // ASSUMPTION(api): the design gives the example a voice; the server
+        // sends none yet, and the button shows only with one.
         exampleAudioUrl: example.readString('audioUrl'),
+        helpful: explanation.readBool('helpful'),
       ),
       left: json.readInt('left') ?? 0,
     );

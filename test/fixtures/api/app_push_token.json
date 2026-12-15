@@ -1,0 +1,11 @@
+{
+  "statusCode": 200,
+  "message": "Data updated successfully",
+  "data": {
+    "deviceId": "00000000-0000-4000-8000-000000000000",
+    "platform": "android",
+    "pushAvailable": false
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

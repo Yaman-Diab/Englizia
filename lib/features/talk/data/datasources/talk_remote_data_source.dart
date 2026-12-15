@@ -1,72 +1,150 @@
 import 'dart:convert';
 
+import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
+import 'package:englizia/features/talk/data/models/server_talk.dart';
 import 'package:englizia/features/talk/data/models/talk_model.dart';
+import 'package:englizia/features/tracks/data/datasources/enrollments_reader.dart';
 import 'package:flutter/services.dart';
 
 abstract interface class TalkRemoteDataSource {
   Future<TalkHomeModel> getHome();
 
-  Future<ScenarioModel> getScenario(String id);
+  Future<ScenarioModel> getScenario(String lessonId);
 
-  Future<void> start(Map<String, Object?> request);
+  /// The conversation's id.
+  Future<String> start(Map<String, Object?> request);
 
   Future<TalkReplyModel> say(
     String conversationId,
     Map<String, Object?> request,
   );
 
-  Future<void> end(String conversationId, Map<String, Object?> request);
+  /// Ends a conversation: the learner did, or the assistant was turned off
+  /// ([unavailable]).
+  Future<TalkNotesModel> finish(
+    String conversationId, {
+    required bool unavailable,
+  });
 
+  /// The notes of one that has ended.
   Future<TalkNotesModel> notes(String conversationId);
+
+  /// Written conversations' runs, through the sync. How many of them the
+  /// server answered for: each answer is final.
+  Future<int> sendRuns(
+    List<Map<String, Object?>> runs, {
+    required DateTime sentAt,
+  });
 }
 
+/// The server's conversations (docs/api/talk.md). A scenario is a lesson, and
+/// the active track's list says how each starts for this learner now.
 final class TalkRemoteDataSourceImpl implements TalkRemoteDataSource {
   const TalkRemoteDataSourceImpl(this._client);
 
   final ApiClient _client;
 
+  Future<Map<String, Object?>> _list(String trackId) async =>
+      asJsonMap(await _client.get(ApiEndpoints.conversationList(trackId)));
+
+  /// With no track joined, no scenarios.
   @override
-  Future<TalkHomeModel> getHome() async =>
-      TalkHomeModel(asJsonMap(await _client.get(ApiEndpoints.talk)));
+  Future<TalkHomeModel> getHome() async {
+    final trackId = await EnrollmentsReader(_client).activeTrackId();
+    return TalkHomeModel(
+      homeFromServer(trackId == null ? const {} : await _list(trackId)),
+    );
+  }
 
   @override
-  Future<ScenarioModel> getScenario(String id) async => ScenarioModel(
-    asJsonMap(await _client.get(ApiEndpoints.talkScenario(id))),
-  );
+  Future<ScenarioModel> getScenario(String lessonId) async {
+    final lesson = asJsonMap(await _client.get(ApiEndpoints.lesson(lessonId)));
+    final trackId = lesson.readString('trackId');
+    return ScenarioModel(
+      scenarioFromServer(
+        lesson,
+        start: trackId == null
+            ? null
+            : startFromServer(await _list(trackId), lessonId),
+      ),
+    );
+  }
 
   @override
-  Future<void> start(Map<String, Object?> request) =>
-      _client.post(ApiEndpoints.talkConversations, data: request);
+  Future<String> start(Map<String, Object?> request) async =>
+      asJsonMap(
+        await _client.post(ApiEndpoints.conversations, data: request),
+      ).readString('id') ??
+      (throw const FormatException('Talk: a conversation with no id'));
 
   @override
   Future<TalkReplyModel> say(
     String conversationId,
     Map<String, Object?> request,
   ) async => TalkReplyModel(
-    asJsonMap(
-      await _client.post(ApiEndpoints.talkTurns(conversationId), data: request),
+    replyFromServer(
+      asJsonMap(
+        await _client.post(
+          ApiEndpoints.conversationTurns(conversationId),
+          data: request,
+        ),
+      ),
     ),
   );
 
   @override
-  Future<void> end(String conversationId, Map<String, Object?> request) =>
-      _client.post(ApiEndpoints.talkEnd(conversationId), data: request);
+  Future<TalkNotesModel> finish(
+    String conversationId, {
+    required bool unavailable,
+  }) async => TalkNotesModel(
+    notesFromServer(
+      asJsonMap(
+        await _client.post(
+          ApiEndpoints.conversationFinish(conversationId),
+          data: {'reason': unavailable ? 'ai_unavailable' : 'learner'},
+        ),
+      ),
+    ),
+  );
 
   @override
   Future<TalkNotesModel> notes(String conversationId) async => TalkNotesModel(
-    asJsonMap(await _client.get(ApiEndpoints.talkNotes(conversationId))),
+    notesFromServer(
+      asJsonMap(await _client.get(ApiEndpoints.conversation(conversationId))),
+    ),
   );
+
+  /// The server wants `attempts` there, even with none.
+  @override
+  Future<int> sendRuns(
+    List<Map<String, Object?>> runs, {
+    required DateTime sentAt,
+  }) async {
+    final answers = asJsonMap(
+      await _client.post(
+        ApiEndpoints.sync,
+        data: {
+          'sentAt': sentAt.toUtc().toIso8601String(),
+          'attempts': const <Object?>[],
+          'conversations': runs,
+        },
+      ),
+    ).readList('conversations');
+    for (final answer in answers ?? const <Object?>[]) {
+      final refused = asJsonMap(answer).readMap('error')?.readString('code');
+      if (refused != null) AppLogger.warning('A run was refused: $refused');
+    }
+    return answers?.length ?? 0;
+  }
 }
 
-/// Mock mode (`env/mock.json`): the contract's example from the bundled assets
-/// the tests also use, with each scenario's replies in order. The second turn
-/// fails once, so «تعذّر الرد» can be seen, and the notes are still being made
-/// the first time they are asked for. Deleted once the endpoints are
-/// confirmed.
+/// Mock mode (`env/mock.json`): the design's scenarios from the bundled assets
+/// the tests also use, with each one's replies in order. The second turn fails
+/// once, so «تعذّر الرد» can be seen.
 final class TalkFakeDataSource implements TalkRemoteDataSource {
   TalkFakeDataSource(
     this._bundle, {
@@ -86,7 +164,6 @@ final class TalkFakeDataSource implements TalkRemoteDataSource {
 
   final _turns = <String, int>{};
   final _said = <String, List<String>>{};
-  final _notesAsked = <String>{};
   final _scenarioOf = <String, String>{};
   var _failed = false;
 
@@ -109,18 +186,19 @@ final class TalkFakeDataSource implements TalkRemoteDataSource {
   }
 
   @override
-  Future<ScenarioModel> getScenario(String id) async {
+  Future<ScenarioModel> getScenario(String lessonId) async {
     await Future<void>.delayed(latency);
-    return ScenarioModel(await _scenario(id));
+    return ScenarioModel(await _scenario(lessonId));
   }
 
   @override
-  Future<void> start(Map<String, Object?> request) async {
+  Future<String> start(Map<String, Object?> request) async {
     await Future<void>.delayed(latency);
-    final id = request.readString('conversationId')!;
-    _scenarioOf[id] = request.readString('scenarioId')!;
+    final id = request.readString('clientSessionId')!;
+    _scenarioOf[id] = request.readString('lessonId')!;
     _turns[id] = 0;
     _said[id] = [];
+    return id;
   }
 
   @override
@@ -145,16 +223,17 @@ final class TalkFakeDataSource implements TalkRemoteDataSource {
   }
 
   @override
-  Future<void> end(String conversationId, Map<String, Object?> request) =>
-      Future<void>.delayed(latency);
+  Future<TalkNotesModel> finish(
+    String conversationId, {
+    required bool unavailable,
+  }) async {
+    await Future<void>.delayed(replyLatency);
+    return notes(conversationId);
+  }
 
   /// The scenario's sample notes, on the lines the learner said.
   @override
   Future<TalkNotesModel> notes(String conversationId) async {
-    await Future<void>.delayed(latency);
-    if (_notesAsked.add(conversationId)) {
-      return const TalkNotesModel({'status': 'pending'});
-    }
     final said = _said[conversationId] ?? const [];
     final samples = (await _scenario(
       _scenarioOf[conversationId] ?? '',
@@ -171,4 +250,10 @@ final class TalkFakeDataSource implements TalkRemoteDataSource {
       ],
     });
   }
+
+  @override
+  Future<int> sendRuns(
+    List<Map<String, Object?>> runs, {
+    required DateTime sentAt,
+  }) async => runs.length;
 }

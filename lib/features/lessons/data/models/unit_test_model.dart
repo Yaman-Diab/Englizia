@@ -44,11 +44,27 @@ final class UnitTestModel {
     'answers': [
       for (final question in lesson.readList('exercises') ?? const <Object?>[])
         if (question is Map)
-          if (answers[question['id']] case final draft?)
+          if (_draftOf(question.cast(), answers) case final draft?)
             if (serverAnswerOf(question.cast(), draft) case final answer?)
               {'questionVersionId': question['id'], 'answer': answer},
     ],
   };
+
+  /// A text's questions are asked one by one, and go as one answer.
+  static ExerciseDraft? _draftOf(
+    Map<String, Object?> question,
+    Map<String, ExerciseDraft> answers,
+  ) {
+    if (question['template'] != 'reading') return answers[question['id']];
+    final choices = [
+      for (final step in question.readList('questions') ?? const <Object?>[])
+        if (answers[asJsonMap(step)['id']] case ChoiceDraft(:final optionId))
+          optionId,
+    ];
+    return choices.length == question.readList('questions')?.length
+        ? ReadingDraft(choices)
+        : null;
+  }
 }
 
 /// A test's state, from the map's `units[].test` or the test itself.

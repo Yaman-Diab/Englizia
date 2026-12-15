@@ -81,7 +81,6 @@ final class ProfileRepositoryImpl implements ProfileRepository {
   Future<Result<Preferences>> getPreferences() => guard(() async {
     final preferences = ProfileModel.preferences(
       await _remote.getPreferences(),
-      notifications: _settings.notifications,
     );
     if (preferences == null) {
       throw const FormatException('Preferences without a goal');
@@ -89,16 +88,10 @@ final class ProfileRepositoryImpl implements ProfileRepository {
     return preferences;
   });
 
-  /// The notifications' switch is kept on the phone: the server has none
-  /// yet (docs/api/me.md).
   @override
-  Future<Result<void>> savePreferences(Preferences preferences) =>
-      guard(() async {
-        await _settings.setNotifications(on: preferences.notifications);
-        await _remote.savePreferences(
-          ProfileModel.preferencesToJson(preferences),
-        );
-      });
+  Future<Result<void>> savePreferences(Preferences preferences) => guard(
+    () => _remote.savePreferences(ProfileModel.preferencesToJson(preferences)),
+  );
 
   @override
   Future<Result<void>> changePassword({

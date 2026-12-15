@@ -5,7 +5,8 @@
     "quota": { "left": 2, "total": 3 },
     "units": [
       {
-        "title": "الوحدة 3: البيت الجديد",
+        "number": 3,
+        "title": "البيت الجديد",
         "scenarios": [
           {
             "id": "sc_fragile_box",
@@ -28,7 +29,8 @@
         ]
       },
       {
-        "title": "الوحدة 2: في السوق",
+        "number": 2,
+        "title": "في السوق",
         "scenarios": [
           {
             "id": "sc_how_much",
@@ -42,7 +44,8 @@
         ]
       },
       {
-        "title": "الوحدة 5: في المطعم",
+        "number": 5,
+        "title": "في المطعم",
         "scenarios": [
           {
             "id": "sc_book_table",

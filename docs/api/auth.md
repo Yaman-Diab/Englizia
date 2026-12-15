@@ -50,7 +50,7 @@ Status: **live**, used (the mock always sends).
 
 ## `POST /api/v1/auth/password/reset/check`
 
-`CheckResetTokenRequest { "token": "..." }`, sent without a session token, when the screen opens and before the field shows. `200` with `ResetTokenInfo { email }` for a good link; the app shows the link's own email and doesn't read this one. A link expired, used already or unknown is one answer for all three: `400` with `auth.reset_token_invalid` (`test/fixtures/api/auth_link_invalid.json`), which the app reads as an expired link wherever it comes, not as a form error (`FailureMapper`).
+`CheckResetTokenRequest { "token": "..." }`, sent without a session token, when the screen opens and before the field shows. `200` with `ResetTokenInfo { email, purpose, minPasswordLength }` for a good link; the app shows the link's own email and doesn't read this one, and the field's rule is `minPasswordLength` (8 when it doesn't come). Nothing says the rule to the other forms, creating an account and changing the password: they keep to 8, the server's own (`minimum_length`). A link expired, used already or unknown is one answer for all three: `400` with `auth.reset_token_invalid` (`test/fixtures/api/auth_link_invalid.json`), which the app reads as an expired link wherever it comes, not as a form error (`FailureMapper`).
 
 Status: **live**, used (the mock: any token but `expired` is good, and `expired` answers as the server does).
 

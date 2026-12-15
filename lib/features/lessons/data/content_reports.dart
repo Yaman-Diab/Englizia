@@ -1,0 +1,84 @@
+import 'package:englizia/core/logging/app_logger.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
+import 'package:englizia/core/network/api_exception.dart';
+import 'package:englizia/core/network/api_status_codes.dart';
+import 'package:englizia/core/storage/send_queue.dart';
+import 'package:englizia/core/storage/settings_storage_service.dart';
+import 'package:englizia/features/lessons/data/datasources/content_report_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/models/content_report_model.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+
+/// «أبلغ عن مشكلة» (S §18) on a lesson's question or the mistake bank's: kept
+/// on the phone and sent one by one. They wait apart from the answers, as the
+/// day's limit on them must hold back no answer (docs/api/content-reports.md).
+final class ContentReports {
+  ContentReports(
+    this._remote,
+    SettingsStorageService settings, {
+    bool Function()? isTrial,
+    DateTime Function()? now,
+  }) : _isTrial = isTrial ?? (() => false),
+       _now = now ?? DateTime.now {
+    _queue = SendQueue(
+      read: () => settings.reportsOutbox,
+      write: settings.setReportsOutbox,
+      send: _send,
+    );
+  }
+
+  final ContentReportRemoteDataSource _remote;
+  final bool Function() _isTrial;
+  final DateTime Function() _now;
+  late final SendQueue _queue;
+
+  /// The day's limit reached: none is tried before it ends.
+  ({DateTime until, ApiException error})? _limit;
+
+  /// The server takes no report from a trial account, so it is offered none.
+  bool get allowed => !_isTrial();
+
+  /// [questionId] is its version's id, and [answer] the learner's in the
+  /// server's terms (`serverAnswerOf`).
+  Future<void> add({
+    required String questionId,
+    required ProblemReason reason,
+    required Map<String, Object?> answer,
+    String? lessonVersionId,
+    String? conceptId,
+  }) => _queue.add(
+    contentReportToJson(
+      reportId: SettingsStorageService.randomId(),
+      questionId: questionId,
+      reason: reason,
+      answer: answer,
+      lessonVersionId: lessonVersionId,
+      conceptId: conceptId,
+    ),
+  );
+
+  /// Sends what is waiting. Never fails.
+  Future<void> sendPending() => _queue.flush();
+
+  /// The limit is one account's.
+  void forget() => _limit = null;
+
+  Future<void> _send(Map<String, Object?> request) async {
+    if (_limit case (:final until, :final error)?) {
+      if (_now().isBefore(until)) throw error;
+      _limit = null;
+    }
+    try {
+      await _remote.send(request);
+    } on ApiException catch (error, stackTrace) {
+      if (error.code == ApiErrorCodes.contentReportNotAllowed) {
+        AppLogger.error(error, stackTrace, 'A report not taken, and dropped');
+        return;
+      }
+      final wait = error.retryAfter;
+      if (error.statusCode == ApiStatusCodes.tooManyRequests && wait != null) {
+        _limit = (until: _now().add(wait), error: error);
+      }
+      rethrow;
+    }
+  }
+}

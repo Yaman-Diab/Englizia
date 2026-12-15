@@ -29,11 +29,13 @@
       }
     ],
     "maxTurns": 7,
-    "opening": {
-      "en": "Hey! Where do you want these boxes?",
-      "ar": "مرحبًا! أين تريد هذه الصناديق؟",
-      "audioUrl": "https://cdn.example.com/talk/jake_0.mp3"
-    },
+    "opening": [
+      {
+        "en": "Hey! Where do you want these boxes?",
+        "ar": "مرحبًا! أين تريد هذه الصناديق؟",
+        "audioUrl": "https://cdn.example.com/talk/jake_0.mp3"
+      }
+    ],
     "suggestions": [
       {
         "en": "Actually, Jake, this one's really fragile.",
@@ -162,11 +164,13 @@
       }
     ],
     "maxTurns": 8,
-    "opening": {
-      "en": "Hi! You must be the new neighbour.",
-      "ar": "مرحبًا! لا بد أنك الجار الجديد.",
-      "audioUrl": "https://cdn.example.com/talk/lina_0.mp3"
-    },
+    "opening": [
+      {
+        "en": "Hi! You must be the new neighbour.",
+        "ar": "مرحبًا! لا بد أنك الجار الجديد.",
+        "audioUrl": "https://cdn.example.com/talk/lina_0.mp3"
+      }
+    ],
     "suggestions": [
       {
         "en": "Hi! I'm Sam. Nice to meet you.",
@@ -260,11 +264,13 @@
       }
     ],
     "maxTurns": 3,
-    "opening": {
-      "en": "Hello! Can I help you?",
-      "ar": "مرحبًا! هل أستطيع مساعدتك؟",
-      "audioUrl": "https://cdn.example.com/talk/sami_0.mp3"
-    },
+    "opening": [
+      {
+        "en": "Hello! Can I help you?",
+        "ar": "مرحبًا! هل أستطيع مساعدتك؟",
+        "audioUrl": "https://cdn.example.com/talk/sami_0.mp3"
+      }
+    ],
     "suggestions": [],
     "script": [
       {
@@ -273,11 +279,13 @@
           "en": "How much is this bag?",
           "audioUrl": "https://cdn.example.com/talk/sami_s0.mp3"
         },
-        "reply": {
-          "en": "It's ten dollars.",
-          "ar": "ثمنها عشرة دولارات.",
-          "audioUrl": "https://cdn.example.com/talk/sami_1.mp3"
-        },
+        "replies": [
+          {
+            "en": "It's ten dollars.",
+            "ar": "ثمنها عشرة دولارات.",
+            "audioUrl": "https://cdn.example.com/talk/sami_1.mp3"
+          }
+        ],
         "taskId": "t_price"
       },
       {
@@ -288,11 +296,13 @@
               "en": "I'll take it, please.",
               "audioUrl": "https://cdn.example.com/talk/sami_o1a.mp3"
             },
-            "reply": {
-              "en": "Great choice! Here you are.",
-              "ar": "اختيار رائع! تفضّل.",
-              "audioUrl": "https://cdn.example.com/talk/sami_2a.mp3"
-            },
+            "replies": [
+              {
+                "en": "Great choice! Here you are.",
+                "ar": "اختيار رائع! تفضّل.",
+                "audioUrl": "https://cdn.example.com/talk/sami_2a.mp3"
+              }
+            ],
             "taskId": "t_buy"
           },
           {
@@ -300,22 +310,27 @@
               "en": "It's too expensive.",
               "audioUrl": "https://cdn.example.com/talk/sami_o1b.mp3"
             },
-            "reply": {
-              "en": "Sorry, that's the price. Anything else?",
-              "ar": "آسف، هذا هو السعر. شيء آخر؟",
-              "audioUrl": "https://cdn.example.com/talk/sami_2b.mp3"
-            }
+            "replies": [
+              {
+                "en": "Sorry, that's the price. Anything else?",
+                "ar": "آسف، هذا هو السعر. شيء آخر؟",
+                "audioUrl": "https://cdn.example.com/talk/sami_2b.mp3"
+              }
+            ]
           },
           {
             "said": {
               "en": "I don't know.",
               "audioUrl": "https://cdn.example.com/talk/sami_o1c.mp3"
             },
-            "reply": {
-              "en": "Take your time. Anything else?",
-              "ar": "خذ وقتك. شيء آخر؟",
-              "audioUrl": "https://cdn.example.com/talk/sami_2c.mp3"
-            }
+            "replies": [
+              {
+                "en": "Take your time.",
+                "ar": "خذ وقتك.",
+                "audioUrl": "https://cdn.example.com/talk/sami_2c.mp3"
+              }
+            ],
+            "suitable": false
           }
         ]
       },
@@ -327,11 +342,13 @@
               "en": "Thank you! Goodbye.",
               "audioUrl": "https://cdn.example.com/talk/sami_o2a.mp3"
             },
-            "reply": {
-              "en": "Goodbye! Have a nice day.",
-              "ar": "مع السلامة! يومًا سعيدًا.",
-              "audioUrl": "https://cdn.example.com/talk/sami_3a.mp3"
-            },
+            "replies": [
+              {
+                "en": "Goodbye! Have a nice day.",
+                "ar": "مع السلامة! يومًا سعيدًا.",
+                "audioUrl": "https://cdn.example.com/talk/sami_3a.mp3"
+              }
+            ],
             "taskId": "t_bye"
           },
           {
@@ -339,11 +356,13 @@
               "en": "Bye.",
               "audioUrl": "https://cdn.example.com/talk/sami_o2b.mp3"
             },
-            "reply": {
-              "en": "Bye!",
-              "ar": "مع السلامة!",
-              "audioUrl": "https://cdn.example.com/talk/sami_3b.mp3"
-            }
+            "replies": [
+              {
+                "en": "Bye!",
+                "ar": "مع السلامة!",
+                "audioUrl": "https://cdn.example.com/talk/sami_3b.mp3"
+              }
+            ]
           }
         ]
       }

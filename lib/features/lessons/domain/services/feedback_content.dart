@@ -38,11 +38,14 @@ List<MatchPair> missedPairs(Exercise exercise, Evaluation evaluation) =>
 /// with nothing to show, as each pair of a matching was checked in its time and
 /// the learner's own words have no one right answer.
 List<AnswerPart> correctAnswerParts(Exercise exercise) => switch (exercise) {
-  final MultipleChoiceExercise e => [
-    AnswerPart('${e.before} '),
-    AnswerPart(_rightText(e), strong: true),
-    AnswerPart(_startsWithPunctuation(e.after) ? e.after : ' ${e.after}'),
-  ],
+  final MultipleChoiceExercise e => switch (e.after) {
+    final after? => [
+      AnswerPart('${e.before} '),
+      AnswerPart(_rightText(e), strong: true),
+      AnswerPart(_startsWithPunctuation(after) ? after : ' $after'),
+    ],
+    null => [AnswerPart(_rightText(e), strong: true)],
+  },
   final ImageChoiceExercise e => [AnswerPart(e.word, strong: true)],
   final ListenChooseExercise e => [
     AnswerPart(e.transcript ?? _rightText(e), strong: e.transcript == null),

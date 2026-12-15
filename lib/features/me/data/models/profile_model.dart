@@ -48,17 +48,20 @@ final class ProfileModel {
     );
   }
 
-  /// [notifications] is the phone's switch, for an answer without one.
-  static Preferences? preferences(
-    Map<String, Object?> json, {
-    bool notifications = true,
-  }) {
+  /// The server has a switch for each kind of notification and the app one
+  /// for all of them (ADR 16): on while any of them is, as it would be sent.
+  static Preferences? preferences(Map<String, Object?> json) {
     final goal = json.readInt('dailyGoalMinutes');
     if (goal == null) return null;
     final reminder = json.readString('reminderTime')?.split(':');
     return Preferences(
       dailyGoalMinutes: goal,
-      notifications: json.readBool('notifications') ?? notifications,
+      notifications: switch (json.readMap('notifications')) {
+        null => true,
+        final kinds => _notificationKinds.any(
+          (kind) => kinds.readBool(kind) ?? false,
+        ),
+      },
       reminderHour: reminder == null ? null : int.tryParse(reminder.first),
       reminderMinute: reminder == null || reminder.length < 2
           ? 0
@@ -71,12 +74,21 @@ final class ProfileModel {
     String two(int value) => value.toString().padLeft(2, '0');
     return {
       'dailyGoalMinutes': preferences.dailyGoalMinutes,
-      'notifications': preferences.notifications,
+      'notifications': {
+        for (final kind in _notificationKinds) kind: preferences.notifications,
+      },
       'reminderTime': hour == null
           ? null
           : '${two(hour)}:${two(preferences.reminderMinute)}',
     };
   }
+
+  /// `NotificationPrefsDto`.
+  static const _notificationKinds = [
+    'goalReminder',
+    'streakRisk',
+    'teacherReply',
+  ];
 
   /// The server's names (`OnboardingAudience`), and the mock's older ones.
   static const _audiences = {
@@ -174,6 +186,10 @@ final class ProfileModel {
   static WordBankTally? _wordBank(Map<String, Object?>? json) {
     final words = json?.readInt('words');
     if (json == null || words == null) return null;
-    return WordBankTally(words: words, due: json.readInt('due') ?? 0);
+    return WordBankTally(
+      words: words,
+      due: json.readInt('due') ?? 0,
+      kidsWords: json.readInt('kidsWords'),
+    );
   }
 }

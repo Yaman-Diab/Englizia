@@ -21,6 +21,7 @@ final class NewPasswordState extends Equatable {
     required this.email,
     this.phase = NewPasswordPhase.verifying,
     this.password = '',
+    this.minLength = AccountRules.passwordMinLength,
     this.saving = false,
     this.saved = false,
     this.session,
@@ -32,6 +33,9 @@ final class NewPasswordState extends Equatable {
   final String email;
   final NewPasswordPhase phase;
   final String password;
+
+  /// The least letters the server takes, as the link's check said.
+  final int minLength;
   final bool saving;
 
   /// The password changed: the next step follows.
@@ -50,7 +54,7 @@ final class NewPasswordState extends Equatable {
   /// Why the check or the save failed (connection, server), with a retry.
   final Failure? failure;
 
-  bool get ruleMet => AccountRules.isPassword(password);
+  bool get ruleMet => AccountRules.isPassword(password, minLength: minLength);
 
   bool get canSave =>
       phase == NewPasswordPhase.form &&
@@ -62,6 +66,7 @@ final class NewPasswordState extends Equatable {
   NewPasswordState copyWith({
     NewPasswordPhase? phase,
     String? password,
+    int? minLength,
     bool? saving,
     bool? saved,
     AuthTokens? session,
@@ -72,6 +77,7 @@ final class NewPasswordState extends Equatable {
     email: email,
     phase: phase ?? this.phase,
     password: password ?? this.password,
+    minLength: minLength ?? this.minLength,
     saving: saving ?? this.saving,
     saved: saved ?? this.saved,
     session: session ?? this.session,
@@ -85,6 +91,7 @@ final class NewPasswordState extends Equatable {
     email,
     phase,
     password,
+    minLength,
     saving,
     saved,
     session,
@@ -115,8 +122,10 @@ class NewPasswordCubit extends Cubit<NewPasswordState> {
     final result = await _accounts.verifyPasswordLink(_token);
     if (isClosed) return;
     switch (result) {
-      case Ok():
-        emit(state.copyWith(phase: NewPasswordPhase.form));
+      case Ok(value: final minLength):
+        emit(
+          state.copyWith(phase: NewPasswordPhase.form, minLength: minLength),
+        );
       case Err(failure: LinkExpiredFailure()):
         emit(state.copyWith(phase: NewPasswordPhase.expired));
       case Err(:final failure):

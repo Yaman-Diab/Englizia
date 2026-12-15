@@ -465,24 +465,25 @@ class _Cards extends StatelessWidget {
           BetterCard(note: note, onPlay: () => onPlay(note)),
           const SizedBox(height: AppSpacing.sm + AppSpacing.xxs),
         ],
-        Row(
-          children: [
-            AppIconView(
-              AppIcon.bookmarkAdd,
-              size: AppSizes.iconSm,
-              color: colors.textSecondary,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                'talk_added_concepts'.tr(),
-                style: context.texts.caption.copyWith(
-                  color: colors.textSecondary,
+        if (notes.any((note) => note.concept != null))
+          Row(
+            children: [
+              AppIconView(
+                AppIcon.bookmarkAdd,
+                size: AppSizes.iconSm,
+                color: colors.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'talk_added_concepts'.tr(),
+                  style: context.texts.caption.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
     if (AppMotion.reduceMotion(context)) return cards;
@@ -537,11 +538,13 @@ class BetterCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           BetterLine(note: note, onPlay: onPlay),
-          const SizedBox(height: AppSpacing.sm),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: ConceptTag(name: note.concept),
-          ),
+          if (note.concept case final concept?) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ConceptTag(name: concept),
+            ),
+          ],
         ],
       ),
     );
@@ -807,7 +810,7 @@ class _TranscriptViewState extends State<TranscriptView> {
     final ai = scenario.kind == TalkKind.ai;
     final notes = {
       for (final note in state.notes?.notes ?? const <BetterSaying>[])
-        note.turn: note,
+        ?note.turn: note,
     };
     var turn = 0;
     return Scaffold(
@@ -1041,11 +1044,13 @@ class _TranscriptViewState extends State<TranscriptView> {
                       small: true,
                       onPlay: () => widget.onPlay(note),
                     ),
-                    const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: ConceptTag(name: note.concept),
-                    ),
+                    if (note.concept case final concept?) ...[
+                      const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ConceptTag(name: concept),
+                      ),
+                    ],
                   ],
                 ),
               ),

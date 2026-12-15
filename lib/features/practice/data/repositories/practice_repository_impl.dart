@@ -42,7 +42,13 @@ final class PracticeRepositoryImpl implements PracticeRepository {
   late final SendQueue _queue;
 
   @override
-  WordBank? get keptBank {
+  WordBank? keptBank({bool kids = false}) => switch (_kept) {
+    final bank? when bank.kids == kids => bank,
+    _ => null,
+  };
+
+  /// The one bank the phone keeps, whichever of the two it is.
+  WordBank? get _kept {
     final kept = _settings.wordBank;
     if (kept == null) return null;
     try {
@@ -63,10 +69,11 @@ final class PracticeRepositoryImpl implements PracticeRepository {
 
   /// What is still waiting is laid over the server's bank, which hasn't seen it.
   @override
-  Future<Result<WordBank>> getBank() async {
+  Future<Result<WordBank>> getBank({bool kids = false}) async {
     await sendPending();
     final result = await guard(
-      () async => (await _remote.getBank()).toEntity(),
+      () async =>
+          (await _remote.getBank(kids: kids)).toEntity().copyWith(kids: kids),
     );
     switch (result) {
       case Ok(:final value):
@@ -75,8 +82,8 @@ final class PracticeRepositoryImpl implements PracticeRepository {
         await _keepSources(bank);
         return Ok(bank);
       case Err(:final failure):
-        if (failure is NetworkFailure && keptBank != null) {
-          return Ok(keptBank!);
+        if (failure is NetworkFailure) {
+          if (keptBank(kids: kids) case final kept?) return Ok(kept);
         }
         return result;
     }
@@ -86,7 +93,7 @@ final class PracticeRepositoryImpl implements PracticeRepository {
     final waiting = _queue.entries;
     if (waiting.isEmpty) return bank;
     final kept = {
-      for (final word in keptBank?.words ?? const <BankWord>[]) word.id: word,
+      for (final word in _kept?.words ?? const <BankWord>[]) word.id: word,
     };
     final removed = {
       for (final entry in waiting)
@@ -105,8 +112,10 @@ final class PracticeRepositoryImpl implements PracticeRepository {
     );
   }
 
-  /// Where each of the bank's words was saved from, for the lessons' stars.
+  /// Where each of the bank's words was saved from, for the lessons' stars. A
+  /// child's lessons have none, and their bank isn't the whole one.
   Future<void> _keepSources(WordBank bank) async {
+    if (bank.kids) return;
     final sources = <String, List<String>>{};
     for (final word in bank.words) {
       final lesson = word.sourceLessonId;
@@ -128,7 +137,7 @@ final class PracticeRepositoryImpl implements PracticeRepository {
     final now = _now();
     if (!isDue(word, now)) return word;
     final moved = answered(word, known: known, now: now);
-    final bank = keptBank;
+    final bank = _kept;
     if (bank != null) {
       await _keep(
         bank.copyWith(
@@ -151,13 +160,13 @@ final class PracticeRepositoryImpl implements PracticeRepository {
 
   @override
   Future<void> remove(BankWord word) async {
-    final bank = keptBank;
+    final bank = _kept;
     if (bank != null) {
       await _keep(
         bank.copyWith(words: [...bank.words.where((w) => w.id != word.id)]),
       );
       // Its lesson's star goes with it.
-      await _keepSources(keptBank ?? bank);
+      await _keepSources(_kept ?? bank);
     }
     await _enqueue({'kind': _removeKind, 'wordId': word.id});
   }
@@ -214,7 +223,7 @@ final class PracticeRepositoryImpl implements PracticeRepository {
         AppLogger.warning('A review refused: $code');
       }
     }
-    final bank = keptBank;
+    final bank = _kept;
     if (moved.isEmpty || bank == null) return;
     await _keep(
       bank.copyWith(

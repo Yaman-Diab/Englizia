@@ -45,7 +45,7 @@ final class PlacementQuestion extends Equatable {
     required this.kind,
     required this.options,
     this.before = '',
-    this.after = '',
+    this.after,
     this.passage = '',
     this.ask = '',
     this.audioUrl = '',
@@ -60,9 +60,10 @@ final class PlacementQuestion extends Equatable {
   /// What to do, as the panel words it, in Arabic; empty when it says none.
   final String instruction;
 
-  /// Vocabulary and grammar: the sentence around its blank.
+  /// Vocabulary and grammar: the sentence around its blank. With no blank,
+  /// [before] is the whole question and [after] null.
   final String before;
-  final String after;
+  final String? after;
 
   /// Reading: the text the question is about.
   final String passage;

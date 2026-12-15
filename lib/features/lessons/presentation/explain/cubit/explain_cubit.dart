@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/audio/clip_player.dart';
+import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/domain/repositories/explain_repository.dart';
@@ -27,6 +28,7 @@ final class ExplainState extends Equatable {
     this.left,
     this.fresh = true,
     this.helpful,
+    this.canRetry = true,
   });
 
   final ExplainStatus status;
@@ -42,22 +44,35 @@ final class ExplainState extends Equatable {
   /// The thumbs, once given; they can't change.
   final bool? helpful;
 
+  /// A failure that asking again may mend: not one the server would repeat,
+  /// as the AI off or its budget used up.
+  final bool canRetry;
+
   ExplainState copyWith({
     ExplainStatus? status,
     Explanation? explanation,
     int? Function()? left,
     bool? fresh,
     bool? helpful,
+    bool? canRetry,
   }) => ExplainState(
     status: status ?? this.status,
     explanation: explanation ?? this.explanation,
     left: left != null ? left() : this.left,
     fresh: fresh ?? this.fresh,
     helpful: helpful ?? this.helpful,
+    canRetry: canRetry ?? this.canRetry,
   );
 
   @override
-  List<Object?> get props => [status, explanation, left, fresh, helpful];
+  List<Object?> get props => [
+    status,
+    explanation,
+    left,
+    fresh,
+    helpful,
+    canRetry,
+  ];
 }
 
 /// «اشرح لي» (requirements v3.0 §7.2, design "Explain Me"): why this learner's
@@ -86,18 +101,30 @@ class ExplainCubit extends Cubit<ExplainState> {
             explanation: explanation,
             left: () => left,
             fresh: fresh,
+            helpful: explanation.helpful,
           ),
         );
       case Ok(value: ExplainQuotaOut()):
         emit(state.copyWith(status: ExplainStatus.quotaOut, left: () => 0));
-      case Err():
-        emit(state.copyWith(status: ExplainStatus.failed));
+      case Err(:final failure):
+        emit(
+          state.copyWith(
+            status: ExplainStatus.failed,
+            canRetry: switch (failure) {
+              ForbiddenFailure() ||
+              NotFoundFailure() ||
+              ValidationFailure() ||
+              RateLimitFailure() => false,
+              _ => true,
+            },
+          ),
+        );
     }
   }
 
   /// «إعادة المحاولة».
   Future<void> retry() async {
-    if (state.status != ExplainStatus.failed) return;
+    if (state.status != ExplainStatus.failed || !state.canRetry) return;
     await start();
   }
 

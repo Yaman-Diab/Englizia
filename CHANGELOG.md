@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- «تحدّث» comes from the server: your track's conversations by unit, with what you did in each. A written one runs with no connection once open, and counts when the connection is back; a conversation among a unit's lessons opens it, then goes on to its questions.
+- «أسئلتك للمدرس» under a grammar lesson's video comes from the server: your question goes with where the video was, an answered one takes a follow-up, and a new reply is marked. «أسئلتي للمدرس» in «أنا» lists them all, whatever the lesson. At the day's limit, or while asking is stopped for you, a line says so and until when; a guest is led to an account.
+- «أبلغ عن مشكلة» works with the server, on a lesson's question and on a concept's: your report goes with your answer, and waits on the phone with no connection. An answer marked right isn't asked whether it is right too.
+- Five more kinds of question come from the server: translating, finding a wrong word and correcting it, completing a conversation, a text with its questions, and answering aloud in your own words. An answer said or typed is judged while you wait where the assistant is on, and later by itself when it can't be judged now, without counting as wrong. The app is version 0.5.0 with them.
 - A matching with a mistake now lists, at its end, the pairs you got wrong at first.
 - «أكملت المستوى»: finishing a level's last unit opens a celebration once the map has shown it. It says the level you are in now, that the next one is coming soon, or, in a school grade, lets you move to the next grade or stay.
 - «عندي رمز تجربة» on sign-in: a teacher's printed code signs you in to a trial account, with your name if you want, then onboarding and the placement test. A wrong code, one used on another phone, or one that is over says so under the field, and a trial that ended comes back to this screen.
@@ -41,7 +45,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The unit screen: what the unit teaches, its grammar and how far you are, its lessons as a timeline with the current one to start or continue, the chain moving on after a lesson, the unit's review last, the next unit once it is done, a locked unit as a preview, Emar's book pages, a picture grid with stars for kids, and what still opens offline.
 - Kids' media: a picture story told word by word with cards for its marked words, a song lit line by line over its video, a written dialogue answered by picking a picture then saying the sentence, and «كرّر بعدي», each for a star. The kids' «كلماتي» tab: the words learned by unit, a picture each that says itself, and «العب بكلماتي».
 - Kids' lessons: a word or a letter with its pictures, voice and video, then listening for a letter or a picture and matching pictures with words, answered by pressing. A right answer sends a star to the bar, and the lesson ends with the guide dancing and five stars.
-- «اشرح لي»: after a wrong answer, an explanation of your own mistake: your answer with the wrong words struck, the right one, why, and another example with its voice. Within a daily limit, with the lesson's own explanation when it can't be made.
+- «اشرح لي»: after a wrong answer, an explanation of your own mistake: your answer with the wrong words struck, the right one, why, and another example. For a full account where the team has it on, within a daily limit, with the lesson's own explanation when it can't be made.
 - «تحدّث»: conversations with a character in real situations, by unit. Speak or type, read what was heard before sending, hear and translate each reply, and see each task done as it happens, with no correction on the way.
 - A conversation's summary: the tasks done, up to three better ways to say what you said (added to the concepts to strengthen), and the whole conversation to read. Written conversations: repeat a sentence or choose a reply.
 - Concepts to strengthen: the concepts a learner got wrong, each brought back at five spaced stations with a new question, until it is mastered, with nothing red and no count of mistakes.
@@ -91,6 +95,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- A question to choose an answer for, with no blank in it («Which one is an animal?»), is asked as any other. It was left out, so its lesson could never be finished; in the placement test a blank was drawn after it.
+- In «اختر ردك» the replies come in a different order each time, and one that doesn't fit is answered, then the character says its line again, so you can choose another.
+- A child's «كلماتي», «العب بكلماتي» and the count on their «أنا» hold their own lessons' words alone, not those of another track on the same account.
+- «الإشعارات» in the settings follows your account: turned off on one phone, it is off on the others, and the server knows not to send.
 - A grammar lesson from the server names its teacher under the video, with the letter the server gives in the circle («س» for «أ. سامر», not the title's «أ»).
 - «أنا» shows one number for your saved words, the same on its card and on the word bank's row.
 - A guest account the team suspended is no longer lost: the phone keeps it, and it works again once restored.
@@ -117,11 +125,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- The daily reminder's text, as its preview shows it, is the team's own, in both languages.
+- Setting a new password from the email's link asks for the length the server says.
 - The streak challenge says the count starts on the first day you reach your goal, not with your first lesson.
 - Learning time stops counting after a minute with no touch, unless a video or a sound is playing or you are speaking.
 - A child's daily goal is the school's own: the settings no longer offer one to choose.
 - A concept's card no longer says «أجبت صحيحًا قبل…»: its stations already show how far it has come.
-- «أبلغ عن مشكلة» is hidden on a question where a report has nowhere to go yet.
 - A concept answered wrongly comes back the next day, whatever its station, as the server schedules it.
 - In «كلماتي», «تتعلّمها» holds every word not yet in the fifth box, and «ثابتة» the fifth box alone, as the server counts them.
 - A typed answer is marked as the server marks it: short forms count either way («I'm» and «I am», «don't» and «do not»), two letters changed over is one slip, and a slip is forgiven in one word only. «تخطَّ» on a sentence to say, and «لا أستطيع التحدث الآن», are told to the server so the lesson still completes.

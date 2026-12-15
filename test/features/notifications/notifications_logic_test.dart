@@ -22,6 +22,7 @@ import 'package:englizia/features/settings/domain/entities/effective_settings.da
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/fake_profile_repository.dart';
 import '../../helpers/fake_settings_repository.dart';
@@ -32,10 +33,17 @@ class _Tokens implements PushTokenRepository {
 
   final bool fail;
   final sent = <String>[];
+  var takenBack = 0;
 
   @override
   Future<Result<void>> register(String token) async {
     sent.add(token);
+    return fail ? const Err(NetworkFailure()) : const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> unregister() async {
+    takenBack++;
     return fail ? const Err(NetworkFailure()) : const Ok(null);
   }
 }
@@ -217,28 +225,67 @@ void main() {
   });
 
   group('the token', () {
-    test('PUT /api/v1/app/me/push-token with this phone', () async {
-      final adapter = FakeHttpAdapter((_) => const FakeResponse(204));
+    (PushTokenRepositoryImpl, FakeHttpAdapter) server(
+      FakeResponse Function(int call) answer, {
+      String? deviceId = 'device-1',
+    }) {
+      var calls = 0;
+      final adapter = FakeHttpAdapter((_) => answer(++calls));
+      final client = ApiClient(
+        Dio(BaseOptions(baseUrl: 'https://api.test'))
+          ..httpClientAdapter = adapter,
+      );
       final repository = PushTokenRepositoryImpl(
-        PushTokenRemoteDataSourceImpl(
-          ApiClient(
-            Dio(BaseOptions(baseUrl: 'https://api.test'))
-              ..httpClientAdapter = adapter,
-          ),
-        ),
-        devicePlatform: 'android',
-        deviceId: () => 'device-1',
+        PushTokenRemoteDataSourceImpl(client),
+        deviceId: () => deviceId,
+      );
+      return (repository, adapter);
+    }
+
+    test('PUT, then DELETE, at this phone\'s own path', () async {
+      final (repository, adapter) = server(
+        (_) => FakeResponse(200, body: apiFixture('app_push_token')),
       );
 
       expect(await repository.register('t1'), isA<Ok<void>>());
-      final request = adapter.requests.single;
-      expect(request.method, 'PUT');
-      expect(request.path, '/api/v1/app/me/push-token');
-      expect(request.data, {
-        'token': 't1',
-        'platform': 'android',
-        'deviceId': 'device-1',
-      });
+      expect(await repository.unregister(), isA<Ok<void>>());
+      const path = '/api/v1/app/devices/device-1/push-token';
+      expect(
+        [
+          for (final request in adapter.requests)
+            (request.method, request.path),
+        ],
+        [('PUT', path), ('DELETE', path)],
+      );
+      expect(adapter.requests.first.data, {'fcmToken': 't1'});
+    });
+
+    test('an address another account was saving is sent again, once', () async {
+      FakeResponse conflict(int _) => const FakeResponse(
+        409,
+        body: {
+          'statusCode': 409,
+          'error': {'code': 'content.duplicate'},
+        },
+      );
+      final (taken, first) = server(
+        (call) => call == 1 ? conflict(call) : const FakeResponse(200),
+      );
+      expect(await taken.register('t1'), isA<Ok<void>>());
+      expect(first.requests, hasLength(2));
+
+      final (refused, second) = server(conflict);
+      expect(await refused.register('t1'), isA<Err<void>>());
+      expect(second.requests, hasLength(2));
+    });
+
+    test('nothing is asked with no device id', () async {
+      final (repository, adapter) = server(
+        (_) => const FakeResponse(200),
+        deviceId: null,
+      );
+      expect(await repository.register('t1'), isA<Err<void>>());
+      expect(adapter.requests, isEmpty);
     });
 
     Future<(PushTokenSync, _Tokens, AppSessionController)> build({
@@ -287,6 +334,26 @@ void main() {
       );
       await denied.sync();
       expect(tokens2.sent, isEmpty);
+    });
+
+    test('turned off on the phone since: taken back, once', () async {
+      await storage.setPushTokenSent('t1');
+      final (failing, refused, _) = await build(
+        session: member,
+        access: NotificationAccess.denied,
+        fail: true,
+      );
+      await failing.sync();
+      expect((refused.takenBack, storage.pushTokenSent), (1, 't1'));
+
+      final (sync, tokens, _) = await build(
+        session: member,
+        access: NotificationAccess.denied,
+      );
+      await sync.sync();
+      await sync.sync();
+      expect((tokens.takenBack, storage.pushTokenSent), (1, null));
+      expect(tokens.sent, isEmpty);
     });
 
     test('a failed send is tried again next time', () async {

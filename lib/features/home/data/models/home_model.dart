@@ -190,9 +190,9 @@ final class HomeModel {
     if (base == null || item is! Map<String, Object?>) return null;
     return HomeLesson(
       base: base,
-      // ASSUMPTION(api): `ai`, `levelCheck` and `resume.questions` —
+      // ASSUMPTION(api): `levelCheck` and `resume.questions` —
       // docs/api/home.md.
-      ai: item.readBool('ai') ?? false,
+      ai: base.ai,
       levelCheck: item.readBool('levelCheck') ?? false,
       questions: item.readMap('resume')?.readInt('questions'),
     );

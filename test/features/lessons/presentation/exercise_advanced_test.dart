@@ -7,6 +7,8 @@ import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/result/result.dart';
+import 'package:englizia/features/lessons/data/models/exercise_model.dart';
+import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/services/feedback_content.dart';
@@ -20,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/fake_lesson_repository.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
+import '../data/spec_templates.dart';
 
 const _settled = Duration(seconds: 1);
 
@@ -484,6 +487,47 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('never to be judged: said, skipped, and counted neither '
+        'way', (tester) async {
+      lessons.spokenReview = const Ok(ReviewUnavailable());
+      final question = first<SpeakAnswerExercise>();
+      final subject = await pump(tester, exercise: question);
+
+      await say(tester, 'I rest');
+
+      expect(find.text('lesson_fb_unjudged'.tr()), findsOneWidget);
+      expect(find.text('lesson_fb_wrong'.tr()), findsNothing);
+      expect(find.text('lesson_next'.tr()), findsOneWidget);
+      expect(subject.state.done, {question.id});
+      expect(subject.state.uncounted, {question.id});
+      await leave(tester);
+    });
+
+    testWidgets('judged later by the assistant, the count takes its word', (
+      tester,
+    ) async {
+      lessons.spokenReview = const Ok(ReviewLater());
+      final question = first<SpeakAnswerExercise>();
+      final subject = await pump(tester, exercise: question);
+
+      await say(tester, 'I rest');
+      expect(subject.state.pending, {question.id});
+
+      lessons.serverVerdicts.add(
+        AttemptVerdict(
+          lessonId: 'les',
+          questionId: question.id,
+          correct: true,
+          byAssistant: true,
+        ),
+      );
+      await tester.pump();
+
+      expect(subject.state.pending, isEmpty);
+      expect(subject.state.right, {question.id});
+      await leave(tester);
+    });
+
     testWidgets('no server: judged later, not wrong', (tester) async {
       lessons.spokenReview = const Err(NetworkFailure());
       final subject = await pump(
@@ -514,6 +558,72 @@ void main() {
       expect(subject.state.speechOff, isTrue);
       expect(subject.state.index, 1);
       await leave(tester);
+    });
+  });
+
+  group('as the server’s document has them', () {
+    final server = LessonModel({
+      ...specLesson(),
+      ServerLessonExtras.aiGrading: true,
+    }).toEntity('seed').exercises;
+
+    testWidgets('a conversation shows the line already said, and the reply '
+        'goes to the one left', (tester) async {
+      final subject = await pump(
+        tester,
+        exercise: server.whereType<DialogueExercise>().single,
+      );
+      expect(find.text('Hi Lina!'), findsOneWidget);
+
+      await tester.tap(find.text('Yes, I am. Why?'));
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+
+      expect(find.text('Hi Lina!'), findsOneWidget);
+      expect(find.text('Yes, I am. Why?'), findsNWidgets(2));
+      expect(subject.state.draft, const ChoiceDraft('a'));
+      await leave(tester);
+    });
+
+    testWidgets('a text with no title opens whole', (tester) async {
+      await pump(tester, exercise: server.whereType<ReadingExercise>().first);
+
+      await tester.tap(find.byTooltip('lesson_reading_expand'.tr()));
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.textContaining('the road is long', findRichText: true),
+        findsNWidgets(2),
+      );
+      await leave(tester);
+    });
+
+    testWidgets('one to say aloud only offers no typing', (tester) async {
+      await pump(
+        tester,
+        exercise: server.whereType<SpeakAnswerExercise>().single,
+      );
+
+      expect(find.byTooltip('lesson_speak_type_instead'.tr()), findsNothing);
+      expect(find.text('lesson_mic_cant'.tr()), findsOneWidget);
+      await leave(tester);
+    });
+
+    testLayouts('each fits', (tester, layout) async {
+      for (final exercise in server) {
+        lessons.saved.clear();
+        await pump(
+          tester,
+          exercise: exercise,
+          locale: layout.locale,
+          size: layout.size,
+          themeMode: layout.themeMode,
+        );
+        expect(tester.takeException(), isNull);
+        await leave(tester);
+      }
     });
   });
 

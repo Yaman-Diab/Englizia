@@ -63,7 +63,7 @@ The global settings after inheritance, as the app needs them before any track is
 | `notifications.reminderTimes[].time` | `"HH:mm"`, 24-hour, phone time | The preset's time (§17.8) | yes |
 | `notifications.defaultReminderSlot` | slot | The preselected time (§17.8: evening) | yes |
 | `notifications.dailyReminder.enabled` | bool | Whether the daily reminder is on | not yet |
-| `notifications.dailyReminder.title` / `.body` | bilingual text | The reminder's text as edited in the panel; `{minutes}` is the learner's daily goal | yes (the preview) |
+| `notifications.dailyReminder.title` / `.body` | bilingual text | The reminder's text as edited in the panel; `{minutes}` is the learner's daily goal | yes (the preview). Against the server it is `system/config`'s `notifications.goalReminder` (below) |
 The app's versions are not here: they come from `GET /api/v1/app/system/config` (below).
 
 An unknown slot, a malformed time, or a goal or challenge option without its number or label is skipped. A response without any usable time, the reminder text, any goal or challenge option, their defaults or the challenge question is rejected.
@@ -93,7 +93,8 @@ Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** a
 | `supportWhatsapp` | Support's WhatsApp number; «أنا» and the settings open it, before the profile's own | yes |
 | `privacyUrl`, `termsUrl` | The legal pages, opened outside the app; an `https` one only, else the app's placeholder page | yes |
 | `placementTest` | What the placement test takes (`{versionNo, listenCount, questionCount, estimatedSeconds}`), before any account; `null` with none published ([placement.md](placement.md)) | yes: onboarding's "how much English" step |
-| `aiEnabled` | The AI features' switches | not yet |
+| `aiEnabled` | The AI features' switches: `explain`, `grading`, `examples`, `conversation`; all false on the dev server | `explain`: «اشرح لي» ([explanations.md](explanations.md)). `grading`: spoken answers ([lessons.md](lessons.md)). `conversation` isn't read here: each scenario says for itself whether it is open ([talk.md](talk.md)). `examples` has no screen in the app |
+| `notifications` | What the server sends, as the panel words it: `goalReminder {enabled, titleAr, bodyAr, titleEn, bodyEn}`, `streakRisk` (with `hoursBefore`), `teacherReply {enabled}`, `quietHours {enabled, from, to}` (`test/fixtures/api/app_system_config_ai.json`) | `goalReminder`'s texts: the reminder's preview in onboarding and the settings. The goal's place is `{الدقائق}` in the Arabic text and `{minutes}` in the English one. The rest isn't read: the server does the sending ([notifications.md](notifications.md)) |
 | `templateMinVersions` | Each question template's least app version; a question of one the app is too old for is left out of a lesson ([README.md](README.md), the app's version) | not read: the app's own version decides what it is sent |
 | `videoWatchPercent` | The share of a lesson's video to watch before its questions | yes: read when a lesson with a video opens ([lessons.md](lessons.md)) |
 | `typoMinLetters`, `speechAcceptPercent`, `speechToText {mode: device \| cloud, cloudFallbackToDevice, deleteRecording}` | The numbers of v0.4's typed and spoken answers | `typoMinLetters` and `speechAcceptPercent`: yes, asked for beside a lesson that needs one ([lessons.md](lessons.md)). `speechToText`: no, the phone's own engine is used whatever it says. The backend's decision (2026-12-08): it stays so, `mode` is always `device` on every server, and the app builds no side for the cloud (`POST /api/v1/app/speech/transcriptions`, their note N-24) until trials on phones in Syria find the phone's engine weak; then it is built on the contract's §6.13. The app would send the recording to the server alone, never to a provider, so the provider's choice (the owner's, none yet) changes nothing in it. The limits are the panel's: `cloudDailyMinutes` (A20.10, 3 by default) and `ai_monthly_budget_usd` (A20.08, $50), whose reach answers `speech.monthly_budget` |
@@ -105,8 +106,8 @@ A version that isn't a release number (a build `+12` or a tag `-beta` is ignored
 ## Questions for the backend team
 
 1. Confirm the path, the grouping and that it is available without a token.
-2. Confirm the placeholder name in the reminder body (`{minutes}`; the panel shows it as `{الدقائق}`).
+2. Answered by `system/config` (2026-12-14): the reminder's text has `{الدقائق}` in Arabic and `{minutes}` in English.
 3. Is `averageLessonMinutes` acceptable as a setting (or should the app count lessons another way)? The weekly total is minutes × 7.
 4. Times are phone-local "HH:mm" (the learner's time zone), not UTC instants. Confirm, and how the chosen time is sent back with the account (§4.3).
-5. Answered in part by the dev server's `system/config` (2026-12-03): the goals and the streak challenges are there with their Arabic names and default. Their English names came beside them (`labelEn`, seen 2026-12-06: `test/fixtures/api/app_system_config_labels_en.json`). Still asked: a lesson's length, the challenge's question and the reminder times. Until then the goal, challenge and reminder steps run on the mock settings only.
+5. Answered in part by the dev server's `system/config` (2026-12-03): the goals and the streak challenges are there with their Arabic names and default. Their English names came beside them (`labelEn`, seen 2026-12-06: `test/fixtures/api/app_system_config_labels_en.json`). Still asked: a lesson's length, the challenge's question and the reminder times. Until then those three come from the settings bundled with the app.
 6. «شارك التطبيق» shares `storeUrl`, which is this platform's store only. Could `system/config` carry one link for both stores (a web page that sends each phone to its own)?

@@ -16,6 +16,7 @@ import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/core/text/plain_words.dart';
+import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/grammar_model.dart';
@@ -29,7 +30,6 @@ import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
-import 'package:englizia/features/lessons/domain/entities/teacher_question.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dart';
@@ -38,6 +38,7 @@ import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/api_fixtures.dart';
+import '../../../helpers/fake_content_reports.dart';
 import '../../../helpers/fake_http_adapter.dart';
 import '../../../helpers/fake_lesson_repository.dart';
 import '../../../helpers/fakes.dart';
@@ -53,7 +54,6 @@ class _Remote implements LessonRemoteDataSource {
   /// What the server says of an answer; it takes them all when null.
   SyncResultModel? Function(Map<String, Object?> attempt)? says;
   final reviewed = <Map<String, Object?>>[];
-  final reports = <Map<String, Object?>>[];
   final completed = <Map<String, Object?>>[];
   final watched = <Map<String, Object?>>[];
   final words = <Map<String, Object?>>[];
@@ -190,25 +190,30 @@ class _Remote implements LessonRemoteDataSource {
   }
 
   @override
-  Future<Evaluation> reviewSpoken(
-    String lessonId,
-    Map<String, Object?> request,
-  ) async {
+  Future<SyncReplyModel> speakAnswer(
+    Map<String, Object?> attempt, {
+    required DateTime sentAt,
+  }) async {
     if (offline) throw const NetworkException('connectionError');
-    reviewed.add(request);
-    return const SpokenAnswered(note: 'A note.');
-  }
-
-  @override
-  Future<void> sendReport(String lessonId, Map<String, Object?> request) async {
-    if (offline) throw const NetworkException('connectionError');
-    reports.add(request);
+    reviewed.add(attempt);
+    return SyncReplyModel([
+      SyncResultModel(
+        attemptId: attempt['clientAttemptId']! as String,
+        status: SyncStatus.accepted,
+        correct: true,
+        review: const SpokenReviewModel(
+          state: SpokenReview.graded,
+          note: 'A note.',
+        ),
+      ),
+    ]);
   }
 
   @override
   Future<SyncReplyModel> sync(
     List<Map<String, Object?>> attempts, {
     required DateTime sentAt,
+    String? judgedSince,
   }) async {
     if (offline) throw const NetworkException('connectionError');
     batches.add(attempts);
@@ -407,18 +412,6 @@ void main() {
     });
 
     for (final (name, broken) in <(String, Map<String, Object?>)>[
-      (
-        'no blank',
-        {
-          'prompt': {'en': 'She runs.'},
-        },
-      ),
-      (
-        'two blanks',
-        {
-          'prompt': {'en': 'She ___ and ___.'},
-        },
-      ),
       ('a right answer not among the options', {'answer': 'nope'}),
       ('no instruction', {'instructionAr': null}),
     ]) {
@@ -428,6 +421,24 @@ void main() {
           _question({'id': 'good'}),
         ]);
         expect(parsed.exercises.single.id, 'good');
+      });
+    }
+
+    for (final (name, text, before, after) in [
+      ('a blank', 'She ___ here.', 'She', 'here.'),
+      ('no blank', 'Which one is an animal?', 'Which one is an animal?', null),
+      ('two blanks', 'She ___ and ___.', 'She ___ and ___.', null),
+    ]) {
+      test('a choice with $name is asked', () {
+        final question =
+            _parse([
+                  _question({
+                    'prompt': {'en': text},
+                  }),
+                ]).exercises.single
+                as MultipleChoiceExercise;
+
+        expect((question.before, question.after), (before, after));
       });
     }
 
@@ -1065,29 +1076,6 @@ void main() {
       expect(LessonModel(withAi(null)).toEntity('s').exercises, hasLength(1));
     });
 
-    test('what the AI says is read by its outcome', () {
-      expect(
-        spokenReviewFromJson({
-          'outcome': 'answered',
-          'note': 'n',
-          'better': 'b',
-        }),
-        const SpokenAnswered(note: 'n', better: 'b'),
-      );
-      expect(
-        spokenReviewFromJson({'outcome': 'offTopic', 'note': 'n'}),
-        const SpokenOffTopic(note: 'n'),
-      );
-      expect(
-        spokenReviewFromJson({'outcome': 'quotaOut'}),
-        const ReviewQuotaOut(),
-      );
-      expect(
-        () => spokenReviewFromJson({'outcome': 'new'}),
-        throwsFormatException,
-      );
-    });
-
     test('a spoken answer is sent as its words, never more', () {
       const attempt = ExerciseAttempt(
         lessonId: 'les',
@@ -1431,7 +1419,6 @@ void main() {
       ).toEntity('s').grammar!;
 
       expect(grammar.requiredPercent, 80);
-      expect(grammar.questionsEnabled, isTrue);
       expect(grammar.teacherName, isNotEmpty);
       expect(grammar.video?.sources, hasLength(4));
       expect(grammar.video?.captions, isNotEmpty);
@@ -1446,7 +1433,6 @@ void main() {
 
       expect(grammar.video, isNull);
       expect(grammar.bookPage, 34);
-      expect(grammar.questionsEnabled, isFalse);
     });
 
     test('other lessons have none, and a broken one costs only itself', () {
@@ -1511,24 +1497,6 @@ void main() {
 
       expect(watchFromJson(watchToJson(watch)), watch);
       expect(watchToJson(watch, lessonVersion: 3)['lessonVersion'], 3);
-    });
-
-    test('questions are read with their answers and sent as little', () {
-      final question = questionFromJson({
-        'questionId': 'q',
-        'text': 't',
-        'askedAt': '2026-11-01T08:00:00Z',
-        'videoSeconds': 134,
-        'reply': {'name': 'n', 'role': 'admin', 'text': 'r'},
-      });
-
-      expect(question.videoPosition, const Duration(seconds: 134));
-      expect(question.reply?.role, ReplierRole.admin);
-      expect(questionToJson(question), {
-        'questionId': 'q',
-        'text': 't',
-        'videoSeconds': 134,
-      });
     });
   });
 
@@ -1723,12 +1691,18 @@ void main() {
     late _Remote remote;
     late SettingsStorageService settings;
     late LessonRepositoryImpl repository;
+    late FakeReportsRemote reports;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       settings = SettingsStorageService(await SharedPreferences.getInstance());
       remote = _Remote();
-      repository = LessonRepositoryImpl(remote, settings: settings);
+      reports = FakeReportsRemote();
+      repository = LessonRepositoryImpl(
+        remote,
+        settings: settings,
+        reports: ContentReports(reports, settings),
+      );
       addTearDown(repository.dispose);
       // An answer is sent in the terms of the lesson the learner saw.
       await repository.getLesson('les');
@@ -1777,7 +1751,10 @@ void main() {
       () async {
         expect(repository.onPhone('never'), const LessonOnPhone());
 
-        final total = remote.lesson.readList('exercises')!.length;
+        // As the learner counts them: each of a text's questions is one.
+        final total = LessonModel(
+          remote.lesson,
+        ).toEntity('seed').exercises.length;
         await repository.saveProgress(
           'les',
           const ExerciseProgress(done: {'q1', 'q2'}),
@@ -2703,16 +2680,17 @@ void main() {
       expect(remote.sent, isEmpty);
     });
 
-    test('a spoken answer the server missed is not kept', () async {
+    test('a spoken answer the server missed goes with the others', () async {
       remote.offline = true;
       final result = await repository.reviewSpoken(spoken);
       await settle();
       expect(result, isA<Err<Evaluation>>());
+      expect(unsent(), hasLength(1));
 
       remote.offline = false;
       await repository.sendSaved();
 
-      expect(remote.sent, isEmpty);
+      expect(remote.sent.single['questionVersionId'], spoken.questionId);
       expect(unsent(), isEmpty);
     });
 
@@ -3374,27 +3352,13 @@ void main() {
         await repository.saveReport(report);
         await repository.sendSaved();
 
-        expect(remote.reports.single, containsPair('reason', 'alsoRight'));
-        expect(remote.reports.single, containsPair('lessonVersion', 3));
-        expect(remote.reports.single, containsPair('questionId', 'q1'));
-        expect(remote.reports.single['answer'], {'optionId': 'o2'});
-        expect(remote.reports.single['reportId'], isNotEmpty);
+        expect(reports.sent.single, {
+          'clientReportId': isNotEmpty,
+          'reason': 'answer_also_correct',
+          'questionVersionId': 'q1',
+          'answer': {'optionId': 'o2'},
+        });
         expect(remote.sent, isEmpty);
-      });
-
-      test('offline it waits, in order with the answers', () async {
-        remote.offline = true;
-        await repository.saveAttempt(_attempt);
-        await repository.saveReport(report);
-        await settle();
-        expect(unsent(), hasLength(2));
-
-        remote.offline = false;
-        await repository.sendSaved();
-
-        expect(remote.sent, hasLength(1));
-        expect(remote.reports, hasLength(1));
-        expect(unsent(), isEmpty);
       });
     });
 
@@ -3644,13 +3608,14 @@ void main() {
         expect(remote.sent.last['runId'], isNot(first.single));
       });
 
-      test('a template the server doesn\u2019t mark is not kept', () async {
+      test('an answer the server has no shape for is not kept', () async {
         await repository.saveAttempt(
           const ExerciseAttempt(
             lessonId: 'les',
             lessonVersion: 3,
-            questionId: 'q14',
-            draft: TextDraft('I go to work by bus every day.'),
+            // The mock's corrections have no ids to send.
+            questionId: 'q15',
+            draft: CorrectionDraft(tokenId: 't2', replacement: "doesn't"),
             hinted: false,
           ),
         );

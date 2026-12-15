@@ -8,7 +8,6 @@ import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/lesson_result_model.dart';
 import 'package:englizia/features/lessons/data/models/sync_model.dart';
-import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:flutter/services.dart';
 
@@ -17,19 +16,23 @@ abstract interface class LessonRemoteDataSource {
 
   /// The answers kept on the phone, 200 at most, the oldest first: each
   /// comes from `syncAttemptToJson`. One result for each, in their order.
+  /// [judgedSince], a reply's `serverTime`, asks also for the spoken answers
+  /// judged after it.
   Future<SyncReplyModel> sync(
     List<Map<String, Object?>> attempts, {
     required DateTime sentAt,
+    String? judgedSince,
   });
 
   /// [request] comes from `attemptToJson`; true when the answer is right.
   Future<bool> reviewAnswer(String lessonId, Map<String, Object?> request);
 
-  /// [request] comes from `attemptToJson`.
-  Future<Evaluation> reviewSpoken(
-    String lessonId,
-    Map<String, Object?> request,
-  );
+  /// One spoken answer ([attempt] comes from `syncAttemptToJson`), for the
+  /// assistant to judge now. Harmless to repeat, here or through [sync].
+  Future<SyncReplyModel> speakAnswer(
+    Map<String, Object?> attempt, {
+    required DateTime sentAt,
+  });
 
   /// [request] comes from `completionToJson`.
   Future<LessonResult> completeLesson(
@@ -60,9 +63,6 @@ abstract interface class LessonRemoteDataSource {
 
   Future<void> sendContentDone(String lessonId, Map<String, Object?> request);
 
-  /// [request] comes from `reportToJson`.
-  Future<void> sendReport(String lessonId, Map<String, Object?> request);
-
   /// The address a lesson's video plays from, and when it runs out
   /// (`GET …/lessons/{id}/video`).
   Future<VideoLink> videoLink(String lessonId);
@@ -72,7 +72,9 @@ abstract interface class LessonRemoteDataSource {
   Future<Map<String, Object?>> resume(String lessonId);
 
   /// `system/config`, for the numbers a lesson is marked by:
-  /// `videoWatchPercent`, `typoMinLetters` and `speechAcceptPercent`.
+  /// `videoWatchPercent`, `typoMinLetters` and `speechAcceptPercent`, and
+  /// whether the assistant judges spoken answers and explains wrong ones
+  /// (`aiEnabled`).
   Future<Map<String, Object?>> config();
 
   /// Where a lesson stopped and how much of its video was watched, through
@@ -99,11 +101,16 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   Future<SyncReplyModel> sync(
     List<Map<String, Object?>> attempts, {
     required DateTime sentAt,
+    String? judgedSince,
   }) async => SyncReplyModel.fromJson(
     asJsonMap(
       await _client.post(
         ApiEndpoints.sync,
-        data: {'sentAt': syncTime(sentAt), 'attempts': attempts},
+        data: {
+          'sentAt': syncTime(sentAt),
+          'attempts': attempts,
+          'lastSyncAt': ?judgedSince,
+        },
       ),
     ),
   );
@@ -135,14 +142,14 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   );
 
   @override
-  Future<Evaluation> reviewSpoken(
-    String lessonId,
-    Map<String, Object?> request,
-  ) async => spokenReviewFromJson(
+  Future<SyncReplyModel> speakAnswer(
+    Map<String, Object?> attempt, {
+    required DateTime sentAt,
+  }) async => SyncReplyModel.fromJson(
     asJsonMap(
       await _client.post(
-        ApiEndpoints.lessonSpokenReview(lessonId),
-        data: request,
+        ApiEndpoints.speakAnswers,
+        data: {'sentAt': syncTime(sentAt), 'attempt': attempt},
       ),
     ),
   );
@@ -201,10 +208,6 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   @override
   Future<void> sendWatch(String lessonId, Map<String, Object?> request) =>
       _client.post(ApiEndpoints.lessonWatch(lessonId), data: request);
-
-  @override
-  Future<void> sendReport(String lessonId, Map<String, Object?> request) =>
-      _client.post(ApiEndpoints.lessonReports(lessonId), data: request);
 
   @override
   Future<VideoLink> videoLink(String lessonId) async {
@@ -309,6 +312,7 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
   Future<SyncReplyModel> sync(
     List<Map<String, Object?>> attempts, {
     required DateTime sentAt,
+    String? judgedSince,
   }) async {
     await Future<void>.delayed(latency);
     return SyncReplyModel([
@@ -354,27 +358,31 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
   /// Every outcome can be seen in mock mode by what is said or typed: "football"
   /// answers something else, "quota" ends the allowance and "later" fails.
   @override
-  Future<Evaluation> reviewSpoken(
-    String lessonId,
-    Map<String, Object?> request,
-  ) async {
+  Future<SyncReplyModel> speakAnswer(
+    Map<String, Object?> attempt, {
+    required DateTime sentAt,
+  }) async {
     await Future<void>.delayed(reviewLatency);
-    final said = '${asJsonMap(request['answer'])['text']}'.toLowerCase();
+    final said = '${asJsonMap(attempt['answer'])['text']}'.toLowerCase();
     if (said.contains('later')) {
       throw const NetworkException('connectionError');
     }
     final reviews = asJsonMap(
       jsonDecode(await _bundle.loadString(reviewsAsset)),
     );
-    return spokenReviewFromJson(
-      asJsonMap(
-        reviews[said.contains('quota')
-            ? 'quotaOut'
-            : said.contains('football')
-            ? 'offTopic'
-            : 'answered'],
-      ),
+    final review = asJsonMap(
+      reviews[said.contains('quota')
+          ? 'quotaOut'
+          : said.contains('football')
+          ? 'offTopic'
+          : 'answered'],
     );
+    return SyncReplyModel([
+      SyncResultModel.fromJson({
+        ...review,
+        'clientAttemptId': attempt['clientAttemptId'],
+      }),
+    ]);
   }
 
   @override
@@ -401,10 +409,6 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
 
   @override
   Future<void> sendWatch(String lessonId, Map<String, Object?> request) =>
-      Future<void>.delayed(latency);
-
-  @override
-  Future<void> sendReport(String lessonId, Map<String, Object?> request) =>
       Future<void>.delayed(latency);
 
   // The mock's lessons name their videos' addresses themselves, and keep

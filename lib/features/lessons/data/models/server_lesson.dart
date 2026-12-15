@@ -23,6 +23,12 @@ const _templates = {
   'spelling': 'spelling',
   'repeat_sentence': 'repeatSentence',
   'shadowing': 'shadowing',
+  // From the app's 0.5.0.
+  'translation': 'translation',
+  'error_correction': 'errorCorrection',
+  'dialogue_completion': 'dialogueCompletion',
+  'reading_comprehension': 'reading',
+  'speak_answer': 'speakAnswer',
 };
 
 /// The server's templates the app reads. Its version (`pubspec.yaml`) must
@@ -51,6 +57,13 @@ abstract final class ServerLessonExtras {
   /// try, and after a hint.
   static const xpFirstTry = 'appXpFirstTry';
   static const xpLater = 'appXpLater';
+
+  /// `system/config`'s `aiEnabled.grading`: whether the assistant judges
+  /// spoken answers. Off, a question that needs it isn't shown.
+  static const aiGrading = 'appAiGrading';
+
+  /// `system/config`'s `aiEnabled.explain`: whether «اشرح لي» is on.
+  static const aiExplain = 'appAiExplain';
 }
 
 /// The video a lesson of the server's has: a grammar lesson's own, or an
@@ -94,15 +107,14 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     'version': json.readInt('versionNo'),
     'versionId': json.readString('versionId'),
     'title': json.readString('titleAr'),
-    // The server has no call for a report on a question yet (the backend,
-    // 2026-12-04).
-    'reports': false,
     // A lesson's preview (N-8) doesn't name it.
     'trackId': ?json.readString('trackId'),
     'typoMinLetters': ?json.readInt(ServerLessonExtras.typoMinLetters),
     'speechPassPercent': ?json.readInt(ServerLessonExtras.speechPercent),
     'xpFirstTry': ?json.readInt(ServerLessonExtras.xpFirstTry),
     'xpLater': ?json.readInt(ServerLessonExtras.xpLater),
+    'aiReviewEnabled': json.readBool(ServerLessonExtras.aiGrading) ?? false,
+    'explainEnabled': json.readBool(ServerLessonExtras.aiExplain) ?? false,
     'bookRef': ?_bookPage(json.readMap('bookPages')),
     'content': ?_content(
       json.readMap('content'),
@@ -472,7 +484,7 @@ Map<String, Object?> unitTestQuestion(
       ],
     },
     // A typed answer has nothing to stand for its key.
-    'listen_write' || 'gap_typing' => {
+    'listen_write' || 'gap_typing' || 'translation' => {
       'answers': const ['?'],
       'typoTolerance': false,
     },
@@ -481,6 +493,14 @@ Map<String, Object?> unitTestQuestion(
     // As many slots as the word has letters; which, the server knows.
     'spelling' => {
       'answers': ['?' * (body.readInt('letterCount') ?? 1)],
+    },
+    'error_correction' => {'wordIndex': 0, 'optionId': firstOption},
+    'reading_comprehension' => {
+      'choices': [
+        for (final item in body.readList('items') ?? const <Object?>[])
+          if (asJsonMap(item).readList('options') case [final first, ...])
+            asJsonMap(first).readString('id'),
+      ],
     },
     _ => {'optionId': firstOption},
   };
@@ -597,8 +617,119 @@ Map<String, Object?> _question(
             if (sentence is Map) _shadowed(sentence.cast(), i, url),
         ],
       },
+      'translation' => {
+        'prompt': {'ar': body.readString('sentenceAr')},
+        'accepted': _strings(key.readList('answers')),
+        'typoTolerance': key.readBool('typoTolerance') ?? true,
+      },
+      'error_correction' => _correction(body, key),
+      'dialogue_completion' => _dialogue(body, key, url),
+      'reading_comprehension' => _passage(json, body, key, url),
+      // Nothing of the model answer shows: the assistant's own better way does.
+      'speak_answer' => {
+        'prompt': {
+          'en': body.readString('promptEn'),
+          'audio': ?url(body.readString('promptAudioMediaId')),
+        },
+        'allowTyping': body.readBool('allowTyping') ?? true,
+      },
       _ => const <String, Object?>{},
     },
+  };
+}
+
+/// A sentence with one wrong word. The server names the word by its place and
+/// the correction by its id, so `options` stays beside the app's own shape for
+/// the answer to be put back in those terms.
+Map<String, Object?> _correction(
+  Map<String, Object?> body,
+  Map<String, Object?> key,
+) {
+  final options = [
+    for (final option in body.readList('options') ?? const <Object?>[])
+      if (option is Map) option.cast<String, Object?>(),
+  ];
+  final right = key.readString('optionId');
+  final place = key.readInt('wordIndex');
+  return {
+    'prompt': {
+      'tokens': [
+        for (final (i, word) in _strings(body.readList('words')).indexed)
+          {'id': 't$i', 'text': word},
+      ],
+    },
+    'wrongTokenId': ?(place == null ? null : 't$place'),
+    'correction': options
+        .where((option) => option['id'] == right)
+        .firstOrNull
+        ?.readString('text'),
+    'distractors': [
+      for (final option in options)
+        if (option['id'] != right) {'text': option['text']},
+    ],
+    'options': options,
+  };
+}
+
+// ASSUMPTION(api): the learner's line to fill is the one with no `text`; the
+// spec lets any line have none, and no lesson of the dev server has this kind.
+Map<String, Object?> _dialogue(
+  Map<String, Object?> body,
+  Map<String, Object?> key,
+  String? Function(String?) url,
+) {
+  final character = body.readMap('character');
+  return {
+    'character': {
+      'name': character?.readString('name'),
+      'avatar': ?url(character?.readString('imageMediaId')),
+    },
+    'lines': [
+      for (final line in body.readList('lines') ?? const <Object?>[])
+        if (line is Map)
+          {
+            'speaker': line['speaker'] == 'learner' ? 'student' : 'character',
+            'text': ?line['text'],
+          },
+    ],
+    'options': _options(body, url),
+    'answer': key.readString('optionId'),
+  };
+}
+
+/// A text and its questions: steps of their own in the app, each with an id
+/// made of the whole question's and its place, and one question to the
+/// server. The whole question's hint and explanation serve each of them, where
+/// it has none of its own.
+Map<String, Object?> _passage(
+  Map<String, Object?> json,
+  Map<String, Object?> body,
+  Map<String, Object?> key,
+  String? Function(String?) url,
+) {
+  final passage = body.readMap('passage');
+  final id = json.readString('versionId');
+  final hint = json.readString('hintAr');
+  final choices = key.readList('choices') ?? const <Object?>[];
+  return {
+    'title': ?passage?.readString('titleEn'),
+    'passage': passage?.readString('textEn'),
+    'audio': ?url(passage?.readString('audioMediaId')),
+    'questions': [
+      for (final (i, item)
+          in (body.readList('items') ?? const <Object?>[]).indexed)
+        if (item is Map)
+          {
+            'id': '$id#$i',
+            'prompt': {'en': item['prompt']},
+            'options': _options(item.cast(), url),
+            'answer': ?choices.elementAtOrNull(i),
+            if (hint != null) 'hint': {'ar': hint},
+            if (item['explanationAr'] ?? json.readString('explanationAr')
+                case final String explanation)
+              'explanation': {'ar': explanation},
+          },
+    ],
   };
 }
 

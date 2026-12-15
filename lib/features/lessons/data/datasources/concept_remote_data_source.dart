@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/json_reader.dart';
@@ -9,6 +10,8 @@ import 'package:englizia/features/lessons/data/models/sync_model.dart';
 import 'package:flutter/services.dart';
 
 abstract interface class ConceptRemoteDataSource {
+  /// The bank, saying too whether «اشرح لي» is on (`explainEnabled`), which
+  /// the server says in `system/config` alone.
   Future<ConceptBankModel> getBank();
 
   /// [reviews] from `conceptReviewToJson`, through the sync with no lesson's
@@ -17,21 +20,37 @@ abstract interface class ConceptRemoteDataSource {
     List<Map<String, Object?>> reviews, {
     required DateTime sentAt,
   });
-
-  Future<void> sendReport(Map<String, Object?> request);
 }
 
 final class ConceptRemoteDataSourceImpl implements ConceptRemoteDataSource {
-  const ConceptRemoteDataSourceImpl(this._client);
+  ConceptRemoteDataSourceImpl(this._client);
 
   final ApiClient _client;
 
+  /// Asked once a run: a change in the panel arrives at the next open.
+  bool? _explains;
+
   @override
   Future<ConceptBankModel> getBank() async {
+    final asked = _askExplains();
     final json = asJsonMap(await _client.get(ApiEndpoints.mistakeBank));
-    return ConceptBankModel(
-      isServerMistakeBank(json) ? conceptBankFromServer(json) : json,
-    );
+    return ConceptBankModel({
+      ...isServerMistakeBank(json) ? conceptBankFromServer(json) : json,
+      'explainEnabled': await asked,
+    });
+  }
+
+  /// Not known, it is off: the bank opens without it.
+  Future<bool> _askExplains() async {
+    if (_explains case final known?) return known;
+    try {
+      final config = asJsonMap(await _client.get(ApiEndpoints.systemConfig));
+      return _explains =
+          config.readMap('aiEnabled')?.readBool('explain') ?? false;
+    } on Exception catch (error) {
+      AppLogger.warning('The bank came without its switches: $error');
+      return false;
+    }
   }
 
   /// The server wants `attempts` there, even with none.
@@ -55,10 +74,6 @@ final class ConceptRemoteDataSourceImpl implements ConceptRemoteDataSource {
         if (result is Map) ConceptReviewResult.fromJson(result.cast()),
     ];
   }
-
-  @override
-  Future<void> sendReport(Map<String, Object?> request) =>
-      _client.post(ApiEndpoints.conceptReports, data: request);
 }
 
 /// Mock mode (`env/mock.json`): a bank in the app's own shape from the
@@ -92,8 +107,4 @@ final class ConceptFakeDataSource implements ConceptRemoteDataSource {
       for (final _ in reviews) const ConceptReviewResult(status: 'accepted'),
     ];
   }
-
-  @override
-  Future<void> sendReport(Map<String, Object?> request) =>
-      Future<void>.delayed(latency);
 }

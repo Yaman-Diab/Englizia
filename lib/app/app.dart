@@ -57,6 +57,8 @@ class _AppState extends State<App> {
   final _session = sl<AppSessionController>();
   final _subscriptions = <StreamSubscription<Object?>>[];
 
+  AppLifecycleListener? _lifecycle;
+
   /// A tapped notification waiting for the opening or a sign-in.
   PushMessage? _toOpen;
 
@@ -98,7 +100,10 @@ class _AppState extends State<App> {
       ..add(push.opened.listen(_open));
     final first = await push.launchedBy();
     if (first != null && mounted) _open(first);
-    sl<PushTokenSync>().start();
+    // Back from the phone's settings, notifications may have been turned on
+    // or off there.
+    final tokens = sl<PushTokenSync>()..start();
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(tokens.sync()));
   }
 
   /// The top route's path, a pushed one included.
@@ -189,6 +194,7 @@ class _AppState extends State<App> {
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
+    _lifecycle?.dispose();
     _session.removeListener(_openWaiting);
     _session.removeListener(_startDownloads);
     _router.routerDelegate.removeListener(_onRoute);

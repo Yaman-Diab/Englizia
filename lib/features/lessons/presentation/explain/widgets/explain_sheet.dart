@@ -57,6 +57,7 @@ class ExplainSheet extends StatelessWidget {
               ExplainStatus.ready => _Explained(state: state),
               ExplainStatus.failed || ExplainStatus.quotaOut => _NoAi(
                 quotaOut: state.status == ExplainStatus.quotaOut,
+                canRetry: state.canRetry,
                 lesson: context.read<ExplainCubit>().request.lessonExplanation,
               ),
             },
@@ -573,9 +574,14 @@ class _Rating extends StatelessWidget {
 /// The AI couldn't explain, or none are left today: said as information, as
 /// nothing went wrong for the learner, with the lesson's own explanation.
 class _NoAi extends StatelessWidget {
-  const _NoAi({required this.quotaOut, required this.lesson});
+  const _NoAi({
+    required this.quotaOut,
+    required this.canRetry,
+    required this.lesson,
+  });
 
   final bool quotaOut;
+  final bool canRetry;
   final String? lesson;
 
   @override
@@ -621,7 +627,7 @@ class _NoAi extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (!quotaOut) ...[
+                  if (!quotaOut && canRetry) ...[
                     const SizedBox(width: AppSpacing.sm),
                     TextButton(
                       onPressed: context.read<ExplainCubit>().retry,

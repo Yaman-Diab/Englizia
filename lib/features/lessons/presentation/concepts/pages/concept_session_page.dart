@@ -478,7 +478,8 @@ class _Question extends StatelessWidget {
                   draft: state.draft,
                   hinted: false,
                   xp: null,
-                  explainEnabled: concept.explainEnabled,
+                  explainEnabled:
+                      concept.explainEnabled && question.explainable,
                   clip: FeedbackClip(
                     playing: state.audio == ClipStatus.playing,
                     onToggle: cubit.toggleAnswerClip,

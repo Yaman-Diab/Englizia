@@ -59,7 +59,7 @@ The backend's note B-35 (2026-11-28), tried on the dev server (2026-12-01) with 
 
 **When:** with home, so as home opens, when the app comes back, at a new day and back from a page over it. Everything still on the phone is sent first (learning time, the word bank's and the mistake bank's answers, the lessons' answers), so what was just done is counted. Offline, the home last kept shows its review.
 
-Not used yet: `features`, `lessons[].best` and `versionId`, `taglineAr`, and the English names of the level and the lessons (STATUS D-124).
+`features.aiConversation` marks the level's conversation lessons ✦ ([talk.md](talk.md)). Not used yet: the other `features`, `lessons[].best` and `versionId`, `taglineAr`, and the English names of the level and the lessons (STATUS D-124).
 
 ### A unit's screen
 
@@ -228,4 +228,4 @@ The common errors (`README.md`). Offline, the phone shows what it kept with «ل
 2. Answered (2026-12-04): `lessonsDone` in `GET /app/me/profile` is every lesson finished, in every level and track.
 3. A lesson `in_progress`: is where it stopped kept, for another phone?
 4. Answered (B-33b, 2026-11-24): a unit's `test` is its unit test's state ([unit-tests.md](unit-tests.md)).
-5. Answered (2026-12-04), none of it in the map now: `welcomeBack` has no field and is the app's to work out; the AI's conversation will be a lesson of `type: conversation` among the unit's, with `features.aiConversation`, once the AI's provider is chosen (no such lesson in the content yet); a child's stars for a lesson are its `best` in the map (`firstTryCorrect` of `questionCount`) and their total `points.total`; a unit's spoken name (14.20) and a lesson's picture (14.17) are put off, and will come as optional fields of the unit and the lesson.
+5. Answered (2026-12-04), none of it in the map now: `welcomeBack` has no field and is the app's to work out; a conversation is a lesson of `type: conversation` among the unit's ([talk.md](talk.md)); a child's stars for a lesson are its `best` in the map (`firstTryCorrect` of `questionCount`) and their total `points.total`; a unit's spoken name (14.20) and a lesson's picture (14.17) are put off, and will come as optional fields of the unit and the lesson.

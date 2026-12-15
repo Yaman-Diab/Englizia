@@ -117,12 +117,12 @@ class ReviewCubit extends Cubit<ReviewState> {
   /// read, so it starts at once. [refresh] is for a way in that didn't read
   /// it (home's «راجع»): the bank is asked for first, and the kept one
   /// serves when the server is slow or out of reach. With no bank kept, it
-  /// is always asked for.
-  Future<void> start({bool refresh = false}) async {
-    final kept = _practice.keptBank;
+  /// is always asked for. [kids] reviews a child's words alone.
+  Future<void> start({bool refresh = false, bool kids = false}) async {
+    final kept = _practice.keptBank(kids: kids);
     if (kept != null && !refresh) return _begin(kept);
     emit(const ReviewState(load: LoadStatus.loading));
-    final asked = _practice.getBank();
+    final asked = _practice.getBank(kids: kids);
     final answer = kept == null
         ? await asked
         : await asked.timeout(bankWait, onTimeout: () => Ok(kept));

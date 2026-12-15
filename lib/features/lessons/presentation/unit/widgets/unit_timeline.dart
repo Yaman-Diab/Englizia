@@ -332,7 +332,7 @@ class _Meta extends StatelessWidget {
     final colors = context.colors;
     return Row(
       children: [
-        if (lesson.kind == LessonKind.conversation) ...[
+        if (lesson.ai) ...[
           const AiSpark(size: _spark),
           const SizedBox(width: AppSpacing.xs),
         ],

@@ -1,158 +1,74 @@
 # Talk (conversations with a character)
 
-Status: **proposed**. The app runs on this contract in mock mode (`assets/mock/talk/`); nothing is confirmed by the backend team yet.
+Status: **connected** (`docs/api/openapi.json`, 2026-12-14). The list, a conversation lesson and a written run were tried on the dev server with a throwaway guest, and their answers are fixtures. The assistant is off there (`system/config.aiEnabled.conversation: false`) and a guest can't use it, so an AI conversation's calls are built from the document alone: `ASSUMPTION(api)` until one is seen.
 Requirements: student doc §8.6 (the tab, the intro, the conversation and its states), §16.3 (daily limits, what is never sent to the AI).
 
-The AI is called by the server only. The app sends what the learner said as text (speech is turned into text on the phone and never kept) and shows the character's reply. Nothing is corrected during a conversation: the server keeps the mistakes, with their concepts, for the summary and the mistakes' bank. The tab shows only where the track or level shows conversations: on in the general track, from grade 7 in Emar, off for kids.
+A scenario is a **lesson** of `type: conversation`: its id is the lesson's. `server_talk.dart` puts the server's answers in the app's own shape, which the mock's files (`assets/mock/talk/`) have too, and `talk_model.dart` reads both.
 
-## `GET /api/v1/app/talk`
+The AI is called by the server only. The app sends what the learner said as text (speech is turned into text on the phone and never kept) and shows the character's reply.
 
-The tab: the scenarios of the units the learner has reached, by unit, and the AI conversations left today.
+## `GET /api/v1/app/enrollments/{trackId}/conversations`
+
+The tab: the active track's scenarios by unit (`ConversationListDto`). With no track joined the app asks for nothing and the tab is empty.
+
+| Field | What the app does |
+|---|---|
+| `aiQuota` `{used, limit, left}` | «محادثات ذكية متبقية اليوم: 2 من 3». Null when the learner has no AI conversations (the assistant off, a guest, a child): no line |
+| `units[].unitNo`, `titleAr`, `state` | The heading; a `locked` unit's scenarios are locked, «تُفتح في الوحدة 2» |
+| `units[].scenarios[].lessonId` | The scenario, opened by its id |
+| `titleAr`, `character.name`, `character.avatarUrl`, `missionCount` | The card |
+| `best` `{missionsDone, missionCount, finishedAt}` | «2 من 3», ✓ when all are done; null is «جديد» |
+| `start` `{mode, reason}` | How it starts **for this learner now**. `ai`: with the assistant. `scripted`, `fallback`: the written dialogue, a scenario's own or the one that stands in for the assistant. `null`: it can't start, and is hidden (S §8.6), unless `reason` is `daily_limit`: then it shows dimmed until tomorrow |
+
+`reason`: `ai_off`, `account_not_allowed`, `kids_mode`, `daily_limit`, `monthly_budget`. A scenario that can't be read is left out, and the rest show. The app keeps the last list, so the tab shows offline.
+
+## `GET /api/v1/app/lessons/{id}`: what a conversation starts from
+
+The lesson with `content.type: conversation` (`ConversationLessonDto`). How it starts now is in the list's `start`, so the app asks for both; a lesson the list doesn't have starts as its `mode` says.
+
+| `content` | What the app does |
+|---|---|
+| `mode` | `ai` or `scripted`, as the panel wrote it |
+| `character` `{name, descriptionAr, avatarMediaId}`, `intro`, `studentRole.textAr`, `missions[] {id, textAr}` | The intro. The role and the tasks are the learner's |
+| `openingLine` | An AI conversation's first line. Null in a scripted one |
+| `suggestions[]` | «جرّب أن تقول». The same ones stay through the conversation, as a turn's answer brings none |
+| `maxTurns` | The learner's turns before an AI conversation ends |
+| `fallbackEnabled`, `script[]` | The written dialogue. Its first lines open the conversation |
+
+Every `…MediaId` is found in the lesson's `media`. The script is flat: `{speaker: character | learner, kind, textEn, textAr, audioMediaId, missionId, choices[]}`.
+
+- The character's lines between two of the learner's are all said, one after the other.
+- `kind: repeat` is «ردّد»: the words heard show with no score, and any attempt counts.
+- `kind: choose` is «اختر ردك»: `choices[] {textEn, audioMediaId, suitable, reply}`, shown in an order of chance. One that isn't `suitable` is answered by its `reply`, then the character says its last line again and the turn stays; it isn't counted wrong (S §8.6).
+
+Not shown, as the design has no place for them: a line's `instruction`, and a learner line's `textAr`.
+
+## `POST /api/v1/app/sync`: a written run
+
+A written conversation runs on the phone, with no request per turn. Once it ends, if anything was said, its run goes in the sync's `conversations` (with `attempts: []`), waiting on the phone while there is no connection:
 
 ```json
-{
-  "statusCode": 200,
-  "message": "Data retrieved successfully",
-  "data": {
-    "quota": { "left": 2, "total": 3 },
-    "units": [
-      {
-        "title": "الوحدة 3: البيت الجديد",
-        "scenarios": [
-          {
-            "id": "sc_fragile_box",
-            "title": "الصندوق القابل للكسر",
-            "character": { "name": "Jake", "avatarUrl": null },
-            "tasks": 3,
-            "kind": "ai",
-            "bestDone": null,
-            "unlockUnit": null
-          }
-        ]
-      }
-    ]
-  }
-}
+{ "clientRunId": "…", "lessonVersionId": "…", "mode": "fallback", "missionsDone": ["m1", "m2"], "finishedAt": "2026-12-14T13:00:00.000Z" }
 ```
 
-| Field | Type | Meaning |
+`mode` is `scripted`, or `fallback` for one that stood in for the assistant. The answer is `conversations[] {clientRunId, status, best, xp, error}`; the same `clientRunId` again is `duplicate`, which is as good as `accepted`. A waiting run goes before the list is asked for, so the list counts it.
+
+## An AI conversation
+
+| Call | Body | Answer |
 |---|---|---|
-| `quota.left`, `quota.total` | int | «محادثات ذكية متبقية اليوم: 2 من 3». The panel sets the total (default 3); a conversation counts when it starts, and one that fails to start doesn't |
-| `units[].title` | string | The unit's heading, as it should show |
-| `scenarios[].kind` | `ai` \| `written` | «✦ محادثة ذكية» or «محادثة مكتوبة». A written one never counts against the day's limit. While the assistant is off, an AI scenario comes as `written` if it has a fallback dialogue, or not at all |
-| `scenarios[].tasks` | int | How many tasks it has (2 to 4) |
-| `scenarios[].bestDone` | int? | The most tasks done in one conversation: «2 من 3», or ✓ «3 من 3». Null when never tried («جديد») |
-| `scenarios[].unlockUnit` | int? | Set while the learner hasn't reached it: locked, «تُفتح في الوحدة 5» |
-| `scenarios[].character.avatarUrl` | string? | The character's picture; its initial shows while there is none |
+| `POST /app/conversations` | `{clientSessionId, lessonId, lessonVersionId}` | `201`, or `200` for the same `clientSessionId`: the session (`ConversationSessionDto`). A start with no answer is asked again with the same id, so it counts once against the day |
+| `POST /app/conversations/{id}/turns` | `{clientTurnId, text, spoken}` | `ConversationTurnResultDto`: `turn.reply` and `replyAr`, `missions[] {id, done}` (all of them, so a repeated turn changes nothing), `turnsLeft`, `canContinue`. A turn sent again keeps its id |
+| `POST /app/conversations/{id}/finish` | `{reason: learner \| ai_unavailable}` | The session with its `summary`. Not called when the server ended it (`canContinue: false`): the session is read instead |
+| `GET /app/conversations/{id}` | — | The same session |
 
-A scenario that can't be read is left out, and the rest show. The app keeps the last response, so the tab shows offline (starting needs a connection).
+- The reply has no voice: its text shows alone.
+- `summary.corrections[] {original, corrected, concept}` is «لتقول أفضل», three at most. The app finds the words that changed, to underline them, and the learner's line each came from. `summary.xp` isn't shown, as the design has no place for it; `summary.today` updates the learner's day.
+- A failed turn (`503 ai.provider_failed`, no connection) is «تعذّر الرد» with «إعادة المحاولة», and the same turn goes again.
+- `ai.off`, `ai.kids_mode`, `ai.account_not_allowed`, `ai.daily_limit`, `ai.monthly_budget` and `conversation.finished` on a turn mean it can't go on: it ends with what was done. On the start they show as a line under «ابدأ المحادثة»: none left today, or «المحادثات الذكية غير متاحة الآن».
 
-## `GET /api/v1/app/talk/scenarios/{scenarioId}`
+## From a unit
 
-What a conversation starts from.
+A conversation lesson opens its scenario. «انتهيت» goes on to the lesson's own questions, whose end completes it; opened from «تحدّث», it goes back to the tab. When nothing can start it, the lesson goes to its questions at once. Its time counts as a lesson's (docs/api/progress.md).
 
-```json
-{
-  "id": "sc_fragile_box",
-  "title": "الصندوق القابل للكسر",
-  "kind": "ai",
-  "character": { "name": "Jake", "descriptionAr": "عامل نقل مستعجل", "avatarUrl": null },
-  "intro": { "en": "Jake is carrying your boxes upstairs. He's in a hurry.", "ar": "جيك يحمل صناديقك إلى الأعلى، وهو مستعجل.", "audioUrl": "https://cdn.example.com/talk/jake_intro.mp3" },
-  "roleAr": "انتقلت للتو إلى شقة جديدة.",
-  "tasks": [{ "id": "t_fragile", "ar": "نبّه جيك إلى أن الصندوق قابل للكسر" }],
-  "maxTurns": 7,
-  "opening": { "en": "Hey! Where do you want these boxes?", "ar": "مرحبًا! أين تريد هذه الصناديق؟", "audioUrl": "https://cdn.example.com/talk/jake_0.mp3" },
-  "suggestions": [{ "en": "Careful, please!", "audioUrl": "https://cdn.example.com/talk/sug_0b.mp3" }]
-}
-```
-
-| Field | Meaning |
-|---|---|
-| `character.descriptionAr`, `roleAr`, `tasks[].ar` | Shown to the learner only, never sent to the AI (§16.3) |
-| `intro` | Played by itself when the intro opens, with its translation |
-| `maxTurns` | The learner's turns before it ends (the panel allows 4 to 20; 10 when absent) |
-| `opening` | The character's fixed first line, with its voice, so every conversation starts the same way at once |
-| `suggestions[]` | «جرّب أن تقول» for the first turn: 1 to 3, each with its voice. Pressing one only plays it |
-| any `audioUrl` | The character's voice, in its scenario's voice. Absent or failing, the text shows alone |
-| `script[]` | A written conversation's turns, in order (absent for an AI one). It runs on the phone, with no request per turn |
-
-A written conversation's `script`:
-
-```json
-[
-  { "kind": "repeat", "sentence": { "en": "How much is this bag?", "audioUrl": "…" }, "reply": { "en": "It's ten dollars.", "ar": "ثمنها عشرة دولارات.", "audioUrl": "…" }, "taskId": "t_price" },
-  { "kind": "choose", "options": [
-    { "said": { "en": "I'll take it, please.", "audioUrl": "…" }, "reply": { "en": "Great choice! Here you are.", "ar": "…", "audioUrl": "…" }, "taskId": "t_buy" },
-    { "said": { "en": "It's too expensive.", "audioUrl": "…" }, "reply": { "en": "Sorry, that's the price. Anything else?", "ar": "…", "audioUrl": "…" } }
-  ] }
-]
-```
-
-| Field | Meaning |
-|---|---|
-| `kind: repeat` | «ردّد»: the sentence with its voice. The words heard show, with no score, and any attempt counts (§8.6) |
-| `kind: choose` | «اختر ردك»: 2 or 3 replies, each with its voice, in the order to show. The character answers each with its own `reply` |
-| `taskId` | The task a turn or a reply does. A reply that doesn't fit the scene has none |
-
-## `POST /api/v1/app/talk/conversations`
-
-«ابدأ المحادثة». `{ "conversationId": "…", "scenarioId": "sc_fragile_box" }`, the id made by the app. It counts against the day's limit; with none left it is refused (`429`, or the app shows the server's message), and the intro stays.
-
-## `POST /api/v1/app/talk/conversations/{conversationId}/turns`
-
-```json
-{ "turnId": "…", "text": "Jake, this box is very fragile.", "via": "mic" }
-```
-
-`via` is `mic` or `keyboard` (a written conversation's `choice` never comes here). `turnId` stays the same when a failed turn is sent again («إعادة المحاولة»), so the server counts it once.
-
-```json
-{
-  "statusCode": 200,
-  "data": {
-    "reply": { "en": "Oh! Okay, I'll be careful. Where should it go?", "ar": "أوه! حسنًا، سأنتبه. أين أضعه؟", "audioUrl": "https://cdn.example.com/talk/jake_1.mp3" },
-    "tasksDone": ["t_fragile"],
-    "suggestions": [{ "en": "In the kitchen, please.", "audioUrl": "https://cdn.example.com/talk/sug_1b.mp3" }],
-    "turnsLeft": 6
-  }
-}
-```
-
-| Field | Meaning |
-|---|---|
-| `reply` | The character's answer, its translation and its voice. The server checks the AI's output before sending it |
-| `tasksDone` | Every task done so far (not only this turn's), so a repeated turn changes nothing |
-| `turnsLeft` | The conversation ends when it reaches 0, or when every task is done |
-
-A failure leaves the conversation going: «تعذّر الرد» with «إعادة المحاولة», and the turn doesn't count.
-
-## `POST /api/v1/app/talk/conversations/{conversationId}/end`
-
-The learner ended it («أنهِ الآن»), or it ended and they went on to the summary: `{ "tasksDone": ["t_price"] }`. A written conversation's tasks are known only to the phone, so this is how the server learns them and updates `bestDone`.
-
-## `GET /api/v1/app/talk/conversations/{conversationId}/notes`
-
-An AI conversation's notes for the summary, asked for once it ends. The tasks never wait for them.
-
-```json
-{
-  "status": "ready",
-  "notes": [
-    {
-      "turn": 1,
-      "said": "Can you put it in kitchen?",
-      "better": { "before": "Can you put it in ", "fix": "the", "after": " kitchen?" },
-      "audioUrl": "https://cdn.example.com/talk/better_1.mp3",
-      "concept": { "id": "c_articles", "ar": "أداة التعريف: the" }
-    }
-  ]
-}
-```
-
-| Field | Meaning |
-|---|---|
-| `status` | `ready`, `pending` (still being made: «نجهّز ملاحظاتك…», asked again every few seconds) or `failed` («سنضيف ملاحظاتك لاحقًا، ولن تُحسب أي إجابة خطأ»). The app shows the same when it can't be reached, or after a few tries |
-| `notes[]` | «لتقول أفضل», at most three, the server's choice. None while `ready` is «كلامك كان واضحًا في هذه المحادثة» |
-| `turn` | Which of the learner's lines, from 0, so the whole conversation can mark it |
-| `better` | The better form, its corrected part apart so it can be underlined |
-| `concept` | Its concept, which the server adds to the concepts to strengthen ([concepts.md](concepts.md)) |
+The level's map says `features.aiConversation` for the whole level, not for each lesson: the ✦ on a conversation lesson follows it.

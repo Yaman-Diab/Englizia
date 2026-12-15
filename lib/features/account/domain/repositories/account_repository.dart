@@ -59,9 +59,10 @@ abstract interface class AccountRepository {
   /// which emails are registered.
   Future<Result<void>> requestPasswordReset(String email);
 
-  /// Checks a recovery link before its form shows. One out of date or used
-  /// already fails with `LinkExpiredFailure`.
-  Future<Result<void>> verifyPasswordLink(String token);
+  /// Checks a recovery link before its form shows, and gives the least length
+  /// its new password may have. One out of date or used already fails with
+  /// `LinkExpiredFailure`.
+  Future<Result<int>> verifyPasswordLink(String token);
 
   /// Sets the new password from a recovery link, which ends the account's
   /// other sessions. Returns the new session, or null when the password

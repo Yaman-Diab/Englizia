@@ -33,6 +33,9 @@ import '../../helpers/pump_app.dart';
 class _Tokens implements PushTokenRepository {
   @override
   Future<Result<void>> register(String token) async => const Ok(null);
+
+  @override
+  Future<Result<void>> unregister() async => const Ok(null);
 }
 
 const _reply = PushMessage(kind: PushKind.teacherReply, lessonId: 'l1');

@@ -74,7 +74,7 @@ class PracticeCubit extends Cubit<PracticeState> {
   );
 
   Future<void> start() async {
-    if (_practice.keptBank case final kept?) {
+    if (_practice.keptBank() case final kept?) {
       _show(kept);
     } else {
       emit(state.copyWith(load: LoadStatus.loading, failure: () => null));
@@ -85,7 +85,7 @@ class PracticeCubit extends Cubit<PracticeState> {
   /// Back from a review or the list: what changed there shows, and the server's
   /// word follows.
   Future<void> refresh() async {
-    if (_practice.keptBank case final kept? when state.bank != null) {
+    if (_practice.keptBank() case final kept? when state.bank != null) {
       _show(kept);
     }
     final (result, concepts) = await (

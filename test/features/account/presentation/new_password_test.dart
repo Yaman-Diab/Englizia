@@ -82,7 +82,8 @@ void main() {
         () => const FakeResponse(200),
       ).verifyPasswordLink('t-1');
 
-      expect(result, isA<Ok<void>>());
+      // An answer with no length leaves the app's own rule.
+      expect((result as Ok<int>).value, 8);
       final request = adapter.requests.single;
       expect(request.path, '/api/v1/auth/password/reset/check');
       expect(request.data, {'token': 't-1'});
@@ -205,7 +206,7 @@ void main() {
     test('a failed check keeps waiting for a retry', () async {
       final cubit = cubitWith(
         FakeAccountRepository(
-          linkResults: const [Err(NetworkFailure()), Ok(null)],
+          linkResults: const [Err(NetworkFailure()), Ok(8)],
         ),
       );
       await cubit.verify();
@@ -395,7 +396,7 @@ void main() {
       tester,
     ) async {
       final accounts = FakeAccountRepository(
-        linkResults: const [Err(NetworkFailure()), Ok(null)],
+        linkResults: const [Err(NetworkFailure()), Ok(8)],
       );
       await pumpPage(tester, accounts: accounts);
       expect(find.byType(TextField), findsNothing);
@@ -440,6 +441,22 @@ void main() {
       expect(button(tester).onPressed, isNotNull);
       final met = tester.widgetList<AppIconView>(find.byType(AppIconView));
       expect(met.map((i) => i.icon), contains(AppIcon.checkCircle));
+    });
+
+    testWidgets('the rule is the one the link came with', (tester) async {
+      await pumpPage(
+        tester,
+        accounts: FakeAccountRepository(linkResults: const [Ok(12)]),
+      );
+      expect(find.text('account_password_rule'.plural(12)), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '12345678901');
+      await settle(tester);
+      expect(button(tester).onPressed, isNull);
+
+      await tester.enterText(find.byType(TextField), '123456789012');
+      await settle(tester);
+      expect(button(tester).onPressed, isNotNull);
     });
 
     testWidgets('saved: the next step gets the session', (tester) async {

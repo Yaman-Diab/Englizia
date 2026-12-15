@@ -7,13 +7,16 @@ import 'package:englizia/core/video/silent_audio_engine.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/core/video/video_player_engine.dart';
 import 'package:englizia/features/lessons/data/answers_sync.dart';
+import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/concept_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/datasources/content_report_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/explain_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/learning_time_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/teacher_question_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_test_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/explain_subjects.dart';
 import 'package:englizia/features/lessons/data/repositories/concept_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/explain_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/learning_time_repository_impl.dart';
@@ -39,6 +42,7 @@ import 'package:englizia/features/lessons/presentation/explain/cubit/explain_cub
 import 'package:englizia/features/lessons/presentation/grammar/cubit/grammar_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/grammar/cubit/teacher_questions_cubit.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
+import 'package:englizia/features/lessons/presentation/questions/cubit/my_questions_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_text_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_video_cubit.dart';
 import 'package:englizia/features/lessons/presentation/shadowing/cubit/shadowing_cubit.dart';
@@ -47,15 +51,35 @@ import 'package:englizia/features/lessons/presentation/unit_test/cubit/unit_test
 import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_lesson_cubit.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
 import 'package:englizia/features/practice/domain/repositories/practice_repository.dart';
+import 'package:englizia/features/talk/domain/repositories/talk_repository.dart';
+import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
 void registerLessonDependencies(GetIt sl) {
+  // The server explains to full accounts alone, and nothing in a kids' track.
+  bool mayExplain() {
+    final session = sl<AppSessionController>();
+    return session.status == SessionStatus.member &&
+        !session.isTrial &&
+        sl<ProfileRepository>().keptProfile?.active?.audience !=
+            TrackAudience.child;
+  }
+
   sl
     ..registerLazySingleton<LessonRemoteDataSource>(
       () => AppConfig.isMock
           ? LessonFakeDataSource(rootBundle)
           : LessonRemoteDataSourceImpl(sl()),
+    )
+    ..registerLazySingleton(
+      () => ContentReports(
+        AppConfig.isMock
+            ? const ContentReportFakeDataSource()
+            : ContentReportRemoteDataSourceImpl(sl()),
+        sl(),
+        isTrial: () => sl<AppSessionController>().isTrial,
+      ),
     )
     ..registerLazySingleton<LessonRepository>(
       () => LessonRepositoryImpl(
@@ -67,6 +91,8 @@ void registerLessonDependencies(GetIt sl) {
         onAccountGone: () => sl<AppSessionController>().expire(),
         userId: () => sl<AppSessionController>().userId,
         day: sl(),
+        reports: sl(),
+        explains: mayExplain,
         sendTime: () async {
           final time = sl<LearningTimeRepository>();
           await time.sendPending();
@@ -102,6 +128,7 @@ void registerLessonDependencies(GetIt sl) {
     ..registerFactoryParam<TeacherQuestionsCubit, String, void>(
       (lessonId, _) => TeacherQuestionsCubit(sl(), lessonId: lessonId),
     )
+    ..registerFactory<MyQuestionsCubit>(() => MyQuestionsCubit(sl()))
     ..registerFactoryParam<InteractiveTextCubit, String, void>(
       (lessonId, _) => InteractiveTextCubit(
         sl(),
@@ -151,7 +178,12 @@ void registerLessonDependencies(GetIt sl) {
           : ConceptRemoteDataSourceImpl(sl()),
     )
     ..registerLazySingleton<ConceptRepository>(
-      () => ConceptRepositoryImpl(sl(), sl()),
+      () => ConceptRepositoryImpl(
+        sl(),
+        sl(),
+        reports: sl(),
+        explains: mayExplain,
+      ),
     )
     ..registerLazySingleton<ExplainRemoteDataSource>(
       () => AppConfig.isMock
@@ -159,7 +191,17 @@ void registerLessonDependencies(GetIt sl) {
           : ExplainRemoteDataSourceImpl(sl()),
     )
     ..registerLazySingleton<ExplainRepository>(
-      () => ExplainRepositoryImpl(sl()),
+      () => ExplainRepositoryImpl(
+        sl(),
+        requestOf: (request) {
+          final Object asked = request.conceptId == null
+              ? sl<LessonRepository>()
+              : sl<ConceptRepository>();
+          return asked is ExplainSubjects
+              ? asked.explainRequestOf(request)
+              : null;
+        },
+      ),
     )
     ..registerFactoryParam<ExplainCubit, ExplainRequest, void>(
       (request, _) => ExplainCubit(sl(), sl(), request: request),
@@ -192,6 +234,8 @@ void registerLessonDependencies(GetIt sl) {
           () => sl<LearningTimeRepository>().sendPending(),
           () => sl<PracticeRepository>().sendPending(),
           () => sl<ConceptRepository>().sendPending(),
+          () => sl<TalkRepository>().sendPending(),
+          () => sl<ContentReports>().sendPending(),
         ],
       ),
     )
@@ -216,6 +260,9 @@ void registerLessonDependencies(GetIt sl) {
     ..onLeaving(() => sl<LearningTimeRepository>().sendPending())
     ..onLeaving(() => sl<ConceptRepository>().sendPending())
     ..onLeaving(() => sl<PracticeRepository>().sendPending())
+    ..onLeaving(() => sl<TalkRepository>().sendPending())
+    ..onLeaving(() => sl<ContentReports>().sendPending())
+    ..onClearing(() async => sl<ContentReports>().forget())
     // What the repository holds in memory of the account that leaves.
     ..onClearing(() async => sl<LessonRepository>().forgetCompletions())
     // The day and the streak the server said are one account's.

@@ -1,24 +1,30 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/lessons/data/datasources/explain_remote_data_source.dart';
-import 'package:englizia/features/lessons/data/models/exercise_model.dart';
-import 'package:englizia/features/lessons/data/models/explanation_model.dart';
 import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/domain/repositories/explain_repository.dart';
 
 final class ExplainRepositoryImpl implements ExplainRepository {
-  ExplainRepositoryImpl(this._remote, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  ExplainRepositoryImpl(
+    this._remote, {
+    required Map<String, Object?>? Function(ExplainRequest request) requestOf,
+    DateTime Function()? now,
+  }) : _requestOf = requestOf,
+       _now = now ?? DateTime.now;
 
   final ExplainRemoteDataSource _remote;
+
+  /// What is asked, in the server's terms (`ExplainSubjects`).
+  final Map<String, Object?>? Function(ExplainRequest request) _requestOf;
   final DateTime Function() _now;
 
-  /// Explanations already given, by question and answer: opened again, they
-  /// show at once and count nothing.
+  /// Explanations already given, by what was asked: opened again, they show
+  /// at once and count nothing.
   final _given = <String, Explanation>{};
 
   /// The explanations left, once the server has said, and the day it said
@@ -49,19 +55,20 @@ final class ExplainRepositoryImpl implements ExplainRepository {
     _countDay = null;
   }
 
-  static String _key(ExplainRequest request) =>
-      '${request.questionId}:${jsonEncode(answerToJson(request.draft))}';
-
   @override
   Future<Result<ExplainOutcome>> explain(ExplainRequest request) async {
-    final key = _key(request);
+    final asked = _requestOf(request);
+    if (asked == null) {
+      AppLogger.warning('An explanation of no answer the server takes');
+      return const Err(ValidationFailure());
+    }
+    final key = jsonEncode(asked);
     if (_given[key] case final given?) {
       return Ok(ExplainReady(given, left: _left, fresh: false));
     }
     if (_left == 0) return const Ok(ExplainQuotaOut());
     final result = await guard(
-      () async =>
-          (await _remote.explain(explainRequestToJson(request))).toEntity(),
+      () async => (await _remote.explain(asked)).toEntity(),
     );
     switch (result) {
       case Ok(value: ExplainReady(:final explanation, :final left)):
@@ -80,8 +87,21 @@ final class ExplainRepositoryImpl implements ExplainRepository {
     final result = await guard(
       () => _remote.rate(explanationId, {'helpful': helpful}),
     );
-    if (result case Err(:final failure)) {
-      AppLogger.info('Rating an explanation failed: $failure');
+    switch (result) {
+      // Rated before with the other thumb, which stays.
+      case Err(failure: ConflictFailure()):
+        _rated(explanationId, helpful: !helpful);
+      case Err(:final failure):
+        AppLogger.info('Rating an explanation failed: $failure');
+      case Ok():
+        _rated(explanationId, helpful: helpful);
     }
   }
+
+  /// Opened again, it says it was rated, and isn't asked about twice.
+  void _rated(String explanationId, {required bool helpful}) =>
+      _given.updateAll(
+        (_, given) =>
+            given.id == explanationId ? given.rated(helpful: helpful) : given,
+      );
 }

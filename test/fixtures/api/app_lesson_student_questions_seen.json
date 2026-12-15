@@ -1,0 +1,9 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "unreadCount": 0
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

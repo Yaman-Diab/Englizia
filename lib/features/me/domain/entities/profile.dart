@@ -228,13 +228,16 @@ final class PlacementResult extends Equatable {
 }
 
 final class WordBankTally extends Equatable {
-  const WordBankTally({required this.words, required this.due});
+  const WordBankTally({required this.words, required this.due, this.kidsWords});
 
   final int words;
   final int due;
 
+  /// Those of the kids' tracks alone, which a child's «أنا» counts.
+  final int? kidsWords;
+
   @override
-  List<Object?> get props => [words, due];
+  List<Object?> get props => [words, due, kidsWords];
 }
 
 /// «أنا» (S §19.1, §13.5): who the learner is, their tracks and what they

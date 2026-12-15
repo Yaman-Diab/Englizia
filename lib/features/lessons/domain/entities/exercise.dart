@@ -44,10 +44,10 @@ final class Lesson extends Equatable {
   /// What a right answer earns. With none, no badge.
   final AnswerXp? xp;
 
-  /// «اشرح لي» is on: by the track's settings and the day's limit.
+  /// «اشرح لي» is on, by the panel's switch and for this account.
   final bool explainEnabled;
 
-  /// «أبلغ عن مشكلة» has somewhere to go: the server takes no report yet.
+  /// «أبلغ عن مشكلة» is offered: a trial account's reports aren't taken.
   final bool reports;
 
   /// The track the lesson is of, when the server names it.
@@ -141,6 +141,10 @@ sealed class Exercise extends Equatable {
   /// Said aloud: it can be skipped for this lesson, and can't be wrong (S §7.5).
   bool get isSpeech => false;
 
+  /// «اشرح لي» can be asked of a wrong answer to it: the server explains none
+  /// of the speaking templates.
+  bool get explainable => !isSpeech;
+
   /// A clip that fails is the question's business, so it says so. Elsewhere the
   /// clip is only an extra, and goes quiet.
   bool get reportsClipFailure => false;
@@ -201,7 +205,8 @@ sealed class ChoiceExercise extends Exercise {
   List<Object?> get props => [...super.props, options, answerId];
 }
 
-/// A sentence with its blank, and the words for it.
+/// A sentence with its blank and the words for it, or a question and its
+/// answers.
 final class MultipleChoiceExercise extends ChoiceExercise {
   const MultipleChoiceExercise({
     required super.id,
@@ -216,8 +221,11 @@ final class MultipleChoiceExercise extends ChoiceExercise {
     super.answerAudioUrl,
   });
 
+  /// Before the blank; the whole question when [after] is null.
   final String before;
-  final String after;
+
+  /// After the blank. Null for a question with none.
+  final String? after;
 
   @override
   List<Object?> get props => [...super.props, before, after];
@@ -707,14 +715,19 @@ final class ErrorCorrectionExercise extends Exercise {
   ];
 }
 
-/// A line of a conversation: the character's, or the learner's to fill.
+/// A line of a conversation: the character's, the learner's to fill, or one
+/// the learner has already said.
 final class DialogueLine extends Equatable {
   const DialogueLine.character(this.text) : isLearner = false;
 
   const DialogueLine.learner() : text = '', isLearner = true;
 
+  const DialogueLine.said(this.text) : isLearner = true;
+
   final String text;
   final bool isLearner;
+
+  bool get isBlank => isLearner && text.isEmpty;
 
   @override
   List<Object?> get props => [text, isLearner];
@@ -753,13 +766,13 @@ final class DialogueExercise extends ChoiceExercise {
 final class ReadingPassage extends Equatable {
   const ReadingPassage({
     required this.id,
-    required this.title,
     required this.text,
+    this.title,
     this.audioUrl,
   });
 
   final String id;
-  final String title;
+  final String? title;
   final String text;
   final String? audioUrl;
 
@@ -801,6 +814,11 @@ final class ReadingExercise extends ChoiceExercise {
   @override
   String get stayKey => passage.id;
 
+  /// The server marks a text's answers together, so one alone has nothing to
+  /// ask about.
+  @override
+  bool get explainable => false;
+
   @override
   List<Object?> get props => [...super.props, passage, ask, step, steps];
 }
@@ -813,12 +831,16 @@ final class SpeakAnswerExercise extends Exercise {
     required super.instruction,
     required this.ask,
     this.audioUrl,
+    this.canType = true,
     super.hint,
     super.bookReference,
   });
 
   final String ask;
   final String? audioUrl;
+
+  /// Whether it may be written instead of said.
+  final bool canType;
 
   @override
   String? get clipUrl => audioUrl;
@@ -833,5 +855,5 @@ final class SpeakAnswerExercise extends Exercise {
   bool get isSpeech => true;
 
   @override
-  List<Object?> get props => [...super.props, ask, audioUrl];
+  List<Object?> get props => [...super.props, ask, audioUrl, canType];
 }

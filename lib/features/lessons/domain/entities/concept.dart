@@ -44,7 +44,7 @@ final class Concept extends Equatable {
   /// Today's new question; with none, its card is shown alone.
   final Exercise? question;
 
-  /// «اشرح لي» under a wrong answer, by the track's settings.
+  /// «اشرح لي» is on, by the panel's switch and for this account.
   final bool explainEnabled;
 
   @override
@@ -121,7 +121,7 @@ final class ConceptBank extends Equatable {
   /// The waits and the steps back the server keeps them by.
   final StationRule rule;
 
-  /// «أبلغ عن مشكلة» has somewhere to go: the server takes no report yet.
+  /// «أبلغ عن مشكلة» is offered: a trial account's reports aren't taken.
   final bool reports;
 
   ConceptBank copyWith({

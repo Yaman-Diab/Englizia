@@ -1,0 +1,156 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "today": "2026-12-14",
+    "counts": {
+      "words": 6,
+      "dueToday": 0,
+      "learning": 6,
+      "mastered": 0,
+      "boxes": [
+        6,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "words": [
+      {
+        "id": "01a274bf-5925-7aef-bb0f-da4e80cf0d9b",
+        "source": {
+          "kind": "vocabulary",
+          "lessonId": "01a21920-a9fe-79c5-89bb-c636ff32adc6",
+          "itemId": "01a21920-abec-7b68-af89-7be4cb7462fc",
+          "lessonTitleAr": "الفواكه"
+        },
+        "text": "apple",
+        "pos": null,
+        "spanKind": null,
+        "textAr": "تفاحة",
+        "noteAr": null,
+        "imageUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa14-7960-ad88-4821237ba39d.webp",
+        "audioUrl": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aa6e-7643-b0a1-c3a733cba3cd.mp3",
+        "sentence": null,
+        "box": 1,
+        "dueOn": "2026-12-15",
+        "due": false,
+        "savedAt": "2026-12-14T13:30:26.943Z",
+        "lastReviewedAt": null
+      },
+      {
+        "id": "01a274bf-5939-7c1d-bdda-b3a8068a96e9",
+        "source": {
+          "kind": "vocabulary",
+          "lessonId": "01a21920-a9fe-79c5-89bb-c636ff32adc6",
+          "itemId": "01a21920-abec-729c-8593-482284dca4c8",
+          "lessonTitleAr": "الفواكه"
+        },
+        "text": "banana",
+        "pos": null,
+        "spanKind": null,
+        "textAr": "موزة",
+        "noteAr": null,
+        "imageUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa22-7470-bcbe-922e7cf23f2c.webp",
+        "audioUrl": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aa88-7b93-8d9c-d8594da5f995.mp3",
+        "sentence": null,
+        "box": 1,
+        "dueOn": "2026-12-15",
+        "due": false,
+        "savedAt": "2026-12-14T13:30:26.943Z",
+        "lastReviewedAt": null
+      },
+      {
+        "id": "01a274bf-5939-7922-9fbd-4c64e6c46ea9",
+        "source": {
+          "kind": "vocabulary",
+          "lessonId": "01a21920-a9fe-79c5-89bb-c636ff32adc6",
+          "itemId": "01a21920-abec-71c8-a98a-42f0f0ee02e6",
+          "lessonTitleAr": "الفواكه"
+        },
+        "text": "orange",
+        "pos": null,
+        "spanKind": null,
+        "textAr": "برتقالة",
+        "noteAr": null,
+        "imageUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa30-7119-94c1-80a42fcac652.webp",
+        "audioUrl": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aaea-775b-b586-0422317483bf.mp3",
+        "sentence": null,
+        "box": 1,
+        "dueOn": "2026-12-15",
+        "due": false,
+        "savedAt": "2026-12-14T13:30:26.943Z",
+        "lastReviewedAt": null
+      },
+      {
+        "id": "01a274bf-5939-7230-9591-f77637cd88da",
+        "source": {
+          "kind": "vocabulary",
+          "lessonId": "01a21920-a9fe-79c5-89bb-c636ff32adc6",
+          "itemId": "01a21920-abec-74b7-b96b-b15e4d1de5c8",
+          "lessonTitleAr": "الفواكه"
+        },
+        "text": "grapes",
+        "pos": null,
+        "spanKind": null,
+        "textAr": "عنب",
+        "noteAr": null,
+        "imageUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa3d-7615-b57f-cf9689dede94.webp",
+        "audioUrl": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-ab2c-7594-9cff-d549fff9408e.mp3",
+        "sentence": null,
+        "box": 1,
+        "dueOn": "2026-12-15",
+        "due": false,
+        "savedAt": "2026-12-14T13:30:26.943Z",
+        "lastReviewedAt": null
+      },
+      {
+        "id": "01a274bf-5939-754b-bc95-91cfdb7318e9",
+        "source": {
+          "kind": "vocabulary",
+          "lessonId": "01a21920-a9fe-79c5-89bb-c636ff32adc6",
+          "itemId": "01a21920-abec-7fe0-91de-8851316fd5d2",
+          "lessonTitleAr": "الفواكه"
+        },
+        "text": "mango",
+        "pos": null,
+        "spanKind": null,
+        "textAr": "مانجو",
+        "noteAr": null,
+        "imageUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa54-7bbf-9c24-47422804a3fd.webp",
+        "audioUrl": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-ab63-7b3a-b9d9-cfe536bf3ca4.mp3",
+        "sentence": null,
+        "box": 1,
+        "dueOn": "2026-12-15",
+        "due": false,
+        "savedAt": "2026-12-14T13:30:26.943Z",
+        "lastReviewedAt": null
+      },
+      {
+        "id": "01a274bf-5939-7258-be15-6b79fbe5dc18",
+        "source": {
+          "kind": "vocabulary",
+          "lessonId": "01a21920-a9fe-79c5-89bb-c636ff32adc6",
+          "itemId": "01a21920-abec-703a-8399-396519fc327f",
+          "lessonTitleAr": "الفواكه"
+        },
+        "text": "strawberry",
+        "pos": null,
+        "spanKind": null,
+        "textAr": "فراولة",
+        "noteAr": null,
+        "imageUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa62-7969-9839-3a357c324025.webp",
+        "audioUrl": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aba5-743d-bd35-891a7d4b843c.mp3",
+        "sentence": null,
+        "box": 1,
+        "dueOn": "2026-12-15",
+        "due": false,
+        "savedAt": "2026-12-14T13:30:26.943Z",
+        "lastReviewedAt": null
+      }
+    ]
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

@@ -1,0 +1,411 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a25fd7-564a-76a9-b3c5-abcb1fb711b9",
+    "versionId": "01a25fd7-5c70-78b7-a5f1-2565088a2a8f",
+    "versionNo": 1,
+    "unitId": "01a1f24f-eda5-7458-8d96-85170e60ccd1",
+    "trackId": "01a1f24f-ea3e-7693-b3a7-a60061ac9a53",
+    "type": "conversation",
+    "titleAr": "حوار: أول يوم في الصف",
+    "titleEn": "Talk: the first day of class",
+    "objectiveAr": "أن تعرّف بنفسك وتسأل زميلك من أين هو.",
+    "objectiveEn": null,
+    "minutes": 6,
+    "bookPages": null,
+    "publishedAt": "2026-12-10T12:04:39.081Z",
+    "presenter": null,
+    "content": {
+      "type": "conversation",
+      "mode": "ai",
+      "character": {
+        "name": "Omar",
+        "descriptionAr": "طالب من حلب في أول يوم له في الصف",
+        "avatarMediaId": "01a25fd7-57da-7c65-a44f-93abda986859"
+      },
+      "intro": {
+        "textEn": "It is the first day of your English class. Omar sits next to you.",
+        "textAr": "إنه أول يوم في صف الإنجليزية. يجلس عمر بجانبك.",
+        "audioMediaId": "01a25fd7-5887-74b0-bb3b-dafeb5af9279"
+      },
+      "studentRole": {
+        "textAr": "أنت طالب جديد في الصف: عرّف بنفسك واسأل عمر من أين هو.",
+        "textEn": "You are a new student: say who you are and ask Omar where he is from."
+      },
+      "openingLine": {
+        "textEn": "Hi! I am Omar. What is your name?",
+        "textAr": "مرحبًا! أنا عمر. ما اسمك؟",
+        "audioMediaId": "01a25fd7-58d8-72f1-bfa7-7ef8c81cbdc6"
+      },
+      "missions": [
+        {
+          "id": "m1",
+          "textAr": "قل اسمك"
+        },
+        {
+          "id": "m2",
+          "textAr": "اسأل عمر من أين هو"
+        }
+      ],
+      "suggestions": [
+        {
+          "textEn": "My name is Rami.",
+          "audioMediaId": "01a25fd7-58e9-7a43-93b7-cdaf1b344e93"
+        },
+        {
+          "textEn": "Where are you from?",
+          "audioMediaId": "01a25fd7-58f9-7355-8594-a88e71e4d630"
+        }
+      ],
+      "maxTurns": 8,
+      "fallbackEnabled": true,
+      "script": [
+        {
+          "id": "l1",
+          "speaker": "character",
+          "kind": null,
+          "textEn": "Hi! I am Omar. What is your name?",
+          "textAr": "مرحبًا! أنا عمر. ما اسمك؟",
+          "audioMediaId": "01a25fd7-58d8-72f1-bfa7-7ef8c81cbdc6",
+          "imageMediaId": null,
+          "instruction": null,
+          "missionId": null,
+          "choices": null
+        },
+        {
+          "id": "l2",
+          "speaker": "learner",
+          "kind": "repeat",
+          "textEn": "My name is Rami.",
+          "textAr": "اسمي رامي.",
+          "audioMediaId": "01a25fd7-58e9-7a43-93b7-cdaf1b344e93",
+          "imageMediaId": null,
+          "instruction": {
+            "textAr": "قل اسمك",
+            "audioMediaId": null
+          },
+          "missionId": "m1",
+          "choices": null
+        },
+        {
+          "id": "l3",
+          "speaker": "character",
+          "kind": null,
+          "textEn": "Nice to meet you, Rami.",
+          "textAr": "سُررت بلقائك يا رامي.",
+          "audioMediaId": "01a25fd7-590a-7901-af65-19d5daa34169",
+          "imageMediaId": null,
+          "instruction": null,
+          "missionId": null,
+          "choices": null
+        },
+        {
+          "id": "l4",
+          "speaker": "learner",
+          "kind": "choose",
+          "textEn": null,
+          "textAr": null,
+          "audioMediaId": null,
+          "imageMediaId": null,
+          "instruction": {
+            "textAr": "اسأل عمر من أين هو",
+            "audioMediaId": null
+          },
+          "missionId": "m2",
+          "choices": [
+            {
+              "id": "a",
+              "textEn": "Where are you from?",
+              "audioMediaId": "01a25fd7-58f9-7355-8594-a88e71e4d630",
+              "imageMediaId": null,
+              "suitable": true,
+              "reply": null
+            },
+            {
+              "id": "b",
+              "textEn": "Where is the cat?",
+              "audioMediaId": "01a25fd7-591a-7ac2-ac9b-2d931bdb59d2",
+              "imageMediaId": null,
+              "suitable": false,
+              "reply": {
+                "textEn": "There is no cat here! Ask me about me.",
+                "textAr": "لا توجد قطة هنا! اسألني عن نفسي.",
+                "audioMediaId": "01a25fd7-592c-7d01-bc01-e2156fd69170"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l5",
+          "speaker": "character",
+          "kind": null,
+          "textEn": "I am from Aleppo. I am a student too.",
+          "textAr": "أنا من حلب. أنا طالب أيضًا.",
+          "audioMediaId": "01a25fd7-5942-76d5-9531-11a6d340902b",
+          "imageMediaId": null,
+          "instruction": null,
+          "missionId": null,
+          "choices": null
+        }
+      ]
+    },
+    "questions": [
+      {
+        "versionId": "01a25fd7-5c3f-7150-a99e-20a487005378",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "مع I نستعمل am: I am from Aleppo.",
+        "bookPages": null,
+        "body": {
+          "prompt": "I ___ from Aleppo.",
+          "options": [
+            {
+              "id": "a",
+              "text": "am"
+            },
+            {
+              "id": "b",
+              "text": "is"
+            },
+            {
+              "id": "c",
+              "text": "are"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a25fd7-5c54-7f15-8ab4-88a7f6c2a54e",
+        "template": "picture_choice",
+        "instructionAr": "اختر الصورة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "boy تعني «ولد»، وعمر في الصورة ولد.",
+        "bookPages": null,
+        "body": {
+          "prompt": "He is a student.",
+          "promptAudioMediaId": null,
+          "options": [
+            {
+              "id": "a",
+              "imageMediaId": "01a25fd7-57da-7c65-a44f-93abda986859"
+            },
+            {
+              "id": "b",
+              "imageMediaId": "01a25fd7-5ae3-7991-94b2-7335c49d6e18"
+            },
+            {
+              "id": "c",
+              "imageMediaId": "01a25fd7-5af5-7689-9f27-ab6a8abcd13e"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a25fd7-5c54-77f9-9502-42e372e1478f",
+        "template": "listen_choose",
+        "instructionAr": "استمع واختر ما سمعته",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "سمعت My name is Rami: «اسمي رامي».",
+        "bookPages": null,
+        "body": {
+          "audioMediaId": "01a25fd7-58e9-7a43-93b7-cdaf1b344e93",
+          "transcript": "My name is Rami.",
+          "options": [
+            {
+              "id": "a",
+              "text": "My name is Rami."
+            },
+            {
+              "id": "b",
+              "text": "My name are Rami."
+            },
+            {
+              "id": "c",
+              "text": "Your name is Rami."
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a25fd7-5c54-767d-a493-d9da955a2d98",
+        "template": "gap_choice",
+        "instructionAr": "أكمل الجملة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "مع you نستعمل are: Where are you from?",
+        "bookPages": null,
+        "body": {
+          "sentence": "Where ___ you from?",
+          "gapCount": 1,
+          "chips": [
+            "are",
+            "is",
+            "am"
+          ]
+        },
+        "answerKey": {
+          "gaps": [
+            "are"
+          ]
+        }
+      },
+      {
+        "versionId": "01a25fd7-5c54-79d4-80e1-ffe86ae9e0bd",
+        "template": "word_order",
+        "instructionAr": "رتّب الجملة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "السؤال يبدأ بـ Where ثم are ثم you.",
+        "bookPages": null,
+        "body": {
+          "meaningAr": "من أين أنت؟",
+          "chips": [
+            "Where",
+            "are",
+            "you",
+            "from?",
+            "is"
+          ]
+        },
+        "answerKey": {
+          "chips": [
+            "Where",
+            "are",
+            "you",
+            "from?"
+          ],
+          "alternatives": []
+        }
+      },
+      {
+        "versionId": "01a25fd7-5c54-73cf-a8be-ded7504c7a7a",
+        "template": "matching",
+        "instructionAr": "طابق كل كلمة بمعناها",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "Hi تحية، وNice to meet you «سُررت بلقائك».",
+        "bookPages": null,
+        "body": {
+          "rightKind": "text",
+          "left": [
+            "Hi",
+            "Nice to meet you",
+            "Where are you from?"
+          ],
+          "right": [
+            {
+              "text": "مرحبًا",
+              "imageMediaId": null
+            },
+            {
+              "text": "سُررت بلقائك",
+              "imageMediaId": null
+            },
+            {
+              "text": "من أين أنت؟",
+              "imageMediaId": null
+            }
+          ]
+        },
+        "answerKey": {
+          "pairs": [
+            0,
+            1,
+            2
+          ]
+        }
+      }
+    ],
+    "media": {
+      "01a25fd7-57da-7c65-a44f-93abda986859": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-57da-7c65-a44f-93abda986859.webp",
+        "sizeBytes": 4794,
+        "video": null
+      },
+      "01a25fd7-5887-74b0-bb3b-dafeb5af9279": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-5887-74b0-bb3b-dafeb5af9279.mp3",
+        "sizeBytes": 29850,
+        "video": null
+      },
+      "01a25fd7-58d8-72f1-bfa7-7ef8c81cbdc6": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-58d8-72f1-bfa7-7ef8c81cbdc6.mp3",
+        "sizeBytes": 22640,
+        "video": null
+      },
+      "01a25fd7-58e9-7a43-93b7-cdaf1b344e93": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-58e9-7a43-93b7-cdaf1b344e93.mp3",
+        "sizeBytes": 9474,
+        "video": null
+      },
+      "01a25fd7-58f9-7355-8594-a88e71e4d630": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-58f9-7355-8594-a88e71e4d630.mp3",
+        "sizeBytes": 9004,
+        "video": null
+      },
+      "01a25fd7-590a-7901-af65-19d5daa34169": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-590a-7901-af65-19d5daa34169.mp3",
+        "sizeBytes": 13863,
+        "video": null
+      },
+      "01a25fd7-591a-7ac2-ac9b-2d931bdb59d2": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-591a-7ac2-ac9b-2d931bdb59d2.mp3",
+        "sizeBytes": 9631,
+        "video": null
+      },
+      "01a25fd7-592c-7d01-bc01-e2156fd69170": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-592c-7d01-bc01-e2156fd69170.mp3",
+        "sizeBytes": 22326,
+        "video": null
+      },
+      "01a25fd7-5942-76d5-9531-11a6d340902b": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-5942-76d5-9531-11a6d340902b.mp3",
+        "sizeBytes": 19662,
+        "video": null
+      },
+      "01a25fd7-5ae3-7991-94b2-7335c49d6e18": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-5ae3-7991-94b2-7335c49d6e18.webp",
+        "sizeBytes": 6990,
+        "video": null
+      },
+      "01a25fd7-5af5-7689-9f27-ab6a8abcd13e": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-5af5-7689-9f27-ab6a8abcd13e.webp",
+        "sizeBytes": 5724,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

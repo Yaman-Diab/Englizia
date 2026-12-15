@@ -26,7 +26,8 @@ TalkHome mockTalkHome() => TalkHomeModel(
 ).toEntity();
 
 /// The design's scenario: Jake and the fragile box.
-Scenario mockScenario() => ScenarioModel(_scenarioJson()).toEntity();
+Scenario mockScenario({bool canStart = true}) =>
+    ScenarioModel({..._scenarioJson(), 'canStart': canStart}).toEntity();
 
 /// The written one: Sami at the market, a sentence to repeat then two choices.
 Scenario mockWrittenScenario() =>
@@ -39,15 +40,19 @@ List<TalkReply> mockReplies() => [
 ];
 
 /// The notes of the design's summary.
-TalkNotes mockNotes() => TalkNotesModel(
-  asJsonMap(
-    ApiClient.unwrap(
-      jsonDecode(
-        File('test/fixtures/api/talk_notes_ok.json').readAsStringSync(),
-      ),
-    ),
-  ),
-).toEntity();
+TalkNotes mockNotes() => TalkNotesModel({
+  'status': 'ready',
+  'notes': [
+    for (final (index, note) in _scenarioJson().readList('notes')!.indexed)
+      {
+        ...asJsonMap(note),
+        'said': const [
+          'Jake, this box is very fragile, you put it slow.',
+          'Can you put it in kitchen?',
+        ][index],
+      },
+  ],
+}).toEntity();
 
 class FakeTalkRepository implements TalkRepository {
   FakeTalkRepository({TalkHome? home, Scenario? scenario})
@@ -69,7 +74,16 @@ class FakeTalkRepository implements TalkRepository {
   List<Result<TalkNotes>> notesAnswers = [Ok(mockNotes())];
   var notesAsked = 0;
   final said = <(int, String, SaidVia)>[];
-  final ended = <(String, Set<String>)>[];
+  final ended = <String>[];
+
+  /// The tasks done in each written conversation's run.
+  final runs = <Set<String>>[];
+
+  /// The answers to the turns, in order; the last one stays.
+  List<TalkReply> replies = mockReplies();
+
+  /// The server takes no more turns.
+  var stopped = false;
   var starts = 0;
 
   @override
@@ -88,14 +102,14 @@ class FakeTalkRepository implements TalkRepository {
   }
 
   @override
-  Future<Result<String>> start(String scenarioId) async {
+  Future<Result<String>> start(Scenario scenario) async {
     if (startFailure case final failure?) return Err(failure);
     starts++;
     return Ok('conv_$starts');
   }
 
   @override
-  Future<Result<TalkReply>> say(
+  Future<Result<TalkReply?>> say(
     String conversationId, {
     required int turn,
     required String text,
@@ -106,17 +120,22 @@ class FakeTalkRepository implements TalkRepository {
       failingTurns--;
       return const Err(NetworkFailure());
     }
-    final replies = mockReplies();
+    if (stopped) return const Ok(null);
     return Ok(replies[turn.clamp(0, replies.length - 1)]);
   }
 
   @override
-  Future<void> end(
-    String conversationId, {
-    required Set<String> tasksDone,
-  }) async => ended.add((conversationId, tasksDone));
+  Future<Result<TalkNotes>> finish(String conversationId) async {
+    ended.add(conversationId);
+    return notesAnswers[(notesAsked++).clamp(0, notesAnswers.length - 1)];
+  }
 
   @override
-  Future<Result<TalkNotes>> notes(String conversationId) async =>
-      notesAnswers[(notesAsked++).clamp(0, notesAnswers.length - 1)];
+  Future<void> addRun(
+    Scenario scenario, {
+    required Set<String> tasksDone,
+  }) async => runs.add(tasksDone);
+
+  @override
+  Future<void> sendPending() async {}
 }

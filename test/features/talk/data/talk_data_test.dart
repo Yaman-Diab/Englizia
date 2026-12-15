@@ -4,32 +4,38 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
+import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/talk/data/datasources/talk_remote_data_source.dart';
+import 'package:englizia/features/talk/data/models/server_talk.dart';
 import 'package:englizia/features/talk/data/models/talk_model.dart';
 import 'package:englizia/features/talk/data/repositories/talk_repository_impl.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/fake_http_adapter.dart';
-
-Map<String, Object?> _body(String name) => asJsonMap(
-  jsonDecode(File('test/fixtures/api/$name.json').readAsStringSync()),
-);
+import '../../../helpers/fake_talk_repository.dart';
+import 'talk_answers.dart';
 
 Map<String, Object?> _data(String name) =>
-    asJsonMap(ApiClient.unwrap(_body(name)));
+    asJsonMap(ApiClient.unwrap(apiFixture(name)));
 
-/// The server: what it holds, what it was sent, and whether it can be reached.
+/// The server: what it was sent, what it answers, and whether it is reached.
 class _Remote implements TalkRemoteDataSource {
   bool offline = false;
+  ApiException? turnError;
+  var over = false;
   final started = <Map<String, Object?>>[];
   final turns = <Map<String, Object?>>[];
-  final ended = <Map<String, Object?>>[];
+  final finished = <(String, bool)>[];
+  final read = <String>[];
+  final runs = <List<Map<String, Object?>>>[];
 
   void _reach() {
     if (offline) throw const NetworkException('connectionError');
@@ -38,19 +44,22 @@ class _Remote implements TalkRemoteDataSource {
   @override
   Future<TalkHomeModel> getHome() async {
     _reach();
-    return TalkHomeModel(_data('talk_ok'));
+    return TalkHomeModel(homeFromServer(_data('app_conversations')));
   }
 
   @override
-  Future<ScenarioModel> getScenario(String id) async {
+  Future<ScenarioModel> getScenario(String lessonId) async {
     _reach();
-    return ScenarioModel(_data('talk_scenario_ok'));
+    return ScenarioModel(
+      scenarioFromServer(_data('app_lesson_conversation_ai')),
+    );
   }
 
   @override
-  Future<void> start(Map<String, Object?> request) async {
-    _reach();
+  Future<String> start(Map<String, Object?> request) async {
     started.add(request);
+    _reach();
+    return 's1';
   }
 
   @override
@@ -60,179 +69,137 @@ class _Remote implements TalkRemoteDataSource {
   ) async {
     turns.add(request);
     _reach();
-    return TalkReplyModel(_data('talk_turn_ok'));
+    if (turnError case final error?) throw error;
+    return TalkReplyModel(replyFromServer(turnAnswer(canContinue: !over)));
   }
 
   @override
-  Future<void> end(String conversationId, Map<String, Object?> request) async {
+  Future<TalkNotesModel> finish(
+    String conversationId, {
+    required bool unavailable,
+  }) async {
     _reach();
-    ended.add(request);
+    finished.add((conversationId, unavailable));
+    return TalkNotesModel(notesFromServer(sessionAnswer()));
   }
 
   @override
   Future<TalkNotesModel> notes(String conversationId) async {
     _reach();
-    return TalkNotesModel(_data('talk_notes_ok'));
+    read.add(conversationId);
+    return TalkNotesModel(notesFromServer(sessionAnswer()));
+  }
+
+  @override
+  Future<int> sendRuns(
+    List<Map<String, Object?>> runs, {
+    required DateTime sentAt,
+  }) async {
+    _reach();
+    this.runs.add(runs);
+    return runs.length;
   }
 }
 
 void main() {
-  group('the models', () {
-    test('the tab: units, scenarios and today\'s count', () {
-      final home = TalkHomeModel(_data('talk_ok')).toEntity();
-
-      expect(home.quotaLeft, 2);
-      expect(home.quotaTotal, 3);
-      expect(home.units, hasLength(3));
-      final first = home.units.first.scenarios.first;
-      expect(first.character.name, 'Jake');
-      expect(first.taskCount, 3);
-      expect(first.kind, TalkKind.ai);
-      expect(first.bestDone, isNull);
-      expect(home.units[1].scenarios.single.kind, TalkKind.written);
-      expect(home.units.last.scenarios.single.locked, isTrue);
-    });
-
-    test('one that can\'t be read is left out, and the rest show', () {
-      final json = _data('talk_ok');
-      final units = [...json.readList('units')!];
-      final unit = asJsonMap(units.first);
-      final scenarios = [...unit.readList('scenarios')!];
-      scenarios[0] = {...asJsonMap(scenarios[0])}..remove('title');
-      units[0] = {...unit, 'scenarios': scenarios};
-
-      final home = TalkHomeModel({...json, 'units': units}).toEntity();
-
-      expect(home.units.first.scenarios, hasLength(1));
-    });
-
-    test('a scenario: intro, role, tasks, opening and suggestions', () {
-      final scenario = ScenarioModel(_data('talk_scenario_ok')).toEntity();
-
-      expect(scenario.character.description, isNotEmpty);
-      expect(scenario.intro.audioUrl, isNotNull);
-      expect(scenario.tasks, hasLength(3));
-      expect(scenario.maxTurns, 7);
-      expect(scenario.opening.english, 'Hey! Where do you want these boxes?');
-      expect(scenario.suggestions, hasLength(2));
-    });
-
-    test('without max turns, the panel\'s default', () {
-      final json = _data('talk_scenario_ok')..remove('maxTurns');
-
-      expect(ScenarioModel(json).toEntity().maxTurns, 10);
-    });
-
-    test('a reply: the line, every task done so far, and what is left', () {
-      final reply = TalkReplyModel(_data('talk_turn_ok')).toEntity();
-
-      expect(reply.line.arabic, isNotEmpty);
-      expect(reply.tasksDone, {'t_fragile'});
-      expect(reply.turnsLeft, 6);
-    });
-
-    test(
-      'a written scenario\'s script: a sentence, then replies to choose',
-      () {
-        final json = asJsonMap(
-          asJsonMap(
-            jsonDecode(
-              File(TalkFakeDataSource.scenariosAsset).readAsStringSync(),
-            ),
-          )['sc_how_much'],
-        );
-
-        final scenario = ScenarioModel(json).toEntity();
-
-        expect(scenario.kind, TalkKind.written);
-        final repeat = scenario.script.first as RepeatTurn;
-        expect(repeat.sentence.english, 'How much is this bag?');
-        expect(repeat.taskId, 't_price');
-        final choose = scenario.script[1] as ChooseTurn;
-        expect(choose.options, hasLength(3));
-        expect(choose.options.first.taskId, 't_buy');
-        expect(choose.options[1].taskId, isNull);
-      },
-    );
-
-    test('the notes: what was said, the better form and its concept', () {
-      final notes = TalkNotesModel(_data('talk_notes_ok')).toEntity();
-
-      expect(notes.status, NotesStatus.ready);
-      expect(notes.notes, hasLength(2));
-      final first = notes.notes.first;
-      expect(first.turn, 0);
-      expect(first.fix, 'Please put it down slowly.');
-      expect(
-        first.sentence,
-        'Jake, this box is very fragile. Please put it down slowly.',
-      );
-      expect(first.concept, isNotEmpty);
-    });
-
-    test('no more than three notes, and still coming when unknown', () {
-      final json = _data('talk_notes_ok');
-      final note = asJsonMap(json.readList('notes')!.first);
-
-      final many = TalkNotesModel({
-        'status': 'ready',
-        'notes': [note, note, note, note],
-      }).toEntity();
-      final waiting = const TalkNotesModel({'status': 'making'}).toEntity();
-
-      expect(many.notes, hasLength(3));
-      expect(waiting.status, NotesStatus.pending);
-    });
-
-    test('a turn goes with its id and how it was said', () {
-      expect(talkTurnToJson(turnId: 't1', text: 'Hi', via: SaidVia.keyboard), {
-        'turnId': 't1',
-        'text': 'Hi',
-        'via': 'keyboard',
-      });
-    });
-  });
-
   group('the data source', () {
-    test('where the contract says', () async {
-      final adapter = FakeHttpAdapter(
-        (options) => FakeResponse(
-          200,
-          body: switch (options.path) {
-            '/api/v1/app/talk' => _body('talk_ok'),
-            '/api/v1/app/talk/scenarios/sc_fragile_box' => _body(
-              'talk_scenario_ok',
-            ),
-            '/api/v1/app/talk/conversations/c1/turns' => _body('talk_turn_ok'),
-            '/api/v1/app/talk/conversations/c1/notes' => _body('talk_notes_ok'),
-            _ => {'statusCode': 200},
-          },
+    late FakeHttpAdapter adapter;
+    late TalkRemoteDataSourceImpl remote;
+    late Map<String, Object?> Function(RequestOptions) answer;
+
+    setUp(() {
+      answer = (options) => switch (options.path) {
+        '/api/v1/app/enrollments' => apiFixture('app_enrollments_one'),
+        '/api/v1/app/lessons/$demoLesson' => apiFixture(
+          'app_lesson_conversation_ai',
         ),
+        '/api/v1/app/sync' => apiFixture('app_sync_conversation'),
+        '/api/v1/app/conversations/s1/turns' => {
+          'statusCode': 200,
+          'data': turnAnswer(),
+        },
+        final path when path.startsWith('/api/v1/app/enrollments/') =>
+          apiFixture('app_conversations'),
+        _ => {'statusCode': 200, 'data': sessionAnswer()},
+      };
+      adapter = FakeHttpAdapter(
+        (options) => FakeResponse(200, body: answer(options)),
       );
-      final remote = TalkRemoteDataSourceImpl(
+      remote = TalkRemoteDataSourceImpl(
         ApiClient(
           Dio(BaseOptions(baseUrl: 'https://api.test'))
             ..httpClientAdapter = adapter,
         ),
       );
+    });
 
-      await remote.getHome();
-      await remote.getScenario('sc_fragile_box');
-      await remote.start({'conversationId': 'c1'});
-      final reply = await remote.say('c1', {'turnId': 't1'});
-      await remote.end('c1', {'tasksDone': <String>[]});
-      final notes = await remote.notes('c1');
+    List<String> sent() => [
+      for (final request in adapter.requests)
+        '${request.method} ${request.path}',
+    ];
 
-      expect(reply.toEntity().tasksDone, isNotEmpty);
-      expect(notes.toEntity().notes, hasLength(2));
-      expect(adapter.requests.map((r) => '${r.method} ${r.path}'), [
-        'GET /api/v1/app/talk',
-        'GET /api/v1/app/talk/scenarios/sc_fragile_box',
-        'POST /api/v1/app/talk/conversations',
-        'POST /api/v1/app/talk/conversations/c1/turns',
-        'POST /api/v1/app/talk/conversations/c1/end',
-        'GET /api/v1/app/talk/conversations/c1/notes',
+    test('the tab is the active track\'s list; with no track, empty', () async {
+      final home = (await remote.getHome()).toEntity();
+      expect(home.units, hasLength(1));
+      expect(sent().first, 'GET /api/v1/app/enrollments');
+      expect(
+        sent().last,
+        matches(r'^GET /api/v1/app/enrollments/[0-9a-f-]+/conversations$'),
+      );
+
+      adapter.requests.clear();
+      answer = (_) => apiFixture('app_enrollments_empty');
+      expect((await remote.getHome()).toEntity().units, isEmpty);
+      expect(sent(), hasLength(1));
+    });
+
+    test('a scenario is its lesson, and the track\'s list says how it '
+        'starts', () async {
+      final scenario = (await remote.getScenario(demoLesson)).toEntity();
+
+      expect(scenario.kind, TalkKind.written);
+      expect(scenario.standIn, isTrue);
+      expect(sent(), [
+        'GET /api/v1/app/lessons/$demoLesson',
+        'GET /api/v1/app/enrollments/$demoTrack/conversations',
       ]);
+    });
+
+    test('an AI conversation: where the contract says', () async {
+      final id = await remote.start({'clientSessionId': 'c1'});
+      await remote.say(id, {'clientTurnId': 't1'});
+      await remote.finish(id, unavailable: false);
+      await remote.finish(id, unavailable: true);
+      await remote.notes(id);
+
+      expect(id, 's1');
+      expect(sent(), [
+        'POST /api/v1/app/conversations',
+        'POST /api/v1/app/conversations/s1/turns',
+        'POST /api/v1/app/conversations/s1/finish',
+        'POST /api/v1/app/conversations/s1/finish',
+        'GET /api/v1/app/conversations/s1',
+      ]);
+      expect(adapter.requests[2].data, {'reason': 'learner'});
+      expect(adapter.requests[3].data, {'reason': 'ai_unavailable'});
+    });
+
+    test('written runs go through the sync, and a repeat is answered '
+        'too', () async {
+      final at = DateTime.utc(2026, 12, 14, 13);
+      final runs = [
+        {'clientRunId': 'r1'},
+      ];
+      final answered = await remote.sendRuns(runs, sentAt: at);
+      answer = (_) => apiFixture('app_sync_conversation_duplicate');
+      final again = await remote.sendRuns(runs, sentAt: at);
+
+      expect((answered, again), (1, 1));
+      expect(adapter.requests.first.data, {
+        'sentAt': '2026-12-14T13:00:00.000Z',
+        'attempts': <Object?>[],
+        'conversations': runs,
+      });
     });
   });
 
@@ -246,7 +213,18 @@ void main() {
       remote = _Remote();
     });
 
-    TalkRepositoryImpl repository() => TalkRepositoryImpl(remote, settings);
+    TalkRepositoryImpl repository() => TalkRepositoryImpl(
+      remote,
+      settings,
+      now: () => DateTime.utc(2026, 12, 14, 13),
+    );
+
+    Scenario standIn() => ScenarioModel(
+      scenarioFromServer(
+        _data('app_lesson_conversation_ai'),
+        start: const {'mode': 'fallback', 'reason': 'ai_off'},
+      ),
+    ).toEntity();
 
     test('the scenarios are kept, and show offline', () async {
       await repository().getHome();
@@ -254,7 +232,7 @@ void main() {
 
       final result = await repository().getHome();
 
-      expect((result as Ok<TalkHome>).value.units, hasLength(3));
+      expect((result as Ok<TalkHome>).value.units, hasLength(1));
     });
 
     test('offline with nothing kept, it says so', () async {
@@ -265,52 +243,152 @@ void main() {
       expect((result as Err<TalkHome>).failure, isA<NetworkFailure>());
     });
 
-    test('a conversation starts with an id the app made', () async {
-      final result = await repository().start('sc_fragile_box');
+    test('a start with no answer is asked again as the same conversation; '
+        'the next one is another', () async {
+      final subject = repository();
+      final scenario = mockScenario();
+      remote.offline = true;
+      await subject.start(scenario);
+      remote.offline = false;
+      final result = await subject.start(scenario);
+      await subject.start(scenario);
 
-      final id = (result as Ok<String>).value;
-      expect(remote.started.single, {
-        'conversationId': id,
-        'scenarioId': 'sc_fragile_box',
-      });
+      expect((result as Ok<String>).value, 's1');
+      final ids = [for (final r in remote.started) r['clientSessionId']];
+      expect(ids[0], ids[1]);
+      expect(ids[2], isNot(ids[0]));
+      expect(remote.started.first['lessonId'], scenario.id);
     });
 
     test('a turn sent again keeps its id; the next has its own', () async {
       final subject = repository();
       remote.offline = true;
-      await subject.say('c1', turn: 0, text: 'Hi', via: SaidVia.mic);
+      await subject.say('s1', turn: 0, text: 'Hi', via: SaidVia.mic);
       remote.offline = false;
-      await subject.say('c1', turn: 0, text: 'Hi', via: SaidVia.mic);
-      await subject.say('c1', turn: 1, text: 'Bye', via: SaidVia.mic);
+      await subject.say('s1', turn: 0, text: 'Hi', via: SaidVia.mic);
+      await subject.say('s1', turn: 1, text: 'Bye', via: SaidVia.keyboard);
 
-      final ids = remote.turns.map((t) => t['turnId']).toList();
+      final ids = [for (final turn in remote.turns) turn['clientTurnId']];
       expect(ids[0], ids[1]);
       expect(ids[2], isNot(ids[0]));
+      expect(
+        [for (final turn in remote.turns) turn['spoken']],
+        [true, true, false],
+      );
     });
 
-    test('ending sends the tasks done', () async {
-      await repository().end('c1', tasksDone: {'t_price'});
+    test('one the learner ends is ended; one the server ended is '
+        'read', () async {
+      final subject = repository();
+      await subject.say('s1', turn: 0, text: 'Hi', via: SaidVia.mic);
+      await subject.finish('s1');
+      remote.over = true;
+      await subject.say('s2', turn: 0, text: 'Hi', via: SaidVia.mic);
+      await subject.finish('s2');
 
-      expect(remote.ended.single, {
-        'tasksDone': ['t_price'],
+      expect(remote.finished, [('s1', false)]);
+      expect(remote.read, ['s2']);
+    });
+
+    Future<Result<TalkReply?>> refused(
+      TalkRepositoryImpl subject,
+      int status,
+      String code,
+    ) {
+      remote.turnError = ApiException(statusCode: status, code: code);
+      return subject.say('s1', turn: 0, text: 'Hi', via: SaidVia.mic);
+    }
+
+    test('the assistant turned off on the way: it can\'t go on, and it ends '
+        'for that', () async {
+      final subject = repository();
+
+      final reply = await refused(subject, 422, ApiErrorCodes.aiOff);
+      await subject.finish('s1');
+
+      expect((reply as Ok<TalkReply?>).value, isNull);
+      expect(remote.finished, [('s1', true)]);
+    });
+
+    test('a turn after its end: the summary is read', () async {
+      final subject = repository();
+
+      final reply = await refused(
+        subject,
+        409,
+        ApiErrorCodes.conversationFinished,
+      );
+      await subject.finish('s1');
+
+      expect((reply as Ok<TalkReply?>).value, isNull);
+      expect(remote.read, ['s1']);
+    });
+
+    test('the assistant failing once is a failure to try again', () async {
+      final reply = await refused(repository(), 503, 'ai.provider_failed');
+
+      expect((reply as Err<TalkReply?>).failure, isA<ServerFailure>());
+    });
+
+    test('a written run waits for the connection, then goes once', () async {
+      final subject = repository();
+      remote.offline = true;
+      await subject.addRun(standIn(), tasksDone: {'m1', 'm2'});
+      await subject.sendPending();
+      expect(remote.runs, isEmpty);
+
+      remote.offline = false;
+      await repository().sendPending();
+      await repository().sendPending();
+
+      final run = remote.runs.single.single;
+      expect(run['clientRunId'], isNotNull);
+      expect({...run}..remove('clientRunId'), {
+        'lessonVersionId': demoVersion,
+        'mode': 'fallback',
+        'missionsDone': ['m1', 'm2'],
+        'finishedAt': '2026-12-14T13:00:00.000Z',
       });
     });
 
-    test('the notes can\'t be reached: it says so', () async {
+    test('a run waiting goes before the list is read, so it counts', () async {
+      final subject = repository();
       remote.offline = true;
+      await subject.addRun(mockWrittenScenario(), tasksDone: {'t_price'});
+      await subject.sendPending();
+      remote.offline = false;
 
-      final result = await repository().notes('c1');
+      await repository().getHome();
 
-      expect((result as Err<TalkNotes>).failure, isA<NetworkFailure>());
+      expect(remote.runs.single.single['mode'], 'scripted');
     });
 
     test('signing out forgets them', () async {
       final subject = repository();
       await subject.getHome();
+      remote.offline = true;
+      await subject.addRun(standIn(), tasksDone: {'m1'});
+      await subject.sendPending();
 
       await settings.clearAccountData();
 
       expect(subject.keptHome, isNull);
+      expect(settings.talkOutbox, isNull);
     });
+  });
+
+  test('the mock\'s files have the app\'s shape', () {
+    final scenarios = asJsonMap(
+      jsonDecode(File(TalkFakeDataSource.scenariosAsset).readAsStringSync()),
+    );
+    for (final json in scenarios.values) {
+      final scenario = ScenarioModel(asJsonMap(json)).toEntity();
+      expect(scenario.opening, hasLength(1));
+      expect(
+        scenario.script,
+        scenario.kind == TalkKind.written ? isNotEmpty : isEmpty,
+      );
+    }
+    expect(mockTalkHome().units, hasLength(3));
   });
 }

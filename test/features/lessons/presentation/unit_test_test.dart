@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/fake_lesson_repository.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
+import '../data/spec_templates.dart';
 
 /// The mock's test, read as the server sends it (its key left out).
 UnitTest _unitTest({
@@ -302,6 +303,44 @@ void main() {
       await tester.settleEntrance(const Duration(milliseconds: 300));
       expect(tester.widget<AppButton>(next).onPressed, isNotNull);
       expect(tester.takeException(), isNull);
+      await leaveClean(tester, subject);
+    });
+
+    testLayouts('a text stays over each of its questions', (
+      tester,
+      layout,
+    ) async {
+      tests.test = UnitTestModel({
+        'id': 'ut_mock',
+        'versionId': 'tv',
+        'versionNo': 1,
+        'state': 'available',
+        'questionCount': 1,
+        'passPercent': 70,
+        'media': specLesson()['media'],
+        'questions': [
+          for (final question in specLesson().readList('questions')!)
+            if (asJsonMap(question)['template'] == 'reading_comprehension')
+              {...asJsonMap(question)}..remove('answerKey'),
+        ],
+      }).toEntity('seed');
+      final subject = await pump(tester, layout: layout);
+      subject.begin();
+      await tester.settleEntrance(const Duration(seconds: 1));
+
+      for (final ask in ['When do they leave?', 'Why?']) {
+        expect(find.text(ask), findsOneWidget);
+        expect(
+          find.textContaining('the road is long', findRichText: true),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        subject.updateDraft(_answerTo(subject.state.question!));
+        if (!subject.state.isLast) {
+          await subject.next();
+          await tester.settleEntrance(const Duration(seconds: 1));
+        }
+      }
       await leaveClean(tester, subject);
     });
 

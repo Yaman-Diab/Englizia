@@ -15,7 +15,9 @@ import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
+import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
+import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
 import 'package:englizia/features/talk/presentation/conversation/cubit/conversation_cubit.dart';
@@ -26,24 +28,47 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// A scenario's intro, the conversation, then its summary (requirements v3.0
-/// §8.6, designs "Talk" and "Talk Summary"). [onClose] leaves, from the intro
-/// or with «انتهيت».
+/// §8.6, designs "Talk" and "Talk Summary").
 class ConversationPage extends StatelessWidget {
-  const ConversationPage({required this.onClose, super.key});
+  const ConversationPage({
+    required this.onClose,
+    required this.onDone,
+    super.key,
+  });
 
+  /// Leaves, from the intro.
   final VoidCallback onClose;
+
+  /// On from the conversation: with «انتهيت», or at once when nothing can
+  /// start now, so a lesson isn't stuck behind it.
+  final VoidCallback onDone;
+
+  /// ASSUMPTION(design): what the intro says when the assistant can't answer.
+  static String _startText(Failure failure) => switch (failure.code) {
+    ApiErrorCodes.aiDailyLimit => 'talk_quota_tomorrow'.tr(),
+    ApiErrorCodes.aiOff ||
+    ApiErrorCodes.aiKidsMode ||
+    ApiErrorCodes.aiAccountNotAllowed ||
+    ApiErrorCodes.aiMonthlyBudget => 'talk_ai_unavailable'.tr(),
+    _ => failure.localizedMessage,
+  };
 
   @override
   Widget build(BuildContext context) =>
       BlocConsumer<ConversationCubit, ConversationState>(
         listenWhen: (previous, current) =>
-            current.startFailure != null &&
-            previous.startFailure != current.startFailure,
-        listener: (context, state) => ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text(state.startFailure!.localizedMessage)),
-          ),
+            (current.startFailure != null &&
+                previous.startFailure != current.startFailure) ||
+            (previous.scenario == null && current.scenario?.canStart == false),
+        listener: (context, state) {
+          if (state.startFailure case final failure?) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(_startText(failure))));
+          } else {
+            onDone();
+          }
+        },
         buildWhen: (previous, current) => previous.stage != current.stage,
         builder: (context, state) => switch (state.stage) {
           TalkStage.loading => const Scaffold(body: AppStateView.loading()),
@@ -62,7 +87,7 @@ class ConversationPage extends StatelessWidget {
           ),
           TalkStage.intro => _Intro(onClose: onClose),
           TalkStage.chat => const _Chat(),
-          TalkStage.summary => SummaryView(onDone: onClose),
+          TalkStage.summary => SummaryView(onDone: onDone),
         },
       );
 }

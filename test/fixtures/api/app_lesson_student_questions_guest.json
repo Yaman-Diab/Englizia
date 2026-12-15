@@ -1,0 +1,15 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "canAsk": false,
+    "blockedBy": "account_not_allowed",
+    "ban": null,
+    "leftToday": 10,
+    "maxLength": 500,
+    "unreadCount": 0,
+    "items": []
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

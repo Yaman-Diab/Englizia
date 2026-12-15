@@ -22,26 +22,32 @@ final class ConceptBankModel {
   final Map<String, Object?> json;
 
   /// A concept that can't be read is left out, so one doesn't empty the list.
-  ConceptBank toEntity() => ConceptBank(
-    due: [
-      for (final concept in json.readList('due') ?? const <Object?>[])
-        ?_concept(asJsonMap(concept)),
-    ],
-    later: [
-      for (final name in json.readList('later') ?? const <Object?>[])
-        ?_name(asJsonMap(name)),
-    ],
-    mastered: [
-      for (final name in json.readList('mastered') ?? const <Object?>[])
-        ?_name(asJsonMap(name)),
-    ],
-    silent: [
-      for (final item in json.readList('silent') ?? const <Object?>[])
-        ?_silent(asJsonMap(item)),
-    ],
-    rule: _rule(json.readMap('stations')),
-    reports: json.readBool('reports') ?? true,
-  );
+  /// [reports] says whether this account may report a question, and
+  /// [explains] whether it may ask for «اشرح لي», where that is on.
+  ConceptBank toEntity({bool reports = true, bool explains = true}) =>
+      ConceptBank(
+        due: [
+          for (final concept in json.readList('due') ?? const <Object?>[])
+            ?_concept(
+              asJsonMap(concept),
+              explains: explains && (json.readBool('explainEnabled') ?? false),
+            ),
+        ],
+        later: [
+          for (final name in json.readList('later') ?? const <Object?>[])
+            ?_name(asJsonMap(name)),
+        ],
+        mastered: [
+          for (final name in json.readList('mastered') ?? const <Object?>[])
+            ?_name(asJsonMap(name)),
+        ],
+        silent: [
+          for (final item in json.readList('silent') ?? const <Object?>[])
+            ?_silent(asJsonMap(item)),
+        ],
+        rule: _rule(json.readMap('stations')),
+        reports: reports,
+      );
 
   static SilentQuestion? _silent(Map<String, Object?> json) {
     final id = json.readString('id');
@@ -79,7 +85,10 @@ final class ConceptBankModel {
           concept.cast<String, Object?>().readMap('question'),
   ].nonNulls.firstOrNull;
 
-  static Concept? _concept(Map<String, Object?> json) {
+  static Concept? _concept(
+    Map<String, Object?> json, {
+    required bool explains,
+  }) {
     try {
       final id = _required(json.readString('id'));
       final wrong = json.readMap('wrong');
@@ -100,7 +109,7 @@ final class ConceptBankModel {
         stations: (json.readInt('stations') ?? 0).clamp(0, 4),
         repeats: json.readInt('repeats') ?? 1,
         question: _question(json.readMap('question'), id),
-        explainEnabled: json.readBool('explainEnabled') ?? false,
+        explainEnabled: explains,
       );
     } on FormatException catch (error, stackTrace) {
       AppLogger.error(error, stackTrace, 'A concept skipped');

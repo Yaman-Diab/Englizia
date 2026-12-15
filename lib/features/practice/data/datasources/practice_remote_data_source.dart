@@ -8,7 +8,8 @@ import 'package:englizia/features/practice/data/models/word_bank_model.dart';
 import 'package:flutter/services.dart';
 
 abstract interface class PracticeRemoteDataSource {
-  Future<WordBankModel> getBank();
+  /// The account's whole bank, or with [kids] the kids' tracks' words alone.
+  Future<WordBankModel> getBank({bool kids = false});
 
   /// A review's answers together, the oldest first, 200 at most: one result
   /// for each, in their order. Each one's id makes repeating it harmless.
@@ -27,8 +28,10 @@ final class PracticeRemoteDataSourceImpl implements PracticeRemoteDataSource {
   final ApiClient _client;
 
   @override
-  Future<WordBankModel> getBank() async {
-    final json = asJsonMap(await _client.get(ApiEndpoints.wordBank));
+  Future<WordBankModel> getBank({bool kids = false}) async {
+    final json = asJsonMap(
+      await _client.get(ApiEndpoints.wordBank, query: {if (kids) 'kids': true}),
+    );
     return WordBankModel(isServerBank(json) ? bankFromServer(json) : json);
   }
 
@@ -56,7 +59,7 @@ final class PracticeRemoteDataSourceImpl implements PracticeRemoteDataSource {
 
 /// Mock mode (`env/mock.json`): a bank from the bundled asset the tests also
 /// use, in the app's own shape, its days moved to today; and a child's bank,
-/// which the server doesn't have yet.
+/// with the units and the guide's lines the server's doesn't have.
 final class PracticeFakeDataSource implements PracticeRemoteDataSource {
   PracticeFakeDataSource(
     this._bundle, {
@@ -76,13 +79,13 @@ final class PracticeFakeDataSource implements PracticeRemoteDataSource {
   final DateTime Function() _now;
 
   @override
-  Future<WordBankModel> getBank() async {
+  Future<WordBankModel> getBank({bool kids = false}) async {
     await Future<void>.delayed(latency);
     return WordBankModel(
       movedToToday(
         asJsonMap(
           ApiClient.unwrap(
-            jsonDecode(await _bundle.loadString(kids ? kidsAsset : asset)),
+            jsonDecode(await _bundle.loadString(this.kids ? kidsAsset : asset)),
           ),
         ),
         _now(),

@@ -27,7 +27,6 @@ final class SettingsStorageService {
   static const _readerTipKey = 'settings.reader_tip_seen';
   static const _soundEffectsKey = 'settings.sound_effects';
   static const _vibrationKey = 'settings.vibration';
-  static const _notificationsKey = 'settings.notifications';
   static const _downloadsWifiOnlyKey = 'settings.downloads_wifi_only';
   static const _savedWordsKey = 'account.saved_words';
   static const _wordBankKey = 'account.word_bank';
@@ -37,6 +36,8 @@ final class SettingsStorageService {
   static const _conceptsOutboxKey = 'account.concepts_outbox';
   static const _learningTimeOutboxKey = 'account.learning_time_outbox';
   static const _talkKey = 'account.talk';
+  static const _talkOutboxKey = 'account.talk_outbox';
+  static const _reportsOutboxKey = 'account.reports_outbox';
   static const _unitsKey = 'account.units';
   static const _unitsSeenKey = 'account.units_seen';
   static const _profileKey = 'account.profile';
@@ -194,13 +195,6 @@ final class SettingsStorageService {
     await _prefs.setBool(_downloadsWifiOnlyKey, on);
   }
 
-  /// «الإشعارات», every kind or none (ADR 16), until the server keeps it.
-  bool get notifications => _prefs.getBool(_notificationsKey) ?? true;
-
-  Future<void> setNotifications({required bool on}) async {
-    await _prefs.setBool(_notificationsKey, on);
-  }
-
   bool get readerTipSeen => _prefs.getBool(_readerTipKey) ?? false;
 
   Future<void> setReaderTipSeen() async {
@@ -257,6 +251,20 @@ final class SettingsStorageService {
     await _prefs.setString(_learningTimeOutboxKey, json);
   }
 
+  /// Written conversations' runs still to reach the server, as JSON.
+  String? get talkOutbox => _prefs.getString(_talkOutboxKey);
+
+  Future<void> setTalkOutbox(String json) async {
+    await _prefs.setString(_talkOutboxKey, json);
+  }
+
+  /// Reports on questions still to reach the server, as JSON.
+  String? get reportsOutbox => _prefs.getString(_reportsOutboxKey);
+
+  Future<void> setReportsOutbox(String json) async {
+    await _prefs.setString(_reportsOutboxKey, json);
+  }
+
   /// «تحدّث»'s scenarios as last received, so the tab shows offline.
   String? get talk => _prefs.getString(_talkKey);
 
@@ -306,6 +314,10 @@ final class SettingsStorageService {
 
   Future<void> setPushTokenSent(String token) async {
     await _prefs.setString(_pushTokenSentKey, token);
+  }
+
+  Future<void> clearPushTokenSent() async {
+    await _prefs.remove(_pushTokenSentKey);
   }
 
   /// A teacher's reply came during a lesson: «أنا» carries a dot.
@@ -404,6 +416,8 @@ final class SettingsStorageService {
       await _prefs.remove(_conceptsOutboxKey);
       await _prefs.remove(_learningTimeOutboxKey);
       await _prefs.remove(_talkKey);
+      await _prefs.remove(_talkOutboxKey);
+      await _prefs.remove(_reportsOutboxKey);
       await _prefs.remove(_unitsKey);
       await _prefs.remove(_unitsSeenKey);
       await _prefs.remove(_profileKey);

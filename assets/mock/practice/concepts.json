@@ -2,6 +2,7 @@
   "statusCode": 200,
   "message": "Data retrieved successfully",
   "data": {
+    "explainEnabled": true,
     "due": [
       {
         "id": "c_present_s",
@@ -26,7 +27,6 @@
         },
         "stations": 0,
         "repeats": 3,
-        "explainEnabled": true,
         "question": {
           "id": "cq_plays",
           "template": "fillTyped",
@@ -67,7 +67,6 @@
         },
         "stations": 4,
         "repeats": 1,
-        "explainEnabled": true,
         "question": {
           "id": "cq_doesnt",
           "template": "multipleChoice",
@@ -118,7 +117,6 @@
         },
         "stations": 3,
         "repeats": 2,
-        "explainEnabled": true,
         "question": {
           "id": "cq_rains",
           "template": "fillChoices",

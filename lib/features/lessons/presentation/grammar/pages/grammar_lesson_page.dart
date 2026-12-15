@@ -13,6 +13,7 @@ import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/presentation/grammar/cubit/grammar_lesson_cubit.dart';
+import 'package:englizia/features/lessons/presentation/grammar/cubit/teacher_questions_cubit.dart';
 import 'package:englizia/features/lessons/presentation/grammar/widgets/grammar_player.dart';
 import 'package:englizia/features/lessons/presentation/grammar/widgets/rule_summary_card.dart';
 import 'package:englizia/features/lessons/presentation/grammar/widgets/teacher_questions.dart';
@@ -30,6 +31,7 @@ class GrammarLessonPage extends StatefulWidget {
     required this.onStartExercises,
     required this.onExit,
     this.openQuestions = false,
+    this.onCreateAccount,
     super.key,
   });
 
@@ -39,6 +41,10 @@ class GrammarLessonPage extends StatefulWidget {
   /// Opened from a teacher's reply: the questions open once the lesson is
   /// there, with the replies in them.
   final bool openQuestions;
+
+  /// A guest's way to an account, which asking the teacher needs; done when
+  /// they come back. None for any other.
+  final Future<void> Function()? onCreateAccount;
 
   @override
   State<GrammarLessonPage> createState() => _GrammarLessonPageState();
@@ -90,7 +96,7 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
 
   void _openAskedQuestions(GrammarLessonState state) {
     if (!widget.openQuestions || _questionsOpened) return;
-    if (!(state.content?.questionsEnabled ?? false)) return;
+    if (state.content?.video == null) return;
     _questionsOpened = true;
     unawaited(
       showTeacherQuestions(
@@ -98,6 +104,12 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
         videoPosition: () => context.read<GrammarLessonCubit>().state.position,
       ),
     );
+  }
+
+  Future<void> _createAccount() async {
+    final questions = context.read<TeacherQuestionsCubit>();
+    await widget.onCreateAccount?.call();
+    if (mounted) await questions.load();
   }
 
   /// «شاهد الفيديو»: starts it, and brings it into view.
@@ -200,14 +212,16 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
                                     .read<GrammarLessonCubit>()
                                     .sayExample,
                               ),
-                            if ((content?.questionsEnabled ?? false) &&
-                                content?.video != null) ...[
+                            if (content?.video != null) ...[
                               const SizedBox(height: AppSpacing.xxl),
                               TeacherQuestionsSection(
                                 videoPosition: () => context
                                     .read<GrammarLessonCubit>()
                                     .state
                                     .position,
+                                onCreateAccount: widget.onCreateAccount == null
+                                    ? null
+                                    : _createAccount,
                               ),
                             ],
                           ],

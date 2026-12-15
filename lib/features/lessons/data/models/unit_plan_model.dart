@@ -75,6 +75,7 @@ final class UnitPlanModel {
       imageUrl: item.readString('image'),
       audioUrl: item.readString('audio'),
       scenarioId: item.readString('scenarioId'),
+      ai: item.readBool('ai') ?? false,
       resume: question == null
           ? null
           : LessonResume(

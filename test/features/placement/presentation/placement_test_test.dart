@@ -497,6 +497,19 @@ void main() {
       expect(find.text('placement_q_grammar'.tr()), findsOneWidget);
     });
 
+    testWidgets('a question with no blank shows none', (tester) async {
+      const whole = PlacementQuestion(
+        id: 'whole',
+        kind: PlacementQuestionKind.vocabulary,
+        before: 'Which one is an animal?',
+        options: testOptions,
+      );
+      await pumpPage(tester, only(const [whole]));
+
+      expect(find.text('Which one is an animal?'), findsOneWidget);
+      expect(find.bySemanticsLabel('question_blank'.tr()), findsNothing);
+    });
+
     testWidgets('the reading text fades until its end is reached', (
       tester,
     ) async {

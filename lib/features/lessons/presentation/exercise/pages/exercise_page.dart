@@ -61,7 +61,8 @@ class ExercisePage extends StatelessWidget {
           ReviewPending() ||
           ReviewLater() ||
           SpokenOffTopic() ||
-          ReviewQuotaOut():
+          ReviewQuotaOut() ||
+          ReviewUnavailable():
         return;
       case _ when evaluation.correct:
         AppHaptics.lightImpact();

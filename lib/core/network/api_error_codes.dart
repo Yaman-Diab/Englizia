@@ -102,12 +102,37 @@ abstract final class ApiErrorCodes {
   static const levelCheckClosed = 'level_check.closed';
   static const levelCheckNotFound = 'level_check.not_found';
 
+  /// 409 from the push token: another account saved the same one at that
+  /// moment; sent again, it is taken.
+  static const contentDuplicate = 'content.duplicate';
+
   /// 404: no such endpoint on this server.
   static const routeNotFound = 'route.not_found';
 
   /// 404 from any call of the account's own: it was deleted, or waits to
   /// be, while its access token still works.
   static const userNotFound = 'user.not_found';
+
+  /// 422 from the AI calls: the assistant was turned off.
+  static const aiOff = 'ai.off';
+
+  /// 422: no AI for a child (NFR-05).
+  static const aiKidsMode = 'ai.kids_mode';
+
+  /// 403: a guest or a trial account has no AI.
+  static const aiAccountNotAllowed = 'ai.account_not_allowed';
+
+  /// 429: today's AI conversations are used up.
+  static const aiDailyLimit = 'ai.daily_limit';
+
+  /// 429: the month's AI budget is spent, for everyone.
+  static const aiMonthlyBudget = 'ai.monthly_budget';
+
+  /// 409 from a turn: the conversation ended; read its summary.
+  static const conversationFinished = 'conversation.finished';
+
+  /// 403 from a report: a trial or a team's account, which sends none.
+  static const contentReportNotAllowed = 'content_report.account_not_allowed';
 
   /// 413 from the sync: more answers than one request may carry.
   static const syncBatchTooLarge = 'sync.batch_too_large';

@@ -79,8 +79,10 @@ class _DialogueBodyState extends State<DialogueBody> {
                     delay: DialogueEntrance.line(i),
                     duration: AppMotion.fast,
                     distance: AppMotion.distanceBase,
-                    child: line.isLearner
+                    child: line.isBlank
                         ? _LearnerBubble(stage: stage, text: _chosenText)
+                        : line.isLearner
+                        ? _LearnerBubble(text: line.text)
                         : _CharacterBubble(
                             name: exercise.characterName,
                             avatar: exercise.characterAvatar,
@@ -210,10 +212,11 @@ class _CharacterBubble extends StatelessWidget {
 }
 
 /// The learner's line: three dots in a dashed bubble, then the reply chosen.
+/// With no [stage] it is a line already said, which no reply flies to.
 class _LearnerBubble extends StatelessWidget {
-  const _LearnerBubble({required this.stage, required this.text});
+  const _LearnerBubble({required this.text, this.stage});
 
-  final ChipStageState stage;
+  final ChipStageState? stage;
   final String? text;
 
   static const _minWidth = 72.0;
@@ -274,6 +277,20 @@ class _LearnerBubble extends StatelessWidget {
               ),
       ),
     );
+    final bubble = text == null
+        ? DashedBorder(
+            color: colors.primaryStrong,
+            radius: _bubbleRadius,
+            width: 1.5,
+            child: body,
+          )
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.primary.surface,
+              borderRadius: radius,
+            ),
+            child: body,
+          );
     return Align(
       alignment: AlignmentDirectional.centerEnd,
       child: FractionallySizedBox(
@@ -285,23 +302,9 @@ class _LearnerBubble extends StatelessWidget {
             duration: AppMotion.closeUp,
             curve: AppMotion.out,
             alignment: AlignmentDirectional.centerEnd,
-            child: stage.slot(
-              ChipStageState.placed(_replySlot),
-              text == null
-                  ? DashedBorder(
-                      color: colors.primaryStrong,
-                      radius: _bubbleRadius,
-                      width: 1.5,
-                      child: body,
-                    )
-                  : DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.primary.surface,
-                        borderRadius: radius,
-                      ),
-                      child: body,
-                    ),
-            ),
+            child:
+                stage?.slot(ChipStageState.placed(_replySlot), bubble) ??
+                bubble,
           ),
         ),
       ),

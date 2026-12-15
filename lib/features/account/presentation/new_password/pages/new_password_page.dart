@@ -12,7 +12,6 @@ import 'package:englizia/core/design_system/widgets/app_text_field.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
-import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/presentation/new_password/cubit/new_password_cubit.dart';
 import 'package:englizia/features/account/presentation/widgets/auth_layout.dart';
 import 'package:flutter/material.dart';
@@ -176,7 +175,7 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
         autofillHints: const [AutofillHints.newPassword],
         shakeTrigger: state.refusals,
         message: FieldMessage(
-          'account_password_rule'.plural(AccountRules.passwordMinLength),
+          'account_password_rule'.plural(state.minLength),
           state.refused
               ? FieldMessageTone.error
               : state.ruleMet

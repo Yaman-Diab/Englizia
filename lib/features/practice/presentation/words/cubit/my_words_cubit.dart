@@ -74,7 +74,7 @@ class MyWordsCubit extends Cubit<MyWordsState> {
   /// from a lesson too («اعرض» after a save), where the kept one may be days
   /// old, or not there. With no connection the kept one stays.
   Future<void> start() async {
-    final kept = _practice.keptBank;
+    final kept = _practice.keptBank();
     emit(state.copyWith(words: kept?.words ?? const [], loading: kept == null));
     await _sendFirst?.call();
     final result = await _practice.getBank();

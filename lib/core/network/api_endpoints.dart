@@ -39,8 +39,9 @@ abstract final class ApiEndpoints {
   // Confirmed in docs/api/openapi.json: the goal and the reminder.
   static const learning = '/api/v1/app/me/learning';
 
-  // ASSUMPTION(api): proposed, docs/api/notifications.md.
-  static const pushToken = '/api/v1/app/me/push-token';
+  // Confirmed in docs/api/openapi.json: `PUT` and `DELETE`.
+  static String pushToken(String deviceId) =>
+      '/api/v1/app/devices/$deviceId/push-token';
 
   // Confirmed in docs/api/openapi.json.
   static const changePassword = '/api/v1/auth/password/change';
@@ -121,6 +122,10 @@ abstract final class ApiEndpoints {
   /// docs/api/openapi.json.
   static const sync = '/api/v1/app/sync';
 
+  /// One spoken answer, judged while the learner waits. Its reply is the
+  /// sync's.
+  static const speakAnswers = '/api/v1/app/speak-answers';
+
   // ASSUMPTION(api): docs/api/lessons.md.
   static String lessonAnswerReview(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/answers/review';
@@ -154,8 +159,8 @@ abstract final class ApiEndpoints {
   /// answers go through [sync].
   static const mistakeBank = '/api/v1/app/mistake-bank';
 
-  // ASSUMPTION(api): docs/api/concepts.md. The server takes no report yet.
-  static const conceptReports = '/api/v1/app/concepts/reports';
+  /// «أبلغ عن مشكلة», from a lesson or the mistake bank.
+  static const contentReports = '/api/v1/app/content-reports';
 
   // ASSUMPTION(api): docs/api/explanations.md.
   static const explanations = '/api/v1/app/explanations';
@@ -163,40 +168,42 @@ abstract final class ApiEndpoints {
   static String explanationRating(String explanationId) =>
       '/api/v1/app/explanations/$explanationId/rating';
 
-  // ASSUMPTION(api): docs/api/talk.md.
-  static const talk = '/api/v1/app/talk';
+  /// «تحدّث»: the track's scenarios by unit. Confirmed in
+  /// docs/api/openapi.json, as the next four.
+  static String conversationList(String trackId) =>
+      '/api/v1/app/enrollments/$trackId/conversations';
 
-  static String talkScenario(String scenarioId) =>
-      '/api/v1/app/talk/scenarios/$scenarioId';
+  /// An AI conversation; a written one's runs go through [sync].
+  static const conversations = '/api/v1/app/conversations';
 
-  static const talkConversations = '/api/v1/app/talk/conversations';
+  static String conversation(String sessionId) =>
+      '/api/v1/app/conversations/$sessionId';
 
-  static String talkTurns(String conversationId) =>
-      '/api/v1/app/talk/conversations/$conversationId/turns';
+  static String conversationTurns(String sessionId) =>
+      '/api/v1/app/conversations/$sessionId/turns';
 
-  static String talkEnd(String conversationId) =>
-      '/api/v1/app/talk/conversations/$conversationId/end';
+  static String conversationFinish(String sessionId) =>
+      '/api/v1/app/conversations/$sessionId/finish';
 
-  static String talkNotes(String conversationId) =>
-      '/api/v1/app/talk/conversations/$conversationId/notes';
+  static const studentQuestions = '/api/v1/app/student-questions';
 
-  static String lessonWatch(String lessonId) =>
-      '/api/v1/app/lessons/$lessonId/watch';
+  static String questionMessages(String questionId) =>
+      '$studentQuestions/$questionId/messages';
 
   static String lessonQuestions(String lessonId) =>
-      '/api/v1/app/lessons/$lessonId/questions';
+      '/api/v1/app/lessons/$lessonId/student-questions';
+
+  static String lessonQuestionsSeen(String lessonId) =>
+      '${lessonQuestions(lessonId)}/seen';
+
+  // ASSUMPTION(api): docs/api/lessons.md.
+  static String lessonWatch(String lessonId) =>
+      '/api/v1/app/lessons/$lessonId/watch';
 
   static String lessonCompletion(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/complete';
 
-  static String lessonSpokenReview(String lessonId) =>
-      '/api/v1/app/lessons/$lessonId/answers/spoken-review';
-
   // ASSUMPTION(api): docs/api/downloads.md.
   static String lessonDownload(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/download';
-
-  // ASSUMPTION(api): docs/api/lessons.md.
-  static String lessonReports(String lessonId) =>
-      '/api/v1/app/lessons/$lessonId/reports';
 }

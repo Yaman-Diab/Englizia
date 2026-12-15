@@ -178,9 +178,13 @@ final class WordBank extends Equatable {
     this.savedSentences = 0,
     this.units = const [],
     this.kidsVoice = const KidWordsVoice(),
+    this.kids = false,
   });
 
   final List<BankWord> words;
+
+  /// A child's bank: the words of the kids' tracks alone.
+  final bool kids;
 
   /// Kids mode: the units to filter by.
   final List<BankUnit> units;
@@ -196,15 +200,19 @@ final class WordBank extends Equatable {
   /// Sentences saved for practising saying them.
   final int savedSentences;
 
-  WordBank copyWith({List<BankWord>? words, int? Function()? conceptsDue}) =>
-      WordBank(
-        words: words ?? this.words,
-        sessionSize: sessionSize,
-        conceptsDue: conceptsDue != null ? conceptsDue() : this.conceptsDue,
-        savedSentences: savedSentences,
-        units: units,
-        kidsVoice: kidsVoice,
-      );
+  WordBank copyWith({
+    List<BankWord>? words,
+    int? Function()? conceptsDue,
+    bool? kids,
+  }) => WordBank(
+    words: words ?? this.words,
+    sessionSize: sessionSize,
+    conceptsDue: conceptsDue != null ? conceptsDue() : this.conceptsDue,
+    savedSentences: savedSentences,
+    units: units,
+    kidsVoice: kidsVoice,
+    kids: kids ?? this.kids,
+  );
 
   @override
   List<Object?> get props => [
@@ -214,5 +222,6 @@ final class WordBank extends Equatable {
     savedSentences,
     units,
     kidsVoice,
+    kids,
   ];
 }

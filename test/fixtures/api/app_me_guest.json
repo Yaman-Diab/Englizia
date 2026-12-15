@@ -21,7 +21,12 @@
     "dailyGoalMinutes": 10,
     "streakGoalDays": null,
     "reminderTime": null,
-    "onboardedAt": null
+    "onboardedAt": null,
+    "notifications": {
+      "goalReminder": true,
+      "streakRisk": true,
+      "teacherReply": true
+    }
   },
   "error": null,
   "traceId": "00000000000000000000000000000000"

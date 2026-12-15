@@ -39,7 +39,7 @@ class FakeAccountRepository implements AccountRepository {
     this.signInResults = const [Ok(memberTokens)],
     this.googleResults = const [Ok(googleSession)],
     this.resetResults = const [Ok(null)],
-    this.linkResults = const [Ok(null)],
+    this.linkResults = const [Ok(AccountRules.passwordMinLength)],
     this.newPasswordResults = const [Ok(memberTokens)],
     this.emailResults = const [
       Ok(AccountEmail(email: 'user@example.com', verified: false)),
@@ -58,7 +58,7 @@ class FakeAccountRepository implements AccountRepository {
   var googleSignIns = 0;
   final List<Result<void>> resetResults;
   final resetRequests = <String>[];
-  final List<Result<void>> linkResults;
+  final List<Result<int>> linkResults;
   final linkChecks = <String>[];
   final List<Result<AuthTokens?>> newPasswordResults;
   final newPasswords = <(String, String)>[];
@@ -180,7 +180,7 @@ class FakeAccountRepository implements AccountRepository {
   }
 
   @override
-  Future<Result<void>> verifyPasswordLink(String token) async {
+  Future<Result<int>> verifyPasswordLink(String token) async {
     linkChecks.add(token);
     await gate?.future;
     return linkResults[(linkChecks.length - 1).clamp(

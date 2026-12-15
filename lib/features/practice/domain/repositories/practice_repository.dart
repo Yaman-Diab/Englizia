@@ -5,11 +5,14 @@ import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 /// review runs without a connection; answers and deletions wait there until
 /// they reach the server, with ids that make sending them twice harmless.
 abstract interface class PracticeRepository {
-  /// The server's bank, or the phone's when there is no connection.
-  Future<Result<WordBank>> getBank();
+  /// The server's bank, or the phone's when there is no connection. [kids]
+  /// asks for the words of the kids' tracks alone; without it the bank is the
+  /// account's whole one.
+  Future<Result<WordBank>> getBank({bool kids = false});
 
-  /// The bank as last kept, with what was done since.
-  WordBank? get keptBank;
+  /// The bank as last kept, with what was done since; none when the one kept
+  /// is the other of the two.
+  WordBank? keptBank({bool kids = false});
 
   /// «عرفتها» or «لم أعرفها»: the word moves at once, and the answer goes when
   /// it can. Returns the word where it now stands.

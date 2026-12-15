@@ -1,0 +1,303 @@
+import 'package:englizia/core/network/api_client.dart';
+import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/features/talk/data/models/server_talk.dart';
+import 'package:englizia/features/talk/data/models/talk_model.dart';
+import 'package:englizia/features/talk/domain/entities/talk.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/api_fixtures.dart';
+import 'talk_answers.dart';
+
+Map<String, Object?> _data(String name) =>
+    asJsonMap(ApiClient.unwrap(apiFixture(name)));
+
+/// The demo track's list, with its one scenario as given.
+Map<String, Object?> _listWith({
+  Map<String, Object?>? quota,
+  Map<String, Object?> start = const {'mode': 'ai', 'reason': null},
+}) {
+  final list = _data('app_conversations');
+  final unit = asJsonMap(list.readList('units')!.first);
+  return {
+    'aiQuota': quota,
+    'units': [
+      {
+        ...unit,
+        'scenarios': [
+          {...asJsonMap(unit.readList('scenarios')!.first), 'start': start},
+        ],
+      },
+    ],
+  };
+}
+
+void main() {
+  group('the tab, as the dev server sends it', () {
+    TalkHome home(Map<String, Object?> list) =>
+        TalkHomeModel(homeFromServer(list)).toEntity();
+
+    test('a scenario whose written dialogue stands in for the assistant: '
+        'a written one, with no count for the day', () {
+      final read = home(_data('app_conversations'));
+
+      expect(read.quotaLeft, isNull);
+      expect(read.units.single.number, 1);
+      expect(read.units.single.title, 'التعريف بالنفس');
+      final card = read.units.single.scenarios.single;
+      expect(card.id, demoLesson);
+      expect(card.title, 'حوار: أول يوم في الصف');
+      expect(card.character.name, 'Omar');
+      expect(card.character.avatarUrl, startsWith('https://'));
+      expect(card.kind, TalkKind.written);
+      expect(card.taskCount, 2);
+      expect(card.bestDone, 2);
+      expect(card.locked, isFalse);
+    });
+
+    test('a locked unit\'s scenario says which unit opens it', () {
+      final read = home(_data('app_conversations_kids'));
+
+      expect(read.units.single.scenarios.single.unlockUnit, 2);
+    });
+
+    test('with the assistant on: an AI one, and the day\'s count', () {
+      final read = home(
+        _listWith(quota: const {'used': 1, 'limit': 3, 'left': 2}),
+      );
+
+      expect(read.quotaLeft, 2);
+      expect(read.quotaTotal, 3);
+      expect(read.units.single.scenarios.single.kind, TalkKind.ai);
+    });
+
+    test('one that can\'t start is hidden, and its unit with it, unless it '
+        'waits for tomorrow', () {
+      Map<String, Object?> refused(String reason) => _listWith(
+        quota: const {'used': 3, 'limit': 3, 'left': 0},
+        start: {'mode': null, 'reason': reason},
+      );
+
+      for (final reason in [
+        'ai_off',
+        'account_not_allowed',
+        'kids_mode',
+        'monthly_budget',
+      ]) {
+        expect(home(refused(reason)).units, isEmpty, reason: reason);
+      }
+      final waiting = home(refused('daily_limit'));
+      expect(waiting.units.single.scenarios.single.kind, TalkKind.ai);
+      expect(waiting.quotaLeft, 0);
+    });
+
+    test('one that can\'t be read is left out, and the rest show', () {
+      final list = _data('app_conversations');
+      final unit = asJsonMap(list.readList('units')!.first);
+      final scenario = asJsonMap(unit.readList('scenarios')!.first);
+
+      final read = home({
+        'units': [
+          {
+            ...unit,
+            'scenarios': [
+              {...scenario}..remove('titleAr'),
+              scenario,
+            ],
+          },
+        ],
+      });
+
+      expect(read.units.single.scenarios, hasLength(1));
+    });
+  });
+
+  group('a conversation lesson, as the dev server sends it', () {
+    Scenario scenario(String name, {Map<String, Object?>? start}) =>
+        ScenarioModel(scenarioFromServer(_data(name), start: start)).toEntity();
+
+    test('with the assistant: its role, tasks, opening and suggestions', () {
+      final read = scenario(
+        'app_lesson_conversation_ai',
+        start: const {'mode': 'ai', 'reason': null},
+      );
+
+      expect(read.id, demoLesson);
+      expect(read.versionId, demoVersion);
+      expect(read.title, 'حوار: أول يوم في الصف');
+      expect(read.kind, TalkKind.ai);
+      expect(read.canStart, isTrue);
+      expect(read.character.name, 'Omar');
+      expect(read.character.description, isNotEmpty);
+      expect(read.character.avatarUrl, endsWith('.webp'));
+      expect(read.intro.audioUrl, endsWith('.mp3'));
+      expect(read.role, startsWith('أنت طالب جديد'));
+      expect(read.tasks.map((task) => task.id), ['m1', 'm2']);
+      expect(read.maxTurns, 8);
+      expect(read.opening.single.english, 'Hi! I am Omar. What is your name?');
+      expect(read.opening.single.audioUrl, isNotNull);
+      expect(read.suggestions, hasLength(2));
+      expect(read.script, isEmpty);
+    });
+
+    test('its written dialogue stands in: the script\'s lines become turns, '
+        'and the opening is said once', () {
+      final read = scenario(
+        'app_lesson_conversation_ai',
+        start: const {'mode': 'fallback', 'reason': 'ai_off'},
+      );
+
+      expect(read.kind, TalkKind.written);
+      expect(read.standIn, isTrue);
+      expect(read.suggestions, isEmpty);
+      expect(read.opening.single.english, 'Hi! I am Omar. What is your name?');
+      expect(read.script, hasLength(2));
+      final repeat = read.script.first as RepeatTurn;
+      expect(repeat.sentence.english, 'My name is Rami.');
+      expect(repeat.sentence.audioUrl, isNotNull);
+      expect(repeat.taskId, 'm1');
+      expect(repeat.replies.single.english, 'Nice to meet you, Rami.');
+      final choose = read.script[1] as ChooseTurn;
+      final [suitable, unsuitable, ...] = choose.options;
+      expect(suitable.suitable, isTrue);
+      expect(suitable.taskId, 'm2');
+      expect(suitable.replies.single.english, startsWith('I am from Aleppo.'));
+      expect(unsuitable.suitable, isFalse);
+      expect(unsuitable.taskId, isNull);
+      expect(unsuitable.replies.single.english, startsWith('There is no cat'));
+    });
+
+    test('a written scenario: its script opens it, as it has no opening '
+        'line', () {
+      final read = scenario('app_lesson_conversation_scripted');
+
+      expect(read.kind, TalkKind.written);
+      expect(read.standIn, isFalse);
+      expect(read.opening.single.english, 'Hello! I am Sara.');
+      expect(read.script, isNotEmpty);
+    });
+
+    test('nothing can start it now', () {
+      final read = scenario(
+        'app_lesson_conversation_ai',
+        start: const {'mode': null, 'reason': 'daily_limit'},
+      );
+
+      expect(read.canStart, isFalse);
+      expect(read.kind, TalkKind.ai);
+    });
+
+    test('lines that follow each other are all said, and a script may end '
+        'with the learner', () {
+      final lesson = _data('app_lesson_conversation_scripted');
+      Map<String, Object?> line(String speaker, String text) => {
+        'speaker': speaker,
+        'kind': speaker == 'learner' ? 'repeat' : null,
+        'textEn': text,
+      };
+      final read = ScenarioModel(
+        scenarioFromServer({
+          ...lesson,
+          'content': {
+            ...lesson.readMap('content')!,
+            'script': [
+              line('character', 'One'),
+              line('character', 'Two'),
+              line('learner', 'Three'),
+              line('character', 'Four'),
+              line('character', 'Five'),
+              line('learner', 'Six'),
+            ],
+          },
+        }),
+      ).toEntity();
+
+      expect(read.opening.map((line) => line.english), ['One', 'Two']);
+      final [first, last] = read.script.cast<RepeatTurn>();
+      expect(first.replies.map((line) => line.english), ['Four', 'Five']);
+      expect(last.replies, isEmpty);
+    });
+  });
+
+  group('an AI conversation, as the document has it', () {
+    test('a reply: the line, every task done so far, and what is left', () {
+      final reply = TalkReplyModel(replyFromServer(turnAnswer())).toEntity();
+
+      expect(reply.line.english, 'Nice to meet you, Rami!');
+      expect(reply.line.arabic, isNotEmpty);
+      expect(reply.line.audioUrl, isNull);
+      expect(reply.tasksDone, {'m1'});
+      expect(reply.turnsLeft, 7);
+      expect(reply.suggestions, isNull);
+      expect(reply.over, isFalse);
+      expect(
+        TalkReplyModel(
+          replyFromServer(turnAnswer(canContinue: false)),
+        ).toEntity().over,
+        isTrue,
+      );
+    });
+
+    test('the summary\'s corrections, each on its line', () {
+      final notes = TalkNotesModel(
+        notesFromServer(
+          sessionAnswer(
+            corrections: const [
+              {
+                'original': 'I from Aleppo.',
+                'corrected': 'I am from Aleppo.',
+                'concept': {'id': 'k1', 'nameAr': 'فعل الكون', 'nameEn': 'be'},
+              },
+              {
+                'original': 'Not said.',
+                'corrected': 'Not quite said.',
+                'concept': null,
+              },
+            ],
+          ),
+        ),
+      ).toEntity();
+
+      expect(notes.status, NotesStatus.ready);
+      final [first, second] = notes.notes;
+      expect(first.turn, 1);
+      expect(first.said, 'I from Aleppo.');
+      expect(first.before, 'I ');
+      expect(first.fix, 'am');
+      expect(first.after, ' from Aleppo.');
+      expect(first.sentence, 'I am from Aleppo.');
+      expect(first.concept, 'فعل الكون');
+      expect(second.turn, isNull);
+      expect(second.concept, isNull);
+    });
+
+    test('no more than three, and none without a summary', () {
+      const note = {'original': 'a b', 'corrected': 'a c', 'concept': null};
+      final many = TalkNotesModel(
+        notesFromServer(
+          sessionAnswer(corrections: const [note, note, note, note]),
+        ),
+      ).toEntity();
+      final none = TalkNotesModel(
+        notesFromServer({...sessionAnswer(), 'summary': null}),
+      ).toEntity();
+
+      expect(many.notes, hasLength(3));
+      expect(none.status, NotesStatus.failed);
+    });
+
+    test('the corrected part, whatever changed', () {
+      (String, String, String) parts(String original, String corrected) {
+        final parts = betterParts(original, corrected);
+        return (parts['before']!, parts['fix']!, parts['after']!);
+      }
+
+      expect(parts('He go home', 'He goes home'), ('He ', 'goes', ' home'));
+      expect(parts('go home', 'I go home'), ('', 'I', ' go home'));
+      // Words only taken away: the one after them, or the last one.
+      expect(parts('I am go home', 'I go home'), ('I ', 'go', ' home'));
+      expect(parts('I go home now', 'I go home'), ('I go ', 'home', ''));
+      expect(parts('Yes', 'Yes'), ('', 'Yes', ''));
+      expect(parts('no no', 'No, thanks.'), ('', 'No, thanks.', ''));
+    });
+  });
+}

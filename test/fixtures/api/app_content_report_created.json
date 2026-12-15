@@ -1,0 +1,11 @@
+{
+  "statusCode": 201,
+  "message": "Report sent successfully",
+  "data": {
+    "id": "01a274b3-fc63-7797-b3ba-8ea24f714626",
+    "reason": "other",
+    "createdAt": "2026-12-14T13:18:02.407Z"
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

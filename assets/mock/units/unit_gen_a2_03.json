@@ -64,7 +64,8 @@
         "title": "الصندوق القابل للكسر",
         "minutes": 5,
         "done": false,
-        "scenarioId": "sc_fragile_box"
+        "scenarioId": "sc_fragile_box",
+        "ai": true
       },
       {
         "id": "les_mock",

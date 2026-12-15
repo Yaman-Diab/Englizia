@@ -7,7 +7,8 @@ import 'package:go_router/go_router.dart';
 /// lesson's «الدرس التالي» alike, so none of them opens a kind differently.
 /// A unit's review opens its test, a child's too: its id is a test's, not a
 /// lesson's. Any other kids' lesson opens the kids' screens; a conversation
-/// opens its «تحدّث» scenario, or its exercises when it names none.
+/// opens its scenario, then goes on to its exercises, or opens them when it
+/// names none.
 String lessonPath({
   required String id,
   required LessonKind kind,
@@ -23,6 +24,7 @@ String lessonPath({
   LessonKind.interactiveText => AppRoutes.textOf(id),
   LessonKind.conversation when scenarioId != null => AppRoutes.talkScenarioOf(
     scenarioId,
+    lessonId: id,
   ),
   _ => AppRoutes.exercisesOf(id),
 };

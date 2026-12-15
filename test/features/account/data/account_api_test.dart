@@ -46,12 +46,17 @@ void main() {
       answer(200, {
         'statusCode': 200,
         'message': 'OK',
-        'data': {'email': 'user@example.com'},
+        'data': {
+          'email': 'user@example.com',
+          'purpose': 'password_reset',
+          'minPasswordLength': 10,
+        },
         'error': null,
         'traceId': 't',
       });
 
-      expect(await repository.verifyPasswordLink('token-1'), isA<Ok<void>>());
+      final result = await repository.verifyPasswordLink('token-1');
+      expect((result as Ok<int>).value, 10);
       final request = adapter.requests.single;
       expect(request.method, 'POST');
       expect(request.path, '/api/v1/auth/password/reset/check');

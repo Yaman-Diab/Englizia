@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_remote_data_source.dart';
@@ -225,6 +226,17 @@ void main() {
       expect(opened, [('les_it', false)]);
       await tester.tap(find.text('unit_redo'.tr()).first);
       expect(opened.last, ('les_voc', false));
+    });
+
+    testWidgets('only a conversation with the assistant has its mark', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.byType(AiSpark, skipOffstage: false), findsOneWidget);
+
+      await pump(tester, unitId: UnitFakeDataSource.market);
+      expect(find.text('كم ثمن هذا؟', skipOffstage: false), findsOneWidget);
+      expect(find.byType(AiSpark, skipOffstage: false), findsNothing);
     });
 
     testWidgets('a lesson left half way: «تابع» and where it stopped', (
