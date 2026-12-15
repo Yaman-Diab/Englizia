@@ -13,6 +13,8 @@ import 'package:englizia/features/account/domain/entities/password_link.dart';
 import 'package:englizia/features/account/domain/repositories/account_repository.dart';
 import 'package:englizia/features/account/presentation/account/cubit/account_cubit.dart';
 import 'package:englizia/features/account/presentation/check_email/cubit/check_email_cubit.dart';
+import 'package:englizia/features/account/presentation/email_code/cubit/email_code_cubit.dart';
+import 'package:englizia/features/account/presentation/email_code/email_code_args.dart';
 import 'package:englizia/features/account/presentation/forgot_password/cubit/forgot_password_cubit.dart';
 import 'package:englizia/features/account/presentation/new_password/cubit/new_password_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_in/cubit/sign_in_cubit.dart';
@@ -49,8 +51,12 @@ void registerAccountDependencies(GetIt sl) {
             ),
     )
     ..registerFactoryParam<SignUpCubit, bool, OnboardingPath?>(
-      (upgradesGuest, answers) =>
-          SignUpCubit(sl(), upgradesGuest: upgradesGuest, answers: answers),
+      (upgradesGuest, answers) => SignUpCubit(
+        sl(),
+        sl(),
+        upgradesGuest: upgradesGuest,
+        answers: answers,
+      ),
     )
     ..registerFactory(() => AccountCubit(sl(), sl()))
     ..registerFactory(() {
@@ -90,8 +96,12 @@ void registerAccountDependencies(GetIt sl) {
     ..registerFactoryParam<TrialCodeCubit, String, void>(
       (defaultName, _) => TrialCodeCubit(sl(), defaultName: defaultName),
     )
-    ..registerFactoryParam<SignInCubit, String, void>(
-      (email, _) => SignInCubit(sl(), email: email),
+    ..registerFactoryParam<SignInCubit, String, bool>(
+      (email, preferPassword) =>
+          SignInCubit(sl(), sl(), email: email, preferPassword: preferPassword),
+    )
+    ..registerFactoryParam<EmailCodeCubit, EmailCodeArgs, void>(
+      (args, _) => EmailCodeCubit(sl(), args),
     )
     ..registerLazySingleton<AccountRepository>(
       () => AccountRepositoryImpl(

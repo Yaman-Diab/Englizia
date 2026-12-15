@@ -15,7 +15,7 @@ extension MaybeFailureL10n on Failure? {
 extension FailureL10n on Failure {
   // ASSUMPTION(design): the texts for a disabled account, an email or a
   // Google account that can't be joined, and a provider failing are not in
-  // the designs (STATUS D-112).
+  // the designs (STATUS D-112); nor a way the panel turned off (D-153).
   String get localizedMessage => switch (this) {
     NetworkFailure() => 'error_network'.tr(),
     StorageFailure() => 'error_storage'.tr(),
@@ -35,6 +35,8 @@ extension FailureL10n on Failure {
       'error_reauth_invalid'.tr(),
     ValidationFailure(code: ApiErrorCodes.reauthRequired) =>
       'error_reauth_required'.tr(),
+    ValidationFailure(code: ApiErrorCodes.signInMethodOff) =>
+      'error_sign_in_method_off'.tr(),
     ValidationFailure() => 'error_validation'.tr(),
     RateLimitFailure() => 'error_rate_limit'.tr(),
     ServerFailure() => 'error_server'.tr(),

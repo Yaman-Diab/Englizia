@@ -22,7 +22,7 @@ void registerOnboardingDependencies(GetIt sl) {
     ..registerFactory(() => GoalCubit(sl()))
     ..registerFactory(() => ChallengeCubit(sl()))
     ..registerFactory(() => ReminderCubit(sl()))
-    ..registerFactory(() => SaveProgressCubit(sl(), sl()))
+    ..registerFactory(() => SaveProgressCubit(sl(), sl(), sl()))
     ..registerFactory(() => FinishSetupCubit(sl()))
     ..registerFactory(() => PreparingCubit(sl(), sl(), sl(), sl()))
     ..registerFactory(() => KidWelcomeCubit(sl(), sl(), sl()));

@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Sign in or create your account with a code sent to your email, where the team has it on: type your email, then the six digits from the message. A wrong code, one that ended or too many codes today is said under the boxes, and a new code is a tap away once the wait is over. Sign-in, create an account and «احفظ تقدّمك» offer only the ways the team has on.
 - «تحدّث» comes from the server: your track's conversations by unit, with what you did in each. A written one runs with no connection once open, and counts when the connection is back; a conversation among a unit's lessons opens it, then goes on to its questions.
 - «أسئلتك للمدرس» under a grammar lesson's video comes from the server: your question goes with where the video was, an answered one takes a follow-up, and a new reply is marked. «أسئلتي للمدرس» in «أنا» lists them all, whatever the lesson. At the day's limit, or while asking is stopped for you, a line says so and until when; a guest is led to an account.
 - «أبلغ عن مشكلة» works with the server, on a lesson's question and on a concept's: your report goes with your answer, and waits on the phone with no connection. An answer marked right isn't asked whether it is right too.

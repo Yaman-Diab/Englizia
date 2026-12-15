@@ -15,6 +15,7 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
+import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/social_provider.dart';
 import 'package:englizia/features/account/presentation/sign_in/cubit/sign_in_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_in/widgets/social_sign_in.dart';
@@ -30,10 +31,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// password and peeks when it is shown. A refused try keeps the email,
 /// clears the password and shakes it; too many tries count the server's
 /// wait down on the button. While Google signs in its button waits and the
-/// rest dims.
+/// rest dims. Only the ways the panel has on are offered; where it has the
+/// code by email on, the email takes a code first (N-33), the password a
+/// link away.
 class SignInPage extends StatefulWidget {
   const SignInPage({
     required this.onSignedIn,
+    required this.onCodeSent,
     required this.onApple,
     required this.onForgotPassword,
     required this.onCreateAccount,
@@ -53,6 +57,9 @@ class SignInPage extends StatefulWidget {
     bool keptGuest,
   )
   onSignedIn;
+
+  /// A code was sent to the email: opens «أدخل الرمز».
+  final void Function(String email, EmailCodeSent sent) onCodeSent;
 
   /// Apple's sign-in isn't built yet (STATUS D-031).
   final VoidCallback onApple;
@@ -131,6 +138,11 @@ class _SignInPageState extends State<SignInPage> {
         ),
         // A refused try: the password is cleared and typed again.
         BlocListener<SignInCubit, SignInState>(
+          listenWhen: (before, now) => now.codeOpens != before.codeOpens,
+          listener: (_, state) =>
+              widget.onCodeSent(state.email.trim(), state.codeSent!),
+        ),
+        BlocListener<SignInCubit, SignInState>(
           listenWhen: (before, now) => now.wrongTries != before.wrongTries,
           listener: (_, _) {
             _password.clear();
@@ -154,9 +166,12 @@ class _SignInPageState extends State<SignInPage> {
             showFailureSnackBar(
               context,
               state.failure,
-              // An account that can't be joined or is disabled stays so.
+              // An account that can't be joined or is disabled stays so, and
+              // a way the panel turned off.
               onRetry: switch (state.failure) {
-                ConflictFailure() || ForbiddenFailure() => null,
+                ConflictFailure() ||
+                ForbiddenFailure() ||
+                ValidationFailure(code: ApiErrorCodes.signInMethodOff) => null,
                 _ => context.read<SignInCubit>().retry,
               },
             );
@@ -174,6 +189,12 @@ class _SignInPageState extends State<SignInPage> {
     // The error card points at the providers, so they come back with it.
     final compact = focused || typed && !state.wrongCredentials;
     final apple = Theme.of(context).platform == TargetPlatform.iOS;
+    final providers = [
+      if (apple && state.ways.apple) SocialProvider.apple,
+      if (state.ways.google) SocialProvider.google,
+    ];
+    final emailProblem = state.emailProblem?.message;
+    final link = TextButton.styleFrom(textStyle: context.texts.body);
     final expression = switch (state) {
       SignInState(wrongCredentials: true) ||
       SignInState(locked: true) ||
@@ -191,16 +212,21 @@ class _SignInPageState extends State<SignInPage> {
         onBack: state.busy ? null : widget.onBack,
         footer: AuthFooter(
           keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
-          submit: AppButton(
-            label: state.locked
-                ? 'sign_in_retry_after'.tr(
-                    namedArgs: {'time': formatWait(state.waitLeft)},
-                  )
-                : 'sign_in_submit'.tr(),
-            size: AppButtonSize.large,
-            isLoading: state.sending,
-            onPressed: state.canSubmit ? _submit : null,
-          ),
+          // With neither way of the email on, there is nothing to send.
+          submit: !state.ways.email
+              ? const SizedBox.shrink()
+              : AppButton(
+                  label: switch (state) {
+                    SignInState(byCode: true) => 'sign_in_send_code'.tr(),
+                    SignInState(locked: true) => 'sign_in_retry_after'.tr(
+                      namedArgs: {'time': formatWait(state.waitLeft)},
+                    ),
+                    _ => 'sign_in_submit'.tr(),
+                  },
+                  size: AppButtonSize.large,
+                  isLoading: state.sending,
+                  onPressed: state.canSubmit ? _submit : null,
+                ),
           switchLead: 'sign_in_no_account'.tr(),
           switchAction: 'account_guest_create'.tr(),
           onSwitch: state.busy ? null : widget.onCreateAccount,
@@ -220,45 +246,46 @@ class _SignInPageState extends State<SignInPage> {
             ),
             // Folded, not removed: the providers keep their place in the
             // tree, so they unfold without replaying their entrance.
-            TweenAnimationBuilder<double>(
-              tween: Tween(end: compact ? 0 : 1),
-              duration: duration,
-              curve: AppMotion.out,
-              builder: (context, open, child) => ClipRect(
-                child: Align(
-                  alignment: AlignmentDirectional.topCenter,
-                  heightFactor: open,
-                  child: Opacity(opacity: open, child: child),
+            if (providers.isNotEmpty)
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: compact ? 0 : 1),
+                duration: duration,
+                curve: AppMotion.out,
+                builder: (context, open, child) => ClipRect(
+                  child: Align(
+                    alignment: AlignmentDirectional.topCenter,
+                    heightFactor: open,
+                    child: Opacity(opacity: open, child: child),
+                  ),
                 ),
-              ),
-              child: ExcludeFocus(
-                excluding: compact,
-                child: ExcludeSemantics(
+                child: ExcludeFocus(
                   excluding: compact,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      top: AppSpacing.xl,
-                    ),
-                    child: Entrance(
-                      motion: EntranceMotion.up,
-                      delay: FormEntrance.field(0),
-                      child: SocialSignIn(
-                        apple: apple,
-                        lastProvider: widget.lastProvider,
-                        signingInWith: state.signingInWith,
-                        onProvider: state.busy || compact
-                            ? null
-                            : (provider) => switch (provider) {
-                                SocialProvider.google =>
-                                  cubit.signInWithGoogle(),
-                                SocialProvider.apple => widget.onApple(),
-                              },
+                  child: ExcludeSemantics(
+                    excluding: compact,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: AppSpacing.xl,
+                      ),
+                      child: Entrance(
+                        motion: EntranceMotion.up,
+                        delay: FormEntrance.field(0),
+                        child: SocialSignIn(
+                          providers: providers,
+                          lastProvider: widget.lastProvider,
+                          signingInWith: state.signingInWith,
+                          onProvider: state.busy || compact
+                              ? null
+                              : (provider) => switch (provider) {
+                                  SocialProvider.google =>
+                                    cubit.signInWithGoogle(),
+                                  SocialProvider.apple => widget.onApple(),
+                                },
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
             SmoothSize(
               duration: AppMotion.fast,
               curve: AppMotion.out,
@@ -288,87 +315,136 @@ class _SignInPageState extends State<SignInPage> {
                 _ => const SizedBox(width: double.infinity),
               },
             ),
-            const SizedBox(height: AppSpacing.xl),
-            AnimatedOpacity(
-              opacity: withProvider ? _dimmed : 1,
-              duration: duration,
-              curve: AppMotion.out,
-              // A field taking the focus would fold the waiting button away.
-              child: IgnorePointer(
-                ignoring: withProvider,
-                child: AutofillGroup(
-                  onDisposeAction: AutofillContextAction.cancel,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Entrance(
-                        motion: EntranceMotion.up,
-                        delay: FormEntrance.field(1),
-                        child: AppTextField(
-                          label: 'account_field_email'.tr(),
-                          icon: AppIcon.mail,
-                          controller: _email,
-                          focusNode: _emailFocus,
-                          readOnly: state.busy,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          textDirection: TextDirection.ltr,
-                          autofillHints: const [AutofillHints.email],
-                          onChanged: cubit.emailChanged,
-                          onSubmitted: (_) => _passwordFocus.requestFocus(),
+            if (state.ways.email) ...[
+              const SizedBox(height: AppSpacing.xl),
+              AnimatedOpacity(
+                opacity: withProvider ? _dimmed : 1,
+                duration: duration,
+                curve: AppMotion.out,
+                // A field taking the focus would fold the waiting button
+                // away.
+                child: IgnorePointer(
+                  ignoring: withProvider,
+                  child: AutofillGroup(
+                    onDisposeAction: AutofillContextAction.cancel,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Entrance(
+                          motion: EntranceMotion.up,
+                          delay: FormEntrance.field(1),
+                          child: AppTextField(
+                            label: 'account_field_email'.tr(),
+                            icon: AppIcon.mail,
+                            controller: _email,
+                            focusNode: _emailFocus,
+                            readOnly: state.busy,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: state.byCode
+                                ? TextInputAction.send
+                                : TextInputAction.next,
+                            textDirection: TextDirection.ltr,
+                            autofillHints: const [AutofillHints.email],
+                            message: emailProblem == null
+                                ? null
+                                : FieldMessage(
+                                    emailProblem,
+                                    FieldMessageTone.error,
+                                  ),
+                            onChanged: cubit.emailChanged,
+                            onSubmitted: (_) => !state.byCode
+                                ? _passwordFocus.requestFocus()
+                                : state.canSubmit
+                                ? _submit()
+                                : FocusScope.of(context).unfocus(),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
-                      Entrance(
-                        motion: EntranceMotion.up,
-                        delay: FormEntrance.field(2),
-                        child: AppTextField(
-                          label: 'account_field_password'.tr(),
-                          icon: AppIcon.lock,
-                          controller: _password,
-                          focusNode: _passwordFocus,
-                          readOnly: state.busy,
-                          obscurable: true,
-                          keyboardType: TextInputType.visiblePassword,
-                          textInputAction: TextInputAction.done,
-                          textDirection: TextDirection.ltr,
-                          autofillHints: const [AutofillHints.password],
-                          shakeTrigger: state.wrongTries,
-                          onChanged: cubit.passwordChanged,
-                          onObscuredChanged: (hidden) =>
-                              setState(() => _passwordHidden = hidden),
-                          onSubmitted: (_) => state.canSubmit
-                              ? _submit()
-                              : FocusScope.of(context).unfocus(),
+                        // A code needs no password: the field folds away.
+                        SmoothSize(
+                          duration: AppMotion.fast,
+                          curve: AppMotion.out,
+                          alignment: AlignmentDirectional.topCenter,
+                          child: state.byCode
+                              ? const SizedBox(width: double.infinity)
+                              : Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    top: AppSpacing.lg + AppSpacing.xxs,
+                                  ),
+                                  child: Entrance(
+                                    motion: EntranceMotion.up,
+                                    delay: FormEntrance.field(2),
+                                    child: _passwordField(state, cubit),
+                                  ),
+                                ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Entrance(
-              motion: EntranceMotion.up,
-              delay: FormEntrance.field(3),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: state.busy
-                      ? null
-                      : () => widget.onForgotPassword(state.email.trim()),
-                  // The only way forward while locked: drawn stronger.
-                  style: TextButton.styleFrom(
-                    textStyle: state.locked
-                        ? context.texts.bodyStrong
-                        : context.texts.body,
-                  ),
-                  child: Text('sign_in_forgot'.tr()),
+              Entrance(
+                motion: EntranceMotion.up,
+                delay: FormEntrance.field(3),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (state.byCode && state.canUsePassword)
+                      TextButton(
+                        onPressed: state.busy
+                            ? null
+                            : () => cubit.useCode(false),
+                        style: link,
+                        child: Text('sign_in_with_password'.tr()),
+                      ),
+                    // ASSUMPTION(design): the way back to a code; the design
+                    // draws only «ادخل بكلمة المرور» (STATUS D-153).
+                    if (!state.byCode && state.canUseCode)
+                      TextButton(
+                        onPressed: state.busy
+                            ? null
+                            : () => cubit.useCode(true),
+                        style: link,
+                        child: Text('sign_in_with_code'.tr()),
+                      ),
+                    if (!state.byCode)
+                      TextButton(
+                        onPressed: state.busy
+                            ? null
+                            : () => widget.onForgotPassword(state.email.trim()),
+                        // The only way forward while locked: drawn stronger.
+                        style: TextButton.styleFrom(
+                          textStyle: state.locked
+                              ? context.texts.bodyStrong
+                              : context.texts.body,
+                        ),
+                        child: Text('sign_in_forgot'.tr()),
+                      ),
+                  ],
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),
     );
   }
+
+  Widget _passwordField(SignInState state, SignInCubit cubit) => AppTextField(
+    label: 'account_field_password'.tr(),
+    icon: AppIcon.lock,
+    controller: _password,
+    focusNode: _passwordFocus,
+    readOnly: state.busy,
+    obscurable: true,
+    keyboardType: TextInputType.visiblePassword,
+    textInputAction: TextInputAction.done,
+    textDirection: TextDirection.ltr,
+    autofillHints: const [AutofillHints.password],
+    shakeTrigger: state.wrongTries,
+    onChanged: cubit.passwordChanged,
+    onObscuredChanged: (hidden) => setState(() => _passwordHidden = hidden),
+    onSubmitted: (_) =>
+        state.canSubmit ? _submit() : FocusScope.of(context).unfocus(),
+  );
 }

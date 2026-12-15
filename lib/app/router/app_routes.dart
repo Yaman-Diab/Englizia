@@ -29,6 +29,10 @@ abstract final class AppRoutes {
   static const accountSuspended = '/account-suspended';
   static const signInWithProvider = '/sign-in/provider';
   static const trialCode = '/sign-in/trial-code';
+
+  /// «أدخل الرمز»: the code sent by email (N-33); opened with its
+  /// `EmailCodeArgs`.
+  static const emailCode = '/sign-in/email-code';
   static const forgotPassword = '/forgot-password';
   static const forgotPasswordSent = '/forgot-password/sent';
 

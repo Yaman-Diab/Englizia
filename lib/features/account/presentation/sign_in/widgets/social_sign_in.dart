@@ -6,20 +6,21 @@ import 'package:englizia/core/design_system/widgets/account_button.dart';
 import 'package:englizia/features/account/domain/entities/social_provider.dart';
 import 'package:flutter/material.dart';
 
-/// Apple (iOS only) and Google as equal ways in, the last one used badged,
-/// then "or" before the email form. The one signing in waits with a spinner
-/// for its mark.
+/// The providers as equal ways in, the last one used badged, then "or"
+/// before the email form. The one signing in waits with a spinner for its
+/// mark.
 class SocialSignIn extends StatelessWidget {
   const SocialSignIn({
-    required this.apple,
+    required this.providers,
     required this.lastProvider,
     required this.onProvider,
     this.signingInWith,
     super.key,
   });
 
-  /// Whether to offer Apple: on iOS only (requirements §27).
-  final bool apple;
+  /// The ways to offer, in order: Apple on iOS only (requirements §27), then
+  /// Google, each while the panel has it on.
+  final List<SocialProvider> providers;
   final SocialProvider? lastProvider;
 
   /// Null while signing in, by any way.
@@ -52,12 +53,10 @@ class SocialSignIn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Apple first, as on "save progress".
-        if (apple) ...[
-          button(SocialProvider.apple),
-          const SizedBox(height: AppSpacing.md),
+        for (final (i, provider) in providers.indexed) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.md),
+          button(provider),
         ],
-        button(SocialProvider.google),
         const SizedBox(height: AppSpacing.lg),
         ExcludeSemantics(
           child: Row(

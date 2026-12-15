@@ -22,6 +22,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_accounts.dart';
+import '../../../helpers/fake_settings_repository.dart';
 import '../../../helpers/pump_app.dart';
 
 void main() {
@@ -31,7 +32,12 @@ void main() {
   setUp(() => clock = DateTime.utc(2026, 10, 28, 12));
 
   SignInCubit cubitWith(FakeAccountRepository accounts, {String email = ''}) {
-    final cubit = SignInCubit(accounts, email: email, now: () => clock);
+    final cubit = SignInCubit(
+      accounts,
+      FakeSettingsRepository(),
+      email: email,
+      now: () => clock,
+    );
     addTearDown(cubit.close);
     return cubit;
   }
@@ -235,6 +241,7 @@ void main() {
             signedIn.add(session);
             signedInWith.add(provider);
           },
+          onCodeSent: (_, _) {},
           onApple: () => apples++,
           onForgotPassword: forgot.add,
           onCreateAccount: () => creates++,

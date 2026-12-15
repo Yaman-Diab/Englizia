@@ -19,6 +19,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/fake_accounts.dart';
+import '../../../../helpers/fake_settings_repository.dart';
 import '../../../../helpers/fakes.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -67,7 +68,11 @@ void main() {
       'continuing as a guest creates the account and hands its session on',
       () async {
         final accounts = FakeAccountRepository();
-        final cubit = SaveProgressCubit(accounts, connectivity);
+        final cubit = SaveProgressCubit(
+          accounts,
+          connectivity,
+          FakeSettingsRepository(),
+        );
         addTearDown(cubit.close);
 
         await cubit.continueAsGuest(answers: _adult);
@@ -84,6 +89,7 @@ void main() {
           guestResults: const [Err(NetworkFailure()), Ok(guestTokens)],
         ),
         connectivity,
+        FakeSettingsRepository(),
       );
       addTearDown(cubit.close);
 
@@ -100,7 +106,11 @@ void main() {
       final accounts = FakeAccountRepository(
         googleResults: const [Ok(newGoogleSession)],
       );
-      final cubit = SaveProgressCubit(accounts, connectivity);
+      final cubit = SaveProgressCubit(
+        accounts,
+        connectivity,
+        FakeSettingsRepository(),
+      );
       addTearDown(cubit.close);
 
       await cubit.continueWithGoogle(answers: _adult);
@@ -118,6 +128,7 @@ void main() {
       final cubit = SaveProgressCubit(
         FakeAccountRepository(googleResults: const [Ok(null)]),
         connectivity,
+        FakeSettingsRepository(),
       );
       addTearDown(cubit.close);
 
@@ -131,7 +142,11 @@ void main() {
       final accounts = FakeAccountRepository(
         googleResults: const [Err(ProviderFailure()), Ok(googleSession)],
       );
-      final cubit = SaveProgressCubit(accounts, connectivity);
+      final cubit = SaveProgressCubit(
+        accounts,
+        connectivity,
+        FakeSettingsRepository(),
+      );
       addTearDown(cubit.close);
 
       await cubit.continueWithGoogle(answers: _adult);
@@ -145,7 +160,11 @@ void main() {
     });
 
     test('follows the connection', () async {
-      final cubit = SaveProgressCubit(FakeAccountRepository(), connectivity);
+      final cubit = SaveProgressCubit(
+        FakeAccountRepository(),
+        connectivity,
+        FakeSettingsRepository(),
+      );
       addTearDown(cubit.close);
       await cubit.start();
       expect(cubit.state.online, isTrue);
@@ -168,6 +187,7 @@ void main() {
       final cubit = SaveProgressCubit(
         accounts ?? FakeAccountRepository(),
         connectivity,
+        FakeSettingsRepository(),
       );
       addTearDown(cubit.close);
       await cubit.start();

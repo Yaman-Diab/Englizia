@@ -29,10 +29,14 @@ import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/account/domain/entities/password_link.dart';
 import 'package:englizia/features/account/domain/entities/social_provider.dart';
+import 'package:englizia/features/account/domain/entities/social_session.dart';
 import 'package:englizia/features/account/domain/repositories/account_repository.dart';
 import 'package:englizia/features/account/presentation/account/cubit/account_cubit.dart';
 import 'package:englizia/features/account/presentation/check_email/cubit/check_email_cubit.dart';
 import 'package:englizia/features/account/presentation/check_email/pages/check_email_page.dart';
+import 'package:englizia/features/account/presentation/email_code/cubit/email_code_cubit.dart';
+import 'package:englizia/features/account/presentation/email_code/email_code_args.dart';
+import 'package:englizia/features/account/presentation/email_code/pages/email_code_page.dart';
 import 'package:englizia/features/account/presentation/forgot_password/cubit/forgot_password_cubit.dart';
 import 'package:englizia/features/account/presentation/forgot_password/pages/forgot_password_page.dart';
 import 'package:englizia/features/account/presentation/new_password/cubit/new_password_cubit.dart';
@@ -466,7 +470,7 @@ GoRouter createAppRouter(
             create: (_) => sl<SignUpCubit>(
               param1: upgrading,
               param2: upgrading ? null : path,
-            ),
+            )..start(),
             child: SignUpPage(
               onCreated: (account, name) async {
                 if (!upgrading) {
@@ -476,6 +480,15 @@ GoRouter createAppRouter(
                 // Pushed over home, which the guard leaves as it is.
                 if (context.mounted) context.go(AppRoutes.home);
               },
+              onCodeSent: (email, name, sent) => context.push(
+                AppRoutes.emailCode,
+                extra: EmailCodeArgs(
+                  email: email,
+                  sent: sent,
+                  name: name,
+                  answers: upgrading ? null : path,
+                ),
+              ),
               onSignIn: (email) => context.push(AppRoutes.signIn, extra: email),
               onBack: () => context.pop(),
             ),
@@ -614,7 +627,9 @@ GoRouter createAppRouter(
                 final PasswordChangedArgs args => args.email,
                 _ => '',
               },
-            ),
+              // A password just set is the way in.
+              param2: state.extra is PasswordChangedArgs,
+            )..start(),
             child: SignInPage(
               lastProvider: SocialProvider.values
                   .asNameMap()[settings.lastSignInMethod],
@@ -628,6 +643,10 @@ GoRouter createAppRouter(
                 // Pushed over home for a guest, which the guard leaves.
                 if (context.mounted) context.go(AppRoutes.home);
               },
+              onCodeSent: (email, sent) => context.push(
+                AppRoutes.emailCode,
+                extra: EmailCodeArgs(email: email, sent: sent),
+              ),
               onApple: () => context.push(AppRoutes.signInWithProvider),
               onForgotPassword: (email) =>
                   context.push(AppRoutes.forgotPassword, extra: email),
@@ -639,6 +658,29 @@ GoRouter createAppRouter(
               onBack: () => context.pop(),
               onTrialCode: () => context.push(AppRoutes.trialCode),
               onSuspended: () => context.push<void>(AppRoutes.accountSuspended),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.emailCode,
+        // Its code is in memory only: a page restored without it starts
+        // from sign-in.
+        redirect: (_, state) =>
+            state.extra is EmailCodeArgs ? null : AppRoutes.signIn,
+        builder: (context, state) {
+          final args = state.extra! as EmailCodeArgs;
+          return BlocProvider(
+            create: (_) => sl<EmailCodeCubit>(param1: args),
+            child: EmailCodePage(
+              onSignedIn: (account) => _signedInWithoutPassword(
+                context,
+                account,
+                way: _byEmail,
+                path: args.answers,
+                name: args.name ?? '',
+              ),
+              onChangeEmail: () => context.pop(),
             ),
           );
         },
@@ -1450,6 +1492,31 @@ void _accountCreated(
       : AppRoutes.onboardingPreparing,
   extra: PreparingArgs(path: path, session: session, name: name),
 );
+
+/// Signed in by a code or Telegram's bot (N-33), [way] remembered for the
+/// badge. As for Google: a new account, or one with no plan, took the
+/// onboarding [path] and goes on to "preparing"; a guest's own account,
+/// upgraded, keeps what the phone holds; any other goes home.
+Future<void> _signedInWithoutPassword(
+  BuildContext context,
+  SocialSession account, {
+  required String way,
+  OnboardingPath? path,
+  String name = '',
+}) async {
+  await sl<SettingsStorageService>().setLastSignInMethod(way);
+  if (!context.mounted) return;
+  final session = sl<AppSessionController>();
+  if (account.keptGuest) {
+    await session.upgrade(account.tokens);
+  } else if (path != null && (account.isNewAccount || account.tookAnswers)) {
+    return _accountCreated(context, path, account.tokens, name: name);
+  } else {
+    await session.signIn(account.tokens);
+  }
+  // Pushed over home for a guest, which the guard leaves.
+  if (context.mounted) context.go(AppRoutes.home);
+}
 
 /// Opens the step after [from] on the learner's path, if there is one,
 /// handing the path on.

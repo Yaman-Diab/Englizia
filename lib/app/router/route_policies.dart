@@ -32,6 +32,7 @@ const routePolicies = <String, RoutePolicy>{
   AppRoutes.accountDeleted: RoutePolicy.public,
   AppRoutes.signInWithProvider: RoutePolicy.withoutAccount,
   AppRoutes.trialCode: RoutePolicy.withoutAccount,
+  AppRoutes.emailCode: RoutePolicy.withoutAccount,
   // A recovery link can open these on a phone that is signed in.
   AppRoutes.forgotPassword: RoutePolicy.public,
   AppRoutes.forgotPasswordSent: RoutePolicy.public,

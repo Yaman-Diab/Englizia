@@ -121,7 +121,8 @@ class SaveProgressPage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              if (Theme.of(context).platform == TargetPlatform.iOS) ...[
+              if (Theme.of(context).platform == TargetPlatform.iOS &&
+                  state.ways.apple) ...[
                 AccountButton(
                   label: 'onboarding_save_apple'.tr(),
                   mark: const BrandMarkView(BrandMark.apple),
@@ -129,34 +130,38 @@ class SaveProgressPage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              AccountButton(
-                label: google
-                    ? 'sign_in_signing_in'.tr()
-                    : 'onboarding_save_google'.tr(),
-                mark: const BrandMarkView(BrandMark.google),
-                isLoading: google,
-                onPressed: enabled
-                    ? () => context
-                          .read<SaveProgressCubit>()
-                          .continueWithGoogle(answers: path)
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AccountButton(
-                label: 'onboarding_save_email'.tr(),
-                mark: AppIconView(
-                  AppIcon.mail,
-                  color: context.colors.textSecondary,
+              if (state.ways.google) ...[
+                AccountButton(
+                  label: google
+                      ? 'sign_in_signing_in'.tr()
+                      : 'onboarding_save_google'.tr(),
+                  mark: const BrandMarkView(BrandMark.google),
+                  isLoading: google,
+                  onPressed: enabled
+                      ? () => context
+                            .read<SaveProgressCubit>()
+                            .continueWithGoogle(answers: path)
+                      : null,
                 ),
-                onPressed: create(AccountProvider.email),
-              ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (state.ways.email)
+                AccountButton(
+                  label: 'onboarding_save_email'.tr(),
+                  mark: AppIconView(
+                    AppIcon.mail,
+                    color: context.colors.textSecondary,
+                  ),
+                  onPressed: create(AccountProvider.email),
+                ),
               const SizedBox(height: AppSpacing.xs),
-              AppButton(
-                label: 'onboarding_save_later'.tr(),
-                variant: AppButtonVariant.text,
-                isLoading: state.creatingGuest,
-                onPressed: enabled ? () => _later(context) : null,
-              ),
+              if (state.ways.guest)
+                AppButton(
+                  label: 'onboarding_save_later'.tr(),
+                  variant: AppButtonVariant.text,
+                  isLoading: state.creatingGuest,
+                  onPressed: enabled ? () => _later(context) : null,
+                ),
               LegalLine(onTerms: onTerms, onPrivacy: onPrivacy),
             ],
           ),
