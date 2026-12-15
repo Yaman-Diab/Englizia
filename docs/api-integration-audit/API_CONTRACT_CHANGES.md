@@ -64,7 +64,7 @@ The dev server's document of 2026-12-14 against the copy the app was built on (`
 | `reading_comprehension` | `{passage {titleEn, textEn, audioMediaId}, items[{prompt, options[], explanationAr}]}` | `{choices[]}` | `{choices[]}`, one answer for the whole question |
 | `speak_answer` | `{promptEn, promptAudioMediaId, allowTyping}` | `{modelAnswerEn}` | `{text, typed}` |
 
-No lesson on the dev server has any of the five yet (the 23 of the three demo tracks that were opened, read at version 0.5.0), so their shapes come from the document alone.
+Two lessons of the dev server have them (General A2, unit 1, lessons 3 and 4), which the backend named on 2026-12-15: the audit had read only the lessons the maps show. The app reads both with every question (`test/fixtures/api/app_lesson_templates_050.json`, `app_lesson_speak_answer.json`).
 
 ## Seen on the dev server
 
@@ -94,3 +94,4 @@ Tried on 2026-12-14 with throwaway guest accounts, each deleted afterwards. Noth
 | `POST /app/speak-answers` with a choice question | `422 attempt.not_speak_answer` |
 | `POST /app/me/onboarding`, then the same again | `200`, then `409 onboarding.already_done` |
 | `PUT …/level`, from one grade to another | `200` with the enrollment |
+| A lesson's other questions answered and its spoken ones not, the judging off (2026-12-15) | `in_progress`; the spoken ones sent as `{skipped: true}` complete it, `best.questionCount` 2 |

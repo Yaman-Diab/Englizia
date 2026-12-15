@@ -20,6 +20,7 @@ import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dar
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/fake_content_reports.dart';
 import '../../../helpers/fake_http_adapter.dart';
 import 'spec_templates.dart';
@@ -74,6 +75,7 @@ class _Server {
       (attempt) => attemptResult(attempt['clientAttemptId']);
   List<Map<String, Object?>> graded = const [];
   var serverTime = '2026-12-14T10:00:00.000Z';
+  Map<String, Object?> lesson = specLesson();
 
   List<Map<String, Object?>> calls(String path) => [
     for (final request in adapter.requests)
@@ -128,7 +130,7 @@ class _Server {
         200,
         body: data({'run': run}),
       ),
-      _ => FakeResponse(200, body: data(specLesson())),
+      _ => FakeResponse(200, body: data(lesson)),
     };
   }
 }
@@ -830,6 +832,160 @@ void main() {
         server.calls(ApiEndpoints.sync).single.containsKey('lastSyncAt'),
         isFalse,
       );
+    });
+
+    group('a lesson of the dev server’s, with the judging off', () {
+      // `demo-gen-a2-u01-l04`: a choice, two spoken answers, an order.
+      final real = asJsonMap(apiFixture('app_lesson_speak_answer')['data']);
+      final questions = [
+        for (final question in real.readList('questions')!) asJsonMap(question),
+      ];
+      String idOf(String template) => questions
+          .firstWhere((question) => question['template'] == template)
+          .readString('versionId')!;
+      final spoken = [
+        for (final question in questions)
+          if (question['template'] == 'speak_answer') question['versionId'],
+      ];
+
+      setUp(() {
+        server
+          ..lesson = real
+          ..grading = false;
+      });
+
+      List<Map<String, Object?>> sent() => [
+        for (final call in server.calls(ApiEndpoints.sync))
+          for (final attempt in call.readList('attempts')!) asJsonMap(attempt),
+      ];
+
+      test('the spoken questions aren’t shown, and go as skipped with the '
+          'run’s first answer, once: the server completes a lesson when every '
+          'question of it is answered (tried on the dev server)', () async {
+        expect((await open()).exercises, hasLength(2));
+
+        await repository.saveAttempt(
+          attempt(idOf('multiple_choice'), const ChoiceDraft('a')),
+        );
+        await settle();
+        await repository.saveAttempt(
+          attempt(
+            idOf('word_order'),
+            const SequenceDraft([
+              WordChip(id: 'c0', text: 'We'),
+              WordChip(id: 'c1', text: 'watched'),
+              WordChip(id: 'c2', text: 'a'),
+              WordChip(id: 'c3', text: 'film'),
+              WordChip(id: 'c4', text: 'last'),
+              WordChip(id: 'c5', text: 'night'),
+            ], needed: 6),
+          ),
+        );
+        await settle();
+
+        final all = sent();
+        final skipped = [
+          for (final attempt in all)
+            if (asJsonMap(attempt['answer'])['skipped'] == true) attempt,
+        ];
+        expect(skipped.map((a) => a['questionVersionId']), spoken);
+        expect(all.map((a) => a['runId']).toSet(), hasLength(1));
+        expect(all, hasLength(4));
+        expect(
+          verdicts.where((verdict) => spoken.contains(verdict.questionId)),
+          isEmpty,
+          reason: 'what the learner didn’t see has no marking to show',
+        );
+      });
+
+      test('with the judging on they are shown, and none goes skipped by '
+          'itself', () async {
+        server.grading = true;
+        expect((await open()).exercises, hasLength(4));
+
+        await repository.saveAttempt(
+          attempt(idOf('multiple_choice'), const ChoiceDraft('a')),
+        );
+        await settle();
+
+        expect(sent(), hasLength(1));
+      });
+    });
+
+    group('a matching of the dev server’s', () {
+      // A kids' story's: cat, dog and bird to their pictures, the key 0, 1, 2.
+      final real = asJsonMap(apiFixture('app_lesson_kids_grammar')['data']);
+      final matchingId = [
+        for (final question in real.readList('questions')!)
+          if (asJsonMap(question)['template'] == 'matching')
+            asJsonMap(question).readString('versionId'),
+      ].single!;
+      const all = {'cat', 'dog', 'bird'};
+
+      setUp(() => server.lesson = real);
+
+      List<Map<String, Object?>> sent() => [
+        for (final attempt
+            in server.calls(ApiEndpoints.sync).single.readList('attempts')!)
+          asJsonMap(attempt),
+      ];
+
+      test('with a mistake goes as the first try, then as the key a moment '
+          'after in the same run, which earns a right answer’s after a '
+          'mistake (the backend, 2026-12-15)', () async {
+        server.onSync = (attempt) => attemptResult(
+          attempt['clientAttemptId'],
+          correct:
+              asJsonMap(attempt['answer'])['pairs'].toString() == '[0, 1, 2]',
+          xp: asJsonMap(attempt['answer'])['pairs'].toString() == '[0, 1, 2]'
+              ? 1
+              : 0,
+        );
+        await open();
+        await repository.saveAttempt(
+          attempt(
+            matchingId,
+            const PairsDraft(
+              total: 3,
+              matched: all,
+              mistakes: {'cat'},
+              wrong: {'cat': 'dog'},
+            ),
+          ),
+        );
+        await settle();
+
+        final [first, key] = sent();
+        expect(asJsonMap(first['answer'])['pairs'], [1, 0, 2]);
+        expect(asJsonMap(key['answer'])['pairs'], [0, 1, 2]);
+        expect(key['questionVersionId'], matchingId);
+        expect(key['runId'], first['runId']);
+        expect(key['clientAttemptId'], isNot(first['clientAttemptId']));
+        expect(
+          DateTime.parse(
+            key['clientCreatedAt']! as String,
+          ).isAfter(DateTime.parse(first['clientCreatedAt']! as String)),
+          isTrue,
+          reason: 'at the same moment the server would count the key first',
+        );
+        expect(
+          verdicts.map((verdict) => verdict.correct),
+          [isFalse],
+          reason: 'the key’s marking would make the first try right',
+        );
+      });
+
+      test('with none goes once, as the key', () async {
+        await open();
+        await repository.saveAttempt(
+          attempt(matchingId, const PairsDraft(total: 3, matched: all)),
+        );
+        await settle();
+
+        expect(sent().map((a) => asJsonMap(a['answer'])['pairs']), [
+          [0, 1, 2],
+        ]);
+      });
     });
 
     test('skipped, it goes as skipped', () async {

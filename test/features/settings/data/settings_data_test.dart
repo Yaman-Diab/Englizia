@@ -210,26 +210,11 @@ void main() {
     );
   });
 
-  test('GET /api/v1/app/settings', () async {
-    final adapter = FakeHttpAdapter(
-      (_) => FakeResponse(200, body: exampleBody),
-    );
-    final client = ApiClient(
-      Dio(BaseOptions(baseUrl: 'https://api.test'))
-        ..httpClientAdapter = adapter,
-    );
-
-    final settings = await SettingsRemoteDataSourceImpl(client).getSettings();
-
-    expect(adapter.requests.single.path, '/api/v1/app/settings');
-    expect(settings.entity, testSettings);
-  });
-
-  group('while the server has no settings', () {
+  group('the settings, bundled with system/config\u2019s', () {
     late Map<String, FakeResponse> answers;
     late FakeHttpAdapter adapter;
 
-    SettingsRemoteDataSourceImpl source({bool bundled = true}) {
+    SettingsRemoteDataSourceImpl source() {
       adapter = FakeHttpAdapter(
         (request) => answers[request.path] ?? const FakeResponse(500, body: {}),
       );
@@ -238,21 +223,12 @@ void main() {
           Dio(BaseOptions(baseUrl: 'https://api.test'))
             ..httpClientAdapter = adapter,
         ),
-        bundled: bundled ? _DiskBundle() : null,
+        bundled: _DiskBundle(),
       );
     }
 
-    const missing = FakeResponse(
-      404,
-      body: {
-        'statusCode': 404,
-        'error': {'code': 'route.not_found'},
-      },
-    );
-
     setUp(() {
       answers = {
-        '/api/v1/app/settings': missing,
         '/api/v1/app/system/config': FakeResponse(
           200,
           body: jsonDecode(
@@ -262,9 +238,13 @@ void main() {
       };
     });
 
-    test('onboarding reads the bundled ones', () async {
+    test('onboarding reads the bundled ones, asking the server only for '
+        'system/config: it has no settings of their own', () async {
       final settings = await source().getSettings();
 
+      expect(adapter.requests.map((r) => r.path), [
+        '/api/v1/app/system/config',
+      ]);
       expect(settings.entity.challenge, testSettings.challenge);
       expect(settings.entity.reminder, testSettings.reminder);
       expect(settings.entity.dailyGoal.defaultMinutes, 10);
@@ -433,17 +413,10 @@ void main() {
       expect(goal.options.single.label.en, 'Regular');
     });
 
-    test('another failure is still one', () async {
-      answers['/api/v1/app/settings'] = const FakeResponse(500, body: {});
+    test('system/config failing is a failure', () async {
+      answers['/api/v1/app/system/config'] = const FakeResponse(500, body: {});
 
       await expectLater(source().getSettings(), throwsA(isA<ApiException>()));
-    });
-
-    test('with nothing bundled, the server\u2019s answer stands', () async {
-      await expectLater(
-        source(bundled: false).getSettings(),
-        throwsA(isA<ApiException>()),
-      );
     });
   });
 

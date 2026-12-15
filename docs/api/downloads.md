@@ -51,9 +51,9 @@ A video that can't be kept fails that lesson's download, and the lesson stays a 
 
 `403` or `404` when the lesson isn't offered for download (not published, not the learner's, or downloads are off for it): the app says «هذا الدرس غير متاح للتنزيل», and removes a download that had run out. The common errors otherwise.
 
-## The panel's limits: `downloads` in `GET /api/v1/app/settings`
+## The panel's limits: `downloads`, proposed
 
-Read with the rest of the effective settings ([settings.md](settings.md)). Every number is the panel's; with `enabled` false, or any required one missing, the app shows nothing about downloads.
+Proposed with the effective settings, which the server won't have (the backend, 2026-12-15, [settings.md](settings.md)): where the limits come from is asked again, as `system/config` has none (STATUS D-119). Every number is the panel's; with `enabled` false, or any required one missing, the app shows nothing about downloads.
 
 ```json
 "downloads": {

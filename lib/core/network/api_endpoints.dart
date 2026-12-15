@@ -60,8 +60,6 @@ abstract final class ApiEndpoints {
   static const placement = '/api/v1/app/placement';
   // Confirmed in docs/api/openapi.json.
   static const placementSessions = '/api/v1/app/placement/sessions';
-  // ASSUMPTION(api): docs/api/settings.md.
-  static const settings = '/api/v1/app/settings';
   // Confirmed in docs/api/openapi.json; answered without a session.
   static const systemConfig = '/api/v1/app/system/config';
 

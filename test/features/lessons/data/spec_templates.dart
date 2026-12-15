@@ -1,6 +1,7 @@
 /// A lesson of the five templates of the app's 0.5.0, written from the
-/// server's document (`docs/api/openapi.json`, 2026-12-14): no lesson of the
-/// dev server has one yet, so none of this was answered by it.
+/// server's document (`docs/api/openapi.json`, 2026-12-14). The dev server's
+/// own are `test/fixtures/api/app_lesson_templates_050.json` and
+/// `app_lesson_speak_answer.json`.
 const translationId = '00000000-0000-7000-8000-000000000001';
 const correctionId = '00000000-0000-7000-8000-000000000002';
 const dialogueId = '00000000-0000-7000-8000-000000000003';

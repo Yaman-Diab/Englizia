@@ -1,9 +1,11 @@
 # Effective settings
 
-Status: **proposed**, and not on the server until v0.5: where the effective settings will live isn't decided (the backend's answers of 2026-11-23, settings.md 1). Until then the server answers `GET /api/v1/app/settings` with `404 route.not_found`, and the app reads the bundled ones in its place (`assets/mock/settings/effective.json`), with the goals and the streak challenges `system/config` offers in the bundled ones' place (`dailyGoalOptions`, `streakGoalOptions`: their values, Arabic names and default; `labelEn` is coming, and until then the bundled option of the same value lends its English name): onboarding's goal, challenge and reminder and the settings' goal and reminder run on them, as the backend asks. The bundled `downloads` group is left out against the server, which has no call for a lesson's files: downloads are off there ([downloads.md](downloads.md)). Mock mode serves the same file. `system/config` below is live.
+Status: **not built, and won't be** (the backend, 2026-12-15): what the panel sets is in `GET /api/v1/app/system/config` (below), and what it doesn't edit (a lesson's length, the challenge's question, the reminder's times) stays the app's. The app asks for no settings: it reads the bundled ones (`assets/mock/settings/effective.json`), with the goals and the streak challenges `system/config` offers in the bundled ones' place (`dailyGoalOptions`, `streakGoalOptions`: their values, Arabic names and default; `labelEn` is coming, and until then the bundled option of the same value lends its English name): onboarding's goal, challenge and reminder and the settings' goal and reminder run on them, as the backend asks. The bundled `downloads` group is left out against the server, which has no call for a lesson's files: downloads are off there ([downloads.md](downloads.md)). Mock mode serves the same file. `system/config` below is live.
 Requirements: server doc §17.1 (inheritance and reading), §17.7 (motivation), §17.8 (notifications), §19.2 ("the app reads the effective settings on open and caches them"; the app versions); student doc §4.2 (reminder step) and §20.
 
 ## `GET /api/v1/app/settings`
+
+The shape the app proposed, kept as the bundled file's own: the server won't serve it.
 
 The global settings after inheritance, as the app needs them before any track is chosen. Available without a token, since onboarding runs before sign-up. Grouped by the panel's sections; each app version reads the groups it knows and ignores the rest, so the response grows with each version (§19.2). Track, level and lesson values arrive with those resources (`docs/api/tracks.md`).
 
@@ -105,9 +107,9 @@ A version that isn't a release number (a build `+12` or a tag `-beta` is ignored
 
 ## Questions for the backend team
 
-1. Confirm the path, the grouping and that it is available without a token.
+1. Answered (2026-12-15): no settings call; `system/config` has what the panel sets.
 2. Answered by `system/config` (2026-12-14): the reminder's text has `{الدقائق}` in Arabic and `{minutes}` in English.
-3. Is `averageLessonMinutes` acceptable as a setting (or should the app count lessons another way)? The weekly total is minutes × 7.
+3. Answered (2026-12-15): a lesson's length isn't the panel's, and stays the app's. The weekly total is minutes × 7.
 4. Times are phone-local "HH:mm" (the learner's time zone), not UTC instants. Confirm, and how the chosen time is sent back with the account (§4.3).
 5. Answered in part by the dev server's `system/config` (2026-12-03): the goals and the streak challenges are there with their Arabic names and default. Their English names came beside them (`labelEn`, seen 2026-12-06: `test/fixtures/api/app_system_config_labels_en.json`). Still asked: a lesson's length, the challenge's question and the reminder times. Until then those three come from the settings bundled with the app.
 6. «شارك التطبيق» shares `storeUrl`, which is this platform's store only. Could `system/config` carry one link for both stores (a web page that sends each phone to its own)?

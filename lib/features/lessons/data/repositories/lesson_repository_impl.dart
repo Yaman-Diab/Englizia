@@ -413,12 +413,89 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   Future<String> saveAttempt(ExerciseAttempt attempt) async {
     final id = SettingsStorageService.randomId();
     final whole = await _wholeAnswer(attempt);
-    final entry = whole == null ? null : await _entryOf(whole, id);
+    if (whole == null) return id;
+    final fresh = !_store().runs.containsKey(whole.lessonId);
+    final at = _now();
+    final entry = await _entryOf(whole, id, at: at);
     if (entry == null) return id;
-    await _queue(entry);
+    final key = await _keyAfter(whole, entry, at);
+    final unshown = fresh
+        ? await _unshown(whole)
+        : const <Map<String, Object?>>[];
+    // Read the queue only after the last await: a send settling meanwhile
+    // would otherwise be written back and go twice.
+    await _keepAnswers(_answers()..addAll([entry, ?key, ...unshown]));
     unawaited(sendSaved());
     return id;
   }
+
+  /// A matching's pairs end right, as each is corrected when made, while the
+  /// server marks the first try: one with a mistake goes as that, then as the
+  /// key, a moment later in the same run, which earns what a right answer
+  /// after a mistake does (the backend, 2026-12-15). Null with no mistake.
+  Future<Map<String, Object?>?> _keyAfter(
+    ExerciseAttempt attempt,
+    Map<String, Object?> first,
+    DateTime at,
+  ) async {
+    final draft = attempt.draft;
+    if (draft is! PairsDraft || draft.wrong.isEmpty) return null;
+    final key = ExerciseAttempt(
+      lessonId: attempt.lessonId,
+      lessonVersion: attempt.lessonVersion,
+      questionId: attempt.questionId,
+      draft: PairsDraft(total: draft.total, matched: draft.matched),
+      hinted: attempt.hinted,
+    );
+    final entry = await _entryOf(
+      key,
+      SettingsStorageService.randomId(),
+      at: at.add(const Duration(milliseconds: 1)),
+    );
+    final sent = jsonEncode(asJsonMap(first['request'])['answer']);
+    if (entry == null ||
+        jsonEncode(asJsonMap(entry['request'])['answer']) == sent) {
+      return null;
+    }
+    return {...entry, _silent: true};
+  }
+
+  /// The questions a run of a lesson of the server's has and the learner isn't
+  /// shown, each sent as skipped once at the run's start: the server completes
+  /// a lesson when every question of it is answered, and counts a skipped one
+  /// neither way. Only a spoken answer, while the assistant doesn't judge.
+  Future<List<Map<String, Object?>>> _unshown(ExerciseAttempt attempt) async {
+    final lesson = _opened[attempt.lessonId] ?? _keptModel(attempt.lessonId);
+    final own = lesson?.own;
+    if (lesson == null ||
+        own == null ||
+        !isServerLesson(lesson.json) ||
+        (own.readBool('aiReviewEnabled') ?? false)) {
+      return const [];
+    }
+    return [
+      for (final question in own.readList('exercises') ?? const <Object?>[])
+        if (question is Map &&
+            question['template'] == 'speakAnswer' &&
+            question['id'] is String)
+          if (await _entryOf(
+                ExerciseAttempt(
+                  lessonId: attempt.lessonId,
+                  lessonVersion: attempt.lessonVersion,
+                  questionId: question['id']! as String,
+                  draft: const SkippedDraft(),
+                  hinted: false,
+                ),
+                SettingsStorageService.randomId(),
+              )
+              case final entry?)
+            {...entry, _silent: true},
+    ];
+  }
+
+  /// Marks an answer the learner didn't give as one: the server's marking of
+  /// it is neither shown nor taken, its points are.
+  static const _silent = 'silent';
 
   /// A choice in a text waits on the phone for the text's other questions:
   /// to the server they are one question, with one answer. Null until it is
@@ -472,8 +549,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   /// when the server has no such answer.
   Future<Map<String, Object?>?> _entryOf(
     ExerciseAttempt attempt,
-    String id,
-  ) async {
+    String id, {
+    DateTime? at,
+  }) async {
     final lessonId = attempt.lessonId;
     final lesson = _opened[lessonId] ?? _keptModel(lessonId);
     if (lesson == null) return null;
@@ -490,7 +568,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       lesson: lesson.own,
       attemptId: id,
       runId: store.runs[lessonId]!,
-      at: _now(),
+      at: at ?? _now(),
     );
     // A template the server doesn't mark is neither kept nor sent.
     if (request == null) return null;
@@ -1291,6 +1369,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
           if (result.xp case final xp? when xp > 0) {
             store.addPoints(lessonId, request.readString('runId'), xp);
           }
+          if (entry[_silent] == true) continue;
           if (_verdictOf(result, lessonId, questionId) case final verdict?) {
             verdicts.add(verdict);
             _mark(store, verdict);

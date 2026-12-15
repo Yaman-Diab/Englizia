@@ -78,6 +78,14 @@ Found by reading each call from the screen to the server's document, and by tryi
 - **Where:** `lib/features/practice/data/datasources/practice_remote_data_source.dart` (`getBank`).
 - **What happens:** «كلماتي» and «العب بكلماتي» ask for the bank without `kids=true`, so a child whose account has another track too sees that track's words among theirs, some with no picture.
 
+### I-24 A lesson with a spoken question never ends while the judging is off
+
+**Fixed** after the backend's answers of 2026-12-15 (IMPLEMENTATION_REPORT.md).
+
+- **Where:** `lib/features/lessons/data/repositories/lesson_repository_impl.dart` (`saveAttempt`), `exercise_model.dart` (`speakAnswer` left out while `aiEnabled.grading` is false).
+- **What happens:** the app doesn't show a `speak_answer` the server can't judge, and sent nothing for it, while the server completes a lesson only when each question is answered. On the dev server General A2's lesson 4 stayed `in_progress` with its other two answered.
+- **Now:** each goes as `{skipped: true}` with the run's first answer, and the lesson completes (tried there).
+
 ### I-23 A choice with no blank is left out, and its lesson never ends
 
 **Fixed** (`52bf960`).
@@ -88,7 +96,13 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 ### I-22 A kids' lesson of the server's doesn't open
 
-**Open:** the owner's decision (STATUS D-133).
+**Open:** the backend answered (2026-12-15): every template drawn in kids' sizes. It waits for the owner's word, then the work (STATUS D-133).
+
+### I-26 The goal's reminder and the streak at risk aren't scheduled
+
+**Open:** a new package (STATUS D-151).
+
+- **What happens:** the server sends a teacher's reply only (the backend, 2026-12-15); the other two are the app's to schedule on the phone, and the app schedules nothing. The app's notes had them as the server's.
 
 - **Where:** `lib/features/lessons/data/models/server_lesson.dart` (no `kids` part is made of the server's content), `lesson_paths.dart` (`kidsOf`).
 - **What happens:** the kids' track's map shows its lessons, and opening one shows the kids' failed state. The five contents are on the dev server: a grammar video, a story, a song, a vocabulary lesson and, new, a written conversation.
@@ -103,9 +117,17 @@ Found by reading each call from the screen to the server's document, and by tryi
 - **Where:** `lib/features/settings/data/datasources/settings_remote_data_source.dart` (the bundled settings).
 - **The server's:** `system/config.notifications`: the goal reminder's title and text in both languages, the streak's, the quiet hours and whether the teacher's reply is sent.
 
+### I-25 A matching with a mistake earns nothing
+
+**Fixed** after the backend's answers of 2026-12-15 (IMPLEMENTATION_REPORT.md).
+
+- **Where:** `lesson_repository_impl.dart`, `exercise_cubit.dart` (`earned`).
+- **What happens:** the first wrong try went alone, so the learner got none of `laterCorrect`, which the server gives a right answer after a mistake in the same run.
+- **Now:** the key goes after it, its marking not taken on the phone, and the sheet shows the point.
+
 ### I-12 Every start asks for settings the server doesn't have
 
-**Open:** the backend's endpoint (STATUS D-125).
+**Fixed** after the backend's answers of 2026-12-15: it won't be built, so the app no longer asks (STATUS D-125).
 
 - **Where:** `settings_remote_data_source.dart` (`GET /app/settings`, answered `404 route.not_found`).
 - **What happens:** one wasted call a session, then the bundled settings. Known, STATUS D-125: the backend asked for it until its own arrives.
@@ -125,13 +147,13 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 ### I-15 No way to add or remove a way into the account
 
-**Open:** no design (STATUS D-150).
+**Open:** design 12.04, in the designer's next batch (STATUS D-150).
 
 - **The server's:** adding a password, linking Google, unlinking. No screen is designed.
 
 ### I-16 A child's name and age can't be changed
 
-**Open:** no design (STATUS D-150).
+**Open:** design 15.21, in the designer's next batch (STATUS D-150).
 
 - **The server's:** `PUT /app/enrollments/{trackId}/child`. No screen is designed.
 
@@ -143,7 +165,7 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 ### I-18 «انضم» to another track opens a placeholder
 
-**Open:** no design (STATUS D-090).
+**Open:** no design; the server makes a joined track the active one (the backend, 2026-12-15; STATUS D-090).
 
 - `POST /app/enrollments` is live; the steps of each kind of entry have no design, `docs/api/me.md`.
 
@@ -159,7 +181,7 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 **Open**, small: the whole answer is right, only larger (STATUS D-124, D-139).
 
-- The map, a lesson, the word bank and the mistake bank answer `304`; the app asks for each whole. Known, STATUS D-124 and D-139.
+- The map, a lesson, the word bank and the mistake bank answer `304`; the app asks for each whole. Known, STATUS D-124 and D-139. The backend recommends it for those four, not urgently (2026-12-15).
 
 ### I-21 Paths proposed by the app and never built
 
