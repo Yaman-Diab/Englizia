@@ -32,17 +32,17 @@ The app against the dev server's App API document of 2026-12-14, on the branch `
 | | Found | Fixed | Open |
 |---|---|---|---|
 | P0 | 0 | 0 | 0 |
-| P1 | 12 | 11 | 1 |
-| P2 | 8 | 3 | 5 |
+| P1 | 14 | 12 | 2 |
+| P2 | 9 | 5 | 4 |
 | P3 | 3 | — | 3, of which two need nothing |
 
 **Open:**
 
 | Issue | Waits for |
 |---|---|
-| I-22, kids' lessons of the server's don't open (P1) | The owner: does a child answer a written question on the learners' exercise screen in kids' sizes, or does the content keep to the questions the kids' screens show? STATUS D-133 |
-| I-12, `/app/settings` is asked for and answered `404` once a session | The backend's endpoint. STATUS D-125 |
-| I-15, the ways into an account; I-16, a child's name and age; I-18, joining another track | A design: what each needs is in [MISSING_APIS.md](MISSING_APIS.md). STATUS D-150, D-090 |
+| I-22, kids' lessons of the server's don't open (P1) | The owner's word on the backend's answer (every template in kids' sizes), then the work. STATUS D-133 |
+| I-26, the goal's reminder and the streak at risk aren't scheduled (P1) | A package for the phone's own notifications, the owner's to approve. STATUS D-151 |
+| I-15, the ways into an account; I-16, a child's name and age; I-18, joining another track | A design: 12.04 and 15.21 come with the designer's next batch; what each needs is in [MISSING_APIS.md](MISSING_APIS.md). STATUS D-150, D-090 |
 | I-17, Apple | Before iOS. STATUS D-031 |
 | I-20, `If-None-Match` | Nothing: the answers are right, only whole each time. STATUS D-124, D-139 |
 
@@ -83,7 +83,20 @@ Nothing above P2 was found; what was checked is at the end of [INTEGRATION_ISSUE
 ## What blocks the rest
 
 1. **The assistant is off on the dev server** (`aiEnabled`, all four), and a guest has none: conversations, explanations and judging are by the document alone.
-2. **No full test account:** asking the teacher, his reply, a ban, and the calls by email can't be tried with a guest.
-3. **No published lesson has one of the five templates of 0.5.0.**
-4. **The owner's decision on kids' lessons** (I-22).
+2. **No member's account yet:** asking the teacher, a reply, a ban and the calls by email can't be tried with a guest. The backend says to sign one up by email in the app, which works before the email is confirmed; the confirmation and the recovery wait for its email sending (Brevo).
+3. **The five templates of 0.5.0 are read, not judged:** two lessons of the dev server have them (2026-12-15); answering aloud waits for the AI.
+4. **The owner's word on kids' lessons** (I-22), and a package for the phone's reminders (I-26).
 5. **Questions for the backend:** 13 and 14 in [lessons.md](../api/lessons.md), two in [student-questions.md](../api/student-questions.md), three in [explanations.md](../api/explanations.md), and when sending starts in [notifications.md](../api/notifications.md).
+
+## After the backend's answers (2026-12-15)
+
+Their two replies to this report settled four issues and found two:
+
+- **I-12** fixed: the server won't have settings of its own, so the app stops asking.
+- **I-24**, found by opening the lessons the backend named: a lesson with a spoken question never completed while the judging is off. Fixed, and tried on the dev server.
+- **I-25** fixed: a matching with a mistake earns what a right answer after one does.
+- **I-26**, new: the goal's reminder and the streak at risk are the phone's to schedule, which the app's notes had as the server's.
+- **Answered:** a joined track becomes the active one; a child's age is 5 to 9 and changes only what is shown; the designs of I-15 and I-16 are coming; `If-None-Match` is recommended, not urgent.
+
+The tests of that change: 4 new for the lessons' answers, 1 for a matching's points, the settings' moved to the new rule. The whole suite's result is in the commit's gate.
+

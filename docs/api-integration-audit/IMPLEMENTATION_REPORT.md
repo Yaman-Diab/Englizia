@@ -120,6 +120,20 @@ What was changed for each issue of [INTEGRATION_ISSUES.md](INTEGRATION_ISSUES.md
 
 - **Impact:** the 23 published lessons of the three demo tracks that the audit opened are read with every question they have.
 
+## After the backend's answers of 2026-12-15 (I-12, I-24, I-25)
+
+On the branch `fix/backend-answers-1215`.
+
+| File | What | Endpoint |
+|---|---|---|
+| `features/settings/data/datasources/settings_remote_data_source.dart`, `core/network/api_endpoints.dart` | No settings call: the bundled settings with `system/config`'s in their place | `GET /app/system/config` |
+| `features/lessons/data/repositories/lesson_repository_impl.dart` | A run's first answer goes with each spoken question it doesn't show as skipped; a matching with a mistake goes as its first try, then as the key a millisecond later; neither's marking is taken on the phone, their points are | `POST /app/sync` |
+| `features/lessons/presentation/exercise/cubit/exercise_cubit.dart` | A matching with a mistake shows `laterCorrect` on its sheet | — |
+| `test/fixtures/api/app_lesson_templates_050.json`, `app_lesson_speak_answer.json` | The dev server's two lessons of the five templates, read in tests | `GET /app/lessons/{lessonId}` |
+
+- **Why:** the server completes a lesson only when each question is answered, and gives `laterCorrect` to a right answer after a mistake in the same run; it has no settings call.
+- **Impact:** General A2's lesson 4 can be finished while the AI is off; a matching with a mistake earns its point; one call fewer each session.
+
 ## A test fixed on the way (`2ab0c41`)
 
 `test/features/onboarding/presentation/kid_welcome_test.dart` raced real timers and failed once in a full run. It runs on the test's clock now. No app code changed.

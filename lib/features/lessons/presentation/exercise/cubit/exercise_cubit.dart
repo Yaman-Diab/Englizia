@@ -114,14 +114,20 @@ final class ExerciseState extends Equatable {
   bool get hintUsed => hinted.contains(question?.id);
 
   /// The points the answer on the screen earns, by the server's own rule
-  /// (docs/api/progress.md): right at the first try, less after a hint,
-  /// and none for anything else, a silent question's answer included. Null
-  /// with none to show.
+  /// (docs/api/progress.md): right at the first try, less after a hint or
+  /// for a matching with a mistake on the way (it ends right, sent after
+  /// the mistake), and none for anything else, a silent question's answer
+  /// included. Null with none to show.
   int? get earned {
     final xp = this.xp;
     final id = question?.id;
-    if (xp == null || id == null || !right.contains(id)) return null;
-    final points = hinted.contains(id) ? xp.later : xp.firstTry;
+    if (xp == null || id == null) return null;
+    final points = switch (evaluation) {
+      _ when right.contains(id) => hinted.contains(id) ? xp.later : xp.firstTry,
+      PairsEvaluation(:final mistakes) when mistakes.isNotEmpty && !atSilent =>
+        xp.later,
+      _ => 0,
+    };
     return points > 0 ? points : null;
   }
 

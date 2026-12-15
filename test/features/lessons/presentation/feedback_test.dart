@@ -285,6 +285,39 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('a matching with a mistake on the way: what a right answer '
+        'after a mistake earns, as its key goes after the mistake', (
+      tester,
+    ) async {
+      lessons.answerXp = const AnswerXp(firstTry: 2, later: 1);
+      final matching = first<MatchingExercise>();
+      final all = {for (final pair in matching.pairs) pair.id};
+      final subject = await pump(tester, exercise: matching);
+      subject.updateDraft(
+        PairsDraft(
+          total: matching.pairs.length,
+          matched: all,
+          mistakes: {matching.pairs.first.id},
+          wrong: {matching.pairs.first.id: matching.pairs.last.id},
+        ),
+      );
+
+      await subject.check();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(subject.state.earned, 1);
+      await leave(tester);
+
+      lessons.saved.clear();
+      final clean = await pump(tester, exercise: matching);
+      clean.updateDraft(PairsDraft(total: matching.pairs.length, matched: all));
+      await clean.check();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(clean.state.earned, 2);
+      await leave(tester);
+    });
+
     testWidgets('never on a wrong answer', (tester) async {
       lessons.xpPerAnswer = 10;
       final subject = await pump(

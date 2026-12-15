@@ -39,10 +39,10 @@ Proposed here and not built: the contract says what can be done, not where it sh
 ### A child's name and age (`PUT /app/enrollments/{trackId}/child`)
 
 - **Where:** the child's «أنا», behind the parents' gate it has (`showParentGate`); the two fields of onboarding's step, filled with what is there.
-- **To decide:** whether the age may change once lessons are done, and what it changes in the content.
+- **Answered** (the backend, 2026-12-15): both change at any time, the age 5 to 9; it changes nothing but what is shown. Its design is 15.21, in the designer's next batch.
 
 ### Joining another track (`POST /app/enrollments`)
 
 - **Where:** «انضم» in «أضف مسارًا», which opens a placeholder today.
 - **By the track's `entryMode`,** with onboarding's own steps: `direct` joins at once, `grade_choice` asks for the grade, `placement` asks «من البداية» or the test. A kids' track asks for the child's name and age first.
-- **After it:** the new track becomes the active one or not is the owner's word; the app's home, map and talk already follow the active one.
+- **After it:** the new track is the active one (the server's, 2026-12-15), and the app's home, map and talk already follow the active one.

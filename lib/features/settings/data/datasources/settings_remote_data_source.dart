@@ -2,9 +2,6 @@ import 'dart:convert';
 
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
-import 'package:englizia/core/network/api_error_codes.dart';
-import 'package:englizia/core/network/api_exception.dart';
-import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/settings/data/models/effective_settings_model.dart';
 import 'package:flutter/services.dart';
@@ -17,40 +14,26 @@ abstract interface class SettingsRemoteDataSource {
 }
 
 final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
-  const SettingsRemoteDataSourceImpl(this._client, {AssetBundle? bundled})
-    : _bundled = bundled;
+  const SettingsRemoteDataSourceImpl(
+    this._client, {
+    required AssetBundle bundled,
+  }) : _bundled = bundled;
 
   final ApiClient _client;
 
-  /// Where the bundled settings are read from while the server has none.
-  final AssetBundle? _bundled;
+  /// Where the bundled settings are read from.
+  final AssetBundle _bundled;
 
-  // ASSUMPTION(api): the server has no effective settings until v0.5 (the
-  // backend's answers of 2026-11-23, settings.md 1): until then onboarding's
-  // goal, challenge and reminder read the bundled ones, with the goals, the
-  // streak challenges and the reminder's words `system/config` has in their
-  // place (docs/api/settings.md).
+  /// The server has no effective settings and won't (the backend, 2026-12-15):
+  /// what the panel sets is in `system/config`, read into the bundled ones'
+  /// place, and the rest (a lesson's length, the challenge's question, the
+  /// reminder's times) the panel doesn't edit, so it stays the app's
+  /// (docs/api/settings.md).
   @override
   Future<EffectiveSettingsModel> getSettings() async {
-    try {
-      return EffectiveSettingsModel.fromJson(
-        asJsonMap(await _client.get(ApiEndpoints.settings)),
-      );
-    } on ApiException catch (error) {
-      final bundled = _bundled;
-      if (bundled == null ||
-          error.statusCode != ApiStatusCodes.notFound ||
-          error.code != ApiErrorCodes.routeNotFound) {
-        rethrow;
-      }
-      return _bundledSettings(bundled);
-    }
-  }
-
-  Future<EffectiveSettingsModel> _bundledSettings(AssetBundle bundle) async {
     final json = asJsonMap(
       ApiClient.unwrap(
-        jsonDecode(await bundle.loadString(SettingsFakeDataSource.asset)),
+        jsonDecode(await _bundled.loadString(SettingsFakeDataSource.asset)),
       ),
     );
     // The bundled file turns downloads on for the mock's own lessons. The

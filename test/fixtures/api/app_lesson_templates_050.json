@@ -1,0 +1,322 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a24bff-530d-748f-a28c-020c62b650ca",
+    "versionId": "01a24bff-593e-7199-b6c1-43f13c5632a6",
+    "versionNo": 1,
+    "unitId": "01a1f24f-ffab-77b3-bcf3-ff116434a658",
+    "trackId": "01a1f24f-ea3e-7693-b3a7-a60061ac9a53",
+    "type": "grammar_video",
+    "titleAr": "رحلة إلى اللاذقية",
+    "titleEn": "A trip to Latakia",
+    "objectiveAr": "أن تفهم قصة قصيرة في الماضي وتكتب جملها.",
+    "objectiveEn": null,
+    "minutes": 10,
+    "bookPages": null,
+    "publishedAt": "2026-12-06T15:35:55.378Z",
+    "presenter": null,
+    "content": {
+      "type": "grammar_video",
+      "withVideo": false,
+      "video": null,
+      "ruleCard": {
+        "summaryAr": "نحكي عن رحلة في الماضي: was وwere مع to be، ونضيف ed إلى الفعل المنتظم: visit ← visited.",
+        "forms": [
+          [
+            "I / he / she / it",
+            "[was]"
+          ],
+          [
+            "you / we / they",
+            "[were]"
+          ],
+          [
+            "visit",
+            "visit[ed]"
+          ]
+        ],
+        "examples": [
+          {
+            "textEn": "I was at home yesterday.",
+            "highlight": [
+              1
+            ],
+            "translationAr": "كنتُ في البيت أمس.",
+            "audioMediaId": "01a24bff-54aa-7832-a720-3e2cfbd4bb70"
+          },
+          {
+            "textEn": "We walked to school.",
+            "highlight": [
+              1
+            ],
+            "translationAr": "مشينا إلى المدرسة.",
+            "audioMediaId": "01a24bff-55b5-792f-b06a-352e15d0a423"
+          },
+          {
+            "textEn": "We liked the food.",
+            "highlight": [
+              1
+            ],
+            "translationAr": "أعجبنا الطعام.",
+            "audioMediaId": "01a24bff-55f0-7b3d-aefd-65e678aa4618"
+          }
+        ]
+      },
+      "card": "rule",
+      "letterCard": null
+    },
+    "questions": [
+      {
+        "versionId": "01a24bff-5908-7814-88eb-8c0c630ead94",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "last week تعني الماضي: visited.",
+        "bookPages": null,
+        "body": {
+          "prompt": "Last week they ___ their grandparents.",
+          "options": [
+            {
+              "id": "a",
+              "text": "visited"
+            },
+            {
+              "id": "b",
+              "text": "visit"
+            },
+            {
+              "id": "c",
+              "text": "visits"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a24bff-5920-7f97-b917-fd4127260c81",
+        "template": "translation",
+        "instructionAr": "ترجم إلى الإنجليزية",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "visit في الماضي visited، وyesterday في أول الجملة أو آخرها.",
+        "bookPages": null,
+        "body": {
+          "sentenceAr": "زرنا جدتي أمس."
+        },
+        "answerKey": {
+          "answers": [
+            "We visited my grandmother yesterday.",
+            "Yesterday we visited my grandmother.",
+            "We visited our grandmother yesterday."
+          ],
+          "typoTolerance": true
+        }
+      },
+      {
+        "versionId": "01a24bff-5920-73b3-82b3-9977d1e866a4",
+        "template": "error_correction",
+        "instructionAr": "في الجملة خطأ واحد. اضغط عليه.",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "Last summer تعني الماضي: visited.",
+        "bookPages": null,
+        "body": {
+          "words": [
+            "Last",
+            "summer",
+            "we",
+            "visit",
+            "Latakia."
+          ],
+          "options": [
+            {
+              "id": "a",
+              "text": "visited"
+            },
+            {
+              "id": "b",
+              "text": "visits"
+            },
+            {
+              "id": "c",
+              "text": "visiting"
+            }
+          ]
+        },
+        "answerKey": {
+          "wordIndex": 3,
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a24bff-5920-775b-a316-f6c88459983d",
+        "template": "dialogue_completion",
+        "instructionAr": "اختر الرد المناسب",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "مع I في الماضي نستعمل was.",
+        "bookPages": null,
+        "body": {
+          "character": {
+            "name": "Omar",
+            "imageMediaId": "01a24bff-57d8-7cc5-8a9c-f49d5a1734d6"
+          },
+          "lines": [
+            {
+              "speaker": "character",
+              "text": "Hi! Where were you yesterday?"
+            },
+            {
+              "speaker": "learner",
+              "text": null
+            },
+            {
+              "speaker": "character",
+              "text": "Nice! Was the weather good?"
+            }
+          ],
+          "options": [
+            {
+              "id": "a",
+              "text": "I was at the beach."
+            },
+            {
+              "id": "b",
+              "text": "I were at the beach."
+            },
+            {
+              "id": "c",
+              "text": "I am at the beach."
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a24bff-5920-7076-9739-4ca62743d622",
+        "template": "reading_comprehension",
+        "instructionAr": "أسئلة عن النص",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": null,
+        "bookPages": null,
+        "body": {
+          "passage": {
+            "titleEn": "A trip to Latakia",
+            "textEn": "Last summer, Omar's family visited Latakia. The weather was hot and sunny. On the first day, they walked to the beach and played in the sea. In the evening, Omar's father cooked fish for dinner. The children were very happy. On the last day, it rained, so they stayed in the hotel and watched a film.",
+            "audioMediaId": "01a24bff-5836-7374-8ec0-e7bc40c4440e"
+          },
+          "items": [
+            {
+              "prompt": "Where did Omar's family go last summer?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "To Latakia"
+                },
+                {
+                  "id": "b",
+                  "text": "To Aleppo"
+                },
+                {
+                  "id": "c",
+                  "text": "To Damascus"
+                }
+              ],
+              "explanationAr": "في النص: Omar's family visited Latakia."
+            },
+            {
+              "prompt": "How were the children?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "They were happy."
+                },
+                {
+                  "id": "b",
+                  "text": "They were tired."
+                },
+                {
+                  "id": "c",
+                  "text": "They was happy."
+                }
+              ],
+              "explanationAr": "في النص: The children were very happy."
+            },
+            {
+              "prompt": "What did they do on the last day?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "They watched a film."
+                },
+                {
+                  "id": "b",
+                  "text": "They played in the sea."
+                },
+                {
+                  "id": "c",
+                  "text": "They cooked fish."
+                }
+              ],
+              "explanationAr": "في النص: they stayed in the hotel and watched a film."
+            }
+          ]
+        },
+        "answerKey": {
+          "choices": [
+            "a",
+            "a",
+            "a"
+          ]
+        }
+      }
+    ],
+    "media": {
+      "01a24bff-54aa-7832-a720-3e2cfbd4bb70": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a24bff-54aa-7832-a720-3e2cfbd4bb70.mp3",
+        "sizeBytes": 13549,
+        "video": null
+      },
+      "01a24bff-55b5-792f-b06a-352e15d0a423": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a24bff-55b5-792f-b06a-352e15d0a423.mp3",
+        "sizeBytes": 11512,
+        "video": null
+      },
+      "01a24bff-55f0-7b3d-aefd-65e678aa4618": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a24bff-55f0-7b3d-aefd-65e678aa4618.mp3",
+        "sizeBytes": 10728,
+        "video": null
+      },
+      "01a24bff-57d8-7cc5-8a9c-f49d5a1734d6": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a24bff-57d8-7cc5-8a9c-f49d5a1734d6.webp",
+        "sizeBytes": 4794,
+        "video": null
+      },
+      "01a24bff-5836-7374-8ec0-e7bc40c4440e": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a24bff-5836-7374-8ec0-e7bc40c4440e.mp3",
+        "sizeBytes": 146147,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}
