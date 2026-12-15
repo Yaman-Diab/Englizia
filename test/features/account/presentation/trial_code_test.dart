@@ -207,6 +207,7 @@ void main() {
           onSignedIn: (_, _, _) {},
           onCodeSent: (_, _) {},
           onApple: () {},
+          onTelegram: () {},
           onForgotPassword: (_) {},
           onCreateAccount: () {},
           onBack: () {},

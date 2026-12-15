@@ -20,6 +20,8 @@ import 'package:englizia/features/account/presentation/new_password/cubit/new_pa
 import 'package:englizia/features/account/presentation/sign_in/cubit/sign_in_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_up/cubit/sign_up_cubit.dart';
 import 'package:englizia/features/account/presentation/suspended/cubit/suspended_cubit.dart';
+import 'package:englizia/features/account/presentation/telegram/cubit/telegram_cubit.dart';
+import 'package:englizia/features/account/presentation/telegram/telegram_args.dart';
 import 'package:englizia/features/account/presentation/trial_code/cubit/trial_code_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/email_link_cubit.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/verify_email_cubit.dart';
@@ -102,6 +104,9 @@ void registerAccountDependencies(GetIt sl) {
     )
     ..registerFactoryParam<EmailCodeCubit, EmailCodeArgs, void>(
       (args, _) => EmailCodeCubit(sl(), args),
+    )
+    ..registerFactoryParam<TelegramCubit, TelegramArgs, void>(
+      (args, _) => TelegramCubit(sl(), args),
     )
     ..registerLazySingleton<AccountRepository>(
       () => AccountRepositoryImpl(

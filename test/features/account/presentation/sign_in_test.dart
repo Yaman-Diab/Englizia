@@ -243,6 +243,7 @@ void main() {
           },
           onCodeSent: (_, _) {},
           onApple: () => apples++,
+          onTelegram: () {},
           onForgotPassword: forgot.add,
           onCreateAccount: () => creates++,
           onBack: () {},

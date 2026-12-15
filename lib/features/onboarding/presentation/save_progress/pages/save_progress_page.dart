@@ -22,14 +22,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The ways to create the account that open their own screen.
-enum AccountProvider { apple, email }
+enum AccountProvider { apple, email, telegram }
 
 /// Onboarding's last step, "save your progress" (requirements v3.0 §4.2–
 /// 4.3, design "Save Progress"): the plan built from the answers, then an
-/// account with Google, Apple (iOS) or email, or «لاحقًا» to carry on as a
-/// guest of this phone (ADR 10) after a sheet says what that means. Google
-/// makes the account from here, its button waiting meanwhile. Every way
-/// needs a connection.
+/// account with Google, Apple (iOS), Telegram or email (each while the panel
+/// has it on), or «لاحقًا» to carry on as a guest of this phone (ADR 10)
+/// after a sheet says what that means. Google makes the account from here,
+/// its button waiting meanwhile. Every way needs a connection.
 class SaveProgressPage extends StatelessWidget {
   const SaveProgressPage({
     required this.path,
@@ -142,6 +142,14 @@ class SaveProgressPage extends StatelessWidget {
                             .read<SaveProgressCubit>()
                             .continueWithGoogle(answers: path)
                       : null,
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (state.ways.telegram) ...[
+                AccountButton(
+                  label: 'onboarding_save_telegram'.tr(),
+                  mark: const BrandMarkView(BrandMark.telegram),
+                  onPressed: create(AccountProvider.telegram),
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],

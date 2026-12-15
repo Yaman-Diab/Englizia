@@ -33,6 +33,10 @@ abstract final class AppRoutes {
   /// «أدخل الرمز»: the code sent by email (N-33); opened with its
   /// `EmailCodeArgs`.
   static const emailCode = '/sign-in/email-code';
+
+  /// Telegram's screens (N-33); opened with `TelegramArgs`, or none from
+  /// sign-in.
+  static const telegram = '/sign-in/telegram';
   static const forgotPassword = '/forgot-password';
   static const forgotPasswordSent = '/forgot-password/sent';
 

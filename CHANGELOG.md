@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Sign in or create your account with Telegram, where the team has it on: write your number, open the bot and tap «📱 شارك رقمي»; the app goes on by itself once the number is shared. Another number shared or a request that ended takes you back to try again.
 - Sign in or create your account with a code sent to your email, where the team has it on: type your email, then the six digits from the message. A wrong code, one that ended or too many codes today is said under the boxes, and a new code is a tap away once the wait is over. Sign-in, create an account and «احفظ تقدّمك» offer only the ways the team has on.
 - «تحدّث» comes from the server: your track's conversations by unit, with what you did in each. A written one runs with no connection once open, and counts when the connection is back; a conversation among a unit's lessons opens it, then goes on to its questions.
 - «أسئلتك للمدرس» under a grammar lesson's video comes from the server: your question goes with where the video was, an answered one takes a follow-up, and a new reply is marked. «أسئلتي للمدرس» in «أنا» lists them all, whatever the lesson. At the day's limit, or while asking is stopped for you, a line says so and until when; a guest is led to an account.

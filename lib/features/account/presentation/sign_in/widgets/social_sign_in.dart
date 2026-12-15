@@ -18,8 +18,8 @@ class SocialSignIn extends StatelessWidget {
     super.key,
   });
 
-  /// The ways to offer, in order: Apple on iOS only (requirements §27), then
-  /// Google, each while the panel has it on.
+  /// The ways to offer, in order: Apple on iOS only (requirements §27),
+  /// Google, then Telegram's bot, each while the panel has it on.
   final List<SocialProvider> providers;
   final SocialProvider? lastProvider;
 
@@ -38,10 +38,12 @@ class SocialSignIn extends StatelessWidget {
         _ when provider == signingInWith => 'sign_in_signing_in'.tr(),
         SocialProvider.google => 'sign_in_google'.tr(),
         SocialProvider.apple => 'sign_in_apple'.tr(),
+        SocialProvider.telegram => 'sign_in_telegram'.tr(),
       },
       mark: switch (provider) {
         SocialProvider.google => const BrandMarkView(BrandMark.google),
         SocialProvider.apple => const BrandMarkView(BrandMark.apple),
+        SocialProvider.telegram => const BrandMarkView(BrandMark.telegram),
       },
       badge: provider == lastProvider ? 'sign_in_last_used'.tr() : null,
       onPressed: switch (onProvider) {

@@ -49,6 +49,9 @@ import 'package:englizia/features/account/presentation/sign_up/cubit/sign_up_cub
 import 'package:englizia/features/account/presentation/sign_up/pages/sign_up_page.dart';
 import 'package:englizia/features/account/presentation/suspended/cubit/suspended_cubit.dart';
 import 'package:englizia/features/account/presentation/suspended/pages/account_suspended_page.dart';
+import 'package:englizia/features/account/presentation/telegram/cubit/telegram_cubit.dart';
+import 'package:englizia/features/account/presentation/telegram/pages/telegram_page.dart';
+import 'package:englizia/features/account/presentation/telegram/telegram_args.dart';
 import 'package:englizia/features/account/presentation/trial_code/cubit/trial_code_cubit.dart';
 import 'package:englizia/features/account/presentation/trial_code/pages/trial_code_page.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/email_link_cubit.dart';
@@ -413,12 +416,20 @@ GoRouter createAppRouter(
             create: (_) => sl<SaveProgressCubit>()..start(),
             child: SaveProgressPage(
               path: path,
-              onCreateAccount: (provider) => context.push(
-                provider == AccountProvider.email
-                    ? AppRoutes.signUp
-                    : AppRoutes.signUpWithProvider,
-                extra: path,
-              ),
+              onCreateAccount: (provider) => switch (provider) {
+                AccountProvider.email => context.push(
+                  AppRoutes.signUp,
+                  extra: path,
+                ),
+                AccountProvider.telegram => context.push(
+                  AppRoutes.telegram,
+                  extra: TelegramArgs(answers: path),
+                ),
+                AccountProvider.apple => context.push(
+                  AppRoutes.signUpWithProvider,
+                  extra: path,
+                ),
+              },
               onTerms: () => _openLegal(context, privacy: false),
               onPrivacy: () => _openLegal(context, privacy: true),
               onGuestCreated: (session) =>
@@ -648,6 +659,7 @@ GoRouter createAppRouter(
                 extra: EmailCodeArgs(email: email, sent: sent),
               ),
               onApple: () => context.push(AppRoutes.signInWithProvider),
+              onTelegram: () => context.push(AppRoutes.telegram),
               onForgotPassword: (email) =>
                   context.push(AppRoutes.forgotPassword, extra: email),
               // Back to sign-up when it led here; else from the start of
@@ -681,6 +693,28 @@ GoRouter createAppRouter(
                 name: args.name ?? '',
               ),
               onChangeEmail: () => context.pop(),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.telegram,
+        builder: (context, state) {
+          final args = switch (state.extra) {
+            final TelegramArgs args => args,
+            _ => const TelegramArgs(),
+          };
+          return BlocProvider(
+            create: (_) => sl<TelegramCubit>(param1: args),
+            child: TelegramPage(
+              onSignedIn: (account) => _signedInWithoutPassword(
+                context,
+                account,
+                way: SocialProvider.telegram.name,
+                path: args.answers,
+              ),
+              onOpenBot: (link) => sl<ExternalLink>().open(link),
+              onBack: () => context.pop(),
             ),
           );
         },

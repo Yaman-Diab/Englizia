@@ -39,6 +39,7 @@ class SignInPage extends StatefulWidget {
     required this.onSignedIn,
     required this.onCodeSent,
     required this.onApple,
+    required this.onTelegram,
     required this.onForgotPassword,
     required this.onCreateAccount,
     required this.onBack,
@@ -63,6 +64,9 @@ class SignInPage extends StatefulWidget {
 
   /// Apple's sign-in isn't built yet (STATUS D-031).
   final VoidCallback onApple;
+
+  /// Opens Telegram's screens (N-33).
+  final VoidCallback onTelegram;
 
   /// Opens password recovery with the email typed so far.
   final ValueChanged<String> onForgotPassword;
@@ -192,6 +196,7 @@ class _SignInPageState extends State<SignInPage> {
     final providers = [
       if (apple && state.ways.apple) SocialProvider.apple,
       if (state.ways.google) SocialProvider.google,
+      if (state.ways.telegram) SocialProvider.telegram,
     ];
     final emailProblem = state.emailProblem?.message;
     final link = TextButton.styleFrom(textStyle: context.texts.body);
@@ -279,6 +284,8 @@ class _SignInPageState extends State<SignInPage> {
                                   SocialProvider.google =>
                                     cubit.signInWithGoogle(),
                                   SocialProvider.apple => widget.onApple(),
+                                  SocialProvider.telegram =>
+                                    widget.onTelegram(),
                                 },
                         ),
                       ),

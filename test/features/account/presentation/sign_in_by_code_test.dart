@@ -223,7 +223,11 @@ void main() {
 
   group('SignInPage by a code', () {
     late List<(String, EmailCodeSent)> opened;
-    setUp(() => opened = []);
+    late int telegrams;
+    setUp(() {
+      opened = [];
+      telegrams = 0;
+    });
 
     Future<SignInCubit> pumpPage(
       WidgetTester tester, {
@@ -245,6 +249,7 @@ void main() {
             onSignedIn: (_, _, _) {},
             onCodeSent: (email, sent) => opened.add((email, sent)),
             onApple: () {},
+            onTelegram: () => telegrams++,
             onForgotPassword: (_) {},
             onCreateAccount: () {},
             onBack: () {},
@@ -315,6 +320,15 @@ void main() {
 
       expect(find.byType(AccountButton), findsNothing);
       expect(find.text('أو'), findsNothing);
+    });
+
+    testWidgets('Telegram, where it is on, opens its screens', (tester) async {
+      await pumpPage(tester, ways: SignInWays.fallback);
+      expect(find.text('المتابعة باستخدام تلغرام'), findsNothing);
+
+      await pumpPage(tester, ways: const SignInWays(telegram: true));
+      await tester.tap(find.text('المتابعة باستخدام تلغرام'));
+      expect(telegrams, 1);
     });
 
     testWidgets('today’s codes used is said under the email', (tester) async {
@@ -443,6 +457,9 @@ void main() {
   });
 
   group('SaveProgressPage by the ways', () {
+    late List<AccountProvider> created;
+    setUp(() => created = []);
+
     Future<void> pumpPage(WidgetTester tester, SignInWays ways) async {
       final connectivity = FakeConnectivityService();
       addTearDown(connectivity.dispose);
@@ -458,7 +475,7 @@ void main() {
           value: cubit,
           child: SaveProgressPage(
             path: _answers,
-            onCreateAccount: (_) {},
+            onCreateAccount: created.add,
             onTerms: () {},
             onPrivacy: () {},
             onGuestCreated: (_) {},
@@ -493,6 +510,14 @@ void main() {
       await pumpPage(tester, _codeOnly);
 
       expect(find.text('المتابعة بالبريد الإلكتروني'), findsOneWidget);
+      expect(find.text('المتابعة باستخدام تلغرام'), findsNothing);
+    });
+
+    testWidgets('Telegram, where it is on, opens its screens', (tester) async {
+      await pumpPage(tester, const SignInWays(telegram: true));
+      await tester.tap(find.text('المتابعة باستخدام تلغرام'));
+
+      expect(created, [AccountProvider.telegram]);
     });
   });
 }
