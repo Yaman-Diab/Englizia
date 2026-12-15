@@ -92,6 +92,24 @@ The `403` and `409` answers are from the document, not yet seen on the dev serve
 
 **Apple.** `AppleSignInRequest { identityToken, authorizationCode, nonce, givenName, familyName, deviceId, platform }`, with `POST /api/v1/auth/apple/callback` for the web flow Android needs. A refused token is `401 auth.apple_token_invalid`.
 
+## Without a password: a code by email, and Telegram (N-33)
+
+Two ways that, like Google, sign in or make the account in one step; their `TokenResponse` is read as Google's (`isNewUser`, `user.onboardedAt`), and "save progress"'s answers follow a new account the same way. Each is offered only while `system/config`'s `signIn` (`SignInMethodsValue { password, emailCode, google, apple, telegram, guest }`) has it on; a way left out of an answer keeps what the app offered before (`SignInWays.fallback`: all but the two new ones). A way turned off since is refused with `422 auth.sign_in_method_off` (real answer: `test/fixtures/api/auth_email_code_method_off.json`); the app reads the ways again. The dev server has both **off** (`test/fixtures/api/app_system_config_sign_in.json`), so their successes were never seen: the app follows the document's shapes (`EmailCodeSentDto`, `TelegramStartDto`, `TelegramCheckDto`).
+
+**A code by email.** `POST /api/v1/auth/email-code/send` `{ email, purpose: "sign_in" }` without a session → `202 { resendAfterSeconds, expiresAt }`; then `POST /api/v1/auth/email-code/verify` `{ email, code, displayName, deviceId, platform }` → `200 TokenResponse`. The code lasts 15 minutes; asking again within 5 sends the same code.
+
+| Answer | Meaning | The app |
+|---|---|---|
+| `400 validation.failed` | Not an address (`details`: `email`). Real answer: `test/fixtures/api/auth_email_code_validation_failed.json` | Under the email field |
+| `400 auth.email_domain_invalid` | The address's domain takes no mail | Under the email field |
+| `400 auth.email_code_invalid` | The code is wrong, or ended (its time, or the fifth wrong try). Real answer: `test/fixtures/api/auth_email_code_invalid.json` | «الرمز غير صحيح» under the boxes; after the fifth, or once `expiresAt` passed, «انتهى الرمز، اطلب رمزًا جديدًا» (`ASSUMPTION(api)`: the app counts the five itself, as the answer doesn't tell the two apart) |
+| `429 auth.resend_too_soon` | Asked again before `resendAfterSeconds`, with `Retry-After` | The resend waits the server's time |
+| `429 auth.code_daily_limit` | Today's codes for the address are used | «طلبت رموزًا كثيرة اليوم، جرّب غدًا» |
+
+**Telegram.** `POST /api/v1/auth/telegram/start` `{ phone, purpose: "sign_in" }` without a session, the number as `+` and 8 to 15 digits → `201 { code, link, secret, expiresAt, checkAfterSeconds }`. The app opens `link` (the bot), where the learner taps «📱 شارك رقمي», and asks every `checkAfterSeconds`, and again when it comes back to the front: `POST /api/v1/auth/telegram/check` `{ secret, displayName, deviceId, platform }` → `{ status, session }`, `status` one of `waiting` (ask again until `expiresAt`), `verified` (`session` is the `TokenResponse`), `mismatch` (the number shared isn't the one typed), `expired`, and `used` (the document's, not the note's: taken as ended, as is a status the app doesn't know). The `secret` lives in the repository's memory only, never in a screen's state, storage or a log. `400 validation.failed` with the code `phone_format` names the number (`test/fixtures/api/auth_telegram_validation_failed.json`); `400 auth.telegram_secret_invalid` is an unknown or ended request (`test/fixtures/api/auth_telegram_secret_invalid.json`), shown as ended; `429 auth.telegram_daily_limit` is the number's five tries of the day.
+
+**A guest.** With the guest's own session, the code is asked for with `purpose: "guest_upgrade"` and checked by `POST /api/v1/auth/guest/upgrade/email-code` `{ email, code, displayName }`; Telegram's request begins with `purpose: "guest_upgrade"`, and once shared `POST /api/v1/auth/guest/upgrade/telegram` `{ secret }` makes the guest a member. Both answer `UserDto`, the guest's session carrying on. As for Google, an email or a number that has an account is signed in to instead, leaving the guest behind (no merge, below): `ASSUMPTION(api)`, the server refuses the upgrade's code or request with `409` as soon as it is asked for, and the app asks again to sign in; refused only at the upgrade, the app says so and offers a new code or request to sign in. `ASSUMPTION(api)`: a guest's request, once shared, is `verified` with no session. A guest's `purpose: "link"` is refused `403 account.not_allowed` (`test/fixtures/api/auth_telegram_link_not_allowed.json`).
+
 ## `POST /api/v1/auth/logout`
 
 Live (docs/api/openapi.json): `{refreshToken}`, sent without the access token. The app calls it on sign-out and never waits on it: signing out works offline, and a failure only means the server forgets the session later. Signing out as a guest loses the account; the app warns first («ستفقد تقدّمك لأنه غير محفوظ في حساب»).
@@ -140,4 +158,8 @@ The app's side:
 
 ## Questions for the backend team
 
-None open. The backend asks the app's side for: the signing certificate's SHA-256 of each Android app, the Apple Team ID, and whether the beta is a separate app (`com.engleazia.app.beta`) or the same one, for the `engleazia.com/open/…` links (its note N-8, §6). The owner's to answer (RELEASE.md).
+1. **N-33 on the dev server:** turn `emailCode` and `telegram` on there, with a test bot, so the app can be tried against their real answers.
+2. **A guest's upgrade to an email or a number that has an account:** is it refused with `409` when the code is asked for (`email-code/send`, `telegram/start` with `guest_upgrade`), or only at the upgrade? The app handles both, the first in one step.
+3. **An ended code:** a code of its own for it (`auth.email_code_expired`), apart from a wrong one, so the app needn't count the five tries.
+4. **A guest's Telegram request, once shared:** is `check` `verified` with `session: null`, and what does `used` answer to?
+ The backend asks the app's side for: the signing certificate's SHA-256 of each Android app, the Apple Team ID, and whether the beta is a separate app (`com.engleazia.app.beta`) or the same one, for the `engleazia.com/open/…` links (its note N-8, §6). The owner's to answer (RELEASE.md).

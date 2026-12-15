@@ -14,10 +14,13 @@ import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/session/phone_time_zone.dart';
 import 'package:englizia/features/account/data/datasources/account_remote_data_source.dart';
 import 'package:englizia/features/account/data/models/guest_account_model.dart';
+import 'package:englizia/features/account/data/models/telegram_model.dart';
 import 'package:englizia/features/account/data/repositories/account_repository_impl.dart';
 import 'package:englizia/features/account/domain/entities/account_email.dart';
+import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
+import 'package:englizia/features/account/domain/entities/telegram_sign_in.dart';
 import 'package:englizia/features/onboarding/domain/entities/learning_reason.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
@@ -140,6 +143,34 @@ class _RecordingDataSource implements AccountRemoteDataSource {
   Future<void> logOut(String refreshToken) async {
     if (fail) throw const NetworkException('connectionError');
   }
+
+  @override
+  Future<EmailCodeSent> sendEmailCode(
+    Map<String, Object?> request, {
+    required bool withSession,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<SocialSession> verifyEmailCode(Map<String, Object?> request) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> upgradeGuestWithEmailCode(Map<String, Object?> request) =>
+      throw UnimplementedError();
+
+  @override
+  Future<TelegramStarted> startTelegram(
+    Map<String, Object?> request, {
+    required bool withSession,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<TelegramCheck> checkTelegram(Map<String, Object?> request) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> upgradeGuestWithTelegram(String secret) =>
+      throw UnimplementedError();
 }
 
 void main() {

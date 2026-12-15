@@ -10,15 +10,19 @@ import 'package:englizia/core/session/phone_time_zone.dart';
 import 'package:englizia/core/storage/token_storage.dart';
 import 'package:englizia/features/account/data/datasources/account_remote_data_source.dart';
 import 'package:englizia/features/account/data/datasources/google_identity_source.dart';
+import 'package:englizia/features/account/data/models/email_code_model.dart';
 import 'package:englizia/features/account/data/models/google_sign_in_model.dart';
 import 'package:englizia/features/account/data/models/guest_account_model.dart';
 import 'package:englizia/features/account/data/models/register_model.dart';
 import 'package:englizia/features/account/data/models/reset_password_model.dart';
 import 'package:englizia/features/account/data/models/sign_in_model.dart';
+import 'package:englizia/features/account/data/models/telegram_model.dart';
 import 'package:englizia/features/account/data/models/trial_sign_in_model.dart';
 import 'package:englizia/features/account/domain/entities/account_email.dart';
+import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
+import 'package:englizia/features/account/domain/entities/telegram_sign_in.dart';
 import 'package:englizia/features/account/domain/repositories/account_repository.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
@@ -70,6 +74,16 @@ final class AccountRepositoryImpl implements AccountRepository {
   ({_NewAccountWay way, String? email, AuthTokens account})? _withoutAnswers;
 
   static String _address(String email) => email.trim().toLowerCase();
+
+  /// The last code sent: to which address, and for what.
+  ({String email, EmailCodePurpose purpose})? _emailCode;
+
+  /// The last Telegram request: its secret (never logged), what it is for,
+  /// and whether its number was shared already, for a retry to skip asking.
+  ({String secret, TelegramPurpose purpose, bool shared})? _telegram;
+
+  Future<bool> _isGuest() async =>
+      (await _tokens.read())?.kind == AccountKind.guest;
 
   /// The id the server gave this phone, or null before the first time.
   final String? Function() savedDeviceId;
@@ -215,62 +229,265 @@ final class AccountRepositoryImpl implements AccountRepository {
   );
 
   @override
-  Future<Result<SocialSession?>> signInWithGoogle({
-    OnboardingPath? answers,
-  }) => guard(() async {
-    // A new account whose answers didn't reach it: only they are sent again.
-    if (_withoutAnswers case (
-      way: _NewAccountWay.google,
-      email: _,
-      :final account,
-    ) when answers != null) {
-      await _giveAnswers(_NewAccountWay.google, account, answers);
-      return SocialSession(tokens: account, isNewAccount: true);
-    }
-    final google = _google;
-    if (google == null) {
-      throw const ProviderException('Google sign-in is not part of this build');
-    }
-    final idToken = await google.idToken();
-    if (idToken == null) return null;
-    // A guest's own account takes Google and keeps its progress, unless
-    // this Google account has one already: then that one is signed in to.
-    final current = await _tokens.read();
-    if (current != null && current.kind == AccountKind.guest) {
-      try {
-        final upgraded = await _upgraded(
-          () => _remote.upgradeGuestWithGoogle(idToken),
+  Future<Result<SocialSession?>> signInWithGoogle({OnboardingPath? answers}) =>
+      guard(() async {
+        if (await _answersAgain(_NewAccountWay.google, answers)
+            case final session?) {
+          return session;
+        }
+        final google = _google;
+        if (google == null) {
+          throw const ProviderException(
+            'Google sign-in is not part of this build',
+          );
+        }
+        final idToken = await google.idToken();
+        if (idToken == null) return null;
+        // A guest's own account takes Google and keeps its progress, unless
+        // this Google account has one already: then that one is signed in to.
+        final current = await _tokens.read();
+        if (current != null && current.kind == AccountKind.guest) {
+          try {
+            final upgraded = await _upgraded(
+              () => _remote.upgradeGuestWithGoogle(idToken),
+            );
+            return SocialSession(
+              tokens: upgraded,
+              isNewAccount: false,
+              keptGuest: true,
+            );
+          } on ApiException catch (error) {
+            // That account is signed in to below, leaving the guest behind.
+            if (error.code != ApiErrorCodes.externalLoginConflict) rethrow;
+          }
+        }
+        final session = await _remote.signInWithGoogle(
+          GoogleSignInModel.request(
+            idToken: idToken,
+            deviceId: savedDeviceId(),
+            platform: devicePlatform,
+          ),
         );
-        return SocialSession(
-          tokens: upgraded,
-          isNewAccount: false,
-          keptGuest: true,
-        );
-      } on ApiException catch (error) {
-        // That account is signed in to below, leaving the guest behind.
-        if (error.code != ApiErrorCodes.externalLoginConflict) rethrow;
-      }
-    }
-    final session = await _remote.signInWithGoogle(
-      GoogleSignInModel.request(
-        idToken: idToken,
-        deviceId: savedDeviceId(),
-        platform: devicePlatform,
-      ),
-    );
+        return _signedIn(_NewAccountWay.google, session, answers);
+      });
+
+  /// A way that signs in and signs up in one step signed in: the session is
+  /// kept, and a new account takes the [answers]; so does one that existed
+  /// with no plan, made by a sign-in that gave none.
+  Future<SocialSession> _signedIn(
+    _NewAccountWay way,
+    SocialSession session,
+    OnboardingPath? answers, {
+    String? email,
+  }) async {
     await _remembered(session.tokens);
-    // A new account takes the answers; so does one that existed with no
-    // plan, made by a sign-in that gave none.
     if (answers == null || (!session.isNewAccount && session.hasPlan)) {
       return session;
     }
     final taken = await _giveAnswers(
-      _NewAccountWay.google,
+      way,
       session.tokens,
       answers,
+      email: email,
     );
     return session.copyWith(tookAnswers: taken || session.isNewAccount);
+  }
+
+  /// A new account by [way] whose answers didn't reach it, signed in to
+  /// again: only they are sent.
+  Future<SocialSession?> _answersAgain(
+    _NewAccountWay way,
+    OnboardingPath? answers, {
+    String? email,
+  }) async {
+    final made = _withoutAnswers;
+    if (answers == null ||
+        made == null ||
+        made.way != way ||
+        made.email != email) {
+      return null;
+    }
+    await _giveAnswers(way, made.account, answers, email: email);
+    return SocialSession(tokens: made.account, isNewAccount: true);
+  }
+
+  @override
+  Future<Result<EmailCodeSent>> sendEmailCode(
+    String email, {
+    bool forSignIn = false,
+  }) => guard(() async {
+    final address = email.trim();
+    Future<EmailCodeSent> send(EmailCodePurpose purpose) async {
+      final sent = await _remote.sendEmailCode(
+        EmailCodeModel.sendRequest(address, purpose),
+        withSession: purpose == EmailCodePurpose.guestUpgrade,
+      );
+      _emailCode = (email: _address(address), purpose: purpose);
+      return sent;
+    }
+
+    if (forSignIn || !await _isGuest()) return send(EmailCodePurpose.signIn);
+    try {
+      return await send(EmailCodePurpose.guestUpgrade);
+    } on ApiException catch (error) {
+      // ASSUMPTION(api): an email with an account is refused for a guest's
+      // upgrade as soon as the code is asked for (docs/api/auth.md): the
+      // code signs in to that account instead, leaving the guest behind.
+      if (error.statusCode != ApiStatusCodes.conflict) rethrow;
+      return send(EmailCodePurpose.signIn);
+    }
   });
+
+  @override
+  Future<Result<SocialSession>> signInWithEmailCode({
+    required String email,
+    required String code,
+    String? name,
+    OnboardingPath? answers,
+  }) => guard(() async {
+    final address = _address(email);
+    if (await _answersAgain(_NewAccountWay.emailCode, answers, email: address)
+        case final session?) {
+      return session;
+    }
+    final given = switch (name?.trim()) {
+      final name? when name.isNotEmpty => name,
+      _ => null,
+    };
+    if (_emailCode case (
+      email: final sentTo,
+      purpose: EmailCodePurpose.guestUpgrade,
+    ) when sentTo == address) {
+      final upgraded = await _upgraded(
+        () => _remote.upgradeGuestWithEmailCode(
+          EmailCodeModel.upgradeRequest(
+            email: email.trim(),
+            code: code,
+            name: given,
+          ),
+        ),
+      );
+      _emailCode = null;
+      return SocialSession(
+        tokens: upgraded,
+        isNewAccount: false,
+        keptGuest: true,
+      );
+    }
+    final session = await _remote.verifyEmailCode(
+      EmailCodeModel.verifyRequest(
+        email: email.trim(),
+        code: code,
+        name: given,
+        deviceId: savedDeviceId(),
+        platform: devicePlatform,
+      ),
+    );
+    _emailCode = null;
+    return _signedIn(
+      _NewAccountWay.emailCode,
+      session,
+      answers,
+      email: address,
+    );
+  });
+
+  @override
+  Future<Result<TelegramRequest>> startTelegram(
+    String phone, {
+    bool forSignIn = false,
+  }) => guard(() async {
+    Future<TelegramRequest> start(TelegramPurpose purpose) async {
+      final started = await _remote.startTelegram(
+        TelegramModel.startRequest(phone, purpose),
+        withSession: purpose == TelegramPurpose.guestUpgrade,
+      );
+      _telegram = (secret: started.secret, purpose: purpose, shared: false);
+      return started.request;
+    }
+
+    _telegram = null;
+    if (forSignIn || !await _isGuest()) return start(TelegramPurpose.signIn);
+    try {
+      return await start(TelegramPurpose.guestUpgrade);
+    } on ApiException catch (error) {
+      // ASSUMPTION(api): as an email's, a number with an account is refused
+      // for a guest's upgrade when the request begins.
+      if (error.statusCode != ApiStatusCodes.conflict) rethrow;
+      return start(TelegramPurpose.signIn);
+    }
+  });
+
+  @override
+  Future<Result<TelegramCheck>> checkTelegram({OnboardingPath? answers}) =>
+      guard(() async {
+        if (await _answersAgain(_NewAccountWay.telegram, answers)
+            case final session?) {
+          return TelegramCheck(TelegramStatus.verified, session: session);
+        }
+        final request = _telegram;
+        if (request == null) {
+          throw const ApiException(
+            statusCode: ApiStatusCodes.badRequest,
+            code: ApiErrorCodes.telegramSecretInvalid,
+          );
+        }
+        // ASSUMPTION(api): a guest's request, once shared, answers `verified`
+        // with no session; the upgrade then takes its secret.
+        if (request.purpose == TelegramPurpose.guestUpgrade) {
+          if (!request.shared) {
+            final check = await _remote.checkTelegram(
+              TelegramModel.checkRequest(
+                secret: request.secret,
+                platform: devicePlatform,
+              ),
+            );
+            if (check.status != TelegramStatus.verified) {
+              return _unshared(check);
+            }
+            _telegram = (
+              secret: request.secret,
+              purpose: request.purpose,
+              shared: true,
+            );
+          }
+          final upgraded = await _upgraded(
+            () => _remote.upgradeGuestWithTelegram(request.secret),
+          );
+          _telegram = null;
+          return TelegramCheck(
+            TelegramStatus.verified,
+            session: SocialSession(
+              tokens: upgraded,
+              isNewAccount: false,
+              keptGuest: true,
+            ),
+          );
+        }
+        final check = await _remote.checkTelegram(
+          TelegramModel.checkRequest(
+            secret: request.secret,
+            deviceId: savedDeviceId(),
+            platform: devicePlatform,
+          ),
+        );
+        if (check.status != TelegramStatus.verified) return _unshared(check);
+        final session = check.session;
+        if (session == null) {
+          throw const FormatException('A shared number came with no session');
+        }
+        _telegram = null;
+        return TelegramCheck(
+          TelegramStatus.verified,
+          session: await _signedIn(_NewAccountWay.telegram, session, answers),
+        );
+      });
+
+  /// A request still waiting carries on; one that ended is forgotten.
+  TelegramCheck _unshared(TelegramCheck check) {
+    if (check.status != TelegramStatus.waiting) _telegram = null;
+    return check;
+  }
 
   @override
   Future<Result<String?>> freshGoogleToken() => guard(() async {
@@ -357,6 +574,8 @@ final class AccountRepositoryImpl implements AccountRepository {
   Future<Result<void>> logOut() => guard(() async {
     // A sign-up left half-made belongs to the one leaving.
     _withoutAnswers = null;
+    _emailCode = null;
+    _telegram = null;
     await _forgetGoogleAccount();
     final tokens = await _tokens.read();
     if (tokens != null) await _remote.logOut(tokens.refreshToken);
@@ -387,4 +606,4 @@ final class AccountRepositoryImpl implements AccountRepository {
 }
 
 /// The ways a new account is made, for a retry to take the same one.
-enum _NewAccountWay { guest, email, google }
+enum _NewAccountWay { guest, email, google, emailCode, telegram }

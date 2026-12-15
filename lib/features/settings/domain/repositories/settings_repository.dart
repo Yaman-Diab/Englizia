@@ -1,5 +1,6 @@
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
+import 'package:englizia/features/settings/domain/entities/sign_in_ways.dart';
 import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
 
@@ -16,4 +17,8 @@ abstract interface class SettingsRepository {
   /// Support's number and the legal pages, from the same settings as the
   /// versions, fetched once a session.
   Future<Result<SupportLinks>> getSupportLinks();
+
+  /// The ways into an account the panel has on, from the same settings;
+  /// [fresh] asks the server again, after it refused a way as off.
+  Future<Result<SignInWays>> getSignInWays({bool fresh = false});
 }

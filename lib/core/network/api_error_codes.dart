@@ -139,4 +139,31 @@ abstract final class ApiErrorCodes {
 
   /// 413 from the word bank's reviews: more than one request may carry.
   static const wordBankBatchTooLarge = 'word_bank.batch_too_large';
+
+  /// 422: the control panel turned this way of signing in off
+  /// (`system/config`'s `signIn`, N-33).
+  static const signInMethodOff = 'auth.sign_in_method_off';
+
+  /// 400 from sending an email code: the address's domain takes no mail.
+  static const emailDomainInvalid = 'auth.email_domain_invalid';
+
+  /// 400 from checking an email code: wrong, or ended (its time is over, or
+  /// it was the fifth wrong try).
+  static const emailCodeInvalid = 'auth.email_code_invalid';
+
+  /// 429 from sending a code or a link again too soon, with `Retry-After`.
+  static const resendTooSoon = 'auth.resend_too_soon';
+
+  /// 429 from sending an email code: today's codes for the address are used.
+  static const codeDailyLimit = 'auth.code_daily_limit';
+
+  /// 429 from starting a Telegram sign-in: today's tries for the number are
+  /// used.
+  static const telegramDailyLimit = 'auth.telegram_daily_limit';
+
+  /// 400 from a Telegram sign-in's secret: unknown, ended or used.
+  static const telegramSecretInvalid = 'auth.telegram_secret_invalid';
+
+  /// 403: a guest's or a trial's account has no sign-in methods to change.
+  static const accountNotAllowed = 'account.not_allowed';
 }

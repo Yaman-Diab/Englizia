@@ -653,7 +653,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -767,7 +767,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -881,7 +881,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -922,7 +922,7 @@
           "303": {
             "description": "See Other",
             "content": {
-              "application/json": { }
+              "application/json": {}
             }
           },
           "400": {
@@ -1324,7 +1324,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -1517,7 +1517,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -1858,7 +1858,681 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/email-code/send": {
+      "post": {
+        "tags": [
+          "Passwordless"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendEmailCodeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendEmailCodeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendEmailCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfEmailCodeSentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`auth.email_domain_invalid`: the domain after @ has no mail server. `validation.failed`: a field is missing or invalid; the details list names each field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth.unauthenticated`: guest_upgrade, link and confirm need the account's token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`auth.account_disabled`: the account was disabled from the dashboard. `account.not_allowed`: a dashboard account, a guest or a trial account cannot use it this way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`auth.not_guest`: guest_upgrade from an account that is not a guest. `auth.email_taken`: guest_upgrade to an email another account has.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`auth.sign_in_method_off`: this way in is off in the dashboard (A20.01) or not set up on the server; an account that has it still signs in. `account.no_email`: confirm for an account with no email.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`auth.resend_too_soon`: a code went to this address less than 60 seconds ago (Retry-After). `auth.code_daily_limit`: 8 codes in 24 hours (Retry-After). `rate_limit.exceeded`: too many requests; wait for the seconds in Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server.unexpected`: a fault on our side; quote the traceId when reporting it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/email-code/verify": {
+      "post": {
+        "tags": [
+          "Passwordless"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailCodeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailCodeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`auth.email_code_invalid`: no usable code for this email, or another code; the fifth wrong code ends it. `validation.failed`: a field is missing or invalid; the details list names each field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`auth.account_disabled`: the account was disabled from the dashboard. `account.not_allowed`: a dashboard account, a guest or a trial account cannot use it this way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`auth.email_taken`: another account took this email a moment ago.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`auth.sign_in_method_off`: this way in is off in the dashboard (A20.01) or not set up on the server; an account that has it still signs in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit.exceeded`: too many requests; wait for the seconds in Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server.unexpected`: a fault on our side; quote the traceId when reporting it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/guest/upgrade/email-code": {
+      "post": {
+        "tags": [
+          "Passwordless"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeGuestWithEmailCodeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeGuestWithEmailCodeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeGuestWithEmailCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`auth.email_code_invalid`: no usable guest_upgrade code for this email, or another code. `validation.failed`: a field is missing or invalid; the details list names each field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth.unauthenticated`: no Bearer token. `auth.token_expired`: refresh the session, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`auth.account_disabled`: suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`auth.not_guest`: the account is not a guest. `auth.email_taken`: another account uses this email.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`auth.sign_in_method_off`: this way in is off in the dashboard (A20.01) or not set up on the server; an account that has it still signs in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit.exceeded`: too many requests; wait for the seconds in Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server.unexpected`: a fault on our side; quote the traceId when reporting it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/telegram/start": {
+      "post": {
+        "tags": [
+          "Passwordless"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTelegramRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTelegramRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTelegramRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfTelegramStartDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation.failed`: a field is missing or invalid; the details list names each field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth.unauthenticated`: guest_upgrade, link and confirm need the account's token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`auth.account_disabled`: the account was disabled from the dashboard. `account.not_allowed`: a dashboard account, a guest or a trial account cannot use it this way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`auth.not_guest`: guest_upgrade from an account that is not a guest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`auth.sign_in_method_off`: this way in is off in the dashboard (A20.01) or not set up on the server; an account that has it still signs in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`auth.telegram_daily_limit`: 5 requests for this number in 24 hours (Retry-After). `rate_limit.exceeded`: too many requests; wait for the seconds in Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server.unexpected`: a fault on our side; quote the traceId when reporting it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/telegram/check": {
+      "post": {
+        "tags": [
+          "Passwordless"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckTelegramRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckTelegramRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckTelegramRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfTelegramCheckDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`auth.telegram_secret_invalid`: no request has this secret, or it was used. `validation.failed`: a field is missing or invalid; the details list names each field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`auth.account_disabled`: the account was disabled from the dashboard. `account.not_allowed`: a dashboard account, a guest or a trial account cannot use it this way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`auth.sign_in_method_off`: this way in is off in the dashboard (A20.01) or not set up on the server; an account that has it still signs in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit.exceeded`: too many requests; wait for the seconds in Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server.unexpected`: a fault on our side; quote the traceId when reporting it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/guest/upgrade/telegram": {
+      "post": {
+        "tags": [
+          "Passwordless"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeGuestWithTelegramRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeGuestWithTelegramRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeGuestWithTelegramRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`auth.telegram_secret_invalid`: not a verified guest_upgrade request of this guest. `validation.failed`: a field is missing or invalid; the details list names each field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth.unauthenticated`: no Bearer token. `auth.token_expired`: refresh the session, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`auth.account_disabled`: suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`auth.not_guest`: the account is not a guest. `auth.external_login_conflict`: this number has an account already; sign in with it instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`auth.sign_in_method_off`: this way in is off in the dashboard (A20.01) or not set up on the server; an account that has it still signs in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limit.exceeded`: too many requests; wait for the seconds in Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server.unexpected`: a fault on our side; quote the traceId when reporting it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
           }
         ]
       }
@@ -1982,7 +2656,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -2106,7 +2780,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -2181,7 +2855,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -2326,7 +3000,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -2441,7 +3115,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -2555,7 +3229,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       },
@@ -2617,7 +3291,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -2671,7 +3345,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       },
@@ -2773,7 +3447,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -2848,7 +3522,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -2953,7 +3627,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3058,7 +3732,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3100,7 +3774,7 @@
           "304": {
             "description": "Not Modified",
             "content": {
-              "application/json": { }
+              "application/json": {}
             }
           },
           "400": {
@@ -3146,7 +3820,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3221,7 +3895,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3345,7 +4019,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3450,7 +4124,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3492,7 +4166,7 @@
           "304": {
             "description": "Not Modified",
             "content": {
-              "application/json": { }
+              "application/json": {}
             }
           },
           "400": {
@@ -3538,7 +4212,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3613,7 +4287,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3688,7 +4362,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3772,7 +4446,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3877,7 +4551,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -3931,7 +4605,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       },
@@ -4003,7 +4677,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4067,7 +4741,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4161,7 +4835,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4265,7 +4939,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4369,7 +5043,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4402,7 +5076,7 @@
           "304": {
             "description": "Not Modified",
             "content": {
-              "application/json": { }
+              "application/json": {}
             }
           },
           "400": {
@@ -4448,7 +5122,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4522,7 +5196,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4636,7 +5310,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4711,7 +5385,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4828,7 +5502,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -4943,7 +5617,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -5007,7 +5681,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -5071,7 +5745,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -5135,7 +5809,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -5177,7 +5851,7 @@
             }
           },
           "400": {
-            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's. `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `auth.google_token_invalid`: the Google account to link failed its checks.",
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's; or the email code or Telegram secret of the confirmation is wrong, used or older than 10 minutes (N-33). `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `auth.google_token_invalid`: the Google account to link failed its checks.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5249,7 +5923,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -5291,7 +5965,7 @@
             }
           },
           "400": {
-            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's. `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `auth.apple_token_invalid`: the Apple account to link failed its checks or its nonce.",
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's; or the email code or Telegram secret of the confirmation is wrong, used or older than 10 minutes (N-33). `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `auth.apple_token_invalid`: the Apple account to link failed its checks or its nonce.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5363,7 +6037,121 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/app/me/sign-in-methods/telegram": {
+      "post": {
+        "tags": [
+          "SignInMethods"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkTelegramRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkTelegramRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkTelegramRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's; or the email code or Telegram secret of the confirmation is wrong, used or older than 10 minutes (N-33). `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `auth.telegram_secret_invalid`: the secret is unknown, of another account, not shared yet, used or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account.not_allowed`: a guest (it upgrades instead), a trial or a team account. `auth.account_disabled`: suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`user.not_found`: the account was deleted or waits for deletion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`auth.external_login_conflict`: that number is another learner's, or this account has another Telegram number.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`auth.locked_out`: 5 wrong passwords lock the account for 5 minutes (Retry-After). `rate_limit.exceeded`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
           }
         ]
       }
@@ -5415,7 +6203,7 @@
             }
           },
           "400": {
-            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's. `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. A provider other than `google` or `apple` is `validation.failed`.",
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's; or the email code or Telegram secret of the confirmation is wrong, used or older than 10 minutes (N-33). `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. A provider other than `google`, `apple` or `telegram` is `validation.failed`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5487,7 +6275,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -5529,7 +6317,7 @@
             }
           },
           "400": {
-            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's. `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `validation.failed` on `newPassword`: 8 to 128 characters.",
+            "description": "`account.reauth_required`: no confirmation, or one of a way in the account does not have. `account.reauth_invalid`: the Google or Apple confirmation failed its checks, is older than 10 minutes, or is another account's; or the email code or Telegram secret of the confirmation is wrong, used or older than 10 minutes (N-33). `auth.current_password_invalid`: wrong password. `validation.failed`: a missing field, two confirmations at once (`one_of`) or a field too long. `validation.failed` on `newPassword`: 8 to 128 characters.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5611,7 +6399,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -5715,7 +6503,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -5863,7 +6651,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -5938,7 +6726,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       },
@@ -6071,7 +6859,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -6196,7 +6984,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -6271,7 +7059,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -6373,7 +7161,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -6477,7 +7265,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -6629,7 +7417,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -6714,7 +7502,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -6819,7 +7607,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -6860,7 +7648,7 @@
           "304": {
             "description": "Not Modified",
             "content": {
-              "application/json": { }
+              "application/json": {}
             }
           },
           "400": {
@@ -6906,7 +7694,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -7001,7 +7789,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -7066,7 +7854,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -7160,7 +7948,7 @@
         },
         "security": [
           {
-            "Bearer": [ ]
+            "Bearer": []
           }
         ]
       }
@@ -7584,6 +8372,52 @@
               },
               {
                 "$ref": "#/components/schemas/DevicePushDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfEmailCodeSentDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmailCodeSentDto"
               }
             ]
           },
@@ -8267,7 +9101,7 @@
           "message": {
             "type": "string"
           },
-          "data": { },
+          "data": {},
           "error": {
             "oneOf": [
               {
@@ -8863,6 +9697,98 @@
               },
               {
                 "$ref": "#/components/schemas/SystemConfigDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfTelegramCheckDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TelegramCheckDto"
+              }
+            ]
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiError"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOfTelegramStartDto": {
+        "required": [
+          "statusCode",
+          "message",
+          "data",
+          "error",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TelegramStartDto"
               }
             ]
           },
@@ -9648,6 +10574,42 @@
           }
         }
       },
+      "CheckTelegramRequest": {
+        "required": [
+          "secret",
+          "displayName",
+          "deviceId",
+          "platform"
+        ],
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "platform": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DevicePlatform"
+              }
+            ]
+          }
+        }
+      },
       "ChildRequest": {
         "required": [
           "name",
@@ -9756,6 +10718,18 @@
               {
                 "$ref": "#/components/schemas/AppleReauth"
               }
+            ]
+          },
+          "emailCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telegramSecret": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -10763,6 +11737,18 @@
                 "$ref": "#/components/schemas/AppleReauth"
               }
             ]
+          },
+          "emailCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telegramSecret": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10839,6 +11825,27 @@
           "character",
           "learner"
         ]
+      },
+      "EmailCodeSentDto": {
+        "required": [
+          "resendAfterSeconds",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "resendAfterSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "EmailTokenPurpose": {
         "enum": [
@@ -11561,7 +12568,27 @@
             ]
           },
           "ruleCard": {
-            "$ref": "#/components/schemas/RuleCardDto"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RuleCardDto"
+              }
+            ]
+          },
+          "card": {
+            "$ref": "#/components/schemas/LessonCard"
+          },
+          "letterCard": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LetterCardDto"
+              }
+            ]
           }
         },
         "description": "content when `type` is grammar_video."
@@ -12014,6 +13041,13 @@
           "career",
           "exams"
         ]
+      },
+      "LessonCard": {
+        "enum": [
+          "rule",
+          "letter"
+        ],
+        "default": "rule"
       },
       "LessonContentDto": {
         "required": [
@@ -12595,6 +13629,110 @@
           }
         }
       },
+      "LetterCardDto": {
+        "required": [
+          "upper",
+          "lower",
+          "audioMediaId",
+          "words"
+        ],
+        "type": "object",
+        "properties": {
+          "upper": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lower": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "words": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LetterCardWordDto"
+            }
+          }
+        }
+      },
+      "LetterCardWordDto": {
+        "required": [
+          "text",
+          "imageMediaId",
+          "audioMediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "audioMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "highlight": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LetterHighlightDto"
+              }
+            ]
+          }
+        }
+      },
+      "LetterHighlightDto": {
+        "required": [
+          "start",
+          "length"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "length": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "LevelCheckDirection": {
         "enum": [
           "up",
@@ -12791,6 +13929,28 @@
         "type": "object",
         "properties": {
           "idToken": {
+            "type": "string"
+          },
+          "confirm": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            ]
+          }
+        }
+      },
+      "LinkTelegramRequest": {
+        "required": [
+          "secret",
+          "confirm"
+        ],
+        "type": "object",
+        "properties": {
+          "secret": {
             "type": "string"
           },
           "confirm": {
@@ -13074,6 +14234,12 @@
                 "$ref": "#/components/schemas/LessonScoreDto"
               }
             ]
+          },
+          "pictureUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13235,6 +14401,12 @@
             "items": {
               "$ref": "#/components/schemas/MapLessonDto"
             }
+          },
+          "nameAudioUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16441,6 +17613,31 @@
           null
         ]
       },
+      "SendEmailCodeRequest": {
+        "required": [
+          "email",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "purpose": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SignInCodePurpose"
+              }
+            ]
+          }
+        }
+      },
       "SentenceOrderBody": {
         "required": [
           "sentences"
@@ -16655,19 +17852,60 @@
           }
         }
       },
+      "SignInCodePurpose": {
+        "enum": [
+          "sign_in",
+          "guest_upgrade",
+          "confirm",
+          null
+        ]
+      },
       "SignInMethod": {
         "enum": [
           "email",
           "google",
           "apple",
           "guest",
-          "trial"
+          "trial",
+          "telegram"
         ]
+      },
+      "SignInMethodsValue": {
+        "required": [
+          "password",
+          "emailCode",
+          "google",
+          "apple",
+          "telegram",
+          "guest"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "boolean"
+          },
+          "emailCode": {
+            "type": "boolean"
+          },
+          "google": {
+            "type": "boolean"
+          },
+          "apple": {
+            "type": "boolean"
+          },
+          "telegram": {
+            "type": "boolean"
+          },
+          "guest": {
+            "type": "boolean"
+          }
+        }
       },
       "SignInProvider": {
         "enum": [
           "google",
-          "apple"
+          "apple",
+          "telegram"
         ]
       },
       "SkippedQuestionDto": {
@@ -17097,6 +18335,28 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "StartTelegramRequest": {
+        "required": [
+          "phone",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "purpose": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TelegramPurpose"
+              }
+            ]
           }
         }
       },
@@ -17916,12 +19176,14 @@
           "speechAcceptPercent",
           "speechToText",
           "videoWatchPercent",
+          "videoDownloadDays",
           "deleteAccountUrl",
           "supportEmail",
           "kidsDailyGoalMinutes",
           "streakGoalOptions",
           "xpValues",
-          "notifications"
+          "notifications",
+          "signIn"
         ],
         "type": "object",
         "properties": {
@@ -18022,6 +19284,14 @@
             ],
             "format": "int32"
           },
+          "videoDownloadDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "deleteAccountUrl": {
             "type": [
               "null",
@@ -18053,6 +19323,9 @@
           },
           "notifications": {
             "$ref": "#/components/schemas/NotificationsConfigDto"
+          },
+          "signIn": {
+            "$ref": "#/components/schemas/SignInMethodsValue"
           }
         }
       },
@@ -18064,6 +19337,79 @@
         "properties": {
           "enabled": {
             "type": "boolean"
+          }
+        }
+      },
+      "TelegramCheckDto": {
+        "required": [
+          "status",
+          "session"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/TelegramCheckState"
+          },
+          "session": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TokenResponse"
+              }
+            ]
+          }
+        }
+      },
+      "TelegramCheckState": {
+        "enum": [
+          "waiting",
+          "verified",
+          "mismatch",
+          "expired",
+          "used"
+        ]
+      },
+      "TelegramPurpose": {
+        "enum": [
+          "sign_in",
+          "guest_upgrade",
+          "link",
+          "confirm",
+          null
+        ]
+      },
+      "TelegramStartDto": {
+        "required": [
+          "code",
+          "link",
+          "secret",
+          "expiresAt",
+          "checkAfterSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkAfterSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -18872,6 +20218,28 @@
           }
         }
       },
+      "UpgradeGuestWithEmailCodeRequest": {
+        "required": [
+          "email",
+          "code",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "UpgradeGuestWithEmailRequest": {
         "required": [
           "email",
@@ -18901,6 +20269,17 @@
         "type": "object",
         "properties": {
           "idToken": {
+            "type": "string"
+          }
+        }
+      },
+      "UpgradeGuestWithTelegramRequest": {
+        "required": [
+          "secret"
+        ],
+        "type": "object",
+        "properties": {
+          "secret": {
             "type": "string"
           }
         }
@@ -19028,6 +20407,46 @@
           },
           "notifications": {
             "$ref": "#/components/schemas/NotificationPrefsDto"
+          }
+        }
+      },
+      "VerifyEmailCodeRequest": {
+        "required": [
+          "email",
+          "code",
+          "displayName",
+          "deviceId",
+          "platform"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "platform": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DevicePlatform"
+              }
+            ]
           }
         }
       },
@@ -19586,6 +21005,9 @@
   "tags": [
     {
       "name": "Auth"
+    },
+    {
+      "name": "Passwordless"
     },
     {
       "name": "ContentReportApp"

@@ -18,6 +18,19 @@ abstract final class ApiEndpoints {
   static const upgradeGuestWithEmail = '/api/v1/auth/guest/upgrade/email';
   // Confirmed in docs/api/openapi.json.
   static const upgradeGuestWithGoogle = '/api/v1/auth/guest/upgrade/google';
+  // Confirmed in docs/api/openapi.json: a code sent by email (N-33).
+  static const emailCodeSend = '/api/v1/auth/email-code/send';
+  // Confirmed in docs/api/openapi.json.
+  static const emailCodeVerify = '/api/v1/auth/email-code/verify';
+  // Confirmed in docs/api/openapi.json.
+  static const upgradeGuestWithEmailCode =
+      '/api/v1/auth/guest/upgrade/email-code';
+  // Confirmed in docs/api/openapi.json: Telegram's bot (N-33).
+  static const telegramStart = '/api/v1/auth/telegram/start';
+  // Confirmed in docs/api/openapi.json.
+  static const telegramCheck = '/api/v1/auth/telegram/check';
+  // Confirmed in docs/api/openapi.json.
+  static const upgradeGuestWithTelegram = '/api/v1/auth/guest/upgrade/telegram';
   // Confirmed in docs/api/openapi.json.
   static const onboarding = '/api/v1/app/me/onboarding';
   // Confirmed in docs/api/openapi.json.

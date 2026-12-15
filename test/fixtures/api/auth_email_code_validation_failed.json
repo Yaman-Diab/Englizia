@@ -1,0 +1,16 @@
+{
+  "statusCode": 400,
+  "message": "One or more fields are invalid.",
+  "data": null,
+  "error": {
+    "code": "validation.failed",
+    "details": [
+      {
+        "field": "email",
+        "code": "email",
+        "message": "'Email' is not a valid email address."
+      }
+    ]
+  },
+  "traceId": "00000000000000000000000000000000"
+}
