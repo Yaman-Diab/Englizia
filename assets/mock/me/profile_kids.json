@@ -25,7 +25,10 @@
     "lessonsDone": 9,
     "learningDays": 11,
     "wordsSaved": 24,
-    "stars": 86
+    "points": {
+      "total": 86,
+      "week": 12
+    }
   },
   "error": null,
   "traceId": "00000000-0000-0000-0000-000000000000"

@@ -260,7 +260,6 @@ final class Profile extends Equatable {
     this.week,
     this.placement,
     this.wordBank,
-    this.stars,
     this.whatsapp,
     this.signIn = SignInMethod.password,
   });
@@ -282,8 +281,9 @@ final class Profile extends Equatable {
   final PlacementResult? placement;
   final WordBankTally? wordBank;
 
-  /// Kids: the stars earned in all.
-  final int? stars;
+  /// Kids: the stars earned in all, which are the account's points (the
+  /// backend, 2026-12-16).
+  int get stars => points?.total ?? 0;
 
   /// Support's WhatsApp number, from the panel.
   final String? whatsapp;
@@ -315,7 +315,6 @@ final class Profile extends Equatable {
     week: week,
     placement: placement,
     wordBank: wordBank,
-    stars: stars,
     whatsapp: whatsapp,
     signIn: signIn,
   );
@@ -336,7 +335,6 @@ final class Profile extends Equatable {
     week,
     placement,
     wordBank,
-    stars,
     whatsapp,
     signIn,
   ];

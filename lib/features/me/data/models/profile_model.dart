@@ -3,7 +3,7 @@ import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 
 // Live on the dev server (docs/api/me.md); what it doesn't send yet (the
-// week, the streak, points, the word bank, stars) is proposed, and «أنا»
+// week, the streak, points, the word bank) is proposed, and «أنا»
 // draws without it.
 // ASSUMPTION(api): those parts' shapes are the app's (docs/api/me.md).
 
@@ -39,7 +39,6 @@ final class ProfileModel {
       week: weekOf(json.readMap('week')),
       placement: _placement(json.readMap('placement')),
       wordBank: bank,
-      stars: json.readInt('stars'),
       signIn: switch (json.readString('signIn')) {
         'google' => SignInMethod.google,
         'apple' => SignInMethod.apple,

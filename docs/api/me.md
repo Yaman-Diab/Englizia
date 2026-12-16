@@ -40,7 +40,6 @@ Everything «أنا» shows, in one response. Needs a session. The phone keeps t
     "lessonsDone": 18,
     "learningDays": 23,
     "wordsSaved": 48,
-    "stars": null,
     "streak": { "current": 7, "longest": 12, "freezes": 2, "maxFreezes": 3, "nextFreezeWeekday": 6 },
     "points": { "total": 1240, "week": 86 },
     "week": {
@@ -70,7 +69,7 @@ Everything «أنا» shows, in one response. Needs a session. The phone keeps t
 | `tracks[].unitCover` | The current unit's cover, in the band's medal |
 | `lessonsDone`, `learningDays` | «دروس مكتملة», «أيام تعلّم» (a day counts by the track's day start and the learner's time zone) |
 | `wordsSaved` | «كلمات محفوظة» (v0.4); kids: «24 كلمة» |
-| `stars` | Not sent: a child's stars are `points.total` (the backend, 2026-12-16) |
+| `stars` | Not sent: a child's stars in «أنا» are `points.total` (the backend, 2026-12-16) |
 | `streak` | Days in a row the daily goal was reached; `freezes` of `maxFreezes` left, and the weekday (`1` Monday … `7` Sunday) the next one is added. Live, as `{current, longest, freezes {available, max, nextGrantOn}, lastEvent}` ([progress.md](progress.md)) |
 | `points` | XP in all and this week. Live |
 | `week.days[]` | The week from Saturday to Friday that holds today (seven days, the first Saturday): `minutes`, or `frozen`, or neither for a day still to come. `today` is its index, Saturday being 0. Decided by the owner, 2026-11-08; the freezes are also added on Saturday morning (SV §17.7) |
