@@ -337,14 +337,82 @@ void main() {
       await tester.pump();
       await tester.settleEntrance(_settled);
 
-      await tester.tap(find.text('lesson_reading_listen'.tr()));
+      // The card's own button stays under the sheet.
+      await tester.tap(find.text('lesson_reading_listen'.tr()).last);
       await tester.pump();
       await tester.pump();
       await tester.pump();
 
       expect(tester.takeException(), isNull);
       expect(subject.state.audio, ClipStatus.playing);
+      expect(find.text('lesson_reading_stop'.tr()), findsNWidgets(2));
+      await leave(tester);
+    });
+
+    testWidgets('its sound says «استمع» or «إيقاف», and nothing in the text '
+        'is marked as it plays', (tester) async {
+      final subject = await pumpAll(tester, exercises: readings(), size: _tall);
+      expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+
+      await tester.tap(find.text('lesson_reading_listen'.tr()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(subject.state.audio, ClipStatus.playing);
       expect(find.text('lesson_reading_stop'.tr()), findsOneWidget);
+      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+      bool marked(InlineSpan span) {
+        var found = false;
+        span.visitChildren((child) {
+          found = child is TextSpan && child.style?.backgroundColor != null;
+          return !found;
+        });
+        return found;
+      }
+
+      expect(
+        find.byWidgetPredicate((w) => w is RichText && marked(w.text)),
+        findsNothing,
+      );
+      await leave(tester);
+    });
+
+    testLayouts('the text with its sound fits', (tester, layout) async {
+      await pumpAll(
+        tester,
+        exercises: readings(),
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('lesson_reading_listen'.tr()), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('a text with no sound has no button for it', (tester) async {
+      final silent = [
+        for (final reading in readings())
+          ReadingExercise(
+            id: reading.id,
+            instruction: reading.instruction,
+            options: reading.options,
+            answerId: reading.answerId,
+            passage: ReadingPassage(
+              id: reading.passage.id,
+              text: reading.passage.text,
+              title: reading.passage.title,
+            ),
+            ask: reading.ask,
+            step: reading.step,
+            steps: reading.steps,
+          ),
+      ];
+      await pumpAll(tester, exercises: silent, size: _tall);
+
+      expect(find.text('A trip to Latakia'), findsOneWidget);
+      expect(find.text('lesson_reading_listen'.tr()), findsNothing);
       await leave(tester);
     });
 

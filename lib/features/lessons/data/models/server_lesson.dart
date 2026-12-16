@@ -671,8 +671,8 @@ Map<String, Object?> _correction(
   };
 }
 
-// ASSUMPTION(api): the learner's line to fill is the one with no `text`; the
-// spec lets any line have none, and no lesson of the dev server has this kind.
+// The learner's line to fill is the one `learner` line with no `text` (the
+// backend's note N-15).
 Map<String, Object?> _dialogue(
   Map<String, Object?> body,
   Map<String, Object?> key,

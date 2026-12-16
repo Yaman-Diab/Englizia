@@ -2,8 +2,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
-import 'package:englizia/core/design_system/icons/app_icon.dart';
-import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/fading_scroll.dart';
@@ -33,9 +31,6 @@ class PassageCard extends StatefulWidget {
 
 class _PassageCardState extends State<PassageCard> {
   static const _headerHeight = 52.0;
-  static const _circle = 36.0;
-  static const _iconSize = 18.0;
-  static const _ring = 4.0;
 
   /// The whole-screen sheet follows the clip too, though it is on its own route.
   late final _clip = ValueNotifier(widget.clip);
@@ -69,7 +64,6 @@ class _PassageCardState extends State<PassageCard> {
     final colors = context.colors;
     final passage = widget.exercise.passage;
     final clip = widget.clip;
-    final playing = clip.status == ClipStatus.playing;
     return Semantics(
       container: true,
       label: 'lesson_reading_text'.tr(),
@@ -90,38 +84,11 @@ class _PassageCardState extends State<PassageCard> {
               child: Row(
                 children: [
                   if (passage.audioUrl != null)
-                    IconButton(
-                      onPressed: clip.onToggle,
-                      tooltip: playing
-                          ? 'lesson_reading_stop'.tr()
-                          : 'lesson_reading_listen'.tr(),
-                      style: IconButton.styleFrom(
-                        padding: EdgeInsetsDirectional.zero,
-                        fixedSize: const Size.square(AppSizes.minTapTarget),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpacing.xs,
                       ),
-                      icon: AnimatedContainer(
-                        duration: AppMotion.resolve(context, AppMotion.quick),
-                        width: _circle,
-                        height: _circle,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colors.info.fill,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: playing
-                                  ? colors.info.surface
-                                  : Colors.transparent,
-                              spreadRadius: _ring,
-                            ),
-                          ],
-                        ),
-                        child: AppIconView(
-                          AppIcon.volume,
-                          size: _iconSize,
-                          color: colors.surface,
-                        ),
-                      ),
+                      child: _ListenButton(clip: clip),
                     )
                   else
                     const SizedBox(width: AppSpacing.md),
@@ -159,7 +126,6 @@ class _PassageCardState extends State<PassageCard> {
                   ),
                   child: _PassageText(
                     text: passage.text,
-                    clip: clip,
                     style: context.texts.body.copyWith(
                       color: colors.textPrimary,
                     ),
@@ -174,58 +140,37 @@ class _PassageCardState extends State<PassageCard> {
   }
 }
 
-/// The text, its sentence marked while the clip plays. ASSUMPTION(design): the
-/// contract has no timings, so a sentence's turn goes by its share of the length.
+/// The text as it is: nothing in it is marked while the clip plays (the
+/// backend's note N-15).
 class _PassageText extends StatelessWidget {
-  const _PassageText({
-    required this.text,
-    required this.clip,
-    required this.style,
-  });
+  const _PassageText({required this.text, required this.style});
 
   final String text;
-  final BodyClip clip;
   final TextStyle style;
 
-  static final _sentence = RegExp(r'[^.!?]+[.!?]*\s*');
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, locale: const Locale('en'), style: style);
+}
 
-  Widget _marked(BuildContext context, List<String> sentences, double share) {
-    var reached = share * text.length;
-    final band = context.colors.reader.sentenceBand;
-    var marked = false;
-    return Text.rich(
-      locale: const Locale('en'),
-      TextSpan(
-        style: style,
-        children: [
-          for (final sentence in sentences)
-            () {
-              reached -= sentence.length;
-              final here = !marked && reached <= 0;
-              marked = marked || here;
-              return TextSpan(
-                text: sentence,
-                style: here ? TextStyle(backgroundColor: band) : null,
-              );
-            }(),
-        ],
-      ),
-    );
-  }
+/// «استمع» while the clip is still, «إيقاف» while it plays: the state in
+/// its words and its icon, never by colour alone.
+class _ListenButton extends StatelessWidget {
+  const _ListenButton({required this.clip});
+
+  final BodyClip clip;
 
   @override
   Widget build(BuildContext context) {
-    if (clip.status != ClipStatus.playing || clip.length == Duration.zero) {
-      return Text(text, locale: const Locale('en'), style: style);
-    }
-    final sentences = [
-      for (final match in _sentence.allMatches(text)) match.group(0)!,
-    ];
-    return TweenAnimationBuilder<double>(
-      key: ValueKey(clip.playCount),
-      tween: Tween(begin: 0, end: 1),
-      duration: clip.length,
-      builder: (context, share, _) => _marked(context, sentences, share),
+    final playing = clip.status == ClipStatus.playing;
+    return AppButton(
+      label: playing
+          ? 'lesson_reading_stop'.tr()
+          : 'lesson_reading_listen'.tr(),
+      icon: playing ? Icons.stop_rounded : Icons.volume_up_rounded,
+      variant: AppButtonVariant.secondary,
+      expand: false,
+      onPressed: clip.onToggle,
     );
   }
 }
@@ -265,14 +210,7 @@ class _WholePassage extends StatelessWidget {
                 if (passage.audioUrl != null)
                   ValueListenableBuilder(
                     valueListenable: clip,
-                    builder: (context, clip, _) => AppButton(
-                      label: clip.status == ClipStatus.playing
-                          ? 'lesson_reading_stop'.tr()
-                          : 'lesson_reading_listen'.tr(),
-                      variant: AppButtonVariant.secondary,
-                      expand: false,
-                      onPressed: clip.onToggle,
-                    ),
+                    builder: (context, clip, _) => _ListenButton(clip: clip),
                   ),
               ],
             ),
@@ -301,15 +239,9 @@ class _WholePassage extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                     ],
-                    ValueListenableBuilder(
-                      valueListenable: clip,
-                      builder: (context, clip, _) => _PassageText(
-                        text: passage.text,
-                        clip: clip,
-                        style: texts.reading.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
+                    _PassageText(
+                      text: passage.text,
+                      style: texts.reading.copyWith(color: colors.textPrimary),
                     ),
                   ],
                 ),
