@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/fake_http_adapter.dart';
+import '../../../helpers/memory_etag_cache.dart';
 
 const _fixture = 'test/fixtures/api/word_bank_ok.json';
 
@@ -75,8 +76,12 @@ class _Remote implements PracticeRemoteDataSource {
   /// A child's words, when asked for them alone.
   Map<String, Object?>? kidsBank;
 
+  /// Whether each ask was for a child's words.
+  final asked = <bool>[];
+
   @override
   Future<WordBankModel> getBank({bool kids = false}) async {
+    asked.add(kids);
     if (offline) throw const NetworkException('connectionError');
     return WordBankModel(
       (kids ? kidsBank : null) ?? bank ?? asJsonMap(ApiClient.unwrap(_body())),
@@ -392,6 +397,41 @@ void main() {
       expect(bank.units, isEmpty);
     });
 
+    test('a child\'s words asked for again are answered with those kept, as '
+        'the server says nothing changed', () async {
+      final adapter = FakeHttpAdapter(
+        (options) => options.headers['if-none-match'] == 'W/"k1"'
+            ? const FakeResponse(
+                304,
+                headers: {
+                  'etag': ['W/"k1"'],
+                },
+              )
+            : FakeResponse(
+                200,
+                body: apiFixture('app_word_bank_kids'),
+                headers: {
+                  'etag': ['W/"k1"'],
+                },
+              ),
+      );
+      final remote = PracticeRemoteDataSourceImpl(
+        ApiClient(
+          Dio(BaseOptions(baseUrl: 'https://api.test'))
+            ..httpClientAdapter = adapter,
+          etags: MemoryEtagCache(),
+          owner: () => 'u1',
+        ),
+      );
+
+      final first = (await remote.getBank(kids: true)).toEntity();
+      final again = (await remote.getBank(kids: true)).toEntity();
+
+      expect(adapter.requests.last.headers['if-none-match'], 'W/"k1"');
+      expect(again, first);
+      expect(again.words, hasLength(6));
+    });
+
     test('the server’s bank is read as it comes, and a review’s answers go '
         'together with when they were sent', () async {
       Object? file(String name) =>
@@ -491,6 +531,27 @@ void main() {
       remote.offline = true;
       expect(await subject.getBank(), isA<Err<WordBank>>());
       expect(await subject.getBank(kids: true), isA<Ok<WordBank>>());
+    });
+
+    test('as lessons are completed, a child\'s bank kept is read again, and '
+        'the whole one isn\'t', () async {
+      final subject = repository();
+      final kid = bankFromServer(
+        asJsonMap(ApiClient.unwrap(apiFixture('app_word_bank_kids'))),
+      );
+      await subject.lessonsCompleted();
+      await subject.getBank();
+      await subject.lessonsCompleted();
+      expect(remote.asked, [false]);
+
+      remote.kidsBank = {...kid, 'words': kid.readList('words')!.take(5)};
+      await subject.getBank(kids: true);
+      // The server adds a vocabulary lesson's words as it ends.
+      remote.kidsBank = kid;
+      await subject.lessonsCompleted();
+
+      expect(remote.asked, [false, true, true]);
+      expect(subject.keptBank(kids: true)?.words, hasLength(6));
     });
 
     test('offline with nothing kept, it says so', () async {

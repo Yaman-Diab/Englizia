@@ -58,7 +58,7 @@ What the statuses mean here:
 | `PUT /app/enrollments/{trackId}/active` | me | `ProfileRemoteDataSource.switchTrack` | ProfileRepository | MeCubit | «أنا»: switch track | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `PUT /app/enrollments/{trackId}/level` | me | `ProfileRemoteDataSource.changeLevel` | ProfileRepository | MeCubit | «أنا»: change grade | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `PUT /app/enrollments/{trackId}/child` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | Yes | I-16 |
-| `GET /app/enrollments/{trackId}/map` | home, lessons | `HomeRemoteDataSource.getHome`, `UnitRemoteDataSource.getUnit`, `TrackRemoteDataSource.getUnits` | HomeRepository, UnitRepository, TrackRepository | HomeCubit, UnitCubit, GradeCubit | Home, unit | FULLY INTEGRATED | FULLY INTEGRATED | Yes | I-20 |
+| `GET /app/enrollments/{trackId}/map` | home, lessons | `HomeRemoteDataSource.getHome`, `UnitRemoteDataSource.getUnit`, `TrackRemoteDataSource.getUnits` | HomeRepository, UnitRepository, TrackRepository | HomeCubit, UnitCubit, GradeCubit | Home, unit | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `GET /app/enrollments/{trackId}/conversations` | talk | `TalkRemoteDataSource.getHome` | TalkRepository | TalkCubit | «تحدّث» | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-01 |
 | `POST /app/explanations` | lessons | `ExplainRemoteDataSource.explain` | ExplainRepository | ExplainCubit | «اشرح لي» | OUTDATED CONTRACT | FULLY INTEGRATED | Refusals only | I-07 |
 | `POST /app/explanations/{explanationId}/rating` | lessons | `ExplainRemoteDataSource.rate` | ExplainRepository | ExplainCubit | «اشرح لي»: helpful or not | PARTIALLY INTEGRATED | FULLY INTEGRATED | Refusals only | I-07 |

@@ -345,6 +345,7 @@ final class SyncReplyModel {
     this.results, {
     this.lessonXp = const {},
     this.lessonBest = const {},
+    this.completed = const {},
     this.graded = const [],
     this.serverTime,
   });
@@ -366,6 +367,10 @@ final class SyncReplyModel {
                 case (final right?, final counted?))
               id: (right: right, counted: counted),
       },
+      completed: {
+        for (final (id, lesson) in lessons)
+          if (lesson.readString('state') == 'completed') id,
+      },
       graded: [
         for (final answer in json.readList('graded') ?? const <Object?>[])
           if (answer is Map) SyncResultModel.graded(answer.cast()),
@@ -380,6 +385,9 @@ final class SyncReplyModel {
   /// Each lesson's best run as the server keeps it, in a reply where its
   /// state changed: right at the first try, of the questions counted.
   final Map<String, ({int right, int counted})> lessonBest;
+
+  /// The batch's lessons the server has as completed, now or before.
+  final Set<String> completed;
 
   /// Spoken answers judged since the time the request named (`lastSyncAt`).
   final List<SyncResultModel> graded;

@@ -94,8 +94,11 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   final ApiClient _client;
 
   @override
-  Future<LessonModel> getLesson(String lessonId) async =>
-      LessonModel(asJsonMap(await _client.get(ApiEndpoints.lesson(lessonId))));
+  Future<LessonModel> getLesson(String lessonId) async => LessonModel(
+    asJsonMap(
+      await _client.get(ApiEndpoints.lesson(lessonId), conditional: true),
+    ),
+  );
 
   @override
   Future<SyncReplyModel> sync(

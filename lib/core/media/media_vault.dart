@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cryptography/dart.dart';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/media/hls_playlist.dart';
 import 'package:englizia/core/media/media_server.dart';
 import 'package:englizia/core/media/vault_cipher.dart';
+import 'package:englizia/core/storage/hashed_name.dart';
 
 /// What the app keeps of a lesson to open it with no connection: pictures,
 /// clips, videos and the lesson itself, sealed in the app's own folder
@@ -108,10 +108,7 @@ String mediaKeyOf(String url) {
   final plain = uri == null || !uri.hasScheme
       ? url
       : uri.replace(query: '', fragment: '').toString();
-  final hash = const DartSha256().hashSync(utf8.encode(plain));
-  return [
-    for (final byte in hash.bytes) byte.toRadixString(16).padLeft(2, '0'),
-  ].join();
+  return hashedName(plain);
 }
 
 /// [MediaVault] on files under [root], the app's support folder: not the

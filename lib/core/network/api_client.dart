@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/auth_interceptor.dart';
+import 'package:englizia/core/network/etag_cache.dart';
 import 'package:englizia/core/network/network_exception.dart';
 
 /// The only HTTP entry point for datasources.
@@ -10,9 +14,19 @@ import 'package:englizia/core/network/network_exception.dart';
 /// [ApiException] or [NetworkException]; datasources never catch
 /// `DioException` themselves.
 final class ApiClient {
-  ApiClient(this._dio);
+  /// [owner] is the account whose answers [etags] keeps, null with none.
+  ApiClient(
+    this._dio, {
+    EtagCache etags = const NoEtagCache(),
+    String? Function()? owner,
+  }) : _etags = etags,
+       _owner = owner ?? _nobody;
 
   final Dio _dio;
+  final EtagCache _etags;
+  final String? Function() _owner;
+
+  static String? _nobody() => null;
 
   /// For an endpoint called without a session (register, login): no
   /// `Authorization` header and no refresh on 401.
@@ -27,13 +41,69 @@ final class ApiClient {
     headers: {'Authorization': 'Bearer $accessToken'},
   );
 
+  /// [conditional] for an answer that carries an `ETag`: asked for again
+  /// with `If-None-Match`, a `304` is answered with the body kept, the
+  /// account's own (docs/api/README.md).
   Future<Object?> get(
     String path, {
     Map<String, Object?>? query,
     Options? options,
-  }) => _send(
-    () => _dio.get<Object?>(path, queryParameters: query, options: options),
-  );
+    bool conditional = false,
+  }) {
+    final owner = conditional ? _owner() : null;
+    // Another account's token, or none: nothing kept is for it.
+    if (owner == null || options?.extra?[AuthInterceptor.skipAuthKey] == true) {
+      return _send(
+        () => _dio.get<Object?>(path, queryParameters: query, options: options),
+      );
+    }
+    return _getTagged(path, query, options, owner);
+  }
+
+  Future<Object?> _getTagged(
+    String path,
+    Map<String, Object?>? query,
+    Options? options,
+    String owner,
+  ) async {
+    final key = _keyOf(owner, path, query);
+    final kept = await _etags.read(key);
+    final asked = (options ?? Options()).copyWith(
+      headers: {
+        ...?options?.headers,
+        if (kept != null) HttpHeaders.ifNoneMatchHeader: kept.etag,
+      },
+      validateStatus: (status) =>
+          _isSuccess(status) ||
+          (kept != null && status == HttpStatus.notModified),
+    );
+    return _send(
+      () => _dio.get<Object?>(path, queryParameters: query, options: asked),
+      read: (response) async {
+        if (kept != null && response.statusCode == HttpStatus.notModified) {
+          return unwrap(kept.body);
+        }
+        final etag = response.headers.value(HttpHeaders.etagHeader);
+        // An answer asked for by the account before isn't this one's.
+        if (etag != null && _owner() == owner) {
+          await _etags.write(key, (etag: etag, body: response.data));
+        }
+        return unwrap(response.data);
+      },
+    );
+  }
+
+  /// An answer is kept by its account, its path and its query.
+  static String _keyOf(String owner, String path, Map<String, Object?>? query) {
+    final asked = [
+      for (final MapEntry(:key, :value) in (query ?? const {}).entries)
+        if (value != null) '$key=$value',
+    ]..sort();
+    return '$owner $path?${asked.join('&')}';
+  }
+
+  static bool _isSuccess(int? status) =>
+      status != null && status >= 200 && status < 300;
 
   Future<Object?> post(
     String path, {
@@ -60,14 +130,18 @@ final class ApiClient {
   Future<Object?> delete(String path, {Object? data, Options? options}) =>
       _send(() => _dio.delete<Object?>(path, data: data, options: options));
 
-  Future<Object?> _send(Future<Response<Object?>> Function() call) async {
+  Future<Object?> _send(
+    Future<Response<Object?>> Function() call, {
+    FutureOr<Object?> Function(Response<Object?> response) read = _payload,
+  }) async {
     try {
-      final response = await call();
-      return unwrap(response.data);
+      return await read(await call());
     } on DioException catch (error, stackTrace) {
       Error.throwWithStackTrace(convertDioException(error), stackTrace);
     }
   }
+
+  static Object? _payload(Response<Object?> response) => unwrap(response.data);
 
   /// `data` of the server's envelope (`{statusCode, message, data, error,
   /// traceId}`, docs/api/openapi.json); any other body as is.

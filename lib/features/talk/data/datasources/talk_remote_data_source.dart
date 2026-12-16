@@ -62,7 +62,9 @@ final class TalkRemoteDataSourceImpl implements TalkRemoteDataSource {
 
   @override
   Future<ScenarioModel> getScenario(String lessonId) async {
-    final lesson = asJsonMap(await _client.get(ApiEndpoints.lesson(lessonId)));
+    final lesson = asJsonMap(
+      await _client.get(ApiEndpoints.lesson(lessonId), conditional: true),
+    );
     final trackId = lesson.readString('trackId');
     return ScenarioModel(
       scenarioFromServer(

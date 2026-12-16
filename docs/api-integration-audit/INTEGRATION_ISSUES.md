@@ -179,9 +179,7 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 ### I-20 `If-None-Match` isn't sent
 
-**Open**, small: the whole answer is right, only larger (STATUS D-124, D-139).
-
-- The map, a lesson, the word bank and the mistake bank answer `304`; the app asks for each whole. Known, STATUS D-124 and D-139. The backend recommends it for those four, not urgently (2026-12-15).
+**Fixed:** the map, a lesson, the word bank and the mistake bank are asked for again with the `ETag` kept for the account, and a `304` is answered with that one (ADR 25, [../api/README.md](../api/README.md#asking-again-with-an-etag)). Not run on a phone yet (STATUS D-157).
 
 ### I-21 Paths proposed by the app and never built
 

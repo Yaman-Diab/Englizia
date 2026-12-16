@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:englizia/core/config/app_config.dart';
+import 'package:englizia/core/progress/completed_lessons.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
@@ -38,6 +41,9 @@ void registerPracticeDependencies(GetIt sl) {
       ),
     )
     ..registerFactory(() => KidWordsCubit(sl(), sl()));
+  sl<CompletedLessons>().stream.listen(
+    (_) => unawaited(sl<PracticeRepository>().lessonsCompleted()),
+  );
 }
 
 /// Today's concepts, while the bank shows any: a track with the bank's

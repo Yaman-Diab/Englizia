@@ -82,6 +82,10 @@ One file per endpoint group, with request, response and example; the matching mo
 
 `Accept: application/json` · `Accept-Language: ar|en` · `X-App-Version: <semver>` · `X-Platform: android|ios` · `Authorization: Bearer <token>` (unless the request opts out). The document declares only `Authorization`; the other headers are the app's, for the app gate and localization. Refresh also sends the expired access token as `Authorization`, which the server does not require.
 
+## Asking again with an ETag
+
+The level's map, a lesson, the word bank (each of its two) and the mistake bank come with a weak `ETag` and `Cache-Control: private, no-cache`; `If-None-Match` with it answers `304` with no body while the answer is the same (tried on the dev server, 2026-12-16; ADR 25). The `ETag` follows the body: the same in Arabic and English, as the bodies are, and another for another `X-App-Version`. `ApiClient.get(…, conditional: true)` keeps each answer with its `ETag` (`core/network/etag_cache.dart`), by account, path and query, and answers a `304` with it. Nothing is kept without an account or for a request with a token of its own, an answer that comes after the account changed isn't kept, and they are cleared with the account's data.
+
 ## Endpoints
 
 | Endpoint | Method | Body | Response `data` | Status |
@@ -98,10 +102,10 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/enrollments/{trackId}/level` | PUT | `ChangeLevelRequest {levelId}` | `EnrollmentDto` ([me.md](me.md)) | live, used |
 | `/api/v1/app/system/ping` | GET | — | `PingResponse {status, serverTime}` | live, used: the server's time, before a unit test's wait is counted |
 | `/api/v1/app/tracks` | GET | — (a session) | `{items: TrackCatalogItemDto[]}`, each with its levels ([tracks.md](tracks.md)) | live, used |
-| `/api/v1/app/lessons/{id}` | GET | — | `{id, versionId, versionNo, type, content, questions[], media}`, with keys ([lessons.md](lessons.md)) | live, used |
+| `/api/v1/app/lessons/{id}` | GET | `If-None-Match` | `{id, versionId, versionNo, type, content, questions[], media}`, with keys ([lessons.md](lessons.md)); `304` | live, used, with `If-None-Match` |
 | `/api/v1/app/lessons/{id}/video` | GET | — | `LessonVideoLinkDto {mediaId, url, expiresAt}`: the lesson's video, by a link that runs out | live, used: asked for when a lesson's video plays ([lessons.md](lessons.md)) |
 | `/api/v1/app/lessons/{id}/resume` | GET | — | `LessonResumeDto {run {runId, lessonVersionId, answeredQuestionVersionIds}, position {lessonVersionId, part: content \| questions, itemId, positionMs, savedAt}, watch {percent, reached}}`: where the learner stopped, from any phone | live, used for a video's watching and to carry on a run begun on another phone; a text's place isn't ([lessons.md](lessons.md)) |
-| `/api/v1/app/word-bank` | GET | `?kids=true` for a child's words alone, `If-None-Match` | `WordBankDto {today, counts {words, dueToday, learning, mastered, boxes[]}, words[]}`; `304` | live, used: «تدرّب» and a child's «كلماتي» ([practice.md](practice.md)); asked for whole, with no `If-None-Match` (STATUS D-139) |
+| `/api/v1/app/word-bank` | GET | `?kids=true` for a child's words alone, `If-None-Match` | `WordBankDto {today, counts {words, dueToday, learning, mastered, boxes[]}, words[]}`; `304` | live, used: «تدرّب» and a child's «كلماتي» ([practice.md](practice.md)), with `If-None-Match` |
 | `/api/v1/app/lessons/{id}/words` | POST | `SaveWordRequest {itemId, saved}` | `SavedWordDto`; `404 lesson.not_found`, `word_bank.item_not_found` | live, used: the star on a reader's span and on a vocabulary card ([practice.md](practice.md)) |
 | `/api/v1/app/word-bank/reviews` | POST | `{sentAt, reviews: [{reviewId, wordId, known, reviewedAt}]}` | one result for each (`accepted`, `duplicate`, `rejected`) with the word's new box and day, `today`, `streak` and `serverTime`; `413 word_bank.batch_too_large` | live, used: a review's answers, together; its day and streak are read ([progress.md](progress.md)) |
 | `/api/v1/app/word-bank/words/{wordId}` | DELETE | — | — | live, used: «احذف من بنك الكلمات» |
@@ -110,7 +114,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/shadowing` | GET | `?lessonId=` | each sentence's best: `{lessonId, sentenceId, wordCount, bestHeard, bestAt, lastHeard, lastAt}` | live, used: what a first try at a sentence is set against ([lessons.md](lessons.md)) |
 | `/api/v1/app/lessons/{id}/answers/review` | POST | `{attemptId, lessonVersion, questionId, answer, hinted}` | `{correct}` ([lessons.md](lessons.md)) | proposed, mock; not needed on the server: word orders take saved alternatives only |
 | `/api/v1/app/lessons/{id}/words` | POST | `{wordId, saved, base?, kind?, ar?, sentence?}` | none: a vocabulary card's star, on the mock's lesson ([lessons.md](lessons.md)) | proposed; the server's is above |
-| `/api/v1/app/mistake-bank` | GET | — | `MistakeBankDto {today, stations, counts, due[] with their questions and keys, later[], mastered[], silent[], media}` ([concepts.md](concepts.md)) | live, used; `silent` at a lesson's end |
+| `/api/v1/app/mistake-bank` | GET | `If-None-Match` | `MistakeBankDto {today, stations, counts, due[] with their questions and keys, later[], mastered[], silent[], media}` ([concepts.md](concepts.md)); `304` | live, used, with `If-None-Match`; `silent` at a lesson's end |
 | `/api/v1/app/explanations` | POST | `{questionVersionId, lessonVersionId or conceptId, answer}` | the explanation and the explanations left today, or `quota_out` ([explanations.md](explanations.md)) | live, used; not seen (the assistant is off) |
 | `/api/v1/app/explanations/{id}/rating` | POST | `{helpful}` | none | live, used; not seen |
 | `/api/v1/app/enrollments/{trackId}/conversations` | GET | — | `ConversationListDto {aiQuota, units[].scenarios[]}`: the scenarios by unit, how each starts now, and the AI conversations left today ([talk.md](talk.md)) | live, used |
@@ -139,7 +143,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | `/api/v1/app/placement/sessions/{id}/stages/{n}` | POST | `{answers: [{questionId, optionId} or {questionId, dontKnow}]}` | the session as it now stands; safe to repeat ([placement.md](placement.md)) | live, used |
 | `/api/v1/app/placement/sessions/{id}/choose` | POST | `{trackId, choice: result or lower}` | `EnrollmentDto` ([placement.md](placement.md)) | live, used |
 | `/api/v1/app/enrollments` | GET | — | the learner's enrollments; the placement test takes the active one's track | live, used |
-| `/api/v1/app/enrollments/{trackId}/map` | GET | — | the level's units and their lessons, with what is done and open ([home.md](home.md)) | live, used |
+| `/api/v1/app/enrollments/{trackId}/map` | GET | `If-None-Match` | the level's units and their lessons, with what is done and open ([home.md](home.md)); `304` | live, used, with `If-None-Match` |
 | `/api/v1/app/settings` | GET | — | effective settings by section ([settings.md](settings.md)) | won't be built (the backend, 2026-12-15); the app doesn't ask |
 | `/api/v1/app/system/config` | GET | — (no session) | `SystemConfigDto`: versions, links, goals, AI switches, onboarding's tracks, each template's least version, the typing, speech and video numbers, the goals and streak challenges with their names, and the points' values ([settings.md](settings.md)) | live, versions, links, onboarding's tracks, the placement test's facts, the goals and the streak challenges used |
 | `/api/v1/auth/guest` | POST | `CreateGuestRequest {deviceId, platform, displayName}`, no session | `TokenResponse`, `accountType: "guest"` ([auth.md](auth.md)) | live, used |

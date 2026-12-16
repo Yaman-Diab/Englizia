@@ -23,4 +23,8 @@ abstract interface class PracticeRepository {
 
   /// Sends what is waiting. Never fails.
   Future<void> sendPending();
+
+  /// Lessons were completed: a child's bank kept on the phone is read again,
+  /// as the server adds a vocabulary lesson's words when it ends. Never fails.
+  Future<void> lessonsCompleted();
 }

@@ -9,6 +9,7 @@ import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/completed_lessons.dart';
 import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
@@ -43,6 +44,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     Future<void> Function()? onAccountGone,
     String? Function()? userId,
     LearnerDay? day,
+    CompletedLessons? completed,
     ContentReports? reports,
     bool Function()? explains,
     Future<bool> Function()? sendTime,
@@ -53,6 +55,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
        _onAccountGone = onAccountGone,
        _userId = userId ?? (() => null),
        _day = day,
+       _completed = completed,
        _reports = reports,
        _explains = explains ?? (() => true),
        _sendTime = sendTime,
@@ -73,6 +76,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
 
   /// The server's last word of the learner's day and streak.
   final LearnerDay? _day;
+
+  /// Told of the lessons each sync completed.
+  final CompletedLessons? _completed;
 
   /// Where «أبلغ عن مشكلة» goes; with none, it isn't offered.
   final ContentReports? _reports;
@@ -1406,6 +1412,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       _answers()..removeWhere((entry) => settled.contains(entry['id'])),
     );
     if (!_verdicts.isClosed) verdicts.forEach(_verdicts.add);
+    _completed?.add(reply.completed);
     return settled.length;
   }
 

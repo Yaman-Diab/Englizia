@@ -33,7 +33,9 @@ final class ConceptRemoteDataSourceImpl implements ConceptRemoteDataSource {
   @override
   Future<ConceptBankModel> getBank() async {
     final asked = _askExplains();
-    final json = asJsonMap(await _client.get(ApiEndpoints.mistakeBank));
+    final json = asJsonMap(
+      await _client.get(ApiEndpoints.mistakeBank, conditional: true),
+    );
     return ConceptBankModel({
       ...isServerMistakeBank(json) ? conceptBankFromServer(json) : json,
       'explainEnabled': await asked,

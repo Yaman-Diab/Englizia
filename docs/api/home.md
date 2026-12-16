@@ -7,7 +7,7 @@ Requirements: student doc §6.1 (home), §6.2 (units), §3.1–§3.2 (tracks), �
 
 ### `GET /api/v1/app/enrollments/{trackId}/map`
 
-The track's level as the learner has it: its units, their lessons, and what is open. Needs a session; a track not joined is `404 enrollment.not_found`. It carries an `ETag`, which the app doesn't use yet.
+The track's level as the learner has it: its units, their lessons, and what is open. Needs a session; a track not joined is `404 enrollment.not_found`. It carries a weak `ETag`, the same in both languages, and `If-None-Match` answers `304` with no body when nothing changed (tried, 2026-12-16): the app asks with the one it kept, and an answer changes it (a sync did). How the app keeps them is in [README.md](README.md#asking-again-with-an-etag).
 
 ```json
 { "trackId": "…", "levelLabel": "level", "unlockMode": "sequential", "kidsMode": false,

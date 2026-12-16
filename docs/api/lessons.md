@@ -5,7 +5,7 @@ Requirements: student doc §7.1 (the exercise container), §7.3 (templates), §2
 
 ## `GET /api/v1/app/lessons/{lessonId}` (live)
 
-The published lesson, whole, with its questions and their keys: «تحقق» has to work offline (S §7.1), and the server marks each answer again when it arrives. Needs a session, a guest's or a member's. It carries an `ETag` (`Cache-Control: private, no-cache`), which the app doesn't use yet (STATUS D-124). A locked lesson answers `200` all the same: the locks are the map's.
+The published lesson, whole, with its questions and their keys: «تحقق» has to work offline (S §7.1), and the server marks each answer again when it arrives. Needs a session, a guest's or a member's. It carries a weak `ETag` (`Cache-Control: private, no-cache`), the same in both languages and another for another `X-App-Version`; the app asks with the one it kept, and `304` comes with no body when nothing changed (tried, 2026-12-16; [README.md](README.md#asking-again-with-an-etag)). An answer synced doesn't change a lesson's. A locked lesson answers `200` all the same: the locks are the map's.
 
 ```json
 { "id": "…", "versionId": "…", "versionNo": 1, "unitId": "…", "type": "grammar_video",

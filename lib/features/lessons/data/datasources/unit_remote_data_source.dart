@@ -48,7 +48,9 @@ final class UnitRemoteDataSourceImpl implements UnitRemoteDataSource {
   }
 
   Future<UnitPlanModel?> _unitOf(String trackId, String unitId) async {
-    final map = asJsonMap(await _client.get(ApiEndpoints.levelMap(trackId)));
+    final map = asJsonMap(
+      await _client.get(ApiEndpoints.levelMap(trackId), conditional: true),
+    );
     final unit = unitFromMap(map, unitId);
     return unit == null ? null : UnitPlanModel(unit);
   }

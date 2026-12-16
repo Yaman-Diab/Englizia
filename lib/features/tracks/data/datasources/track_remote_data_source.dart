@@ -47,7 +47,9 @@ final class TrackRemoteDataSourceImpl implements TrackRemoteDataSource {
   Future<List<TrackUnitModel>> getUnits(String? levelId) async {
     final trackId = await EnrollmentsReader(_client).activeTrackId();
     if (trackId == null) return const [];
-    final map = asJsonMap(await _client.get(ApiEndpoints.levelMap(trackId)));
+    final map = asJsonMap(
+      await _client.get(ApiEndpoints.levelMap(trackId), conditional: true),
+    );
     if (levelId != null && map.readMap('level')?.readString('id') != levelId) {
       return const [];
     }

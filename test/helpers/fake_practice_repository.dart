@@ -90,4 +90,7 @@ class FakePracticeRepository implements PracticeRepository {
 
   @override
   Future<void> sendPending() async => sends++;
+
+  @override
+  Future<void> lessonsCompleted() async {}
 }

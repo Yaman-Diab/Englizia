@@ -130,6 +130,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- Home, a unit, a lesson, «تدرّب» and «مفاهيم للتقوية» open with less to download: the app asks the server whether what it has is still current, and only a change comes whole.
+- A child's «كلماتي» has a finished lesson's words as soon as the lesson's answers are sent, with no connection too.
 - The daily reminder's text, as its preview shows it, is the team's own, in both languages.
 - Setting a new password from the email's link asks for the length the server says.
 - The streak challenge says the count starts on the first day you reach your goal, not with your first lesson.

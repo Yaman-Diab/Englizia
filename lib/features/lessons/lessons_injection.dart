@@ -91,6 +91,7 @@ void registerLessonDependencies(GetIt sl) {
         onAccountGone: () => sl<AppSessionController>().expire(),
         userId: () => sl<AppSessionController>().userId,
         day: sl(),
+        completed: sl(),
         reports: sl(),
         explains: mayExplain,
         sendTime: () async {

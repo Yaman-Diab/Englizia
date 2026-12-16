@@ -43,7 +43,7 @@ It is put in the app's own shape first (`server_mistake_bank.dart`), which the m
 | `trackId`, `dueOn` of a due one, `counts`, `today`, `masteredOn` | Not read: the lists give the counts, and the server what is due. `counts.dueToday` is always the number of `due`, one with no question included (the backend, 2026-12-04), and the same number as the day's review's `concepts.due` |
 | `silent[]` | Added to the end of a lesson (below) |
 
-It comes with an `ETag`, and `If-None-Match` answers `304` with no body when nothing changed (tried); the app asks for it whole each time. It is asked for as «تدرّب» opens (for its row), as the list opens, and as it comes back from a session, after the answers waiting are sent. The row shows whatever the active track: the server leaves out of `due` and `counts` every concept of a track with the bank's screens off (the backend, 2026-12-04).
+It comes with an `ETag`, and `If-None-Match` answers `304` with no body when nothing changed (tried); the app asks with the one it kept ([README.md](README.md#asking-again-with-an-etag)). It is asked for as «تدرّب» opens (for its row), as the list opens, and as it comes back from a session, after the answers waiting are sent. The row shows whatever the active track: the server leaves out of `due` and `counts` every concept of a track with the bank's screens off (the backend, 2026-12-04).
 
 **«اشرح لي»** shows under a wrong answer when `system/config` has it on, asked once a run beside the bank ([explanations.md](explanations.md)). The card has no «أجبت صحيحًا قبل 30 يومًا» line: the final screens don't have it, and the owner took it out (2026-12-04), so the bank needs no day of a right answer.
 

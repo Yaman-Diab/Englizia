@@ -113,6 +113,7 @@ void main() {
       final reply = SyncReplyModel.fromJson(_data('app_sync_accepted'));
 
       expect(reply.lessonBest, isEmpty);
+      expect(reply.completed, isEmpty);
     });
 
     test('a batch that completes one lesson and opens the next: the '
@@ -122,6 +123,7 @@ void main() {
       expect(reply.lessonBest, {
         '01a1f24f-eec9-7d31-8c4b-624e894c7858': (right: 6, counted: 6),
       });
+      expect(reply.completed, {'01a1f24f-eec9-7d31-8c4b-624e894c7858'});
     });
 
     test('done again: its answers’ alone', () {

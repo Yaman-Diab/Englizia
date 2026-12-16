@@ -34,7 +34,7 @@ The app against the dev server's App API document of 2026-12-14, on the branch `
 | P0 | 0 | 0 | 0 |
 | P1 | 14 | 12 | 2 |
 | P2 | 9 | 5 | 4 |
-| P3 | 3 | — | 3, of which two need nothing |
+| P3 | 3 | 1 | 2, which need nothing |
 
 **Open:**
 
@@ -44,7 +44,6 @@ The app against the dev server's App API document of 2026-12-14, on the branch `
 | I-26, the goal's reminder and the streak at risk aren't scheduled (P1) | A package for the phone's own notifications, the owner's to approve. STATUS D-151 |
 | I-15, the ways into an account; I-16, a child's name and age; I-18, joining another track | A design: 12.04 and 15.21 come with the designer's next batch; what each needs is in [MISSING_APIS.md](MISSING_APIS.md). STATUS D-150, D-090 |
 | I-17, Apple | Before iOS. STATUS D-031 |
-| I-20, `If-None-Match` | Nothing: the answers are right, only whole each time. STATUS D-124, D-139 |
 
 ## Tests and checks
 

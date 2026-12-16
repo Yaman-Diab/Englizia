@@ -19,10 +19,10 @@ lib/
 │   ├── error/         Failure (sealed) · FailureMapper
 │   ├── l10n/          AppLocales · CurrentLanguage · FailureL10n (failure → translated text)
 │   ├── logging/       AppLogger · Redactor · CrashReporter (no-op until a provider is chosen)
-│   ├── network/       ApiClient · ApiException (server envelope) · NetworkException · TokenResponse · interceptors · DioFactory · JsonReader · ServerClock (the server's time, which its waits count on) · LearnerDayInterceptor (every answer's `today` and `streak`)
-│   ├── progress/      LearnerDay: the learner's day and streak as the server last said them, for a lesson's end and home
+│   ├── network/       ApiClient · ApiException (server envelope) · NetworkException · TokenResponse · interceptors · DioFactory · JsonReader · ServerClock (the server's time, which its waits count on) · LearnerDayInterceptor (every answer's `today` and `streak`) · EtagCache (answers kept to ask again with `If-None-Match`, ADR 25)
+│   ├── progress/      LearnerDay: the learner's day and streak as the server last said them, for a lesson's end and home · CompletedLessons: the lessons each sync completed
 │   ├── session/       AuthTokens · AppSessionController (GoRouter refreshListenable)
-│   ├── storage/       TokenStorage (secure; says whether a write reached the phone) · SettingsStorageService (SharedPreferences, non-sensitive)
+│   ├── storage/       TokenStorage (secure; says whether a write reached the phone) · SettingsStorageService (SharedPreferences, non-sensitive) · hashedName (a file's name that says nothing of it)
 │   ├── router/        RoutePolicy · AppRedirect
 │   ├── settings/      SettingsCubit (theme mode)
 │   ├── design_system/ palette · semantic colors · text styles · spacing · theme · widgets
@@ -43,7 +43,7 @@ Page ─▶ Cubit ─▶ UseCase ─▶ Repository (domain contract)
 ```
 
 - Datasources return **models**; `RepositoryImpl` maps to entities inside `guard()`.
-- `ApiClient` unwraps the server envelope `{statusCode, message, data, error, traceId}` (`docs/api/openapi.json`) and turns Dio errors into `ApiException` (non-2xx: `error.code` and per-field `error.details`, with ProblemDetails as a fallback) or `NetworkException` (no response).
+- `ApiClient` unwraps the server envelope `{statusCode, message, data, error, traceId}` (`docs/api/openapi.json`) and turns Dio errors into `ApiException` (non-2xx: `error.code` and per-field `error.details`, with ProblemDetails as a fallback) or `NetworkException` (no response). A GET marked `conditional` asks again with the `ETag` of the answer kept for the account, and a `304` is answered with that one (ADR 25, docs/api/README.md).
 - `guard()` → `FailureMapper.fromError()` → typed `Failure`, mapped **once**. Unexpected errors are logged with stack trace.
 - Cubit state keeps the `Failure`; the page shows `failure.localizedMessage` and a retry action.
 - Endpoint-specific meaning (e.g. 401 on login = wrong credentials) is handled in that repository before `guard` maps it.

@@ -52,7 +52,7 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     final followed = _followed();
     final [me, map, review, summary, profile] = await Future.wait([
       _client.get(ApiEndpoints.me),
-      _client.get(ApiEndpoints.levelMap(trackId)),
+      _client.get(ApiEndpoints.levelMap(trackId), conditional: true),
       _aside(ApiEndpoints.reviewToday),
       if (followed != null)
         Future<Object?>.value(followed)
