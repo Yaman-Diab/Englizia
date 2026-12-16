@@ -22,6 +22,14 @@ abstract final class ApiErrorCodes {
   /// 401, as the session still stands.
   static const currentPasswordInvalid = 'auth.current_password_invalid';
 
+  /// 429 from sign-in: five wrong passwords lock the account five minutes;
+  /// `Retry-After` says what is left (the backend, 2026-12-16).
+  static const lockedOut = 'auth.locked_out';
+
+  /// 429: over 30 sign-in requests a minute from one address; `Retry-After`
+  /// says how long, at times under a minute (the backend, 2026-12-16).
+  static const rateLimitExceeded = 'rate_limit.exceeded';
+
   /// 400 from the account's deletion: no proof was sent, or one that isn't
   /// the account's. How the account signs in is read again.
   static const reauthRequired = 'account.reauth_required';

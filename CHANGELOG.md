@@ -98,6 +98,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- Sign-in tells a locked account apart from too many tries: five wrong passwords say the account is locked for now, with the way to a new password; too many tries from your connection say how long to wait, in seconds under a minute.
 - A child's name can be up to 40 letters long, as the server takes, not 20.
 - A child's «أنا» shows the stars earned; it showed none with the server.
 - A lesson with a question to answer aloud can be finished while the assistant that judges it is off: the question isn't shown, and counts neither way.

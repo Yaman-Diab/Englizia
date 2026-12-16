@@ -287,13 +287,17 @@
   "sign_in_wrong": "The email or password is wrong",
   "sign_in_wrong_hint_google": "If you created your account with Google, sign in with that button.",
   "sign_in_wrong_hint_both": "If you created your account with Google or Apple, sign in with that button.",
-  "sign_in_locked": "Too many tries. Wait a little or set a new password",
-  "sign_in_retry_after": "Try again in {time}",
-  "sign_in_locked_minutes": {
-    "zero": "You can try again now",
-    "one": "You can try again in {} minute",
-    "other": "You can try again in {} minutes"
+  "sign_in_locked_out": "Signing in is locked for now. Try again in {time}, or reset your password.",
+  "sign_in_too_many": "Too many tries. Try again in {time}.",
+  "common_wait_seconds": {
+    "one": "a second",
+    "other": "{} seconds"
   },
+  "common_wait_minutes": {
+    "one": "a minute",
+    "other": "{} minutes"
+  },
+  "sign_in_retry_after": "Try again in {time}",
   "common_done": "Done",
   "forgot_body": "Type your email, and we'll send you a link to set a new password.",
   "forgot_email_invalid": "The email is incomplete, for example {example}",

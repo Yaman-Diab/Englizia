@@ -112,6 +112,15 @@ Two ways that, like Google, sign in or make the account in one step; their `Toke
 
 **To link or confirm.** With a member's session: a code to the account's own email with `purpose: "confirm"` (a guest's is refused `403 account.not_allowed`, `test/fixtures/api/auth_email_code_confirm_not_allowed.json`), sent as `confirm.emailCode`; a Telegram request with `purpose: "link"` or `"confirm"`, asked as above until `verified`, which brings no session; its `secret` is then handed once to the change it goes with (`{secret}` to link, `confirm.telegramSecret` to confirm) and forgotten ([me.md](me.md)).
 
+## `POST /api/v1/auth/login`: too many tries
+
+Two `429` answers, each with `Retry-After` in seconds (the backend, 2026-12-16). The button counts the wait down, and the screen never tries again by itself.
+
+| Answer | Meaning | The app |
+|---|---|---|
+| `429 auth.locked_out` | Five wrong passwords for the account: locked five minutes | «أُقفل الدخول مؤقتًا. حاول بعد 5 دقائق، أو استعد كلمة المرور.» |
+| `429 rate_limit.exceeded` | Over 30 sign-in requests a minute from one address, at times under a minute | «محاولات كثيرة. حاول بعد 40 ثانية.», the wait in seconds under a minute |
+
 ## `POST /api/v1/auth/logout`
 
 Live (docs/api/openapi.json): `{refreshToken}`, sent without the access token. The app calls it on sign-out and never waits on it: signing out works offline, and a failure only means the server forgets the session later. Signing out as a guest loses the account; the app warns first («ستفقد تقدّمك لأنه غير محفوظ في حساب»).

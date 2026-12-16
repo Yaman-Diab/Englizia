@@ -298,16 +298,27 @@ class _SignInPageState extends State<SignInPage> {
               curve: AppMotion.out,
               alignment: AlignmentDirectional.topCenter,
               child: switch (state) {
-                SignInState(locked: true) => Padding(
-                  padding: const EdgeInsetsDirectional.only(top: AppSpacing.lg),
-                  child: NoticeCard(
-                    icon: AppIcon.clock,
-                    title: 'sign_in_locked'.tr(),
-                    announcement: 'sign_in_locked_minutes'.plural(
-                      (state.waitLeft.inSeconds / 60).ceil(),
+                SignInState(locked: true, :final lockedOut, :final wait) =>
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      top: AppSpacing.lg,
+                    ),
+                    // The server's wait as it said it; the button counts it.
+                    child: NoticeCard(
+                      icon: AppIcon.clock,
+                      title: lockedOut
+                          ? 'sign_in_locked_out'.tr(
+                              namedArgs: {
+                                'time': waitInWords(wait ?? state.waitLeft),
+                              },
+                            )
+                          : 'sign_in_too_many'.tr(
+                              namedArgs: {
+                                'time': waitInWords(wait ?? state.waitLeft),
+                              },
+                            ),
                     ),
                   ),
-                ),
                 SignInState(wrongCredentials: true) => Padding(
                   padding: const EdgeInsetsDirectional.only(top: AppSpacing.lg),
                   child: NoticeCard(

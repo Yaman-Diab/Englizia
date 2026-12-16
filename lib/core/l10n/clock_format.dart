@@ -6,6 +6,17 @@ import 'package:flutter/foundation.dart' show Unicode;
 String formatClock(int hour, int minute) =>
     '${hour12(hour)}:${minute.toString().padLeft(2, '0')} ${clockPeriod(hour)}';
 
+/// A wait as a sentence says it: the seconds under a minute, the minutes
+/// rounded up from one («40 ثانية», «5 دقائق»).
+String waitInWords(Duration wait) {
+  final seconds = wait.inSeconds;
+  return seconds < Duration.secondsPerMinute
+      ? 'common_wait_seconds'.plural(seconds)
+      : 'common_wait_minutes'.plural(
+          (seconds / Duration.secondsPerMinute).ceil(),
+        );
+}
+
 /// What is left of a wait ("4:59"), kept left to right inside Arabic text.
 String formatWait(Duration left) {
   final seconds = left.inSeconds;

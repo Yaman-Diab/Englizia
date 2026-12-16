@@ -25,6 +25,8 @@ final class SignInState extends Equatable {
     this.wrongTries = 0,
     this.wrongCredentials = false,
     this.lockedUntil,
+    this.wait,
+    this.lockedOut = false,
     this.failure,
     this.session,
     this.signedInWith,
@@ -59,6 +61,13 @@ final class SignInState extends Equatable {
 
   /// Too many tries: signing in waits until then (the server's wait).
   final DateTime? lockedUntil;
+
+  /// The server's wait, as it said it when the tries ran out.
+  final Duration? wait;
+
+  /// The wait is the account's, locked after its wrong passwords; otherwise
+  /// this phone's address asked too often.
+  final bool lockedOut;
 
   /// The clock, ticking each second while locked.
   final DateTime now;
@@ -114,6 +123,8 @@ final class SignInState extends Equatable {
     int? wrongTries,
     bool? wrongCredentials,
     DateTime? Function()? lockedUntil,
+    Duration? wait,
+    bool? lockedOut,
     DateTime? now,
     Failure? Function()? failure,
     AuthTokens? session,
@@ -132,6 +143,8 @@ final class SignInState extends Equatable {
     wrongTries: wrongTries ?? this.wrongTries,
     wrongCredentials: wrongCredentials ?? this.wrongCredentials,
     lockedUntil: lockedUntil != null ? lockedUntil() : this.lockedUntil,
+    wait: wait ?? this.wait,
+    lockedOut: lockedOut ?? this.lockedOut,
     now: now ?? this.now,
     failure: failure != null ? failure() : this.failure,
     session: session ?? this.session,
@@ -153,6 +166,8 @@ final class SignInState extends Equatable {
     wrongTries,
     wrongCredentials,
     lockedUntil,
+    wait,
+    lockedOut,
     now,
     failure,
     session,
@@ -195,9 +210,8 @@ class SignInCubit extends Cubit<SignInState> {
   /// The provider of the last try; null for the email's.
   SocialProvider? _lastTried;
 
-  /// When the server asks to wait but does not say how long.
-  // ASSUMPTION(api): `Retry-After` on 429 is requested (docs/api/README.md,
-  // request 7); the design's five minutes until then.
+  /// A 429 with no `Retry-After`, which the server always sends (the
+  /// backend, 2026-12-16): the lock's five minutes.
   static const defaultWait = Duration(minutes: 5);
 
   /// Reads the ways the panel has on; until then, and when they can't be
@@ -316,15 +330,18 @@ class SignInCubit extends Cubit<SignInState> {
             wrongTries: state.wrongTries + 1,
           ),
         );
-      case Err(failure: RateLimitFailure(:final retryAfter)):
+      case Err(failure: RateLimitFailure(:final retryAfter, :final code)):
         final now = _countdown.now();
-        final until = now.add(retryAfter ?? defaultWait);
+        final wait = retryAfter ?? defaultWait;
+        final until = now.add(wait);
         emit(
           state.copyWith(
             sending: false,
             password: '',
             now: now,
             lockedUntil: () => until,
+            wait: wait,
+            lockedOut: code == ApiErrorCodes.lockedOut,
           ),
         );
         _countdown.start(
