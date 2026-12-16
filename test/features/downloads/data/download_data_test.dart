@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:englizia/core/media/hls_playlist.dart';
 import 'package:englizia/core/media/kept_lesson.dart';
 import 'package:englizia/core/media/media_vault.dart';
 import 'package:englizia/core/media/vault_cipher.dart';
@@ -85,6 +86,64 @@ class _Remote implements DownloadRemoteDataSource {
   }
 }
 
+/// The vault, telling when it has first swept: what a repository does,
+/// unseen, once a fetch of a removed lesson has stopped.
+final class _Watched implements MediaVault {
+  _Watched(this._vault);
+
+  final MediaVault _vault;
+  final swept = Completer<void>();
+
+  @override
+  Future<void> keepOnly(Set<String> urls, Set<String> jsonNames) async {
+    await _vault.keepOnly(urls, jsonNames);
+    if (!swept.isCompleted) swept.complete();
+  }
+
+  @override
+  bool has(String url) => _vault.has(url);
+
+  @override
+  Future<Uint8List?> read(String url) => _vault.read(url);
+
+  @override
+  Future<Uri?> playable(String url) => _vault.playable(url);
+
+  @override
+  bool hasJson(String name) => _vault.hasJson(name);
+
+  @override
+  Future<Map<String, Object?>?> readJson(String name) => _vault.readJson(name);
+
+  @override
+  Future<int> put(String url, List<int> bytes, {String? contentType}) =>
+      _vault.put(url, bytes, contentType: contentType);
+
+  @override
+  Future<int> putJson(String name, Map<String, Object?> json) =>
+      _vault.putJson(name, json);
+
+  @override
+  Future<Uint8List> videoIvPrefix(String url) => _vault.videoIvPrefix(url);
+
+  @override
+  bool hasVideoPart(String url, String name) => _vault.hasVideoPart(url, name);
+
+  @override
+  Future<int> putVideoPart(String url, HlsPart part, List<int> bytes) =>
+      _vault.putVideoPart(url, part, bytes);
+
+  @override
+  Future<int> finishVideo(String url, List<String> lines) =>
+      _vault.finishVideo(url, lines);
+
+  @override
+  Future<void> clear() => _vault.clear();
+
+  @override
+  Future<int> usedBytes() => _vault.usedBytes();
+}
+
 class _DiskBundle extends CachingAssetBundle {
   @override
   Future<ByteData> load(String key) async =>
@@ -137,17 +196,19 @@ void main() {
     if (root.existsSync()) root.deleteSync(recursive: true);
   });
 
-  DownloadRepositoryImpl repository({DownloadLimits? limits = _limits}) =>
-      DownloadRepositoryImpl(
-        remote,
-        client: files,
-        vault: vault,
-        settings: settings,
-        connectivity: connectivity,
-        storage: storage,
-        limits: () async => limits,
-        now: () => now,
-      );
+  DownloadRepositoryImpl repository({
+    DownloadLimits? limits = _limits,
+    MediaVault? kept,
+  }) => DownloadRepositoryImpl(
+    remote,
+    client: files,
+    vault: kept ?? vault,
+    settings: settings,
+    connectivity: connectivity,
+    storage: storage,
+    limits: () async => limits,
+    now: () => now,
+  );
 
   /// Runs [act] and waits until nothing is on its way any more.
   Future<void> settle(
@@ -431,7 +492,8 @@ void main() {
     });
 
     test('while it is being fetched: it stops and leaves nothing', () async {
-      final subject = repository();
+      final watched = _Watched(vault);
+      final subject = repository(kept: watched);
       files.hold = Completer();
       await subject.start([first]);
       await subject.changes.firstWhere(
@@ -441,7 +503,8 @@ void main() {
       await subject.remove('l1');
       expect(subject.downloads, isEmpty);
       files.hold!.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // The stopped fetch sweeps last: after it, nothing lands.
+      await watched.swept.future.timeout(const Duration(seconds: 10));
 
       expect(await vault.usedBytes(), 0);
       expect(subject.downloads, isEmpty);
