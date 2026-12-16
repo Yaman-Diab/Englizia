@@ -1,6 +1,6 @@
 # Explanations («اشرح لي»)
 
-Status: **connected** to the server's document (`docs/api/openapi.json`, 2026-12-14), and never seen answering: the dev server has the AI off, and a guest isn't explained to. Mock mode answers from `assets/mock/lessons/explanations.json`.
+Status: **connected** to the server's document (`docs/api/openapi.json`, 2026-12-14), and never seen answering: the dev server has the AI on since 2026-12-16 (`aiEnabled.explain`), and a guest isn't explained to, so it waits for a full test account (STATUS D-060). Mock mode answers from `assets/mock/lessons/explanations.json`.
 Requirements: student doc §7.2 (the feedback after a wrong answer), §16.3 (daily limits, the AI called by the server only).
 
 «✦ اشرح لي» explains this learner's mistake, in under 20 seconds of reading. It shows under a wrong answer, in a lesson or a concept's session ([concepts.md](concepts.md)), when all of these hold:

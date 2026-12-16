@@ -82,7 +82,7 @@ Nothing above P2 was found; what was checked is at the end of [INTEGRATION_ISSUE
 
 ## What blocks the rest
 
-1. **The assistant is off on the dev server** (`aiEnabled`, all four), and a guest has none: conversations, explanations and judging are by the document alone.
+1. **No full test account on the dev server**, where the assistant is on since 2026-12-16, and a guest has none: conversations, explanations and judging are by the document alone.
 2. **No member's account yet:** asking the teacher, a reply, a ban and the calls by email can't be tried with a guest. The backend says to sign one up by email in the app, which works before the email is confirmed; the confirmation and the recovery wait for its email sending (Brevo).
 3. **The five templates of 0.5.0 are read, not judged:** two lessons of the dev server have them (2026-12-15); answering aloud waits for the AI.
 4. **The owner's word on kids' lessons** (I-22), and a package for the phone's reminders (I-26).

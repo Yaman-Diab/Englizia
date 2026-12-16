@@ -1,6 +1,6 @@
 # Talk (conversations with a character)
 
-Status: **connected** (`docs/api/openapi.json`, 2026-12-14). The list, a conversation lesson and a written run were tried on the dev server with a throwaway guest, and their answers are fixtures. The assistant is off there (`system/config.aiEnabled.conversation: false`) and a guest can't use it, so an AI conversation's calls are built from the document alone: `ASSUMPTION(api)` until one is seen.
+Status: **connected** (`docs/api/openapi.json`, 2026-12-14). The list, a conversation lesson and a written run were tried on the dev server with a throwaway guest, and their answers are fixtures. The assistant is on there since 2026-12-16 (`system/config.aiEnabled.conversation`; the `demo-gen` track's `demo-gen-a1-u01-l05` starts with it), and a guest can't use it, so an AI conversation's calls are built from the document alone: `ASSUMPTION(api)` until one is seen.
 Requirements: student doc §8.6 (the tab, the intro, the conversation and its states), §16.3 (daily limits, what is never sent to the AI).
 
 A scenario is a **lesson** of `type: conversation`: its id is the lesson's. `server_talk.dart` puts the server's answers in the app's own shape, which the mock's files (`assets/mock/talk/`) have too, and `talk_model.dart` reads both.

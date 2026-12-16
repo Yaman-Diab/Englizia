@@ -53,7 +53,7 @@ A video that can't be kept fails that lesson's download, and the lesson stays a 
 
 ## The panel's limits: `downloads`, proposed
 
-Proposed with the effective settings, which the server won't have (the backend, 2026-12-15, [settings.md](settings.md)): where the limits come from is asked again, as `system/config` has none (STATUS D-119). Every number is the panel's; with `enabled` false, or any required one missing, the app shows nothing about downloads.
+The server sets no limit (the backend, 2026-12-16): no count of lessons, room or devices, and no defaults; its one value is `system/config`'s `videoDownloadDays`. Wi-Fi only, the quality and the size shown before a download are the app's own. The group below is the mock's alone, and goes with the real contract (STATUS D-119): with `enabled` false, or any required number missing, the mock shows nothing about downloads.
 
 ```json
 "downloads": {
