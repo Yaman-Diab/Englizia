@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/mic_cubit.dart';
+import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -118,13 +119,19 @@ void main() {
       Size size = defaultViewport,
       ThemeMode themeMode = ThemeMode.light,
       List<ScenarioCard>? opened,
+      VoidCallback? onClosed,
     }) async {
       final subject = cubit();
       await tester.pumpLocalized(
         BlocProvider.value(
           value: subject,
           child: Scaffold(
-            body: TalkPage(onOpen: (scenario) async => opened?.add(scenario)),
+            body: TalkPage(
+              onOpen: (scenario) async {
+                opened?.add(scenario);
+                onClosed?.call();
+              },
+            ),
           ),
         ),
         locale: locale,
@@ -164,6 +171,43 @@ void main() {
         find.text('talk_unlocks'.tr(namedArgs: {'unit': '5'})),
         findsOneWidget,
       );
+    });
+
+    testWidgets('back from a conversation, the list is read again, so its '
+        'best shows', (tester) async {
+      await pump(
+        tester,
+        onClosed: () => talk.home = TalkHome(
+          units: [
+            for (final unit in talk.home!.units)
+              TalkUnit(
+                number: unit.number,
+                title: unit.title,
+                scenarios: [
+                  for (final card in unit.scenarios)
+                    card.bestDone == null && !card.locked
+                        ? ScenarioCard(
+                            id: card.id,
+                            title: card.title,
+                            character: card.character,
+                            taskCount: card.taskCount,
+                            kind: card.kind,
+                            bestDone: 1,
+                          )
+                        : card,
+                ],
+              ),
+          ],
+          quotaLeft: talk.home!.quotaLeft,
+          quotaTotal: talk.home!.quotaTotal,
+        ),
+      );
+      expect(find.text('talk_new'.tr()), findsOneWidget);
+
+      await tester.tap(find.text('talk_new'.tr()));
+      await settle(tester);
+
+      expect(find.text('talk_new'.tr()), findsNothing);
     });
 
     testWidgets('a scenario opens; a locked one doesn\'t', (tester) async {
@@ -569,6 +613,21 @@ void main() {
         expect(talk.ended, isEmpty);
       });
 
+      test('a sentence that can\'t be heard is let go: it goes as the '
+          'learner\'s line, its task not done, and it goes on', () async {
+        final subject = await chatting();
+
+        subject.skipRepeat();
+        expect(
+          subject.state.messages.last.line.english,
+          'How much is this bag?',
+        );
+        await next(subject);
+
+        expect(subject.state.tasksDone, isEmpty);
+        expect(subject.state.scriptTurn, isA<ChooseTurn>());
+      });
+
       test('a reply that doesn\'t fit is answered, then the character says '
           'its line again, and the turn stays', () async {
         final subject = await chatting();
@@ -650,10 +709,11 @@ void main() {
       ThemeMode themeMode = ThemeMode.light,
       VoidCallback? onClose,
       VoidCallback? onDone,
+      MicAccess access = MicAccess.granted,
     }) async {
       listener = FakeSpeechListener()..says = 'Jake, this box is very fragile.';
       final subject = cubit();
-      final mic = MicCubit(listener, FakeMicPermission());
+      final mic = MicCubit(listener, FakeMicPermission(access: access));
       addTearDown(mic.close);
       await tester.pumpLocalized(
         MultiBlocProvider(
@@ -673,6 +733,14 @@ void main() {
       await subject.start();
       await settle(tester);
       return subject;
+    }
+
+    /// «لم أسمعك» or the refusal covers the bar a moment.
+    Future<void> letSnackBarGo(WidgetTester tester) async {
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+          .hideCurrentSnackBar();
+      await settle(tester);
     }
 
     Future<void> startChat(WidgetTester tester) async {
@@ -923,6 +991,42 @@ void main() {
       expect(find.text(summaryTitle()), findsOneWidget);
     });
 
+    testWidgets('written, the microphone refused: the sentence can be let '
+        'go, so the turn is never stuck', (tester) async {
+      talk.scenario = mockWrittenScenario();
+      await pump(tester, access: MicAccess.denied);
+      await startChat(tester);
+      expect(find.text('talk_skip_sentence'.tr()), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('talk_say_sentence'.tr()));
+      await settle(tester);
+      await letSnackBarGo(tester);
+      await tester.tap(find.text('talk_skip_sentence'.tr()));
+      await settle(tester);
+
+      expect(find.byType(ChooseCards), findsOneWidget);
+    });
+
+    testWidgets('written, a phone that hears nothing: after the third try the '
+        'sentence can be let go', (tester) async {
+      talk.scenario = mockWrittenScenario();
+      await pump(tester);
+      listener.says = null;
+      await startChat(tester);
+
+      for (var tries = 0; tries < 3; tries++) {
+        expect(find.text('talk_skip_sentence'.tr()), findsNothing);
+        await tester.tap(find.bySemanticsLabel('talk_say_sentence'.tr()));
+        await tester.pump();
+        listener.finish();
+        await settle(tester);
+        await letSnackBarGo(tester);
+      }
+
+      expect(find.text('talk_skip_sentence'.tr()), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('written: repeat, then choose a reply that flies in', (
       tester,
     ) async {
@@ -1009,6 +1113,24 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Line 1'));
       await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testLayouts('a sentence to let go fits', (tester, layout) async {
+      talk.scenario = mockWrittenScenario();
+      await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+        access: MicAccess.denied,
+      );
+      await startChat(tester);
+      await tester.tap(find.bySemanticsLabel('talk_say_sentence'.tr()));
+      await settle(tester);
+      await letSnackBarGo(tester);
+
+      expect(find.text('talk_skip_sentence'.tr()), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

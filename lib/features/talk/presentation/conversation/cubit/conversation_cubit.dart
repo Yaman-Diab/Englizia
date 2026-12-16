@@ -320,6 +320,15 @@ class ConversationCubit extends Cubit<ConversationState> {
     emit(state.copyWith(phase: TalkPhase.draft, draft: text.trim()));
   }
 
+  /// «تخطَّ الجملة», where the learner can't be heard: the sentence goes as
+  /// their line, its task not done, and the conversation goes on (B-42a).
+  void skipRepeat() {
+    if (state.phase != TalkPhase.turn) return;
+    if (state.scriptTurn case RepeatTurn(:final sentence, :final replies)) {
+      _sendScripted(sentence.english, SaidVia.choice, replies, null);
+    }
+  }
+
   /// «أعد»: the draft goes, and the learner speaks again.
   void redo() {
     if (state.phase != TalkPhase.draft) return;

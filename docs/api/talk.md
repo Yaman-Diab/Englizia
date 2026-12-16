@@ -38,7 +38,7 @@ The lesson with `content.type: conversation` (`ConversationLessonDto`). How it s
 Every `…MediaId` is found in the lesson's `media`. The script is flat: `{speaker: character | learner, kind, textEn, textAr, audioMediaId, missionId, choices[]}`.
 
 - The character's lines between two of the learner's are all said, one after the other.
-- `kind: repeat` is «ردّد»: the words heard show with no score, and any attempt counts.
+- `kind: repeat` is «ردّد»: the words heard show with no score, and any attempt counts. With the microphone refused, or after three tries that heard nothing, «تخطَّ الجملة» lets the sentence go as the learner's line, its mission not done, and the conversation goes on (B-42a's suggestion; `ASSUMPTION(design)`, STATUS D-159).
 - `kind: choose` is «اختر ردك»: `choices[] {textEn, audioMediaId, suitable, reply}`, shown in an order of chance. One that isn't `suitable` is answered by its `reply`, then the character says its last line again and the turn stays; it isn't counted wrong (S §8.6).
 
 Not shown, as the design has no place for them: a line's `instruction`, and a learner line's `textAr`.

@@ -423,6 +423,13 @@ class _ChatState extends State<_Chat> {
   var _typing = false;
   var _panelOpen = false;
 
+  /// Tries the microphone heard nothing in the turn: a phone that can't
+  /// hear speech hears nothing each time.
+  var _misses = 0;
+
+  /// A sentence to repeat may be let go after this many (B-42a).
+  static const _missesToSkip = 3;
+
   /// The tasks done by the last reply, which pop in the panel.
   var _justDone = <String>{};
 
@@ -492,6 +499,7 @@ class _ChatState extends State<_Chat> {
         _cubit.heard(state.transcript);
         _mic.reset();
       case MicPhase.notHeard:
+        setState(() => _misses++);
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text('lesson_mic_not_heard'.tr())));
@@ -547,6 +555,12 @@ class _ChatState extends State<_Chat> {
     _cubit.finish();
   }
 
+  /// A sentence let go grows in where it is, not from an earlier card.
+  void _skipRepeat() {
+    setState(() => _flyFrom = null);
+    _cubit.skipRepeat();
+  }
+
   void _choose(int index, Rect from) {
     if (_cubit.state.phase != TalkPhase.turn) return;
     setState(() => _flyFrom = from);
@@ -568,6 +582,10 @@ class _ChatState extends State<_Chat> {
           listenWhen: (previous, current) =>
               current.tasksDone.length > previous.tasksDone.length,
           listener: (_, state) => _onTasks(state.tasksDone),
+        ),
+        BlocListener<ConversationCubit, ConversationState>(
+          listenWhen: (previous, current) => previous.turn != current.turn,
+          listener: (_, _) => setState(() => _misses = 0),
         ),
         BlocListener<MicCubit, MicState>(listener: _onMic),
       ],
@@ -943,6 +961,15 @@ class _ChatState extends State<_Chat> {
                 onMic: _tapMic,
                 label: 'talk_say_sentence'.tr(),
               ),
+              // ASSUMPTION(design): no drawn way on for one who can't be
+              // heard; the note B-42a moves on after the third try.
+              if (_typing || _misses >= _missesToSkip)
+                Center(
+                  child: TextButton(
+                    onPressed: _skipRepeat,
+                    child: Text('talk_skip_sentence'.tr()),
+                  ),
+                ),
             ],
           ),
           ChooseTurn(:final options) => ChooseCards(

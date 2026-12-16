@@ -1099,6 +1099,7 @@
     "other": "Heard {heard} of {} words"
   },
   "talk_say_sentence": "Say the sentence",
+  "talk_skip_sentence": "Skip the sentence",
   "talk_choose": "Choose your reply",
   "explain_title": "Why was your answer wrong?",
   "explain_close": "Close the explanation",

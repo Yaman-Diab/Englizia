@@ -1297,6 +1297,7 @@
     "other": "سمعنا {heard} من {} كلمة"
   },
   "talk_say_sentence": "قل الجملة",
+  "talk_skip_sentence": "تخطَّ الجملة",
   "talk_choose": "اختر ردك",
   "explain_title": "لماذا كانت إجابتك خاطئة؟",
   "explain_close": "إغلاق الشرح",

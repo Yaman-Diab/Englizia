@@ -134,6 +134,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- In a written conversation, a sentence to repeat can be let go with «تخطَّ الجملة» when the microphone is refused or hears nothing three times, so the conversation never sticks there. Its task isn't done.
 - In a conversation with the assistant, a reply that didn't arrive says so under your line, with «أعد الإرسال». When the assistant can't go on, or fails your line twice, the character says goodbye in its own line, and you go on to the summary with what you did.
 - «أسئلتك» under a grammar lesson's video: «اسأل المدرس» shows how many replies are new, each question says how it stands, the field says how many questions are left today, and «اكتب متابعة» is under answered questions alone. Where the team turns the questions off, the section goes; your questions stay in «أسئلتي للمدرس».
 - A text with its questions plays its sound with «استمع» and stops it with «إيقاف», and no longer marks a sentence as it plays.
