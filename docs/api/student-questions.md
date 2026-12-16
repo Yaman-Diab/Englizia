@@ -30,16 +30,18 @@ Requirements: student doc §17, with ADR 14: a learner sees only their own quest
 | Field | The app |
 |---|---|
 | `canAsk`, `blockedBy` | The field, or a line in its place. A reason the app doesn't know is read as `not_available` |
-| `account_not_allowed` | A guest is told that asking needs an account, with the way to one. A trial's or a child's account sees no section at all |
-| `not_available` | No section, as the track's questions are off; what was asked before stays to read |
-| `banned`, `ban.until` | «لا يمكنك أن تسأل المدرس حتى …», or with no date where the ban has no end (S §17) |
-| `daily_limit` | «وصلت إلى حد الأسئلة لهذا اليوم»; an answered question still takes a follow-up |
-| `leftToday` | Not shown. The list is read again after each new question, and says when the day's last one is gone |
+| `account_not_allowed` | A guest is offered «أنشئ حسابًا لتسأل», which leads to an account. A trial's or a child's account sees no section at all |
+| `not_available` | No section, as the track's questions are off, whatever was asked before: it stays in «أسئلتي للمدرس» (the design's row 23) |
+| `banned`, `ban.until` | «لا تستطيع أن تسأل حتى …», or «لا تستطيع أن تسأل» where the ban has no end (S §17, the design's row 22) |
+| `daily_limit` | «وصلت إلى حد الأسئلة لهذا اليوم»; an answered question still takes a follow-up. The design says «وصلت إلى 10 أسئلة اليوم», but no answer carries the day's limit (`ASSUMPTION(design)`) |
+| `leftToday` | «بقي لك 9 أسئلة اليوم» over the field while asking is open, for a new question: a follow-up doesn't count. A guest's answer has `10` with `canAsk: false`. The list is read again after each new question, and says when the day's last one is gone |
 | `maxLength` | The field's limit, counted as the server does: trimmed, in UTF-16 units. The count shows from four fifths of it |
 | `items` | Shown newest first by `createdAt`, whatever order they come in |
-| `status` | `waiting`, `answered`, or `hidden`: the team hid it, so it says so and takes no message |
-| `authorName` | None: the role is the name |
+| `status` | A badge in words beside the question: «بانتظار رد المدرس», «أُجيب عنه» or «أخفته الإدارة»; a hidden one also says it takes no message |
+| `authorName` | None: the role is the name, «مدرس» or «مسؤول» |
+| `canFollowUp` | «اكتب متابعة», under an answered question alone |
 | `unread` | «رد جديد», until the sheet with every question is closed |
+| `unreadCount` | The number beside «اسأل المدرس», the section's way to every question and the field |
 
 Whether a lesson has questions at all is this answer's, not the lesson's: the section is on a grammar lesson with a video, once the answer is in. One that fails says so, with a retry.
 

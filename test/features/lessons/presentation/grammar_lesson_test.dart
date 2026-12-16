@@ -653,7 +653,7 @@ void main() {
       await pump(tester, onCreateAccount: () async => asked++);
 
       expect(find.text('lesson_q_title'.tr()), findsOneWidget);
-      final create = find.text('me_create_account'.tr());
+      final create = find.text('lesson_q_account'.tr());
       await tester.ensureVisible(create);
       await tester.pump();
       await tester.tap(create);
@@ -767,9 +767,9 @@ void main() {
       );
       expect(tester.takeException(), isNull);
 
-      await tester.ensureVisible(find.text('lesson_q_all'.tr()));
+      await tester.ensureVisible(find.text('lesson_q_ask'.tr()));
       await tester.pump();
-      await tester.tap(find.text('lesson_q_all'.tr()), warnIfMissed: false);
+      await tester.tap(find.text('lesson_q_ask'.tr()), warnIfMissed: false);
       await tester.pump();
       await tester.settleEntrance(_settled);
       expect(tester.takeException(), isNull);

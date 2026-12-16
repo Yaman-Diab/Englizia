@@ -134,6 +134,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- «أسئلتك» under a grammar lesson's video: «اسأل المدرس» shows how many replies are new, each question says how it stands, the field says how many questions are left today, and «اكتب متابعة» is under answered questions alone. Where the team turns the questions off, the section goes; your questions stay in «أسئلتي للمدرس».
 - A text with its questions plays its sound with «استمع» and stops it with «إيقاف», and no longer marks a sentence as it plays.
 - Home, a unit, a lesson, «تدرّب» and «مفاهيم للتقوية» open with less to download: the app asks the server whether what it has is still current, and only a change comes whole.
 - A child's «كلماتي» has a finished lesson's words as soon as the lesson's answers are sent, with no connection too.

@@ -31,6 +31,24 @@ String askBlockText(
   AskBlock.banned => 'lesson_q_banned'.tr(),
 };
 
+/// How a question stands, in words: waiting, answered, or hidden by the team.
+class QuestionStatusBadge extends StatelessWidget {
+  const QuestionStatusBadge(this.status, {super.key});
+
+  final QuestionStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final (text, tone) = switch (status) {
+      QuestionStatus.waiting => ('lesson_q_waiting'.tr(), colors.info),
+      QuestionStatus.answered => ('my_questions_answered'.tr(), colors.success),
+      QuestionStatus.hidden => ('my_questions_hidden'.tr(), colors.error),
+    };
+    return _Chip(text: text, color: tone.surface, ink: tone.text);
+  }
+}
+
 /// «رد جديد», on a question whose reply wasn't opened yet.
 class NewReplyBadge extends StatelessWidget {
   const NewReplyBadge({super.key});
@@ -73,14 +91,16 @@ class QuestionCard extends StatelessWidget {
     final shown = brief && replies.length > 1 ? [replies.last] : replies;
     final note = switch (question.status) {
       QuestionStatus.hidden => 'lesson_q_hidden'.tr(),
-      QuestionStatus.waiting when pending.isEmpty => 'lesson_q_waiting'.tr(),
       _ => null,
     };
     return _Question(
       text: question.text,
       askedAt: question.askedAt,
       videoPosition: question.videoPosition,
-      badge: question.unread ? const NewReplyBadge() : null,
+      badges: [
+        QuestionStatusBadge(question.status),
+        if (question.unread) const NewReplyBadge(),
+      ],
       thread: [
         for (final reply in shown)
           _Message(from: reply.from, name: reply.authorName, text: reply.text),
@@ -131,7 +151,7 @@ class _Question extends StatelessWidget {
     required this.text,
     required this.askedAt,
     required this.videoPosition,
-    this.badge,
+    this.badges = const [],
     this.thread = const [],
     this.footer = const [],
   });
@@ -139,7 +159,7 @@ class _Question extends StatelessWidget {
   final String text;
   final DateTime askedAt;
   final Duration? videoPosition;
-  final Widget? badge;
+  final List<Widget> badges;
   final List<Widget> thread;
   final List<Widget> footer;
 
@@ -189,7 +209,7 @@ class _Question extends StatelessWidget {
                               color: colors.textPrimary,
                             ),
                           ),
-                          ?badge,
+                          ...badges,
                         ],
                       ),
                       Text(
