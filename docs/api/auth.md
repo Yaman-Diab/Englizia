@@ -20,7 +20,7 @@ Onboarding's answers for a new account, sent right after it is made, whichever w
 | `learnerKind` | `adult`, `child` or `school_student`, from "who will learn" |
 | `trackId` | The track the audience leads to |
 | `start`, `levelId` | By the track's `entryMode`, as the server refuses any other (`422 enrollment.start_invalid`, `details[].code` `not_allowed` or `required`; the backend's answers of 2026-11-23, §2.1). `placement`: `start` is `placement` for the test or `beginner` for «ابدأ من البداية دون اختبار», and no `levelId`: the server starts at the first published level. `grade_choice`: no `start`, and the grade's `levelId`. `direct`: neither. Fields a track doesn't take are left out, not sent as `null`; so is `child` without a child. The same rules hold for `POST /api/v1/app/enrollments` |
-| `child` | `{name, age}` on the child path, else null |
+| `child` | `{name, age}` on the child path, else null; the name up to 40 characters (the backend's note N-26) |
 | `learningReasons` | The reasons chosen, as the server names them |
 | `dailyGoalMinutes`, `streakGoalDays` | The goal and the streak challenge |
 | `reminderTime` | `"HH:mm:ss"`, phone time, or null for none |

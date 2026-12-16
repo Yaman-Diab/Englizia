@@ -99,11 +99,11 @@ void main() {
       expect(sent?.age, 6);
     });
 
-    testWidgets('the name is capped at 20 characters', (tester) async {
+    testWidgets('the name is capped at 40 characters', (tester) async {
       final cubit = await pumpPage(tester);
-      await tester.enterText(find.byType(TextField), 'a' * 30);
+      await tester.enterText(find.byType(TextField), 'a' * 50);
       await tester.pump();
-      expect(cubit.state.name.length, 20);
+      expect(cubit.state.name.length, 40);
     });
 
     testWidgets('ages are radios read as "N سنوات"', (tester) async {

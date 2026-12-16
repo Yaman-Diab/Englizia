@@ -25,6 +25,9 @@ enum OnboardingStep {
 /// Ages offered for a child learner (requirements v3.0 §4.2).
 const childAges = [5, 6, 7, 8, 9];
 
+/// The longest child's name the server takes (the backend's note N-26).
+const childNameMaxLength = 40;
+
 /// The branch of onboarding the learner is on, and the answers given so far.
 /// The track's entry method decides the branch (requirements §3.1), so a
 /// track changed in the control panel changes the steps without a release.
