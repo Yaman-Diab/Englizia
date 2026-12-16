@@ -46,6 +46,15 @@ abstract final class ApiEndpoints {
   // Confirmed in docs/api/openapi.json: «حذف الحساب».
   static const accountDeletion = '/api/v1/app/me/deletion';
 
+  // Confirmed in docs/api/openapi.json: «وسائل الدخول» (N-13, N-33).
+  static const addPassword = '/api/v1/app/me/password';
+
+  static String linkSignInMethod(String provider) =>
+      '/api/v1/app/me/sign-in-methods/$provider';
+
+  static String unlinkSignInMethod(String provider) =>
+      '/api/v1/app/me/sign-in-methods/$provider/unlink';
+
   // ASSUMPTION(api): proposed, docs/api/me.md.
   static const profile = '/api/v1/app/me/profile';
 

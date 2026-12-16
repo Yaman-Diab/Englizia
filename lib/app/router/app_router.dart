@@ -30,6 +30,7 @@ import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/account/domain/entities/password_link.dart';
 import 'package:englizia/features/account/domain/entities/social_provider.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
+import 'package:englizia/features/account/domain/entities/telegram_sign_in.dart';
 import 'package:englizia/features/account/domain/repositories/account_repository.dart';
 import 'package:englizia/features/account/presentation/account/cubit/account_cubit.dart';
 import 'package:englizia/features/account/presentation/check_email/cubit/check_email_cubit.dart';
@@ -107,10 +108,13 @@ import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_le
 import 'package:englizia/features/lessons/presentation/vocabulary/pages/vocab_lesson_page.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/pages/me_page.dart';
+import 'package:englizia/features/me/presentation/owner_proof/cubit/owner_proof_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/delete_account_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/preferences_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/pages/account_pages.dart';
 import 'package:englizia/features/me/presentation/settings/pages/settings_page.dart';
+import 'package:englizia/features/me/presentation/sign_in_methods/cubit/sign_in_methods_cubit.dart';
+import 'package:englizia/features/me/presentation/sign_in_methods/pages/sign_in_methods_page.dart';
 import 'package:englizia/features/notifications/presentation/off_card/cubit/notifications_card_cubit.dart';
 import 'package:englizia/features/notifications/presentation/off_card/widgets/reminders_card.dart';
 import 'package:englizia/features/notifications/presentation/prompt/cubit/notification_prompt_cubit.dart';
@@ -1326,6 +1330,8 @@ GoRouter createAppRouter(
             BlocProvider(create: (_) => sl<PreferencesCubit>()..start()),
             BlocProvider(create: (_) => sl<VerifyEmailCubit>()..load()),
             BlocProvider(create: (_) => sl<AccountCubit>()),
+            BlocProvider(create: (_) => sl<SignInMethodsCubit>()..start()),
+            BlocProvider(create: (_) => sl<OwnerProofCubit>()..start()),
           ],
           child: Builder(
             builder: (context) => SettingsPage(
@@ -1347,6 +1353,9 @@ GoRouter createAppRouter(
                 onVerifyEmail: () => showVerifyEmailSheet(context),
                 onPassword: () =>
                     context.push<bool>(AppRoutes.meSettingsPassword),
+                onSignInMethods: () =>
+                    context.push<void>(AppRoutes.meSignInMethods),
+                onTelegram: () => _telegramFor(context, TelegramAim.confirm),
                 onDelete: () => context.push<void>(AppRoutes.meSettingsDelete),
                 version: sl<AppInfo>().version,
               ),
@@ -1366,10 +1375,14 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.meSettingsDelete,
-        builder: (context, _) => BlocProvider(
-          create: (_) => sl<DeleteAccountCubit>()..readWays(),
+        builder: (context, _) => MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (_) => sl<DeleteAccountCubit>()..readWays()),
+            BlocProvider(create: (_) => sl<OwnerProofCubit>()..start()),
+          ],
           child: DeleteAccountPage(
             onBack: () => _back(context),
+            onTelegram: () => _telegramFor(context, TelegramAim.confirm),
             // The server has ended the account's sessions: the phone's
             // ends too. The last page first, which the guard leaves open.
             onDeleted: (deletion) async {
@@ -1378,6 +1391,36 @@ GoRouter createAppRouter(
             },
           ),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.meSignInMethods,
+        builder: (context, _) => MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (_) => sl<SignInMethodsCubit>()..start()),
+            BlocProvider(create: (_) => sl<OwnerProofCubit>()..start()),
+          ],
+          child: SignInMethodsPage(
+            onBack: () => _back(context),
+            onTelegram: (aim) => _telegramFor(context, aim),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.meTelegram,
+        builder: (context, state) {
+          final args = switch (state.extra) {
+            final TelegramArgs args => args,
+            _ => const TelegramArgs(aim: TelegramAim.confirm),
+          };
+          return BlocProvider(
+            create: (_) => sl<TelegramCubit>(param1: args),
+            child: TelegramPage(
+              onProved: () => context.pop(true),
+              onOpenBot: (link) => sl<ExternalLink>().open(link),
+              onBack: () => context.pop(),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.accountDeleted,
@@ -1654,6 +1697,11 @@ Future<void> _openEmail(String address) =>
 
 void _back(BuildContext context) =>
     context.canPop() ? context.pop() : context.go(AppRoutes.home);
+
+/// Telegram's screens to link a number or confirm a change: true once the
+/// number was shared.
+Future<bool?> _telegramFor(BuildContext context, TelegramAim aim) =>
+    context.push<bool>(AppRoutes.meTelegram, extra: TelegramArgs(aim: aim));
 
 /// Where a unit's lesson opens ([lessonPath]).
 String _unitLessonPath(UnitLesson lesson, {required bool kids}) => lessonPath(

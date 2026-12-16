@@ -1,6 +1,6 @@
 # Me: the learner's profile
 
-Status: **live in part.** `GET /api/v1/app/me/profile` is on the dev server with the names below (the backend's answers of 2026-11-23, §1.2), and so are the name (`PUT /api/v1/app/me`), the track's switch and the grade's change. Real answer: `test/fixtures/api/app_me_profile_guest.json`. It sends the name, the email and whether it is confirmed, `learningSince`, `accountNumber`, `whatsapp` (support's number), `signIn` (`email`, `google`, `apple`, `guest` or `trial`), the tracks, `lessonsDone` (every lesson finished, in every track), `learningDays` (the days with at least one lesson answer) and the last `placement`; a field with no value is left out, in this response alone. The week and the points are there (`test/fixtures/api/app_me_profile_week.json`, [progress.md](progress.md)): the week comes in the server's own shape, which the app puts in the one below, today being the phone's date. The streak came on 2026-12-04 (`app_me_profile_streak.json`), in the server's shape too (`freezes {available, max, nextGrantOn}`), put in the one below. Stars aren't built. A track's `audience` is `adult`, `child` or `school_student`; its `enrollmentId` is its `trackId`. The mock (`assets/mock/me/`, a child's with `env/mock_kids.json`) still serves the whole proposed shape.
+Status: **live in part.** `GET /api/v1/app/me/profile` is on the dev server with the names below (the backend's answers of 2026-11-23, §1.2), and so are the name (`PUT /api/v1/app/me`), the track's switch and the grade's change. Real answer: `test/fixtures/api/app_me_profile_guest.json`. It sends the name, the email and whether it is confirmed, `learningSince`, `accountNumber`, `whatsapp` (support's number), `signIn` (`email`, `google`, `apple`, `telegram`, `email_code`, `guest` or `trial`), the tracks, `lessonsDone` (every lesson finished, in every track), `learningDays` (the days with at least one lesson answer) and the last `placement`; a field with no value is left out, in this response alone. The week and the points are there (`test/fixtures/api/app_me_profile_week.json`, [progress.md](progress.md)): the week comes in the server's own shape, which the app puts in the one below, today being the phone's date. The streak came on 2026-12-04 (`app_me_profile_streak.json`), in the server's shape too (`freezes {available, max, nextGrantOn}`), put in the one below. Stars aren't built. A track's `audience` is `adult`, `child` or `school_student`; its `enrollmentId` is its `trackId`. The mock (`assets/mock/me/`, a child's with `env/mock_kids.json`) still serves the whole proposed shape.
 
 From the backend (2026-11-23): a learner keeps up to 3 freezes, one more each Saturday, each used by itself on a day missed; the week runs Saturday to Friday, seven days in order; changing the level keeps every lesson's progress, and coming back to a level shows its lessons done.
 Requirements: student doc §19.1 («أنا»), §13.5 (kids), §15 (streak and freezes), §12 (the placement test's result and its wait), §14 (Emar's grades). Design `Me v2`.
@@ -126,7 +126,7 @@ A wrong current password is `400 auth.current_password_invalid` (a 400, as the s
 
 «حذف الحساب» (S §19.2; the backend's note B-38 of 2026-12-03; `DeleteAccountRequest` and `AccountDeletionDto` in docs/api/openapi.json). Built from the note and the document. Seen on the dev server for a guest (2026-12-06): `test/fixtures/api/app_me_deletion_guest.json`, and what its next call meets, `app_me_user_not_found.json`; an account's wait wasn't (STATUS D-145).
 
-- **The request** carries one way to confirm, from the account's `authMethods` (`GET /api/v1/app/me`): `{ "password": "…" }`; or `{ "google": { "idToken": "…" } }` with a token made now, as the server refuses one older than 10 minutes (the app signs out of Google's SDK, then in again); or `{ "apple": { identityToken, authorizationCode, nonce } }`, which the app doesn't send yet: an account with Apple alone is told it can't be confirmed from the app (D-031). A guest sends `{}`; the dev server deleted a guest that sent a password too, so a guest's body isn't checked. Two ways at once are `400 validation.failed`. An account with several may use any: the screen offers the password and Google, either one.
+- **The request** carries one way to confirm, from the account's `authMethods` (`GET /api/v1/app/me`): `{ "password": "…" }`; or `{ "google": { "idToken": "…" } }` with a token made now, as the server refuses one older than 10 minutes (the app signs out of Google's SDK, then in again); or `{ "emailCode": "123456" }`, a code sent with `POST /api/v1/auth/email-code/send` and `purpose: confirm`; or `{ "telegramSecret": "…" }`, a Telegram request started with `purpose: confirm` and shared (N-33, [auth.md](auth.md)); or `{ "apple": { identityToken, authorizationCode, nonce } }`, which the app doesn't send yet: an account with Apple alone is told it can't be confirmed from the app (D-031). A guest sends `{}`; the dev server deleted a guest that sent a password too, so a guest's body isn't checked. Two ways at once are `400 validation.failed`. An account with several may use any: «أكّد أنك صاحب الحساب» offers each of them, the code and Telegram only while `system/config.signIn` has them on (see "The ways in" below).
 - **The answer** is `AccountDeletionDto { status, requestedAt, deletesAt, source, channel }`: `scheduled` with `deletesAt` 7 days on (the panel's setting) for an account; `deleted` with `deletesAt: null` for a guest, gone at once. The app reads `deletesAt` alone. Every session of the account's is over, so the app opens the page that says the day, by the phone's clock, ends its own session and clears what it kept for the account. Asking again from a phone not yet signed out answers `200` with the first dates; a deleted guest asking again met `404 user.not_found`.
 - **The wait:** signing in before `deletesAt` (`login`, `google`, `apple`, `password/reset`) cancels the deletion, and that answer's `TokenResponse.deletionCancelled` is true: home says «أُلغي حذف حسابك. أهلًا بعودتك.» once. Signing up with the same email meanwhile is `409 auth.email_taken`, as ever. After the deletion the email signs in to nothing (`401 auth.invalid_credentials`), and Google makes a new, empty account.
 - **Other phones:** the refresh answers `401 auth.refresh_token_invalid`, and a living access token `404 user.not_found` on any call. Both end the session (`AuthInterceptor`).
@@ -142,7 +142,43 @@ A wrong current password is `400 auth.current_password_invalid` (a 400, as the s
 
 The warning doesn't say how many days: no answer carries the wait before the deletion's own. The web page Google Play also asks for is the server's (`deleteAccountUrl` in `system/config`, [settings.md](settings.md)); no screen links to it.
 
+## The ways in: `POST /api/v1/app/me/sign-in-methods/…`, `POST /api/v1/app/me/password`
+
+«وسائل الدخول» (design 12.04 as batch 5's rows 41–43 and batch 6's row 4 describe it; the backend's notes N-13 of 2026-12-13 and N-33 of 2026-12-15). Built from the notes and the document; on the dev server each answers a guest `403 account.not_allowed` "This account cannot change its sign-in methods." (2026-12-15: `test/fixtures/api/app_me_password_not_allowed.json`, `app_me_sign_in_methods_unlink_not_allowed.json`, and `auth_email_code_confirm_not_allowed.json` for a code to confirm), so no member's answer was seen yet (STATUS D-155).
+
+The account's ways are `UserDto.authMethods` of `GET /api/v1/app/me`: `password`, `google`, `apple`, `telegram`, `email_code`; another is left out. `email` is the account's (none for one made with Telegram). The settings read it with the preferences, in one request.
+
+| Button | Request | Body |
+|---|---|---|
+| «اربط» Google | `POST /api/v1/app/me/sign-in-methods/google` | `{ idToken, confirm }`: the account to link, signed in to now |
+| «اربط» Telegram | `POST /api/v1/app/me/sign-in-methods/telegram` | `{ secret, confirm }`: a Telegram request started with `purpose: link` and shared |
+| «اربط» Apple | `POST /api/v1/app/me/sign-in-methods/apple` | not sent: no Apple sign-in yet (D-031) |
+| «افصل» | `POST /api/v1/app/me/sign-in-methods/{google\|apple\|telegram}/unlink` | `{ confirm }` |
+| «أضف كلمة مرور» | `POST /api/v1/app/me/password` | `{ newPassword, confirm }`, by the sign-up rule |
+
+`confirm` is the deletion's proof, one of the account's ways (above). Each answers `200` with the whole `UserDto`, whose `authMethods` the page shows; a link sent again for the same account, or an unlink of a way not linked, answers `200` and changes nothing, so sending again after a cut is safe. No phone is signed out, and the server emails an alert to the confirmed email: the app then says «أرسلنا تنبيهًا إلى بريدك».
+
+The order: the way to link is proved first (Google's sheet, Telegram's bot), then «أكّد أنك صاحب الحساب»; for a password, the owner confirms first, then types the new one twice, as the design orders it.
+
+| Refusal | The app |
+|---|---|
+| `400 account.reauth_required` | No proof, or one that isn't the account's: the sheet stays open, the band in it says so |
+| `400 account.reauth_invalid` | A Google token too old or refused: «سجّل الدخول من جديد هنا» in the sheet, and Google is asked again |
+| `400 auth.current_password_invalid` | «كلمة المرور غير صحيحة» under the field |
+| `400 auth.google_token_invalid` | The account to link was refused: the sign-in's own words |
+| `409 auth.external_login_conflict` | «هذا الحساب مربوط بطالب آخر» |
+| `422 account.last_sign_in_method` | «افصل» is off on the last way already, with «لا يمكن فصل آخر وسيلة دخول. أضف وسيلة أخرى أولًا.» |
+| `409 account.password_exists` | The row says «تغيير», not «أضف»; the band if met |
+| `422 account.no_email` | «أضف كلمة مرور» isn't shown for an account with no email |
+| `403 account.not_allowed` | A guest or a trial account: the settings show no row for it |
+| `429 auth.locked_out` | With `Retry-After`; the band |
+
+None of these 400s is an ended session: the session isn't refreshed, nor the request sent again.
+
+ASSUMPTION(api): a wrong or ended code in `confirm` is answered `400 auth.email_code_invalid` or `400 account.reauth_invalid`; either is said under the code's boxes. ASSUMPTION(api): the email's code counts as a way, so an account with Google and the code may unlink Google; and a code to confirm goes to any account with an email while the panel has the way on, whether or not it signs in by it.
+
 ## Questions for the backend team
 
 1. The deletion's wait in days, for the warning to say before the request: could `system/config` or the settings carry it?
 2. Joining another track from «أنا» (`«انضم»`): `POST /api/v1/app/enrollments` (`JoinTrackRequest {trackId, start, levelId, child}`) enrols; the flow per entry method (the placement test, the grade step) still has no design.
+3. The ways in (N-13, N-33): what does a wrong or ended `emailCode` in `confirm` answer? Does `email_code` count as a way for `account.last_sign_in_method`? May any account with an email ask a code with `purpose: confirm`, or only one whose `authMethods` has `email_code`? Does `…/telegram/unlink` take the same body as Google's?

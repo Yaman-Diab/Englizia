@@ -621,4 +621,113 @@ void main() {
       );
     });
   });
+
+  group('to link a way or confirm a change (N-33)', () {
+    const member = AuthTokens(accessToken: 'access', refreshToken: 'refresh');
+
+    test('a code to the account’s own email, with its session', () async {
+      final repo = repository(
+        (_) => FakeResponse(202, body: _sent),
+        session: member,
+      );
+      final result = await repo.sendConfirmCode(' user@example.com ');
+
+      expect(result, isA<Ok<EmailCodeSent>>());
+      final send = adapter.requests.single;
+      expect(send.path, '/api/v1/auth/email-code/send');
+      expect(send.data, {'email': 'user@example.com', 'purpose': 'confirm'});
+      expect(send.extra[AuthInterceptor.skipAuthKey], isNot(isTrue));
+    });
+
+    test(
+      'a guest is refused, as it has nothing to confirm (real answer)',
+      () async {
+        final result = await repository(
+          (_) => FakeResponse(
+            403,
+            body: apiFixture('auth_email_code_confirm_not_allowed'),
+          ),
+          session: _guest,
+        ).sendConfirmCode('user@example.com');
+
+        expect(
+          (result as Err).failure,
+          isA<ForbiddenFailure>().having(
+            (failure) => failure.code,
+            'code',
+            ApiErrorCodes.accountNotAllowed,
+          ),
+        );
+      },
+    );
+
+    for (final (aim, purpose) in [
+      (TelegramAim.link, 'link'),
+      (TelegramAim.confirm, 'confirm'),
+    ]) {
+      test('Telegram to $purpose: once shared, its secret is given once, '
+          'and asking again answers shared with no new ask', () async {
+        final repo = repository(
+          (request) => switch (request.path) {
+            '/api/v1/auth/telegram/start' => FakeResponse(201, body: _started),
+            _ => FakeResponse(200, body: _checked('verified')),
+          },
+          session: member,
+        );
+        await repo.startTelegram('+963933123456', aim: aim);
+        expect(repo.takeTelegramProof(), isNull, reason: 'not shared yet');
+
+        final checked = await repo.checkTelegram();
+        final again = await repo.checkTelegram();
+
+        expect(checked, const Ok(TelegramCheck(TelegramStatus.verified)));
+        expect(again, const Ok(TelegramCheck(TelegramStatus.verified)));
+        expect(paths(), [
+          '/api/v1/auth/telegram/start',
+          '/api/v1/auth/telegram/check',
+        ]);
+        final start = adapter.requests.first;
+        expect(start.data, {'phone': '+963933123456', 'purpose': purpose});
+        expect(start.extra[AuthInterceptor.skipAuthKey], isNot(isTrue));
+        expect(adapter.requests.last.data, {
+          'secret': 'the-secret',
+          'displayName': null,
+          'deviceId': null,
+          'platform': 'android',
+        });
+        expect(repo.takeTelegramProof()?.secret, 'the-secret');
+        expect(repo.takeTelegramProof(), isNull);
+      });
+    }
+
+    test('a request to sign in gives no secret away', () async {
+      final repo = repository(
+        (request) => switch (request.path) {
+          '/api/v1/auth/telegram/start' => FakeResponse(201, body: _started),
+          _ => FakeResponse(200, body: _checked('waiting')),
+        },
+      );
+      await repo.startTelegram('+963933123456');
+      await repo.checkTelegram();
+
+      expect(repo.takeTelegramProof(), isNull);
+    });
+
+    test('another number shared ends the request, with no secret', () async {
+      final repo = repository(
+        (request) => switch (request.path) {
+          '/api/v1/auth/telegram/start' => FakeResponse(201, body: _started),
+          _ => FakeResponse(200, body: _checked('mismatch')),
+        },
+        session: member,
+      );
+      await repo.startTelegram('+963933123456', aim: TelegramAim.confirm);
+
+      expect(
+        await repo.checkTelegram(),
+        const Ok(TelegramCheck(TelegramStatus.mismatch)),
+      );
+      expect(repo.takeTelegramProof(), isNull);
+    });
+  });
 }

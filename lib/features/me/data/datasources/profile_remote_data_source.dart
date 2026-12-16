@@ -7,6 +7,7 @@ import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/token_response.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
+import 'package:englizia/features/account/data/datasources/account_remote_data_source.dart';
 import 'package:englizia/features/me/data/models/profile_model.dart';
 import 'package:englizia/features/me/data/models/server_week.dart';
 import 'package:flutter/services.dart';
@@ -41,6 +42,22 @@ abstract interface class ProfileRemoteDataSource {
 
   /// `DeleteAccountRequest`, answered by `AccountDeletionDto`.
   Future<Map<String, Object?>> deleteAccount(Map<String, Object?> proof);
+
+  /// `LinkGoogleRequest {idToken, confirm}` or `LinkTelegramRequest {secret,
+  /// confirm}`, answered by the `UserDto`.
+  Future<Map<String, Object?>> linkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  );
+
+  /// `UnlinkSignInMethodRequest {confirm}`, answered by the `UserDto`.
+  Future<Map<String, Object?>> unlinkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  );
+
+  /// `AddPasswordRequest {newPassword, confirm}`, answered by the `UserDto`.
+  Future<Map<String, Object?>> addPassword(Map<String, Object?> request);
 }
 
 final class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -139,6 +156,31 @@ final class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     Map<String, Object?> proof,
   ) async =>
       asJsonMap(await _client.post(ApiEndpoints.accountDeletion, data: proof));
+
+  @override
+  Future<Map<String, Object?>> linkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  ) async => asJsonMap(
+    await _client.post(ApiEndpoints.linkSignInMethod(provider), data: request),
+  );
+
+  @override
+  Future<Map<String, Object?>> unlinkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  ) async => asJsonMap(
+    await _client.post(
+      ApiEndpoints.unlinkSignInMethod(provider),
+      data: request,
+    ),
+  );
+
+  @override
+  Future<Map<String, Object?>> addPassword(
+    Map<String, Object?> request,
+  ) async =>
+      asJsonMap(await _client.post(ApiEndpoints.addPassword, data: request));
 }
 
 /// Mock mode (`env/mock.json`): the bundled profile, its days moved to this
@@ -267,15 +309,82 @@ final class ProfileFakeDataSource implements ProfileRemoteDataSource {
     'reminderTime': '20:00',
   };
 
-  /// The mock's account signs in both ways, so each can be tried.
+  /// The mock's account signs in with a password, Google and a code to its
+  /// email, so each way to confirm can be tried; Telegram can be linked.
   @override
   Future<Map<String, Object?>> getPreferences() async {
     await Future<void>.delayed(latency);
-    return {
-      ..._preferences,
-      'accountType': 'standard',
-      'authMethods': ['password', 'google'],
+    return {..._preferences, ..._user()};
+  }
+
+  final _methods = <String>['password', 'google', 'email_code'];
+
+  Map<String, Object?> _user() => {
+    'accountType': 'standard',
+    'email': 'user@example.com',
+    'authMethods': [..._methods],
+  };
+
+  /// The mock's password, or the account mock's code, confirm; the server
+  /// takes Google's token and Telegram's secret as they come.
+  void _confirmed(Object? confirm) {
+    final proof = confirm is Map ? confirm : const <Object?, Object?>{};
+    final wrong = switch (proof) {
+      {'password': final password} => password != mockPassword,
+      {'emailCode': final code} => code != AccountFakeDataSource.emailCode,
+      _ => proof.isEmpty,
     };
+    if (!wrong) return;
+    throw ApiException(
+      statusCode: 400,
+      code: proof.containsKey('emailCode')
+          ? ApiErrorCodes.emailCodeInvalid
+          : proof.isEmpty
+          ? ApiErrorCodes.reauthRequired
+          : ApiErrorCodes.currentPasswordInvalid,
+    );
+  }
+
+  @override
+  Future<Map<String, Object?>> linkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  ) async {
+    await Future<void>.delayed(latency);
+    _confirmed(request['confirm']);
+    if (!_methods.contains(provider)) _methods.add(provider);
+    return _user();
+  }
+
+  @override
+  Future<Map<String, Object?>> unlinkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  ) async {
+    await Future<void>.delayed(latency);
+    _confirmed(request['confirm']);
+    if (_methods.length == 1 && _methods.contains(provider)) {
+      throw const ApiException(
+        statusCode: 422,
+        code: ApiErrorCodes.lastSignInMethod,
+      );
+    }
+    _methods.remove(provider);
+    return _user();
+  }
+
+  @override
+  Future<Map<String, Object?>> addPassword(Map<String, Object?> request) async {
+    await Future<void>.delayed(latency);
+    _confirmed(request['confirm']);
+    if (_methods.contains('password')) {
+      throw const ApiException(
+        statusCode: 409,
+        code: ApiErrorCodes.passwordExists,
+      );
+    }
+    _methods.insert(0, 'password');
+    return _user();
   }
 
   @override

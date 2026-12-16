@@ -26,11 +26,24 @@ final class TelegramRequest extends Equatable {
   List<Object?> get props => [code, link, expiresAt, checkEvery];
 }
 
+/// What a Telegram request is begun for (N-33).
+enum TelegramAim {
+  /// Into an account: signing in, making one, or a guest's upgrade.
+  account,
+
+  /// The number as a way into the account signed in («وسائل الدخول»).
+  link,
+
+  /// Showing the account is its owner's, before a change to it.
+  confirm,
+}
+
 enum TelegramStatus {
   /// Not shared yet: asked again until the request ends.
   waiting,
 
-  /// Shared: [TelegramCheck.session] is the account's.
+  /// Shared: [TelegramCheck.session] is the account's; a request to link
+  /// or confirm has none.
   verified,
 
   /// The number shared isn't the one typed.

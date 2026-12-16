@@ -1,8 +1,10 @@
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:equatable/equatable.dart';
 
-/// How the learner signs in: a password to change, or another account's.
-enum SignInMethod { email, google, apple }
+/// A way the learner signs in (`authMethods`): an email and its password,
+/// another account's (Google, Apple, Telegram), or a code to the email
+/// (N-33).
+enum SignInMethod { password, google, apple, telegram, emailCode }
 
 /// What the learner chose for their learning and reminders, kept on the
 /// server so it follows the account (S §19.2).
@@ -260,7 +262,7 @@ final class Profile extends Equatable {
     this.wordBank,
     this.stars,
     this.whatsapp,
-    this.signIn = SignInMethod.email,
+    this.signIn = SignInMethod.password,
   });
 
   final String name;

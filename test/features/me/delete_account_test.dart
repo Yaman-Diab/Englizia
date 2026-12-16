@@ -9,13 +9,18 @@ import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
+import 'package:englizia/features/account/domain/entities/account_proof.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
 import 'package:englizia/features/me/data/models/account_deletion_model.dart';
+import 'package:englizia/features/me/data/models/account_ways_model.dart';
 import 'package:englizia/features/me/data/repositories/profile_repository_impl.dart';
 import 'package:englizia/features/me/domain/entities/account_deletion.dart';
+import 'package:englizia/features/me/domain/entities/account_ways.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
+import 'package:englizia/features/me/presentation/owner_proof/cubit/owner_proof_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/delete_account_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/pages/account_pages.dart';
+import 'package:englizia/features/settings/domain/entities/sign_in_ways.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,6 +31,7 @@ import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_accounts.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/fake_profile_repository.dart';
+import '../../helpers/fake_settings_repository.dart';
 import '../../helpers/fakes.dart';
 import '../../helpers/pump_app.dart';
 
@@ -71,11 +77,11 @@ void main() {
   group('the contract', () {
     test('a guest is told apart by the account\'s type', () {
       final me = asJsonMap(ApiClient.unwrap(apiFixture('app_me_guest')));
-      expect(AccountDeletionModel.ways(me), const DeletionWays(guest: true));
+      expect(AccountWaysModel.fromUser(me), const AccountWays(guest: true));
     });
 
     test('an account confirms with any way it signs in', () {
-      final ways = AccountDeletionModel.ways(const {
+      final ways = AccountWaysModel.fromUser(const {
         'accountType': 'standard',
         'authMethods': ['password', 'google'],
       });
@@ -214,10 +220,10 @@ void main() {
     test('the ways to confirm come from GET /api/v1/app/me', () async {
       await answer(() => FakeResponse(200, body: apiFixture('app_me_guest')));
 
-      final result = await repository.getDeletionWays();
+      final result = await repository.getAccountWays();
 
       expect(adapter.requests.single.path, '/api/v1/app/me');
-      expect(result, const Ok<DeletionWays>(DeletionWays(guest: true)));
+      expect(result, const Ok<AccountWays>(AccountWays(guest: true)));
     });
   });
 
@@ -229,7 +235,7 @@ void main() {
     );
 
     test('the mock\'s account confirms both ways', () async {
-      final ways = AccountDeletionModel.ways(await source().getPreferences());
+      final ways = AccountWaysModel.fromUser(await source().getPreferences());
       expect(ways.password, isTrue);
       expect(ways.google, isTrue);
     });
@@ -272,11 +278,7 @@ void main() {
   });
 
   DeleteAccountCubit cubit({bool guest = false}) {
-    final subject = DeleteAccountCubit(
-      profiles,
-      accounts,
-      isGuest: () => guest,
-    );
+    final subject = DeleteAccountCubit(profiles, isGuest: () => guest);
     addTearDown(subject.close);
     return subject;
   }
@@ -285,7 +287,7 @@ void main() {
     test('a guest\'s ways are known with no request', () async {
       final subject = cubit(guest: true);
       expect(await subject.readWays(), isNull);
-      expect(subject.state.ways, const DeletionWays(guest: true));
+      expect(subject.state.ways, const AccountWays(guest: true));
       expect(profiles.waysReads, 0);
     });
 
@@ -313,14 +315,13 @@ void main() {
       final subject = cubit();
       await subject.readWays();
       expect(await subject.delete(), isNull);
-      expect(await subject.delete(password: ''), isNull);
       expect(profiles.deletions, isEmpty);
     });
 
-    test('the password confirms, and the answer is kept', () async {
+    test('the proof confirms, and the answer is kept', () async {
       final subject = cubit();
       await subject.readWays();
-      expect(await subject.delete(password: 'secret'), isNull);
+      expect(await subject.delete(const PasswordProof('secret')), isNull);
       expect(
         profiles.deletions.single,
         isA<PasswordProof>().having((p) => p.password, 'password', 'secret'),
@@ -328,7 +329,7 @@ void main() {
       expect(subject.state.deletion, scheduled);
       expect(subject.state.sending, isFalse);
 
-      await subject.delete(password: 'secret');
+      await subject.delete(const PasswordProof('secret'));
       expect(profiles.deletions, hasLength(1), reason: 'sent once');
     });
 
@@ -341,68 +342,14 @@ void main() {
       expect(subject.state.deletion, const AccountDeletion());
     });
 
-    test('Google signed in to again goes in place of the password', () async {
-      profiles.ways = const DeletionWays(
-        methods: {SignInMethod.email, SignInMethod.google},
-      );
-      final subject = cubit();
-      await subject.readWays();
-      expect(await subject.proveWithGoogle(), isNull);
-      expect(subject.state.proved, isTrue);
-
-      await subject.delete(password: 'typed');
-      expect(
-        profiles.deletions.single,
-        isA<GoogleProof>().having((p) => p.idToken, 'token', 'fresh-id-token'),
-      );
-    });
-
-    test('Google\'s sheet closed proves nothing, and is no failure', () async {
-      accounts.freshTokenResults = const [Ok(null)];
-      final subject = cubit();
-      await subject.readWays();
-      expect(await subject.proveWithGoogle(), isNull);
-      expect(subject.state.proved, isFalse);
-      expect(subject.state.proving, isFalse);
-    });
-
-    test('Google failing is said', () async {
-      accounts.freshTokenResults = const [Err(ProviderFailure())];
-      final subject = cubit();
-      expect(await subject.proveWithGoogle(), const ProviderFailure());
-      expect(subject.state.proved, isFalse);
-    });
-
-    test(
-      'a token the server refuses is dropped: Google is asked again',
-      () async {
-        const refused = ValidationFailure(code: ApiErrorCodes.reauthInvalid);
-        profiles
-          ..ways = const DeletionWays(methods: {SignInMethod.google})
-          ..deletionResults = [const Err(refused), Ok(scheduled)];
-        final subject = cubit();
-        await subject.readWays();
-        await subject.proveWithGoogle();
-
-        expect(await subject.delete(), refused);
-        expect(subject.state.proved, isFalse);
-        expect(await subject.delete(), isNull, reason: 'no token left');
-        expect(profiles.deletions, hasLength(1));
-
-        await subject.proveWithGoogle();
-        expect(await subject.delete(), isNull);
-        expect(subject.state.deletion, scheduled);
-      },
-    );
-
     test('a way that isn\'t the account\'s: the ways are read again', () async {
       const refused = ValidationFailure(code: ApiErrorCodes.reauthRequired);
       profiles.deletionResults = const [Err(refused)];
       final subject = cubit();
       await subject.readWays();
-      profiles.ways = const DeletionWays(methods: {SignInMethod.google});
+      profiles.ways = const AccountWays(methods: {SignInMethod.google});
 
-      expect(await subject.delete(password: 'secret'), refused);
+      expect(await subject.delete(const PasswordProof('secret')), refused);
       expect(profiles.waysReads, 2);
       expect(subject.state.ways?.password, isFalse);
       expect(subject.state.ways?.google, isTrue);
@@ -412,7 +359,7 @@ void main() {
       profiles.deletionResults = const [Err(_wrongPassword)];
       final subject = cubit();
       await subject.readWays();
-      expect(await subject.delete(password: 'x'), _wrongPassword);
+      expect(await subject.delete(const PasswordProof('x')), _wrongPassword);
       expect(subject.state.ways?.password, isTrue);
       expect(profiles.waysReads, 1);
     });
@@ -425,13 +372,27 @@ void main() {
       WidgetTester tester, {
       bool guest = false,
       LayoutCase? layout,
+      SignInWays signInWays = SignInWays.fallback,
     }) async {
       deleted = [];
       final subject = cubit(guest: guest);
+      final proofs = OwnerProofCubit(
+        accounts,
+        FakeSettingsRepository()..ways = [Ok(signInWays)],
+      );
+      await proofs.start();
       await tester.pumpLocalized(
-        BlocProvider.value(
-          value: subject,
-          child: DeleteAccountPage(onBack: () {}, onDeleted: deleted.add),
+        MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: subject),
+            // The tree closes it as it goes, its code's clock with it.
+            BlocProvider(create: (_) => proofs),
+          ],
+          child: DeleteAccountPage(
+            onBack: () {},
+            onDeleted: deleted.add,
+            onTelegram: () async => false,
+          ),
         ),
         locale: layout?.locale ?? const Locale('ar'),
         size: layout?.size ?? defaultViewport,
@@ -449,8 +410,8 @@ void main() {
     }
 
     testLayouts('both steps lay out without overflow', (tester, layout) async {
-      profiles.ways = const DeletionWays(
-        methods: {SignInMethod.email, SignInMethod.google},
+      profiles.ways = const AccountWays(
+        methods: {SignInMethod.password, SignInMethod.google},
       );
       await pump(tester, layout: layout);
       expect(tester.takeException(), isNull);
@@ -517,7 +478,7 @@ void main() {
     testWidgets('a Google account confirms with Google, with no field', (
       tester,
     ) async {
-      profiles.ways = const DeletionWays(methods: {SignInMethod.google});
+      profiles.ways = const AccountWays(methods: {SignInMethod.google});
       await pump(tester);
       await toConfirm(tester);
 
@@ -545,7 +506,7 @@ void main() {
       tester,
     ) async {
       profiles
-        ..ways = const DeletionWays(methods: {SignInMethod.google})
+        ..ways = const AccountWays(methods: {SignInMethod.google})
         ..deletionResults = const [
           Err(ValidationFailure(code: ApiErrorCodes.reauthInvalid)),
         ];
@@ -568,9 +529,35 @@ void main() {
       expect(accounts.freshTokens, 2);
     });
 
+    testWidgets('an account made with a code deletes with a code', (
+      tester,
+    ) async {
+      profiles.ways = const AccountWays(
+        methods: {SignInMethod.emailCode},
+        email: 'user@example.com',
+      );
+      await pump(tester, signInWays: const SignInWays(emailCode: true));
+      await toConfirm(tester);
+
+      expect(find.text('settings_delete_unavailable'.tr()), findsNothing);
+      await tester.tap(find.text('owner_send_code'.tr()));
+      await settle(tester);
+      expect(accounts.confirmCodes, ['user@example.com']);
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.pump();
+      await tester.tap(find.text('settings_delete_button'.tr()));
+      await settle(tester);
+
+      expect(
+        profiles.deletions.single,
+        isA<EmailCodeProof>().having((p) => p.code, 'code', '123456'),
+      );
+      expect(deleted, [scheduled]);
+    });
+
     testWidgets('an account with Apple alone, which the app can\'t sign in '
         'to yet, is told so', (tester) async {
-      profiles.ways = const DeletionWays(methods: {SignInMethod.apple});
+      profiles.ways = const AccountWays(methods: {SignInMethod.apple});
       await pump(tester);
       await toConfirm(tester);
 

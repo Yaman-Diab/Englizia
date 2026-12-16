@@ -125,6 +125,14 @@ extension PumpApp on WidgetTester {
     await pump(tick); // timers of anything built meanwhile
   }
 
+  /// Three seconds of frames: a sheet opens or closes, a request answers.
+  /// Avoids `pumpAndSettle`, which hangs on spinners.
+  Future<void> settleFrames() async {
+    for (var i = 0; i < 12; i++) {
+      await pump(const Duration(milliseconds: 250));
+    }
+  }
+
   /// Translations load asynchronously; a few frames are enough with
   /// [FileAssetLoader]. Avoids `pumpAndSettle`, which hangs on spinners.
   Future<void> pumpUntilLocalized() async {

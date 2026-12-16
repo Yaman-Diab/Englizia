@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- «وسائل الدخول» in the settings: link Google or Telegram to your account, unlink one you have (never the last), and add a password to an account made with Google. Each change asks you first to confirm it is your account, and the team's server emails you an alert after it. You can now confirm with a code sent to your email or with Telegram too, deleting your account included.
 - Sign in or create your account with Telegram, where the team has it on: write your number, open the bot and tap «📱 شارك رقمي»; the app goes on by itself once the number is shared. Another number shared or a request that ended takes you back to try again.
 - Sign in or create your account with a code sent to your email, where the team has it on: type your email, then the six digits from the message. A wrong code, one that ended or too many codes today is said under the boxes, and a new code is a tap away once the wait is over. Sign-in, create an account and «احفظ تقدّمك» offer only the ways the team has on.
 - «تحدّث» comes from the server: your track's conversations by unit, with what you did in each. A written one runs with no connection once open, and counts when the connection is back; a conversation among a unit's lessons opens it, then goes on to its questions.

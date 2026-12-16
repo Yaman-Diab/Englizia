@@ -1,6 +1,7 @@
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/features/account/domain/entities/account_email.dart';
+import 'package:englizia/features/account/domain/entities/account_proof.dart';
 import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
@@ -74,18 +75,29 @@ abstract interface class AccountRepository {
     OnboardingPath? answers,
   });
 
-  /// Begins a sign-in through Telegram's bot for [phone] (`+` and its
-  /// digits), the guest's upgrade as [sendEmailCode]'s. Fails with
-  /// `ValidationFailure` (`validation.failed` naming `phone`,
+  /// Sends a code to the account's own [email], for a change to the account
+  /// to be confirmed with (`EmailCodeProof`). Fails as [sendEmailCode].
+  Future<Result<EmailCodeSent>> sendConfirmCode(String email);
+
+  /// Begins a request through Telegram's bot for [phone] (`+` and its
+  /// digits): to sign in, the guest's upgrade as [sendEmailCode]'s; or, with
+  /// the session, for the [aim] of linking the number or confirming with it.
+  /// Fails with `ValidationFailure` (`validation.failed` naming `phone`,
   /// `auth.sign_in_method_off`) and `RateLimitFailure`
   /// (`auth.telegram_daily_limit`).
   Future<Result<TelegramRequest>> startTelegram(
     String phone, {
     bool forSignIn = false,
+    TelegramAim aim = TelegramAim.account,
   });
 
+  /// The request begun to link or confirm, once its number is shared: its
+  /// secret, given once. Null before then.
+  TelegramProof? takeTelegramProof();
+
   /// Asks whether the number was shared for the request begun last; once it
-  /// is, signs in as [signInWithGoogle] does with [answers]. An unknown or
+  /// is, signs in as [signInWithGoogle] does with [answers], or, to link or
+  /// confirm, answers `verified` with no session. An unknown or
   /// ended request fails with `ValidationFailure`
   /// (`auth.telegram_secret_invalid`); a guest's upgrade to a number that has
   /// an account, with `ConflictFailure`, as [signInWithEmailCode].

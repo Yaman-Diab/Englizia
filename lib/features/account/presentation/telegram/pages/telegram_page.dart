@@ -14,6 +14,7 @@ import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
+import 'package:englizia/features/account/domain/entities/telegram_sign_in.dart';
 import 'package:englizia/features/account/presentation/telegram/cubit/telegram_cubit.dart';
 import 'package:englizia/features/account/presentation/widgets/auth_layout.dart';
 import 'package:flutter/material.dart';
@@ -27,14 +28,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// to the app asks at once. Back from a later screen returns to the number.
 class TelegramPage extends StatefulWidget {
   const TelegramPage({
-    required this.onSignedIn,
     required this.onOpenBot,
     required this.onBack,
+    this.onSignedIn,
+    this.onProved,
     super.key,
   });
 
   /// Signed in: the session, not started yet.
-  final ValueChanged<SocialSession> onSignedIn;
+  final ValueChanged<SocialSession>? onSignedIn;
+
+  /// A request to link or confirm was shared.
+  final VoidCallback? onProved;
 
   /// Opens the bot's link, in Telegram or else the browser.
   final ValueChanged<Uri> onOpenBot;
@@ -85,7 +90,11 @@ class _TelegramPageState extends State<TelegramPage> {
         BlocListener<TelegramCubit, TelegramState>(
           listenWhen: (before, now) =>
               now.session != null && before.session == null,
-          listener: (_, state) => widget.onSignedIn(state.session!),
+          listener: (_, state) => widget.onSignedIn?.call(state.session!),
+        ),
+        BlocListener<TelegramCubit, TelegramState>(
+          listenWhen: (before, now) => now.proved && !before.proved,
+          listener: (_, _) => widget.onProved?.call(),
         ),
         BlocListener<TelegramCubit, TelegramState>(
           listenWhen: (before, now) => now.opens != before.opens,
@@ -212,10 +221,12 @@ class _TelegramPageState extends State<TelegramPage> {
             icon: AppIcon.personCheck,
             primary: true,
             title: 'telegram_has_account'.tr(),
-            trailing: TextButton(
-              onPressed: cubit.signInInstead,
-              child: Text('account_email_taken_sign_in'.tr()),
-            ),
+            trailing: cubit.args.aim == TelegramAim.account
+                ? TextButton(
+                    onPressed: cubit.signInInstead,
+                    child: Text('account_email_taken_sign_in'.tr()),
+                  )
+                : null,
           ),
           const SizedBox(height: AppSpacing.lg),
         ],

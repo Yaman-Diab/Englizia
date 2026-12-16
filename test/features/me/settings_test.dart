@@ -8,11 +8,15 @@ import 'package:englizia/core/settings/settings_cubit.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
+import 'package:englizia/features/me/data/models/profile_model.dart';
+import 'package:englizia/features/me/domain/entities/account_ways.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
+import 'package:englizia/features/me/presentation/owner_proof/cubit/owner_proof_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/preferences_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/pages/account_pages.dart';
 import 'package:englizia/features/me/presentation/settings/pages/settings_page.dart';
+import 'package:englizia/features/me/presentation/sign_in_methods/cubit/sign_in_methods_cubit.dart';
 import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +24,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/fake_accounts.dart';
 import '../../helpers/fake_lesson_repository.dart';
 import '../../helpers/fake_profile_repository.dart';
 import '../../helpers/fake_settings_repository.dart';
@@ -197,14 +202,21 @@ void main() {
       );
       final preferences = cubit();
       final device = SettingsCubit(storage);
+      final accounts = FakeAccountRepository();
+      final ways = SignInMethodsCubit(profiles, accounts, settings);
+      final proofs = OwnerProofCubit(accounts, settings);
       addTearDown(me.close);
       addTearDown(device.close);
+      addTearDown(ways.close);
+      addTearDown(proofs.close);
       await tester.pumpLocalized(
         MultiBlocProvider(
           providers: [
             BlocProvider.value(value: me),
             BlocProvider.value(value: preferences),
             BlocProvider.value(value: device),
+            BlocProvider.value(value: ways),
+            BlocProvider.value(value: proofs),
           ],
           child: SettingsPage(
             actions: SettingsActions(
@@ -224,6 +236,8 @@ void main() {
                 did.add('password');
                 return true;
               },
+              onSignInMethods: () async => did.add('ways'),
+              onTelegram: () async => false,
               onDelete: () => did.add('delete'),
               onDownloads: downloads ? () => did.add('downloads') : null,
               version: '1.0.0',
@@ -236,6 +250,7 @@ void main() {
       );
       await me.start();
       await preferences.start();
+      await ways.start();
       await settle(tester);
       return preferences;
     }
@@ -358,6 +373,45 @@ void main() {
         300,
       );
       expect(find.text('downloads_settings_row'.tr()), findsNothing);
+    });
+
+    testWidgets('«وسائل الدخول» opens its page, and the ways are read again '
+        'after it', (tester) async {
+      await pump(tester);
+      final reads = profiles.waysReads;
+
+      await tester.tap(find.text('settings_sign_in'.tr()));
+      await settle(tester);
+      expect(did, ['ways']);
+      expect(profiles.waysReads, reads + 1);
+    });
+
+    testWidgets('an account with Google alone adds a password, not changes '
+        'one', (tester) async {
+      profiles.ways = const AccountWays(
+        methods: {SignInMethod.google},
+        email: 'user@example.com',
+      );
+      await pump(tester);
+
+      expect(find.text('settings_change'.tr()), findsNothing);
+      expect(find.text('ways_add_password'.tr()), findsOneWidget);
+    });
+
+    testWidgets('an account made with Telegram has no email and is no guest: '
+        'no «إنشاء حساب», no password to add', (tester) async {
+      profiles
+        ..profile = ProfileModel({
+          ...mockProfileJson(now: today),
+          'email': null,
+        }).toEntity()
+        ..ways = const AccountWays(methods: {SignInMethod.telegram});
+      await pump(tester);
+
+      expect(find.text('me_create_account'.tr()), findsNothing);
+      expect(find.text('settings_email'.tr()), findsNothing);
+      expect(find.text('ways_add_password'.tr()), findsNothing);
+      expect(find.text('settings_sign_in'.tr()), findsOneWidget);
     });
 
     testWidgets('a saved password is said', (tester) async {

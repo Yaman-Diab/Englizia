@@ -5,9 +5,11 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/result/result.dart';
+import 'package:englizia/features/account/domain/entities/account_proof.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
 import 'package:englizia/features/me/data/models/profile_model.dart';
 import 'package:englizia/features/me/domain/entities/account_deletion.dart';
+import 'package:englizia/features/me/domain/entities/account_ways.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
 import 'package:englizia/features/tracks/data/datasources/track_remote_data_source.dart';
@@ -103,10 +105,10 @@ class FakeProfileRepository implements ProfileRepository {
   );
   final saved = <Preferences>[];
   final passwords = <(String, String)>[];
-  final deletions = <DeletionProof>[];
+  final deletions = <AccountProof>[];
 
   /// How the account confirms its deletion, and what reading it answers.
-  DeletionWays ways = const DeletionWays(methods: {SignInMethod.email});
+  AccountWays ways = const AccountWays(methods: {SignInMethod.password});
   Failure? waysFailure;
   var waysReads = 0;
 
@@ -141,20 +143,68 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<Result<DeletionWays>> getDeletionWays() async {
+  Future<Result<AccountWays>> getAccountWays() async {
     waysReads++;
     if (waysFailure case final failure?) return Err(failure);
     return Ok(ways);
   }
 
   @override
-  Future<Result<AccountDeletion>> deleteAccount(DeletionProof proof) async {
+  Future<Result<AccountDeletion>> deleteAccount(AccountProof proof) async {
     deletions.add(proof);
     return deletionResults[(deletions.length - 1).clamp(
       0,
       deletionResults.length - 1,
     )];
   }
+
+  /// The ways' changes sent, and what each answers: the ways after it, or
+  /// [changeFailure].
+  final changes = <(String, AccountProof)>[];
+  Failure? changeFailure;
+
+  Future<Result<AccountWays>> _changed(
+    String change,
+    AccountProof confirm,
+    AccountWays after,
+  ) async {
+    changes.add((change, confirm));
+    if (changeFailure case final failure?) return Err(failure);
+    return Ok(ways = after);
+  }
+
+  @override
+  Future<Result<AccountWays>> linkGoogle(
+    String idToken,
+    AccountProof confirm,
+  ) => _changed('google:$idToken', confirm, _with(SignInMethod.google));
+
+  @override
+  Future<Result<AccountWays>> linkTelegram(
+    TelegramProof telegram,
+    AccountProof confirm,
+  ) => _changed(
+    'telegram:${telegram.secret}',
+    confirm,
+    _with(SignInMethod.telegram),
+  );
+
+  @override
+  Future<Result<AccountWays>> unlink(SignInMethod way, AccountProof confirm) =>
+      _changed(
+        'unlink:${way.name}',
+        confirm,
+        AccountWays(methods: {...ways.methods}..remove(way), email: ways.email),
+      );
+
+  @override
+  Future<Result<AccountWays>> addPassword(
+    String password,
+    AccountProof confirm,
+  ) => _changed('password:$password', confirm, _with(SignInMethod.password));
+
+  AccountWays _with(SignInMethod way) =>
+      AccountWays(methods: {...ways.methods, way}, email: ways.email);
 
   @override
   bool firstViewOn(DateTime day) => firstView;

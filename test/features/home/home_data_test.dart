@@ -63,7 +63,7 @@ void main() {
       final home = mockHome(now: _now);
       expect(home.learner.name, 'أحمد');
       expect(home.learner.lessonsDone, 14);
-      expect(home.learner.signIn, SignInMethod.email);
+      expect(home.learner.signIn, SignInMethod.password);
       expect(home.enrollment.id, 'enr_general');
       expect(home.enrollment.audience, TrackAudience.self);
       expect(home.enrollment.levelLabel, HomeLevelLabel.level);

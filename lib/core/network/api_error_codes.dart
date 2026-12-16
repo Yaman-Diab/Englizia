@@ -166,4 +166,13 @@ abstract final class ApiErrorCodes {
 
   /// 403: a guest's or a trial's account has no sign-in methods to change.
   static const accountNotAllowed = 'account.not_allowed';
+
+  /// 422 from unlinking a way in: it is the account's only one.
+  static const lastSignInMethod = 'account.last_sign_in_method';
+
+  /// 409 from adding a password: the account has one.
+  static const passwordExists = 'account.password_exists';
+
+  /// 422 from adding a password: the account has no email to go with it.
+  static const noEmail = 'account.no_email';
 }

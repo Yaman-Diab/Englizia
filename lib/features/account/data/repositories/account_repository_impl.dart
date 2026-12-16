@@ -19,6 +19,7 @@ import 'package:englizia/features/account/data/models/sign_in_model.dart';
 import 'package:englizia/features/account/data/models/telegram_model.dart';
 import 'package:englizia/features/account/data/models/trial_sign_in_model.dart';
 import 'package:englizia/features/account/domain/entities/account_email.dart';
+import 'package:englizia/features/account/domain/entities/account_proof.dart';
 import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
@@ -393,20 +394,37 @@ final class AccountRepositoryImpl implements AccountRepository {
   });
 
   @override
+  Future<Result<EmailCodeSent>> sendConfirmCode(String email) => guard(
+    () => _remote.sendEmailCode(
+      EmailCodeModel.sendRequest(email.trim(), EmailCodePurpose.confirm),
+      withSession: true,
+    ),
+  );
+
+  @override
   Future<Result<TelegramRequest>> startTelegram(
     String phone, {
     bool forSignIn = false,
+    TelegramAim aim = TelegramAim.account,
   }) => guard(() async {
     Future<TelegramRequest> start(TelegramPurpose purpose) async {
       final started = await _remote.startTelegram(
         TelegramModel.startRequest(phone, purpose),
-        withSession: purpose == TelegramPurpose.guestUpgrade,
+        withSession: purpose != TelegramPurpose.signIn,
       );
       _telegram = (secret: started.secret, purpose: purpose, shared: false);
       return started.request;
     }
 
     _telegram = null;
+    switch (aim) {
+      case TelegramAim.link:
+        return start(TelegramPurpose.link);
+      case TelegramAim.confirm:
+        return start(TelegramPurpose.confirm);
+      case TelegramAim.account:
+        break;
+    }
     if (forSignIn || !await _isGuest()) return start(TelegramPurpose.signIn);
     try {
       return await start(TelegramPurpose.guestUpgrade);
@@ -419,69 +437,101 @@ final class AccountRepositoryImpl implements AccountRepository {
   });
 
   @override
-  Future<Result<TelegramCheck>> checkTelegram({OnboardingPath? answers}) =>
-      guard(() async {
-        if (await _answersAgain(_NewAccountWay.telegram, answers)
-            case final session?) {
-          return TelegramCheck(TelegramStatus.verified, session: session);
-        }
-        final request = _telegram;
-        if (request == null) {
-          throw const ApiException(
-            statusCode: ApiStatusCodes.badRequest,
-            code: ApiErrorCodes.telegramSecretInvalid,
-          );
-        }
-        // ASSUMPTION(api): a guest's request, once shared, answers `verified`
-        // with no session; the upgrade then takes its secret.
-        if (request.purpose == TelegramPurpose.guestUpgrade) {
-          if (!request.shared) {
-            final check = await _remote.checkTelegram(
-              TelegramModel.checkRequest(
-                secret: request.secret,
-                platform: devicePlatform,
-              ),
-            );
-            if (check.status != TelegramStatus.verified) {
-              return _unshared(check);
-            }
-            _telegram = (
-              secret: request.secret,
-              purpose: request.purpose,
-              shared: true,
-            );
-          }
-          final upgraded = await _upgraded(
-            () => _remote.upgradeGuestWithTelegram(request.secret),
-          );
-          _telegram = null;
-          return TelegramCheck(
-            TelegramStatus.verified,
-            session: SocialSession(
-              tokens: upgraded,
-              isNewAccount: false,
-              keptGuest: true,
-            ),
-          );
-        }
+  Future<Result<TelegramCheck>> checkTelegram({
+    OnboardingPath? answers,
+  }) => guard(() async {
+    if (await _answersAgain(_NewAccountWay.telegram, answers)
+        case final session?) {
+      return TelegramCheck(TelegramStatus.verified, session: session);
+    }
+    final request = _telegram;
+    if (request == null) {
+      throw const ApiException(
+        statusCode: ApiStatusCodes.badRequest,
+        code: ApiErrorCodes.telegramSecretInvalid,
+      );
+    }
+    // A request to link or confirm is kept, once shared, for its secret
+    // to go with the change (`takeTelegramProof`).
+    if (request.purpose case TelegramPurpose.link || TelegramPurpose.confirm) {
+      if (request.shared) return const TelegramCheck(TelegramStatus.verified);
+      final check = await _remote.checkTelegram(
+        TelegramModel.checkRequest(
+          secret: request.secret,
+          platform: devicePlatform,
+        ),
+      );
+      if (check.status != TelegramStatus.verified) return _unshared(check);
+      _telegram = (
+        secret: request.secret,
+        purpose: request.purpose,
+        shared: true,
+      );
+      return const TelegramCheck(TelegramStatus.verified);
+    }
+    // ASSUMPTION(api): a guest's request, once shared, answers `verified`
+    // with no session; the upgrade then takes its secret.
+    if (request.purpose == TelegramPurpose.guestUpgrade) {
+      if (!request.shared) {
         final check = await _remote.checkTelegram(
           TelegramModel.checkRequest(
             secret: request.secret,
-            deviceId: savedDeviceId(),
             platform: devicePlatform,
           ),
         );
-        if (check.status != TelegramStatus.verified) return _unshared(check);
-        final session = check.session;
-        if (session == null) {
-          throw const FormatException('A shared number came with no session');
+        if (check.status != TelegramStatus.verified) {
+          return _unshared(check);
         }
-        _telegram = null;
-        return TelegramCheck(
-          TelegramStatus.verified,
-          session: await _signedIn(_NewAccountWay.telegram, session, answers),
+        _telegram = (
+          secret: request.secret,
+          purpose: request.purpose,
+          shared: true,
         );
-      });
+      }
+      final upgraded = await _upgraded(
+        () => _remote.upgradeGuestWithTelegram(request.secret),
+      );
+      _telegram = null;
+      return TelegramCheck(
+        TelegramStatus.verified,
+        session: SocialSession(
+          tokens: upgraded,
+          isNewAccount: false,
+          keptGuest: true,
+        ),
+      );
+    }
+    final check = await _remote.checkTelegram(
+      TelegramModel.checkRequest(
+        secret: request.secret,
+        deviceId: savedDeviceId(),
+        platform: devicePlatform,
+      ),
+    );
+    if (check.status != TelegramStatus.verified) return _unshared(check);
+    final session = check.session;
+    if (session == null) {
+      throw const FormatException('A shared number came with no session');
+    }
+    _telegram = null;
+    return TelegramCheck(
+      TelegramStatus.verified,
+      session: await _signedIn(_NewAccountWay.telegram, session, answers),
+    );
+  });
+
+  @override
+  TelegramProof? takeTelegramProof() {
+    final request = _telegram;
+    if (request == null ||
+        !request.shared ||
+        request.purpose == TelegramPurpose.signIn ||
+        request.purpose == TelegramPurpose.guestUpgrade) {
+      return null;
+    }
+    _telegram = null;
+    return TelegramProof(request.secret);
+  }
 
   /// A request still waiting carries on; one that ended is forgotten.
   TelegramCheck _unshared(TelegramCheck check) {

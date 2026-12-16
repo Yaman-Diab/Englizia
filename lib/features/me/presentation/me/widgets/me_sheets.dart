@@ -18,7 +18,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-Future<T?> _showMeSheet<T>(BuildContext context, WidgetBuilder builder) =>
+/// A sheet of «أنا» and its settings: a handle, the sides' padding, and
+/// room for the keyboard.
+Future<T?> showMeSheet<T>(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
@@ -37,8 +39,8 @@ Future<T?> _showMeSheet<T>(BuildContext context, WidgetBuilder builder) =>
     );
 
 /// A sheet's title with the way to close it.
-class _Heading extends StatelessWidget {
-  const _Heading({required this.title, this.leading});
+class MeSheetHeading extends StatelessWidget {
+  const MeSheetHeading({required this.title, this.leading, super.key});
 
   final String title;
   final Widget? leading;
@@ -94,7 +96,7 @@ Future<void> showStreakSheetOf(
   required Streak streak,
   required StudyWeek? week,
   VoidCallback? onWeekInMe,
-}) => _showMeSheet<void>(
+}) => showMeSheet<void>(
   context,
   (_) => _StreakSheet(streak: streak, week: week, onWeekInMe: onWeekInMe),
 );
@@ -447,7 +449,7 @@ Future<ProfileTrack?> showTracksSheet(
   required ValueChanged<LearningTrack> onJoin,
 }) {
   final cubit = context.read<MeCubit>();
-  return _showMeSheet<ProfileTrack>(
+  return showMeSheet<ProfileTrack>(
     context,
     (_) => BlocProvider.value(
       value: cubit,
@@ -490,7 +492,7 @@ class _TracksSheetState extends State<_TracksSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Heading(title: 'me_tracks'.tr()),
+        MeSheetHeading(title: 'me_tracks'.tr()),
         const SizedBox(height: AppSpacing.md),
         for (final track in tracks) ...[
           Semantics(
@@ -621,7 +623,7 @@ class _TracksSheetState extends State<_TracksSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Heading(
+        MeSheetHeading(
           title: 'me_add_track'.tr(),
           leading: IconButton(
             tooltip: 'common_back'.tr(),
@@ -730,7 +732,7 @@ class _TracksSheetState extends State<_TracksSheet> {
 
 /// «تعديل الاسم»: one field; «حفظ» once it has changed. The new name, or null.
 Future<String?> showNameSheet(BuildContext context, String name) =>
-    _showMeSheet<String>(context, (_) => _NameSheet(name: name));
+    showMeSheet<String>(context, (_) => _NameSheet(name: name));
 
 class _NameSheet extends StatefulWidget {
   const _NameSheet({required this.name});
@@ -767,7 +769,7 @@ class _NameSheetState extends State<_NameSheet> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _Heading(title: 'me_edit_name'.tr()),
+      MeSheetHeading(title: 'me_edit_name'.tr()),
       const SizedBox(height: AppSpacing.md),
       TextField(
         controller: _field,
@@ -791,7 +793,7 @@ class _NameSheetState extends State<_NameSheet> {
 /// «تغيير الصف»: the track's grades, the current one checked, kids mode said.
 Future<TrackLevel?> showGradeSheet(BuildContext context) {
   final cubit = context.read<MeCubit>()..loadLevels();
-  return _showMeSheet<TrackLevel>(
+  return showMeSheet<TrackLevel>(
     context,
     (_) => BlocProvider.value(value: cubit, child: const _GradeSheet()),
   );
@@ -812,7 +814,7 @@ class _GradeSheet extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Heading(title: 'me_change_grade'.tr()),
+            MeSheetHeading(title: 'me_change_grade'.tr()),
             const SizedBox(height: AppSpacing.md),
             if (levels == null || levels.isEmpty)
               const Padding(
@@ -995,7 +997,7 @@ String numberInWords(int number) {
 
 /// «لوليّ الأمر فقط»: the number in words to type. What was typed, or null.
 Future<String?> showParentGate(BuildContext context, int number) =>
-    _showMeSheet<String>(context, (_) => _GateSheet(number: number));
+    showMeSheet<String>(context, (_) => _GateSheet(number: number));
 
 class _GateSheet extends StatefulWidget {
   const _GateSheet({required this.number});

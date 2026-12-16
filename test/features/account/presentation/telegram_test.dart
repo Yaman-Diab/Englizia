@@ -147,6 +147,45 @@ void main() {
       expect(cubit.state.busy, isTrue);
     });
 
+    for (final aim in [TelegramAim.link, TelegramAim.confirm]) {
+      test('to ${aim.name}, the number shared ends proved, with no session; '
+          'the request says what it is for', () async {
+        final accounts = accountsWith(const [
+          _waiting,
+          Ok(TelegramCheck(TelegramStatus.verified)),
+        ]);
+        final cubit = TelegramCubit(
+          accounts,
+          TelegramArgs(aim: aim),
+          now: () => clock,
+        )..numberChanged('933123456');
+        addTearDown(cubit.close);
+        await cubit.start();
+        await cubit.check();
+        expect(cubit.state.proved, isFalse);
+        await cubit.check();
+
+        expect(accounts.telegramAims, [aim]);
+        expect(cubit.state.proved, isTrue);
+        expect(cubit.state.session, isNull);
+        expect(cubit.state.busy, isTrue);
+      });
+    }
+
+    test(
+      'signing in, a shared number with no session proves nothing',
+      () async {
+        final cubit = cubitWith(
+          accountsWith(const [Ok(TelegramCheck(TelegramStatus.verified))]),
+        )..numberChanged('933123456');
+        await cubit.start();
+        await cubit.check();
+
+        expect(cubit.state.proved, isFalse);
+        expect(cubit.state.session, isNull);
+      },
+    );
+
     test('another number shared, then the number again', () async {
       final accounts = accountsWith(const [
         Ok(TelegramCheck(TelegramStatus.mismatch)),
@@ -247,22 +286,25 @@ void main() {
     late List<SocialSession> signedIn;
     late List<Uri> opened;
     late int backs;
+    late int proved;
     late TelegramCubit page;
 
     setUp(() {
       signedIn = [];
       opened = [];
       backs = 0;
+      proved = 0;
     });
 
     Future<void> pumpPage(
       WidgetTester tester, {
       FakeAccountRepository? accounts,
       LayoutCase? layout,
+      TelegramArgs args = const TelegramArgs(),
     }) async {
       page = TelegramCubit(
         accounts ?? accountsWith(const [_waiting]),
-        const TelegramArgs(),
+        args,
         now: () => clock,
       );
       await tester.pumpLocalized(
@@ -270,6 +312,7 @@ void main() {
           value: page,
           child: TelegramPage(
             onSignedIn: signedIn.add,
+            onProved: () => proved++,
             onOpenBot: opened.add,
             onBack: () => backs++,
           ),
@@ -378,6 +421,26 @@ void main() {
       await tester.pump();
 
       expect(signedIn, [googleSession]);
+      await page.close();
+    });
+
+    testWidgets('to confirm, the number shared hands back, once', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        accounts: accountsWith(const [
+          Ok(TelegramCheck(TelegramStatus.verified)),
+        ]),
+        args: const TelegramArgs(aim: TelegramAim.confirm),
+      );
+      await openBot(tester);
+      await page.check();
+      await page.check();
+      await tester.pump();
+
+      expect(proved, 1);
+      expect(signedIn, isEmpty);
       await page.close();
     });
 

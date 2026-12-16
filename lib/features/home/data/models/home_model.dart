@@ -55,7 +55,9 @@ final class HomeModel {
           'guest' => null,
           'google' => SignInMethod.google,
           'apple' => SignInMethod.apple,
-          _ => SignInMethod.email,
+          'telegram' => SignInMethod.telegram,
+          'email_code' => SignInMethod.emailCode,
+          _ => SignInMethod.password,
         },
         stars: learner.readInt('stars'),
         // ASSUMPTION(api): `learner.greetingAudio` — docs/api/home.md.

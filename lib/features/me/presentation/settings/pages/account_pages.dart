@@ -9,8 +9,11 @@ import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
+import 'package:englizia/features/account/domain/entities/account_proof.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/me/domain/entities/account_deletion.dart';
+import 'package:englizia/features/me/presentation/owner_proof/cubit/owner_proof_cubit.dart';
+import 'package:englizia/features/me/presentation/owner_proof/widgets/owner_proof_form.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/delete_account_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/preferences_cubit.dart';
 import 'package:flutter/material.dart';
@@ -148,11 +151,13 @@ class _PasswordPageState extends State<PasswordPage> {
 
 /// «حذف الحساب» (designs 12.06 and 12.07, worded by the backend's note
 /// B-38): what will go and when, then one of the account's own ways to
-/// confirm. A guest has none to confirm with, and is deleted at once.
+/// confirm («أكّد أنك صاحب الحساب»). A guest has none to confirm with, and is
+/// deleted at once.
 class DeleteAccountPage extends StatefulWidget {
   const DeleteAccountPage({
     required this.onBack,
     required this.onDeleted,
+    required this.onTelegram,
     super.key,
   });
 
@@ -161,6 +166,9 @@ class DeleteAccountPage extends StatefulWidget {
   /// The server took the deletion: the account's sessions are over.
   final ValueChanged<AccountDeletion> onDeleted;
 
+  /// Telegram's screens, to confirm; true once the number was shared.
+  final Future<bool?> Function() onTelegram;
+
   @override
   State<DeleteAccountPage> createState() => _DeleteAccountPageState();
 }
@@ -168,9 +176,7 @@ class DeleteAccountPage extends StatefulWidget {
 enum _Step { warn, confirm }
 
 class _DeleteAccountPageState extends State<DeleteAccountPage> {
-  final _password = TextEditingController();
   var _step = _Step.warn;
-  var _wrong = false;
 
   /// A guest goes from the warning straight to the deletion.
   Future<void> _continue() async {
@@ -178,34 +184,21 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     final failure = await cubit.readWays();
     if (!mounted) return;
     if (failure != null) return showFailureSnackBar(context, failure);
-    if (cubit.state.ways?.guest ?? false) return _delete();
+    if (cubit.state.ways?.guest ?? false) {
+      final failure = await _delete();
+      if (failure != null && mounted) showFailureSnackBar(context, failure);
+      return;
+    }
     setState(() => _step = _Step.confirm);
   }
 
-  Future<void> _delete() async {
+  /// The deletion, with the account's [proof] (a guest's needs none).
+  Future<Failure?> _delete([AccountProof? proof]) async {
     final cubit = context.read<DeleteAccountCubit>();
-    final failure = await cubit.delete(password: _password.text);
-    if (!mounted) return;
-    if (cubit.state.deletion case final deletion?) {
-      return widget.onDeleted(deletion);
-    }
-    if (failure == null) return;
-    if (failure.code == ApiErrorCodes.currentPasswordInvalid) {
-      setState(() => _wrong = true);
-    } else {
-      showFailureSnackBar(context, failure);
-    }
-  }
-
-  Future<void> _prove() async {
-    final failure = await context.read<DeleteAccountCubit>().proveWithGoogle();
-    if (mounted) showFailureSnackBar(context, failure);
-  }
-
-  @override
-  void dispose() {
-    _password.dispose();
-    super.dispose();
+    final failure = await cubit.delete(proof);
+    if (!mounted) return null;
+    if (cubit.state.deletion case final deletion?) widget.onDeleted(deletion);
+    return failure;
   }
 
   @override
@@ -240,10 +233,23 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
           ),
         ),
         body: SafeArea(
-          child: switch (step) {
-            _Step.warn => _warning(context, state),
-            _Step.confirm => _confirming(context, state),
-          },
+          // The ways read are the ways to confirm with.
+          child: BlocListener<DeleteAccountCubit, DeleteAccountState>(
+            listenWhen: (before, now) =>
+                now.ways != null && now.ways != before.ways,
+            listener: (context, state) =>
+                context.read<OwnerProofCubit>().use(state.ways!),
+            child: switch (step) {
+              _Step.warn => _warning(context, state),
+              _Step.confirm => OwnerProofPanel(
+                action: 'settings_delete_button'.tr(),
+                destructive: true,
+                page: true,
+                onConfirm: _delete,
+                onTelegram: widget.onTelegram,
+              ),
+            },
+          ),
         ),
       ),
     );
@@ -362,108 +368,6 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                 onPressed: _continue,
               ),
             ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _confirming(BuildContext context, DeleteAccountState state) {
-    final colors = context.colors;
-    final ways = state.ways ?? const DeletionWays();
-    final ready = state.proved || (ways.password && _password.text.isNotEmpty);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.xl,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.sm,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (ways.password)
-                  AppTextField(
-                    label: 'settings_delete_type'.tr(),
-                    icon: AppIcon.lock,
-                    controller: _password,
-                    obscurable: true,
-                    readOnly: state.busy || state.proved,
-                    textDirection: TextDirection.ltr,
-                    keyboardType: TextInputType.visiblePassword,
-                    autofillHints: const [AutofillHints.password],
-                    message: _wrong
-                        ? FieldMessage(
-                            'settings_password_wrong'.tr(),
-                            FieldMessageTone.error,
-                          )
-                        : null,
-                    onChanged: (_) => setState(() => _wrong = false),
-                  ),
-                if (ways.google) ...[
-                  // Either way confirms: the account's own choice.
-                  if (ways.password)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        vertical: AppSpacing.md,
-                      ),
-                      child: Text(
-                        'sign_in_or'.tr(),
-                        textAlign: TextAlign.center,
-                        style: context.texts.body.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    )
-                  else ...[
-                    Text(
-                      'settings_delete_reauth'.tr(),
-                      style: context.texts.bodyStrong.copyWith(
-                        fontSize: 14,
-                        height: 22 / 14,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                  ],
-                  AppButton(
-                    label: 'settings_delete_with'.tr(
-                      args: ['settings_google'.tr()],
-                    ),
-                    variant: AppButtonVariant.secondary,
-                    isLoading: state.proving,
-                    isDone: state.proved,
-                    onPressed: state.proved || state.busy ? null : _prove,
-                  ),
-                ] else if (!ways.password)
-                  // An account the app has no way to confirm for: one that
-                  // signs in with Apple alone, until Apple sign-in is built.
-                  Text(
-                    'settings_delete_unavailable'.tr(),
-                    style: context.texts.body,
-                  ),
-              ],
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.sm,
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.lg,
-          ),
-          child: FilledButton(
-            onPressed: ready && !state.busy ? _delete : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.error.fill,
-              foregroundColor: colors.surface,
-              minimumSize: const Size.fromHeight(AppSizes.minTapTarget + 8),
-            ),
-            child: Text('settings_delete_button'.tr()),
           ),
         ),
       ],

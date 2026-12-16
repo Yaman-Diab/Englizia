@@ -69,6 +69,23 @@ class _Remote implements ProfileRemoteDataSource {
   Future<Map<String, Object?>> deleteAccount(
     Map<String, Object?> proof,
   ) async => const {};
+
+  @override
+  Future<Map<String, Object?>> linkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  ) async => const {};
+
+  @override
+  Future<Map<String, Object?>> unlinkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  ) async => const {};
+
+  @override
+  Future<Map<String, Object?>> addPassword(
+    Map<String, Object?> request,
+  ) async => const {};
 }
 
 void main() {

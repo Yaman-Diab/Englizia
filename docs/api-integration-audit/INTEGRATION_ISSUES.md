@@ -147,9 +147,9 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 ### I-15 No way to add or remove a way into the account
 
-**Open:** design 12.04, in the designer's next batch (STATUS D-150).
+**Fixed:** «وسائل الدخول», built from design batch 5's rows 41–43 and batch 6's row 4 (STATUS D-155).
 
-- **The server's:** adding a password, linking Google, unlinking. No screen is designed.
+- **The server's:** adding a password, linking Google or Telegram, unlinking, each confirmed by one of the account's ways ([../api/me.md](../api/me.md)).
 
 ### I-16 A child's name and age can't be changed
 

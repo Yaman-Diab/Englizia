@@ -29,7 +29,7 @@ One read of the tracks, then the account, the active track's map, the progress s
 
 | From | In the app's shape |
 |---|---|
-| `GET /app/me`: `displayName`, `emailVerified`, `accountType`, `authMethods` | `learner.name`, `emailVerified`, `signIn`: `guest` for a guest account (its `authMethods` is empty), else `email` with `password` among `authMethods`, then `google`, then `apple` |
+| `GET /app/me`: `displayName`, `emailVerified`, `accountType`, `authMethods` | `learner.name`, `emailVerified`, `signIn`: `guest` for a guest account (its `authMethods` is empty), else `email` with `password` among `authMethods`, then `google`, then `apple`, then `telegram`, then `email_code` |
 | `GET /app/me/profile`: `lessonsDone` | `learner.lessonsDone`: every lesson finished, in every level and track (the backend, 2026-12-04). If that call fails, this level's completed lessons from the map stand in |
 | `GET /app/enrollments` `items[]` | `enrollments[]`: the track's id stands for the enrollment's too, as the server names an enrollment by its track; `track.nameAr`, the level's names, `unitNo`, `unitCount`, `isActive`. The active one's cover is its unit's, the others' their track's |
 | An enrollment's `track.onboardingAudience` | `audience`: `adult`, `child` or `school_student`. An enrollment without it is read from its `child`, its track's `kidsMode` and `levelLabel` |
@@ -158,7 +158,7 @@ Other frames, as deltas:
 | `learner.name` | The greeting uses its first word: «مساء الخير، أحمد» |
 | `learner.lessonsDone` | `0` is the first day; from `1` the email reminder may show |
 | `learner.welcomeBack` | No activity for three days or more, by the learner's day (the server decides) |
-| `learner.emailVerified`, `signIn` | `email`, `google`, `apple` or `guest` (new here). The reminder itself comes from the account's state on the phone |
+| `learner.emailVerified`, `signIn` | `email`, `google`, `apple`, `telegram`, `email_code` or `guest` (new here). The reminder itself comes from the account's state on the phone |
 | `learner.stars` | Kids: the stars earned in all |
 | `learner.greetingAudio` | Kids: what «استمع» in the header plays; null plays nothing |
 | `enrollment.id`, `trackId`, `title` | The active track: the capsule, the switch strip. Before a first home has come, the capsule reads the profile's active track ([me.md](me.md)) |

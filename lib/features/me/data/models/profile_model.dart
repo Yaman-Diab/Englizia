@@ -43,7 +43,9 @@ final class ProfileModel {
       signIn: switch (json.readString('signIn')) {
         'google' => SignInMethod.google,
         'apple' => SignInMethod.apple,
-        _ => SignInMethod.email,
+        'telegram' => SignInMethod.telegram,
+        'email_code' => SignInMethod.emailCode,
+        _ => SignInMethod.password,
       },
     );
   }

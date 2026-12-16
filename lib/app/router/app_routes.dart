@@ -75,6 +75,11 @@ abstract final class AppRoutes {
   static const meSettings = '/me/settings';
   static const meSettingsPassword = '/me/settings/password';
   static const meSettingsDelete = '/me/settings/delete';
+
+  /// «وسائل الدخول» (12.04), and Telegram's screens to link a number or to
+  /// confirm a change, opened with `TelegramArgs`.
+  static const meSignInMethods = '/me/settings/sign-in-methods';
+  static const meTelegram = '/me/settings/telegram';
   static const accountDeleted = '/account-deleted';
   static const meSettingsDownloads = '/me/settings/downloads';
   static const meJoin = '/me/join';

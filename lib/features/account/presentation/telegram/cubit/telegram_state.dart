@@ -40,6 +40,7 @@ final class TelegramState extends Equatable {
     this.hasAccount = false,
     this.failure,
     this.session,
+    this.proved = false,
   });
 
   // ASSUMPTION(design): Syria's code first, as the design's example; the
@@ -79,6 +80,10 @@ final class TelegramState extends Equatable {
   /// Signed in: handed to the router, which starts it.
   final SocialSession? session;
 
+  /// A request to link or confirm was shared: its secret waits in the
+  /// repository for the change it goes with.
+  final bool proved;
+
   /// The number in the international form the server takes: `+`, the
   /// country's code, then the number without its leading zeros.
   String get phone {
@@ -94,7 +99,7 @@ final class TelegramState extends Equatable {
       RegExp(r'^[1-9][0-9]{0,2}$').hasMatch(_code) &&
       RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phone);
 
-  bool get busy => starting || session != null;
+  bool get busy => starting || session != null || proved;
 
   bool get canStart =>
       number.isNotEmpty && _code.isNotEmpty && !busy && !hasAccount;
@@ -118,6 +123,7 @@ final class TelegramState extends Equatable {
     bool? hasAccount,
     Failure? Function()? failure,
     SocialSession? session,
+    bool? proved,
   }) => TelegramState(
     step: step ?? this.step,
     countryCode: countryCode ?? this.countryCode,
@@ -130,6 +136,7 @@ final class TelegramState extends Equatable {
     hasAccount: hasAccount ?? this.hasAccount,
     failure: failure != null ? failure() : this.failure,
     session: session ?? this.session,
+    proved: proved ?? this.proved,
   );
 
   @override
@@ -145,5 +152,6 @@ final class TelegramState extends Equatable {
     hasAccount,
     failure,
     session,
+    proved,
   ];
 }

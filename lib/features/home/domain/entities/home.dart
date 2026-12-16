@@ -138,7 +138,7 @@ final class HomeLearner extends Equatable {
     this.lessonsDone = 0,
     this.welcomeBack = false,
     this.emailVerified = false,
-    this.signIn = SignInMethod.email,
+    this.signIn = SignInMethod.password,
     this.stars,
     this.greetingAudioUrl,
   });

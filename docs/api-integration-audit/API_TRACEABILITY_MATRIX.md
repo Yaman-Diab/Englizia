@@ -4,17 +4,17 @@ Every operation of the App API traced from the screen to the call, by reading th
 
 | Status | When the audit began | Now |
 |---|---|---|
-| FULLY INTEGRATED | 39 | 64 |
+| FULLY INTEGRATED | 39 | 67 |
 | PARTIALLY INTEGRATED | 11 | 1 |
 | OUTDATED CONTRACT | 1 | 0 |
 | INCORRECTLY INTEGRATED | 9 | 0 |
-| NOT INTEGRATED | 17 | 12 |
+| NOT INTEGRATED | 17 | 9 |
 | DUPLICATED | 0 | 0 |
 | DEPRECATED | 0 | 0 |
 | UNVERIFIABLE | 0 | 0 |
 | **Total** | **77** | **77** |
 
-The one that stays partial is a lesson: a kids' lesson of the server's doesn't open yet (I-22), which waits for the owner. «Answered» says what the dev server was seen to do, by the fixtures of `test/fixtures/api/`, the calls of this audit and, for Google, a sign-in on the owner's phone (STATUS D-110). Of the 65 operations the app calls: 43 were seen answering, 13 only refusing (the success is read by the document), and 9 have no recorded answer.
+The one that stays partial is a lesson: a kids' lesson of the server's doesn't open yet (I-22), which waits for the owner. «Answered» says what the dev server was seen to do, by the fixtures of `test/fixtures/api/`, the calls of this audit and, for Google, a sign-in on the owner's phone (STATUS D-110). Of the 68 operations the app calls: 43 were seen answering, 16 only refusing (the success is read by the document), and 9 have no recorded answer.
 
 What the statuses mean here:
 
@@ -82,10 +82,10 @@ What the statuses mean here:
 | `GET /app/progress/summary` | home | `HomeRemoteDataSource.getHome` | HomeRepository | HomeCubit | Home | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `GET /app/review/today` | home | `HomeRemoteDataSource.getHome` | HomeRepository | HomeCubit | Home, «تدرّب» badge | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `GET /app/shadowing` | lessons | `LessonRemoteDataSource.shadowingBests` | LessonRepository | ShadowingCubit | Shadowing | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
-| `POST /app/me/sign-in-methods/google` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | Refusals only | I-15 |
+| `POST /app/me/sign-in-methods/google` | me | `ProfileRemoteDataSource.linkSignInMethod` | ProfileRepository | SignInMethodsCubit | «وسائل الدخول» | NOT INTEGRATED | FULLY INTEGRATED | Refusals only | — |
 | `POST /app/me/sign-in-methods/apple` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | No record | I-17 |
-| `POST /app/me/sign-in-methods/{provider}/unlink` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | Refusals only | I-15 |
-| `POST /app/me/password` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | Refusals only | I-15 |
+| `POST /app/me/sign-in-methods/{provider}/unlink` | me | `ProfileRemoteDataSource.unlinkSignInMethod` | ProfileRepository | SignInMethodsCubit | «وسائل الدخول» | NOT INTEGRATED | FULLY INTEGRATED | Refusals only | — |
+| `POST /app/me/password` | me | `ProfileRemoteDataSource.addPassword` | ProfileRepository | SignInMethodsCubit | «وسائل الدخول», the settings | NOT INTEGRATED | FULLY INTEGRATED | Refusals only | — |
 | `POST /app/speak-answers` | lessons | `LessonRemoteDataSource.speakAnswer` | LessonRepository | ExerciseCubit | A spoken answer | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Refusals only | I-04 |
 | `POST /app/speech/transcriptions` | core/speech | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | No record | I-19 |
 | `GET /app/lessons/{lessonId}/student-questions` | lessons | `TeacherQuestionRemoteDataSource.list` | TeacherQuestionRepository | TeacherQuestionsCubit | Grammar lesson: «اسأل المعلّم» | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-06 |

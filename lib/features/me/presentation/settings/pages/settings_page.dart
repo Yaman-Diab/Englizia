@@ -13,6 +13,8 @@ import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/preferences_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/widgets/settings_parts.dart';
+import 'package:englizia/features/me/presentation/sign_in_methods/cubit/sign_in_methods_cubit.dart';
+import 'package:englizia/features/me/presentation/sign_in_methods/pages/sign_in_methods_page.dart';
 import 'package:englizia/features/onboarding/presentation/reminder/widgets/reminder_time_sheet.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
@@ -32,6 +34,8 @@ final class SettingsActions {
     required this.onCreateAccount,
     required this.onVerifyEmail,
     required this.onPassword,
+    required this.onSignInMethods,
+    required this.onTelegram,
     required this.onDelete,
     required this.version,
     this.onDownloads,
@@ -54,6 +58,13 @@ final class SettingsActions {
 
   /// True once the new password was saved.
   final Future<bool?> Function() onPassword;
+
+  /// «وسائل الدخول»; done once back from it.
+  final Future<void> Function() onSignInMethods;
+
+  /// Telegram's screens, to confirm a change; true once the number was
+  /// shared.
+  final Future<bool?> Function() onTelegram;
   final VoidCallback onDelete;
 
   /// «الدروس المنزّلة»; null while the panel doesn't offer downloads.
@@ -172,6 +183,20 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _signInMethods() async {
+    await _actions.onSignInMethods();
+    // A way may have been linked or unlinked there.
+    if (mounted) await context.read<SignInMethodsCubit>().start();
+  }
+
+  Future<void> _addPassword() async {
+    final added = await confirmAndAddPassword(
+      context,
+      onTelegram: _actions.onTelegram,
+    );
+    if (added && mounted) showWaysChanged(context);
+  }
+
   Future<void> _signOut(bool guest) async {
     final leave = await showSignOutSheet(context, guest: guest);
     if (leave == null) return;
@@ -234,6 +259,10 @@ class _SettingsPageState extends State<SettingsPage> {
     final profile = me.profile;
     if (profile == null) return const [];
     final email = profile.email;
+    final ways = context.watch<SignInMethodsCubit>().state;
+    // Until the ways are read, the way of this session tells.
+    final password =
+        ways.ways?.password ?? profile.signIn == SignInMethod.password;
     final rows = <Widget>[
       SettingsRow(
         label: 'settings_name'.tr(),
@@ -243,38 +272,46 @@ class _SettingsPageState extends State<SettingsPage> {
       // A trial code's account has no email and is never upgraded.
       if (me.trial)
         ...[]
-      else if (me.guest || email == null)
+      else if (me.guest)
         SettingsRow(
           label: 'me_create_account'.tr(),
           onPressed: _actions.onCreateAccount,
         )
       else ...[
-        SettingsRow(
-          label: 'settings_email'.tr(),
-          value: email,
-          valueDirection: TextDirection.ltr,
-          badge: profile.emailVerified ? const VerifiedBadge() : null,
-          subtitle: profile.emailVerified ? null : 'me_unverified'.tr(),
-          onPressed: profile.emailVerified ? null : _actions.onVerifyEmail,
-          chevron: !profile.emailVerified,
-        ),
-        if (profile.signIn == SignInMethod.email)
+        // An account made with Telegram has none.
+        if (email != null)
+          SettingsRow(
+            label: 'settings_email'.tr(),
+            value: email,
+            valueDirection: TextDirection.ltr,
+            badge: profile.emailVerified ? const VerifiedBadge() : null,
+            subtitle: profile.emailVerified ? null : 'me_unverified'.tr(),
+            onPressed: profile.emailVerified ? null : _actions.onVerifyEmail,
+            chevron: !profile.emailVerified,
+          ),
+        if (password)
           SettingsRow(
             label: 'settings_password'.tr(),
             value: 'settings_change'.tr(),
             onPressed: _password,
-          ),
+          )
+        else if (ways.canAddPassword)
+          SettingsRow(label: 'ways_add_password'.tr(), onPressed: _addPassword),
         SettingsRow(
           label: 'settings_sign_in'.tr(),
           value: switch (profile.signIn) {
-            SignInMethod.email => 'settings_sign_in_email'.tr(),
+            SignInMethod.password => 'settings_sign_in_email'.tr(),
             SignInMethod.google => 'settings_google'.tr(),
             SignInMethod.apple => 'settings_apple'.tr(),
+            SignInMethod.telegram => 'settings_telegram'.tr(),
+            SignInMethod.emailCode => 'settings_email_code'.tr(),
           },
-          valueDirection: profile.signIn == SignInMethod.email
-              ? null
-              : TextDirection.ltr,
-          chevron: false,
+          // The providers' own names read left to right.
+          valueDirection: switch (profile.signIn) {
+            SignInMethod.google || SignInMethod.apple => TextDirection.ltr,
+            _ => null,
+          },
+          onPressed: _signInMethods,
         ),
       ],
     ];

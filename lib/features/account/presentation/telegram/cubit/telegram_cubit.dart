@@ -16,7 +16,8 @@ export 'telegram_state.dart';
 /// begins a request and opens the bot (`opens`), where the learner shares
 /// it; the server is asked every `checkEvery`, and when the app comes back
 /// to the front, until it answers. A new account takes onboarding's
-/// answers. The session is handed on (`session`).
+/// answers. The session is handed on (`session`); a request to link or
+/// confirm ends shared (`proved`).
 class TelegramCubit extends Cubit<TelegramState> {
   TelegramCubit(this._accounts, this.args, {DateTime Function()? now})
     : _clock = WaitCountdown(now: now),
@@ -63,6 +64,7 @@ class TelegramCubit extends Cubit<TelegramState> {
     final result = await _accounts.startTelegram(
       state.phone,
       forSignIn: _forSignIn,
+      aim: args.aim,
     );
     if (isClosed) return;
     switch (result) {
@@ -114,6 +116,10 @@ class TelegramCubit extends Cubit<TelegramState> {
       case Ok(value: TelegramCheck(:final session?)):
         _stop();
         emit(state.copyWith(session: session));
+      case Ok(value: TelegramCheck(status: TelegramStatus.verified))
+          when args.aim != TelegramAim.account:
+        _stop();
+        emit(state.copyWith(proved: true));
       case Ok(value: TelegramCheck(status: TelegramStatus.mismatch)):
         _stop();
         emit(state.copyWith(step: TelegramStep.mismatch));

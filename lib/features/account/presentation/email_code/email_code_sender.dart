@@ -36,14 +36,19 @@ enum EmailRefusal {
   };
 }
 
-/// Sends a code to an email for a screen that then opens «أدخل الرمز». Asked
-/// again too soon, it hands on the code already sent, which the email holds:
-/// its end as this sender had it, else the note's fifteen minutes.
+/// Sends a code to an email: to sign in, for a screen that then opens «أدخل
+/// الرمز», or [toConfirm] a change to the account signed in. Asked again
+/// too soon, it hands on the code already sent, which the email holds: its
+/// end as this sender had it, else the note's fifteen minutes.
 final class EmailCodeSender {
-  EmailCodeSender(this._accounts, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  EmailCodeSender(
+    this._accounts, {
+    DateTime Function()? now,
+    this.toConfirm = false,
+  }) : _now = now ?? DateTime.now;
 
   final AccountRepository _accounts;
+  final bool toConfirm;
   final DateTime Function() _now;
   final _sent = <String, EmailCodeSent>{};
 
@@ -55,7 +60,9 @@ final class EmailCodeSender {
   static const defaultWait = Duration(minutes: 1);
 
   Future<Result<EmailCodeSent>> send(String email) async {
-    final result = await _accounts.sendEmailCode(email);
+    final result = toConfirm
+        ? await _accounts.sendConfirmCode(email)
+        : await _accounts.sendEmailCode(email);
     final now = _now();
     final sent = switch (result) {
       Ok(:final value) => value,

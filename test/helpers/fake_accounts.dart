@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/features/account/domain/entities/account_email.dart';
+import 'package:englizia/features/account/domain/entities/account_proof.dart';
 import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
@@ -262,6 +263,19 @@ class FakeAccountRepository implements AccountRepository {
     )];
   }
 
+  /// Codes sent to confirm, answered from [codeSendResults] in turn.
+  final confirmCodes = <String>[];
+
+  @override
+  Future<Result<EmailCodeSent>> sendConfirmCode(String email) async {
+    confirmCodes.add(email);
+    await gate?.future;
+    return codeSendResults[(confirmCodes.length - 1).clamp(
+      0,
+      codeSendResults.length - 1,
+    )];
+  }
+
   /// What a code signs in with, in turn, and the email, code, name and
   /// answers sent.
   List<Result<SocialSession>> codeResults = const [Ok(googleSession)];
@@ -295,13 +309,16 @@ class FakeAccountRepository implements AccountRepository {
     ),
   ];
   final telegramStarts = <(String, bool)>[];
+  final telegramAims = <TelegramAim>[];
 
   @override
   Future<Result<TelegramRequest>> startTelegram(
     String phone, {
     bool forSignIn = false,
+    TelegramAim aim = TelegramAim.account,
   }) async {
     telegramStarts.add((phone, forSignIn));
+    telegramAims.add(aim);
     await gate?.future;
     return telegramStartResults[(telegramStarts.length - 1).clamp(
       0,
@@ -324,6 +341,16 @@ class FakeAccountRepository implements AccountRepository {
       0,
       telegramCheckResults.length - 1,
     )];
+  }
+
+  /// The secret of a request to link or confirm, once shared: given once.
+  TelegramProof? telegramProof;
+
+  @override
+  TelegramProof? takeTelegramProof() {
+    final proof = telegramProof;
+    telegramProof = null;
+    return proof;
   }
 
   /// Answers from [accountResults], like [createAccount].
