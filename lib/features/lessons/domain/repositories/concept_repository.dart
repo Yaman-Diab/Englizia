@@ -20,8 +20,8 @@ abstract interface class ConceptRepository {
   });
 
   /// «أبلغ عن مشكلة» on a question, with the answer given. Kept on the phone
-  /// and sent when it can.
-  Future<void> report(
+  /// and sent when it can; says what became of it as it was sent.
+  Future<ReportOutcome> report(
     Concept concept,
     ProblemReason reason,
     ExerciseDraft draft,
@@ -40,7 +40,7 @@ abstract interface class ConceptRepository {
   });
 
   /// «أبلغ عن مشكلة» on a silent question, with the answer given.
-  Future<void> reportSilent(
+  Future<ReportOutcome> reportSilent(
     SilentQuestion silent,
     ProblemReason reason,
     ExerciseDraft draft,

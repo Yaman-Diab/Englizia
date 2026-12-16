@@ -443,6 +443,12 @@ final class AttemptVerdict extends Equatable {
 /// What a learner can report about a question (S §18).
 enum ProblemReason { alsoRight, audio, question, translation, other }
 
+/// What became of a report as it was sent: the server has it ([sent]); it
+/// stays on the phone to go when it can ([waiting]); the day's reports are
+/// used, so it isn't kept ([limited]); or the server takes none such
+/// ([refused]).
+enum ReportOutcome { sent, waiting, limited, refused }
+
 /// A learner's report, sent with its context: the question, its version and the
 /// answer. The app's version and platform go in every request's headers.
 final class ExerciseReport extends Equatable {

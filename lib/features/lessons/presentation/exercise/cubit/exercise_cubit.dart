@@ -669,15 +669,17 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     );
   }
 
-  /// Sends a problem with this question, with the answer given (S §18).
-  Future<void> report(ProblemReason reason) async {
+  /// Sends a problem with this question, with the answer given (S §18), and
+  /// says what became of it.
+  Future<ReportOutcome> report(ProblemReason reason) async {
     final question = state.question;
     final draft = state.draft;
-    if (question == null || draft == null) return;
+    if (question == null || draft == null) return ReportOutcome.refused;
     if (_silentById[question.id] case final silent?) {
-      return _concepts?.reportSilent(silent, reason, draft);
+      return await _concepts?.reportSilent(silent, reason, draft) ??
+          ReportOutcome.refused;
     }
-    await _lessons.saveReport(
+    return _lessons.saveReport(
       ExerciseReport(
         lessonId: lessonId,
         lessonVersion: state.lessonVersion,

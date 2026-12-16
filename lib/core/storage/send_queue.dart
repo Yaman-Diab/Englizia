@@ -66,6 +66,13 @@ final class SendQueue {
     unawaited(flush());
   }
 
+  /// Takes out, unsent, what [where] picks.
+  Future<void> remove(bool Function(Map<String, Object?> entry) where) =>
+      _keep([
+        for (final entry in entries)
+          if (!where(entry)) entry,
+      ]);
+
   /// Sends what is waiting. Never fails.
   Future<void> flush() async {
     await guard(

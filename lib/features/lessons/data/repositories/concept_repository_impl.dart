@@ -270,30 +270,31 @@ final class ConceptRepositoryImpl
   }
 
   @override
-  Future<void> report(
+  Future<ReportOutcome> report(
     Concept concept,
     ProblemReason reason,
     ExerciseDraft draft,
   ) => _report(concept.id, reason, draft);
 
   @override
-  Future<void> reportSilent(
+  Future<ReportOutcome> reportSilent(
     SilentQuestion silent,
     ProblemReason reason,
     ExerciseDraft draft,
   ) => _report(silent.conceptId, reason, draft);
 
-  Future<void> _report(
+  Future<ReportOutcome> _report(
     String conceptId,
     ProblemReason reason,
     ExerciseDraft draft,
   ) async {
     final asked = _askedOf(conceptId, draft);
-    if (asked == null) {
+    final reports = _reports;
+    if (asked == null || reports == null) {
       AppLogger.warning('A report with no answer the server takes');
-      return;
+      return ReportOutcome.refused;
     }
-    await _reports?.add(
+    return reports.add(
       questionId: asked.questionId,
       reason: reason,
       answer: asked.answer,

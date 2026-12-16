@@ -251,7 +251,13 @@ class FakeLessonRepository implements LessonRepository {
   }
 
   @override
-  Future<void> saveReport(ExerciseReport report) async => reports.add(report);
+  Future<ReportOutcome> saveReport(ExerciseReport report) async {
+    reports.add(report);
+    return reportOutcome;
+  }
+
+  /// What became of a report.
+  var reportOutcome = ReportOutcome.sent;
 
   /// The accounts whose answers were forgotten.
   final forgotten = <String?>[];

@@ -70,12 +70,18 @@ class FakeConceptRepository implements ConceptRepository {
     return outcome;
   }
 
+  /// What became of a report.
+  var reportOutcome = ReportOutcome.sent;
+
   @override
-  Future<void> report(
+  Future<ReportOutcome> report(
     Concept concept,
     ProblemReason reason,
     ExerciseDraft draft,
-  ) async => reports.add((concept.id, reason, draft));
+  ) async {
+    reports.add((concept.id, reason, draft));
+    return reportOutcome;
+  }
 
   /// The silent questions kept, by track.
   var silent = <SilentQuestion>[];
@@ -97,11 +103,14 @@ class FakeConceptRepository implements ConceptRepository {
   }) async => silentAnswers.add((silent.conceptId, draft, hinted));
 
   @override
-  Future<void> reportSilent(
+  Future<ReportOutcome> reportSilent(
     SilentQuestion silent,
     ProblemReason reason,
     ExerciseDraft draft,
-  ) async => reports.add((silent.conceptId, reason, draft));
+  ) async {
+    reports.add((silent.conceptId, reason, draft));
+    return reportOutcome;
+  }
 
   @override
   Future<void> sendPending() async => sends++;

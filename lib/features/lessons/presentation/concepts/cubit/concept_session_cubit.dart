@@ -211,11 +211,12 @@ class ConceptSessionCubit extends Cubit<ConceptSessionState> {
   void retry() =>
       emit(state.copyWith(draft: () => null, evaluation: () => null));
 
-  Future<void> report(ProblemReason reason) async {
+  /// Sends a problem with this question, and says what became of it.
+  Future<ReportOutcome> report(ProblemReason reason) async {
     final concept = state.concept;
     final draft = state.draft;
-    if (concept == null || draft == null) return;
-    await _concepts.report(concept, reason, draft);
+    if (concept == null || draft == null) return ReportOutcome.refused;
+    return _concepts.report(concept, reason, draft);
   }
 
   /// Concepts mastered in this session, for the list to see them leave.

@@ -1082,10 +1082,10 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   }
 
   @override
-  Future<void> saveReport(ExerciseReport report) async {
+  Future<ReportOutcome> saveReport(ExerciseReport report) async {
     final lessonId = report.lessonId;
     final own = (_opened[lessonId] ?? _keptModel(lessonId))?.own;
-    if (own == null) return;
+    if (own == null) return ReportOutcome.refused;
     final text = _textOf(own, report.questionId);
     if (text == null) {
       return _report(
@@ -1102,6 +1102,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     }
     final store = _store()..addReport(lessonId, text.key, report.reason);
     await _keep(store);
+    return ReportOutcome.waiting;
   }
 
   /// [draft] to a question of the lesson [own], in the server's terms.
@@ -1132,7 +1133,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     );
   }
 
-  Future<void> _report(
+  Future<ReportOutcome> _report(
     String lessonId,
     Map<String, Object?> own,
     String questionId,
@@ -1140,11 +1141,12 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     ExerciseDraft draft,
   ) async {
     final answer = _answerIn(own, questionId, draft);
-    if (answer == null) {
+    final reports = _reports;
+    if (answer == null || reports == null) {
       AppLogger.warning('A report with no answer the server takes');
-      return;
+      return ReportOutcome.refused;
     }
-    await _reports?.add(
+    return reports.add(
       questionId: questionId,
       reason: reason,
       answer: answer,

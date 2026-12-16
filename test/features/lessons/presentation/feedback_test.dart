@@ -736,6 +736,61 @@ void main() {
       await leave(tester);
     });
 
+    for (final (outcome, said) in [
+      (ReportOutcome.waiting, 'lesson_report_kept'),
+      (ReportOutcome.limited, 'lesson_report_limit'),
+      (ReportOutcome.refused, 'lesson_report_failed'),
+    ]) {
+      testWidgets('a report ${outcome.name} says so, and thanks for none '
+          'the server hasn’t', (tester) async {
+        lessons.reportOutcome = outcome;
+        final subject = await pump(
+          tester,
+          exercise: first<MultipleChoiceExercise>(),
+        );
+        await answer(tester, subject, 'go');
+        await open(tester);
+        await tester.tap(find.text('lesson_report_audio'.tr()));
+        await tester.pump();
+        await tester.tap(
+          find.widgetWithText(AppButton, 'lesson_report_send'.tr()),
+        );
+        await tester.pump();
+        await tester.settleEntrance(_settled);
+
+        expect(find.text(said.tr()), findsOneWidget);
+        expect(find.text('lesson_report_thanks'.tr()), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 4));
+        await leave(tester);
+      });
+    }
+
+    testLayouts('the longest line over the sheet fits', (tester, layout) async {
+      lessons.reportOutcome = ReportOutcome.waiting;
+      final subject = await pump(
+        tester,
+        exercise: first<MultipleChoiceExercise>(),
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      await answer(tester, subject, 'go');
+      await open(tester);
+      await tester.tap(find.text('lesson_report_audio'.tr()));
+      await tester.pump();
+      await tester.tap(
+        find.widgetWithText(AppButton, 'lesson_report_send'.tr()),
+      );
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+
+      expect(find.text('lesson_report_kept'.tr()), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 4));
+      await leave(tester);
+    });
+
     testWidgets('an answer marked right isn’t asked whether it is right too', (
       tester,
     ) async {
