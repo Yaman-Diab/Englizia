@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/fake_talk_repository.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/test_clock.dart';
 
 /// Every clip in these tests plays this long.
 const _clip = Duration(seconds: 1);
@@ -293,16 +294,10 @@ void main() {
   group('a conversation', () {
     /// Puts «اختر ردك»'s replies as they were written.
     Random random = _InOrder();
+    setUp(() => random = _InOrder());
 
-    /// The cubits the test made.
-    final made = <ConversationCubit>[];
-    setUp(() {
-      random = _InOrder();
-      made.clear();
-    });
-
-    ConversationCubit cubit() {
-      final subject = ConversationCubit(
+    ConversationCubit cubit() => closeAtEnd(
+      ConversationCubit(
         talk,
         player,
         scenarioId: 'sc_fragile_box',
@@ -312,31 +307,8 @@ void main() {
         notesRetry: _hold,
         notesTries: 2,
         random: random,
-      );
-      made.add(subject);
-      // A clocked test closed it already: closed again here, it would wait
-      // on its clock, which no longer runs.
-      addTearDown(() async {
-        if (!subject.isClosed) await subject.close();
-      });
-      return subject;
-    }
-
-    /// Lets [time] pass on the test's own clock: at once, each timer due by
-    /// then fired in its order, however busy the machine is.
-    Future<void> later([Duration time = Duration.zero]) =>
-        TestWidgetsFlutterBinding.instance.delayed(time);
-
-    /// A cubit test on the test's clock, so it waits on no real time. What it
-    /// made is closed at its end, as the screen closes it, and no timer may
-    /// outlive that.
-    void clocked(String description, Future<void> Function() body) =>
-        testWidgets(description, (tester) async {
-          await body();
-          for (final subject in made) {
-            await subject.close();
-          }
-        });
+      ),
+    );
 
     /// Lets a line play to its end.
     Future<void> heard() => later(_clip * 1.5);
@@ -357,7 +329,7 @@ void main() {
       return subject;
     }
 
-    clocked('the intro plays by itself', () async {
+    testOnClock('the intro plays by itself', () async {
       final subject = cubit();
       await subject.start();
       await later();
@@ -366,7 +338,7 @@ void main() {
       expect(player.loaded, [mockScenario().intro.audioUrl]);
     });
 
-    clocked('the character opens with its line, then it is the learner\'s '
+    testOnClock('the character opens with its line, then it is the learner\'s '
         'turn', () async {
       final subject = cubit();
       await subject.start();
@@ -382,14 +354,17 @@ void main() {
       expect(subject.state.speaking, isFalse);
     });
 
-    clocked('a voice that fails leaves the text, and the turn comes', () async {
-      player.fails = 9;
-      final subject = await chatting();
+    testOnClock(
+      'a voice that fails leaves the text, and the turn comes',
+      () async {
+        player.fails = 9;
+        final subject = await chatting();
 
-      expect(subject.state.phase, TalkPhase.turn);
-    });
+        expect(subject.state.phase, TalkPhase.turn);
+      },
+    );
 
-    clocked('what was heard is a draft: said again, or sent', () async {
+    testOnClock('what was heard is a draft: said again, or sent', () async {
       final subject = await chatting();
 
       subject.heard('Jake, this box is very fragile.');
@@ -412,7 +387,7 @@ void main() {
       expect(subject.state.turnsLeft, 6);
     });
 
-    clocked(
+    testOnClock(
       'a reply that fails can be asked again, for the same turn',
       () async {
         talk.failingTurns = 1;
@@ -430,7 +405,7 @@ void main() {
       },
     );
 
-    clocked(
+    testOnClock(
       'with no connection, a resend that fails waits for another',
       () async {
         talk.failingTurns = 2;
@@ -445,26 +420,29 @@ void main() {
       },
     );
 
-    clocked('a resend the server fails too: the character takes its leave, and '
-        'it ends for the assistant', () async {
-      talk
-        ..failingTurns = 2
-        ..turnFailure = const ServerFailure(statusCode: 503);
-      final subject = await chatting();
+    testOnClock(
+      'a resend the server fails too: the character takes its leave, and '
+      'it ends for the assistant',
+      () async {
+        talk
+          ..failingTurns = 2
+          ..turnFailure = const ServerFailure(statusCode: 503);
+        final subject = await chatting();
 
-      subject.sendTyped('Careful, please!');
-      await later();
-      expect(subject.state.phase, TalkPhase.failed);
-      await subject.retry();
+        subject.sendTyped('Careful, please!');
+        await later();
+        expect(subject.state.phase, TalkPhase.failed);
+        await subject.retry();
 
-      expect(subject.state.phase, TalkPhase.ended);
-      expect(subject.state.messages.last.closing, isTrue);
-      subject.finish();
-      await later();
-      expect(talk.unavailable, ['conv_1']);
-    });
+        expect(subject.state.phase, TalkPhase.ended);
+        expect(subject.state.messages.last.closing, isTrue);
+        subject.finish();
+        await later();
+        expect(talk.unavailable, ['conv_1']);
+      },
+    );
 
-    clocked('every task done, it ends', () async {
+    testOnClock('every task done, it ends', () async {
       final subject = await chatting();
       for (var turn = 0; turn < 3; turn++) {
         subject.sendTyped('Line $turn');
@@ -477,7 +455,7 @@ void main() {
       expect(subject.sendTyped('One more'), isFalse);
     });
 
-    clocked('a translation shows and hides', () async {
+    testOnClock('a translation shows and hides', () async {
       final subject = await chatting();
 
       subject.toggleTranslation(0);
@@ -486,7 +464,7 @@ void main() {
       expect(subject.state.translated, isEmpty);
     });
 
-    clocked('it can\'t start: said once, and the intro stays', () async {
+    testOnClock('it can\'t start: said once, and the intro stays', () async {
       talk.startFailure = const RateLimitFailure();
       final subject = cubit();
       await subject.start();
@@ -497,7 +475,7 @@ void main() {
       expect(subject.state.startFailure, isA<RateLimitFailure>());
     });
 
-    clocked('ending it ends it on the server, once', () async {
+    testOnClock('ending it ends it on the server, once', () async {
       final subject = await chatting();
 
       subject
@@ -509,24 +487,27 @@ void main() {
       expect(subject.state.stage, TalkStage.summary);
     });
 
-    clocked('the assistant stopped on the way: the character takes its leave, '
-        'and it ends with what was done', () async {
-      final subject = await saidOneLine();
-      talk.stopped = true;
+    testOnClock(
+      'the assistant stopped on the way: the character takes its leave, '
+      'and it ends with what was done',
+      () async {
+        final subject = await saidOneLine();
+        talk.stopped = true;
 
-      subject.sendTyped('And this one?');
-      await later();
+        subject.sendTyped('And this one?');
+        await later();
 
-      expect(subject.state.phase, TalkPhase.ended);
-      expect(subject.state.messages.last.closing, isTrue);
-      expect(subject.state.tasksDone, {'t_fragile'});
-      subject.finish();
-      expect(subject.state.notes, isNotNull);
-      await later();
-      expect(talk.unavailable, ['conv_1']);
-    });
+        expect(subject.state.phase, TalkPhase.ended);
+        expect(subject.state.messages.last.closing, isTrue);
+        expect(subject.state.tasksDone, {'t_fragile'});
+        subject.finish();
+        expect(subject.state.notes, isNotNull);
+        await later();
+        expect(talk.unavailable, ['conv_1']);
+      },
+    );
 
-    clocked(
+    testOnClock(
       'the scenario\'s suggestions stay when a reply brings none, and the '
       'server\'s end ends it',
       () async {
@@ -545,20 +526,23 @@ void main() {
       },
     );
 
-    clocked('the summary: the notes come with the conversation\'s end, asked '
-        'again when it fails', () async {
-      talk.notesAnswers = [const Err(NetworkFailure()), Ok(mockNotes())];
-      final subject = await saidOneLine();
+    testOnClock(
+      'the summary: the notes come with the conversation\'s end, asked '
+      'again when it fails',
+      () async {
+        talk.notesAnswers = [const Err(NetworkFailure()), Ok(mockNotes())];
+        final subject = await saidOneLine();
 
-      subject.finish();
-      expect(subject.state.notes!.status, NotesStatus.pending);
-      await later(_hold * 3);
+        subject.finish();
+        expect(subject.state.notes!.status, NotesStatus.pending);
+        await later(_hold * 3);
 
-      expect(subject.state.notes!.status, NotesStatus.ready);
-      expect(subject.state.notes!.notes, hasLength(2));
-    });
+        expect(subject.state.notes!.status, NotesStatus.ready);
+        expect(subject.state.notes!.notes, hasLength(2));
+      },
+    );
 
-    clocked('notes that can\'t be reached come later', () async {
+    testOnClock('notes that can\'t be reached come later', () async {
       talk.notesAnswers = [const Err(NetworkFailure())];
       final subject = await saidOneLine();
       subject.finish();
@@ -568,7 +552,7 @@ void main() {
       expect(talk.ended, hasLength(2));
     });
 
-    clocked('nothing said: no notes to wait for', () async {
+    testOnClock('nothing said: no notes to wait for', () async {
       final subject = await chatting();
 
       subject.finish();
@@ -578,7 +562,7 @@ void main() {
       expect(talk.ended, hasLength(1));
     });
 
-    clocked('again: an AI one goes back to its intro', () async {
+    testOnClock('again: an AI one goes back to its intro', () async {
       final subject = await saidOneLine();
       subject.finish();
 
@@ -592,64 +576,73 @@ void main() {
     group('written', () {
       setUp(() => talk.scenario = mockWrittenScenario());
 
-      clocked('repeating: the words heard show, then the sentence goes, and '
-          'the character answers', () async {
-        final subject = await chatting();
-        expect(subject.state.turnsLeft, 3);
-        expect(subject.state.scriptTurn, isA<RepeatTurn>());
+      testOnClock(
+        'repeating: the words heard show, then the sentence goes, and '
+        'the character answers',
+        () async {
+          final subject = await chatting();
+          expect(subject.state.turnsLeft, 3);
+          expect(subject.state.scriptTurn, isA<RepeatTurn>());
 
-        subject.heard('how much is this');
-        expect(subject.state.phase, TalkPhase.heard);
-        expect(subject.state.heard, [true, true, true, true, false]);
+          subject.heard('how much is this');
+          expect(subject.state.phase, TalkPhase.heard);
+          expect(subject.state.heard, [true, true, true, true, false]);
 
-        await later(_hold * 1.5);
-        expect(subject.state.phase, TalkPhase.sent);
-        expect(
-          subject.state.messages.last.line.english,
-          'How much is this bag?',
-        );
-        expect(subject.state.messages.last.via, SaidVia.mic);
+          await later(_hold * 1.5);
+          expect(subject.state.phase, TalkPhase.sent);
+          expect(
+            subject.state.messages.last.line.english,
+            'How much is this bag?',
+          );
+          expect(subject.state.messages.last.via, SaidVia.mic);
 
-        await later(_hold * 1.5);
-        expect(subject.state.messages.last.line.english, 'It\'s ten dollars.');
-        expect(subject.state.tasksDone, {'t_price'});
-        expect(subject.state.turnsLeft, 2);
-        expect(talk.said, isEmpty);
-        expect(talk.starts, 0);
-        expect(subject.sendTyped('Hi'), isFalse);
-      });
+          await later(_hold * 1.5);
+          expect(
+            subject.state.messages.last.line.english,
+            'It\'s ten dollars.',
+          );
+          expect(subject.state.tasksDone, {'t_price'});
+          expect(subject.state.turnsLeft, 2);
+          expect(talk.said, isEmpty);
+          expect(talk.starts, 0);
+          expect(subject.sendTyped('Hi'), isFalse);
+        },
+      );
 
       Future<void> next(ConversationCubit subject) async {
         await later(_hold * 1.5);
         await heard();
       }
 
-      clocked('a reply that does no task goes on; the script\'s end ends it, '
-          'and the run is kept for the server', () async {
-        final subject = await chatting();
-        subject.heard('How much is this bag?');
-        await later(_hold * 1.5);
-        await next(subject);
+      testOnClock(
+        'a reply that does no task goes on; the script\'s end ends it, '
+        'and the run is kept for the server',
+        () async {
+          final subject = await chatting();
+          subject.heard('How much is this bag?');
+          await later(_hold * 1.5);
+          await next(subject);
 
-        subject.choose(1);
-        await next(subject);
-        expect(subject.state.messages.last.line.english, startsWith('Sorry'));
-        expect(subject.state.tasksDone, {'t_price'});
+          subject.choose(1);
+          await next(subject);
+          expect(subject.state.messages.last.line.english, startsWith('Sorry'));
+          expect(subject.state.tasksDone, {'t_price'});
 
-        subject.choose(0);
-        await next(subject);
-        expect(subject.state.tasksDone, {'t_price', 't_bye'});
-        expect(subject.state.phase, TalkPhase.ended);
+          subject.choose(0);
+          await next(subject);
+          expect(subject.state.tasksDone, {'t_price', 't_bye'});
+          expect(subject.state.phase, TalkPhase.ended);
 
-        subject.finish();
-        expect(subject.state.notes, isNull);
-        expect(talk.runs, [
-          {'t_price', 't_bye'},
-        ]);
-        expect(talk.ended, isEmpty);
-      });
+          subject.finish();
+          expect(subject.state.notes, isNull);
+          expect(talk.runs, [
+            {'t_price', 't_bye'},
+          ]);
+          expect(talk.ended, isEmpty);
+        },
+      );
 
-      clocked('a sentence that can\'t be heard is let go: it goes as the '
+      testOnClock('a sentence that can\'t be heard is let go: it goes as the '
           'learner\'s line, its task not done, and it goes on', () async {
         final subject = await chatting();
 
@@ -664,32 +657,35 @@ void main() {
         expect(subject.state.scriptTurn, isA<ChooseTurn>());
       });
 
-      clocked('a reply that doesn\'t fit is answered, then the character says '
-          'its line again, and the turn stays', () async {
-        final subject = await chatting();
-        subject.heard('How much is this bag?');
-        await later(_hold * 1.5);
-        await next(subject);
-        final said = subject.state.messages.length;
+      testOnClock(
+        'a reply that doesn\'t fit is answered, then the character says '
+        'its line again, and the turn stays',
+        () async {
+          final subject = await chatting();
+          subject.heard('How much is this bag?');
+          await later(_hold * 1.5);
+          await next(subject);
+          final said = subject.state.messages.length;
 
-        subject.choose(2);
-        await next(subject);
-        await heard();
+          subject.choose(2);
+          await next(subject);
+          await heard();
 
-        expect(
-          [
-            for (final message in subject.state.messages.skip(said))
-              message.line.english,
-          ],
-          ['I don\'t know.', 'Take your time.', 'It\'s ten dollars.'],
-        );
-        expect(subject.state.phase, TalkPhase.turn);
-        expect(subject.state.scriptTurn, isA<ChooseTurn>());
-        expect(subject.state.turnsLeft, 2);
-        expect(subject.state.tasksDone, {'t_price'});
-      });
+          expect(
+            [
+              for (final message in subject.state.messages.skip(said))
+                message.line.english,
+            ],
+            ['I don\'t know.', 'Take your time.', 'It\'s ten dollars.'],
+          );
+          expect(subject.state.phase, TalkPhase.turn);
+          expect(subject.state.scriptTurn, isA<ChooseTurn>());
+          expect(subject.state.turnsLeft, 2);
+          expect(subject.state.tasksDone, {'t_price'});
+        },
+      );
 
-      clocked('a line cut short brings what follows it at once', () async {
+      testOnClock('a line cut short brings what follows it at once', () async {
         final subject = await chatting();
         subject.heard('How much is this bag?');
         await later(_hold * 1.5);
@@ -704,7 +700,7 @@ void main() {
         expect(subject.state.phase, TalkPhase.turn);
       });
 
-      clocked('nothing said leaves no run', () async {
+      testOnClock('nothing said leaves no run', () async {
         final subject = await chatting();
 
         subject.finish();
@@ -725,7 +721,7 @@ void main() {
         expect(orders.length, greaterThan(1));
       });
 
-      clocked('again: it starts at once', () async {
+      testOnClock('again: it starts at once', () async {
         final subject = await chatting();
         subject.finish();
 
