@@ -945,7 +945,7 @@ class _TranscriptViewState extends State<TranscriptView> {
                   border: ai ? null : Border.all(color: colors.border),
                   borderRadius: characterCorners,
                 ),
-                child: _english(context, message.line.english),
+                child: _english(context, message.shown.english),
               ),
             ),
           ],

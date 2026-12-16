@@ -801,7 +801,7 @@ class _ChatState extends State<_Chat> {
                               maxWidth: width,
                             )
                           : CharacterBubble(
-                              line: message.line,
+                              line: message.shown,
                               character: scenario.character,
                               kind: scenario.kind,
                               showAvatar:

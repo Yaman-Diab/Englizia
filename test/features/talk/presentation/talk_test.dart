@@ -356,6 +356,37 @@ void main() {
       expect(subject.state.phase, TalkPhase.speaking);
     });
 
+    test('with no connection, a resend that fails waits for another', () async {
+      talk.failingTurns = 2;
+      final subject = await chatting();
+
+      subject.sendTyped('Careful, please!');
+      await Future<void>.delayed(Duration.zero);
+      await subject.retry();
+
+      expect(subject.state.phase, TalkPhase.failed);
+      expect(subject.state.messages.any((m) => m.closing), isFalse);
+    });
+
+    test('a resend the server fails too: the character takes its leave, and '
+        'it ends for the assistant', () async {
+      talk
+        ..failingTurns = 2
+        ..turnFailure = const ServerFailure(statusCode: 503);
+      final subject = await chatting();
+
+      subject.sendTyped('Careful, please!');
+      await Future<void>.delayed(Duration.zero);
+      expect(subject.state.phase, TalkPhase.failed);
+      await subject.retry();
+
+      expect(subject.state.phase, TalkPhase.ended);
+      expect(subject.state.messages.last.closing, isTrue);
+      subject.finish();
+      await Future<void>.delayed(Duration.zero);
+      expect(talk.unavailable, ['conv_1']);
+    });
+
     test('every task done, it ends', () async {
       final subject = await chatting();
       for (var turn = 0; turn < 3; turn++) {
@@ -401,7 +432,8 @@ void main() {
       expect(subject.state.stage, TalkStage.summary);
     });
 
-    test('it can\'t go on: it ends with what was done', () async {
+    test('the assistant stopped on the way: the character takes its leave, '
+        'and it ends with what was done', () async {
       final subject = await saidOneLine();
       talk.stopped = true;
 
@@ -409,9 +441,12 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(subject.state.phase, TalkPhase.ended);
+      expect(subject.state.messages.last.closing, isTrue);
       expect(subject.state.tasksDone, {'t_fragile'});
       subject.finish();
       expect(subject.state.notes, isNotNull);
+      await Future<void>.delayed(Duration.zero);
+      expect(talk.unavailable, ['conv_1']);
     });
 
     test('the scenario\'s suggestions stay when a reply brings none, and the '
@@ -780,6 +815,27 @@ void main() {
       return subject;
     }
 
+    testWidgets('the character\'s leave stays in the whole conversation', (
+      tester,
+    ) async {
+      final subject = await pump(tester);
+      await startChat(tester);
+      subject.sendTyped('Jake, this box is very fragile.');
+      await settle(tester);
+      talk.stopped = true;
+      subject.sendTyped('Can you put it in kitchen?');
+      await settle(tester);
+      expect(find.text('talk_closing_en'.tr()), findsOneWidget);
+
+      subject.finish();
+      await settle(tester);
+      await openFull(tester);
+      await settle(tester);
+
+      expect(find.text('talk_full_title'.tr()), findsOneWidget);
+      expect(find.text('talk_closing_en'.tr()), findsOneWidget);
+    });
+
     testWidgets('the summary: tasks, better ways to say, and what is left '
         'leads', (tester) async {
       var done = 0;
@@ -893,6 +949,30 @@ void main() {
       expect(find.byType(FlyIn), findsOneWidget);
       await settle(tester);
       expect(find.text('Great choice! Here you are.'), findsOneWidget);
+    });
+
+    testLayouts('a reply that didn\'t arrive, then the character\'s leave, '
+        'fit', (tester, layout) async {
+      talk.failingTurns = 1;
+      final subject = await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      await startChat(tester);
+      subject.sendTyped('Careful, please!');
+      await settle(tester);
+      expect(find.text('talk_reply_failed'.tr()), findsOneWidget);
+      expect(find.text('talk_resend'.tr()), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      talk.stopped = true;
+      await subject.retry();
+      await settle(tester);
+      expect(find.text('talk_closing_en'.tr()), findsOneWidget);
+      expect(find.text('talk_reply_failed'.tr()), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testLayouts('every stage fits', (tester, layout) async {

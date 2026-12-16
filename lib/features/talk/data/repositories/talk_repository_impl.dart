@@ -139,13 +139,21 @@ final class TalkRepositoryImpl implements TalkRepository {
   }
 
   @override
-  Future<Result<TalkNotes>> finish(String conversationId) => guard(
+  bool assistantStopped(String conversationId) =>
+      _stopped.contains(conversationId);
+
+  @override
+  Future<Result<TalkNotes>> finish(
+    String conversationId, {
+    bool unavailable = false,
+  }) => guard(
     () async =>
         (_ended.contains(conversationId)
                 ? await _remote.notes(conversationId)
                 : await _remote.finish(
                     conversationId,
-                    unavailable: _stopped.contains(conversationId),
+                    unavailable:
+                        unavailable || _stopped.contains(conversationId),
                   ))
             .toEntity(),
   );

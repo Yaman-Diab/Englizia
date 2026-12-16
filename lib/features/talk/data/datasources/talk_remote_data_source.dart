@@ -146,7 +146,7 @@ final class TalkRemoteDataSourceImpl implements TalkRemoteDataSource {
 
 /// Mock mode (`env/mock.json`): the design's scenarios from the bundled assets
 /// the tests also use, with each one's replies in order. The second turn fails
-/// once, so «تعذّر الرد» can be seen.
+/// once, so «لم يصل الرد» can be seen.
 final class TalkFakeDataSource implements TalkRemoteDataSource {
   TalkFakeDataSource(
     this._bundle, {

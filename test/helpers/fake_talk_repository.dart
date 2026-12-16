@@ -118,15 +118,28 @@ class FakeTalkRepository implements TalkRepository {
     said.add((turn, text, via));
     if (failingTurns > 0) {
       failingTurns--;
-      return const Err(NetworkFailure());
+      return Err(turnFailure);
     }
     if (stopped) return const Ok(null);
     return Ok(replies[turn.clamp(0, replies.length - 1)]);
   }
 
+  /// How a failing turn fails.
+  Failure turnFailure = const NetworkFailure();
+
+  /// The ends asked for as `ai_unavailable`.
+  final unavailable = <String>[];
+
   @override
-  Future<Result<TalkNotes>> finish(String conversationId) async {
+  bool assistantStopped(String conversationId) => stopped;
+
+  @override
+  Future<Result<TalkNotes>> finish(
+    String conversationId, {
+    bool unavailable = false,
+  }) async {
     ended.add(conversationId);
+    if (unavailable) this.unavailable.add(conversationId);
     return notesAnswers[(notesAsked++).clamp(0, notesAnswers.length - 1)];
   }
 

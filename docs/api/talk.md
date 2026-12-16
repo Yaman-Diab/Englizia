@@ -64,8 +64,9 @@ A written conversation runs on the phone, with no request per turn. Once it ends
 
 - The reply has no voice: its text shows alone.
 - `summary.corrections[] {original, corrected, concept}` is «لتقول أفضل», three at most. The app finds the words that changed, to underline them, and the learner's line each came from. `summary.xp` isn't shown, as the design has no place for it; `summary.today` updates the learner's day.
-- A failed turn (`503 ai.provider_failed`, no connection) is «تعذّر الرد» with «إعادة المحاولة», and the same turn goes again.
-- `ai.off`, `ai.kids_mode`, `ai.account_not_allowed`, `ai.daily_limit`, `ai.monthly_budget` and `conversation.finished` on a turn mean it can't go on: it ends with what was done. On the start they show as a line under «ابدأ المحادثة»: none left today, or «المحادثات الذكية غير متاحة الآن».
+- A failed turn (`503 ai.provider_failed`, no connection) is «لم يصل الرد» under the learner's line, with «أعد الإرسال»: the same turn goes again, so nothing counts twice. A resend the server fails too ends it as below; with no connection it only waits for another (the design's row 13, B-42b).
+- `ai.off`, `ai.kids_mode`, `ai.account_not_allowed`, `ai.daily_limit` and `ai.monthly_budget` on a turn mean the assistant can't go on: the character takes its leave with the app's own line, «Sorry, I have to go now. It was great talking to you!» (its Arabic, «آسف، عليّ أن أذهب الآن. سعدتُ كثيرًا بالحديث معك!», is `ASSUMPTION(design)`), and it ends with what was done, its end sent as `ai_unavailable`. `conversation.finished` ends it with no such line, the session read. On the start they show as a line under «ابدأ المحادثة»: none left today, or «المحادثات الذكية غير متاحة الآن».
+- A turn's `endReason`, `aiQuota` and `summary` aren't read: `canContinue: false` ends it, and the summary comes from the session read then (STATUS D-134).
 
 ## From a unit
 
