@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/fake_lesson_repository.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/test_clock.dart';
 
 /// Every recorded line in these tests lasts this long.
 const _clip = Duration(milliseconds: 300);
@@ -36,11 +37,12 @@ void main() {
     video = FakeVideoEngine();
   });
 
-  KidLessonCubit cubit() =>
-      KidLessonCubit(lessons, player, sounds, video, lessonId: 'les_kid');
+  KidLessonCubit cubit() => closeAtEnd(
+    KidLessonCubit(lessons, player, sounds, video, lessonId: 'les_kid'),
+  );
 
   /// Lets the voice say what it has to.
-  Future<void> heard() => Future<void>.delayed(_clip * 3);
+  Future<void> heard() => later(_clip * 3);
 
   group('the lesson', () {
     test('its screens, words and the guide\'s voice', () {
@@ -64,7 +66,6 @@ void main() {
     test('a lesson with no kids\' screens can\'t be shown here', () async {
       lessons.kids = null;
       final subject = cubit();
-      addTearDown(subject.close);
 
       await subject.start();
 
@@ -75,19 +76,17 @@ void main() {
   group('the cubit', () {
     Future<KidLessonCubit> at(int step) async {
       final subject = cubit();
-      addTearDown(subject.close);
       await subject.start();
       for (var i = 0; i < step; i++) {
         if (subject.state.current is KidQuestionStep) break;
         subject.next();
-        await Future<void>.delayed(KidLessonCubit.nextAfterPress * 2);
+        await later(KidLessonCubit.nextAfterPress * 2);
       }
       return subject;
     }
 
-    test('each screen says its instruction, then the word', () async {
+    testOnClock('each screen says its instruction, then the word', () async {
       final subject = cubit();
-      addTearDown(subject.close);
       await subject.start();
 
       expect(subject.state.speaking, isTrue);
@@ -102,15 +101,18 @@ void main() {
       expect(subject.state.mood, KidMood.welcome);
     });
 
-    test('«التالي» moves the star on and goes to the next screen', () async {
-      final subject = await at(1);
+    testOnClock(
+      '«التالي» moves the star on and goes to the next screen',
+      () async {
+        final subject = await at(1);
 
-      expect(subject.state.step, 1);
-      expect(subject.state.progress, 1);
-      expect(sounds.played, contains(AppSound.kidsStar));
-    });
+        expect(subject.state.step, 1);
+        expect(subject.state.progress, 1);
+        expect(sounds.played, contains(AppSound.kidsStar));
+      },
+    );
 
-    test(
+    testOnClock(
       'a wrong letter is tried again; after two, the right one shows',
       () async {
         final subject = await at(2);
@@ -121,7 +123,7 @@ void main() {
         expect(subject.state.flash, 'M');
         expect(subject.state.mood, KidMood.encourage);
         expect(subject.state.hint, isFalse);
-        await Future<void>.delayed(KidLessonCubit.flashHold * 1.5);
+        await later(KidLessonCubit.flashHold * 1.5);
         expect(subject.state.flash, isNull);
 
         subject
@@ -132,74 +134,78 @@ void main() {
       },
     );
 
-    test('the right one: a star, «أحسنت!», and the next screen', () async {
-      final subject = await at(2);
+    testOnClock(
+      'the right one: a star, «أحسنت!», and the next screen',
+      () async {
+        final subject = await at(2);
 
-      subject.pick('A');
-      expect(subject.state.right, 'A');
-      expect(subject.state.won, 1);
-      expect(subject.state.wonFrom, 'A');
-      expect(subject.state.mood, KidMood.happy);
-      expect(player.loaded.last, lessons.kids!.voice.praise);
+        subject.pick('A');
+        expect(subject.state.right, 'A');
+        expect(subject.state.won, 1);
+        expect(subject.state.wonFrom, 'A');
+        expect(subject.state.mood, KidMood.happy);
+        expect(player.loaded.last, lessons.kids!.voice.praise);
 
-      subject.landed();
-      expect(subject.state.progress, 3);
-      await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
-      expect(subject.state.step, 3);
-      expect(subject.state.question, isA<ImageChoiceExercise>());
-    });
+        subject.landed();
+        expect(subject.state.progress, 3);
+        await later(KidLessonCubit.nextAfterWin * 1.2);
+        expect(subject.state.step, 3);
+        expect(subject.state.question, isA<ImageChoiceExercise>());
+      },
+    );
 
-    test('matching: a word alone is heard; a picture then its word', () async {
-      final subject = await at(2);
-      subject.pick('A');
-      await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
-      subject.pick('cat');
-      await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
-      expect(subject.state.question, isA<MatchingExercise>());
+    testOnClock(
+      'matching: a word alone is heard; a picture then its word',
+      () async {
+        final subject = await at(2);
+        subject.pick('A');
+        await later(KidLessonCubit.nextAfterWin * 1.2);
+        subject.pick('cat');
+        await later(KidLessonCubit.nextAfterWin * 1.2);
+        expect(subject.state.question, isA<MatchingExercise>());
 
-      subject.pickWord('cat');
-      expect(subject.state.matched, isEmpty);
-      await Future<void>.delayed(Duration.zero);
-      expect(player.loaded.last, contains('cat'));
+        subject.pickWord('cat');
+        expect(subject.state.matched, isEmpty);
+        await later();
+        expect(player.loaded.last, contains('cat'));
 
-      subject
-        ..pickPicture('apple')
-        ..pickWord('cat');
-      expect(subject.state.wordFlash, 'cat');
-      subject.pickWord('apple');
-      expect(subject.state.matched, {'apple'});
-
-      for (final pair in ['cat', 'ant']) {
         subject
-          ..pickPicture(pair)
-          ..pickWord(pair);
-      }
-      expect(subject.state.won, 3);
-      final draft = lessons.attempts.last.draft as PairsDraft;
-      expect(draft.mistakes, {'apple'});
-    });
+          ..pickPicture('apple')
+          ..pickWord('cat');
+        expect(subject.state.wordFlash, 'cat');
+        subject.pickWord('apple');
+        expect(subject.state.matched, {'apple'});
 
-    test('the end: completed, and five stars fill one by one', () async {
+        for (final pair in ['cat', 'ant']) {
+          subject
+            ..pickPicture(pair)
+            ..pickWord(pair);
+        }
+        expect(subject.state.won, 3);
+        final draft = lessons.attempts.last.draft as PairsDraft;
+        expect(draft.mistakes, {'apple'});
+      },
+    );
+
+    testOnClock('the end: completed, and five stars fill one by one', () async {
       final subject = await at(2);
       subject.pick('A');
-      await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
+      await later(KidLessonCubit.nextAfterWin * 1.2);
       subject.pick('cat');
-      await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
+      await later(KidLessonCubit.nextAfterWin * 1.2);
       for (final pair in ['apple', 'cat', 'ant']) {
         subject
           ..pickPicture(pair)
           ..pickWord(pair);
       }
-      await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
+      await later(KidLessonCubit.nextAfterWin * 1.2);
 
       expect(subject.state.stage, KidStage.done);
       final summary = lessons.completions.single;
       expect(summary.counted, 3);
       expect(summary.rightFirstTime, 3);
       expect(subject.state.stars, 0);
-      await Future<void>.delayed(
-        KidLessonCubit.firstStar + KidLessonCubit.starGap * 5,
-      );
+      await later(KidLessonCubit.firstStar + KidLessonCubit.starGap * 5);
       expect(subject.state.stars, KidLessonCubit.starCount);
       // One celebration for the five stars, not five sounds piled up.
       expect(
@@ -214,21 +220,26 @@ void main() {
       expect(subject.state.progress, 0);
     });
 
-    test('the letter\'s video plays to its end, by its own length', () async {
-      final subject = await at(1);
+    testOnClock(
+      'the letter\'s video plays to its end, by its own length',
+      () async {
+        final subject = await at(1);
 
-      await subject.playVideo();
-      expect(subject.state.video, KidVideoStatus.playing);
-      expect(video.opened.single.url, contains('letter_a'));
+        await subject.playVideo();
+        expect(subject.state.video, KidVideoStatus.playing);
+        expect(video.opened.single.url, contains('letter_a'));
 
-      video.report(const VideoSnapshot(position: Duration(milliseconds: 2300)));
-      await Future<void>.delayed(Duration.zero);
-      expect(subject.state.videoProgress, closeTo(.5, .01));
+        video.report(
+          const VideoSnapshot(position: Duration(milliseconds: 2300)),
+        );
+        await later();
+        expect(subject.state.videoProgress, closeTo(.5, .01));
 
-      video.report(const VideoSnapshot(position: Duration(seconds: 5)));
-      await Future<void>.delayed(Duration.zero);
-      expect(subject.state.video, KidVideoStatus.done);
-    });
+        video.report(const VideoSnapshot(position: Duration(seconds: 5)));
+        await later();
+        expect(subject.state.video, KidVideoStatus.done);
+      },
+    );
   });
 
   group('the page', () {
@@ -242,7 +253,6 @@ void main() {
     }) async {
       exits = 0;
       final subject = cubit();
-      addTearDown(subject.close);
       final mic = MicCubit(FakeSpeechListener(), FakeMicPermission());
       addTearDown(mic.close);
       await tester.pumpLocalized(
