@@ -245,18 +245,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       ask(_remote.config, 'its numbers'),
       ask(() => _remote.resume(lessonId), 'its resume'),
     ).wait;
-    final xp = config?.readMap('xpValues');
-    final ai = config?.readMap('aiEnabled');
     return LessonModel({
       ...json,
-      if (video)
-        ServerLessonExtras.watchPercent: ?config?.readInt('videoWatchPercent'),
-      ServerLessonExtras.typoMinLetters: ?config?.readInt('typoMinLetters'),
-      ServerLessonExtras.speechPercent: ?config?.readInt('speechAcceptPercent'),
-      ServerLessonExtras.xpFirstTry: ?xp?.readInt('firstTryCorrect'),
-      ServerLessonExtras.xpLater: ?xp?.readInt('laterCorrect'),
-      ServerLessonExtras.aiGrading: ?ai?.readBool('grading'),
-      ServerLessonExtras.aiExplain: ?ai?.readBool('explain'),
+      ...lessonMarking(config, video: video),
       ServerLessonExtras.resume: ?resume,
     });
   }

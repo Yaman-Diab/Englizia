@@ -175,7 +175,8 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 **Nothing to do** (STATUS D-063, D-134).
 
-- `POST /auth/apple/callback` and `/auth/apple/notifications` are called by Apple; `GET /app/preview/lessons/{externalId}` is for authors; `POST /app/speech/transcriptions` waits for the backend, which keeps `speechToText.mode` at `device`.
+- `POST /auth/apple/callback` and `/auth/apple/notifications` are called by Apple; `POST /app/speech/transcriptions` waits for the backend, which keeps `speechToText.mode` at `device`.
+- `GET /app/preview/lessons/{externalId}` was listed here as the authors'. **Done:** the design's batch 3 has its screens, and a panel account opens it from the lesson's `/open/` link ([../api/lessons.md](../api/lessons.md)).
 
 ### I-20 `If-None-Match` isn't sent
 

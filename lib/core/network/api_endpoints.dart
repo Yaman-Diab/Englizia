@@ -117,6 +117,11 @@ abstract final class ApiEndpoints {
   // Confirmed in docs/api/openapi.json.
   static String lesson(String lessonId) => '/api/v1/app/lessons/$lessonId';
 
+  /// A lesson as an author last saved it, for a panel account; its id is the
+  /// panel's own (`externalId`). Confirmed in docs/api/openapi.json.
+  static String lessonPreview(String externalId) =>
+      '/api/v1/app/preview/lessons/${Uri.encodeComponent(externalId)}';
+
   /// The address a lesson's video plays from, for a while. Confirmed in
   /// docs/api/openapi.json, as the next.
   static String lessonVideo(String lessonId) =>

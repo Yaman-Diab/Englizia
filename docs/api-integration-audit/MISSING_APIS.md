@@ -20,7 +20,7 @@ What the server offers and the app didn't use when the audit began, with what ea
 | `POST /app/enrollments` | Joining another track | tracks, me | A placeholder | A design for each kind of entry | Wait for a design (P2) |
 | Apple: sign-in, the guest's upgrade, the link | Apple accounts | account | Placeholders | An Apple developer account, the owner's word (STATUS D-031) | Before iOS |
 | `POST /app/speech/transcriptions` | Speech to text in the cloud | core | No | The backend keeps it off (STATUS D-063) | Don't build yet |
-| `GET /app/preview/lessons/{externalId}` | An author's draft | — | No | — | Never: not for learners |
+| `GET /app/preview/lessons/{externalId}` | An author's draft, on a phone | lessons | Yes, the `/open/` link | A panel account to see it answer | **Done** |
 | `POST /auth/apple/callback`, `/notifications` | Apple's own calls | — | No | — | Never: not the app's |
 
 ## What the three without a screen need

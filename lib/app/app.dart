@@ -22,6 +22,8 @@ import 'package:englizia/core/settings/settings_state.dart';
 import 'package:englizia/features/downloads/presentation/downloads/cubit/downloads_cubit.dart';
 import 'package:englizia/features/launch/presentation/splash/cubit/splash_cubit.dart';
 import 'package:englizia/features/lessons/data/answers_sync.dart';
+import 'package:englizia/features/lessons/domain/repositories/lesson_preview_repository.dart';
+import 'package:englizia/features/lessons/presentation/preview/widgets/lesson_preview_bar.dart';
 import 'package:englizia/features/notifications/data/services/push_token_sync.dart';
 import 'package:englizia/features/notifications/presentation/banner/cubit/in_app_notifications_cubit.dart';
 import 'package:englizia/features/notifications/presentation/banner/widgets/notification_banner_host.dart';
@@ -234,9 +236,12 @@ class _AppState extends State<App> {
             localizationsDelegates: context.localizationDelegates,
             routerConfig: _router,
             builder: (context, child) => _AppFrame(
-              child: NotificationBannerHost(
-                onOpen: _open,
-                child: child ?? const SizedBox.shrink(),
+              child: LessonPreviewFrame(
+                previews: sl<LessonPreviewRepository>(),
+                child: NotificationBannerHost(
+                  onOpen: _open,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           ),

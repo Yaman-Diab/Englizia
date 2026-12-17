@@ -66,6 +66,27 @@ abstract final class ServerLessonExtras {
   static const aiExplain = 'appAiExplain';
 }
 
+/// `system/config`'s numbers a lesson is marked by and its assistant's
+/// switches, under the keys the lesson is read with; what [config] lacks is
+/// left out. [video]: the lesson has a video to watch.
+Map<String, Object?> lessonMarking(
+  Map<String, Object?>? config, {
+  required bool video,
+}) {
+  final xp = config?.readMap('xpValues');
+  final ai = config?.readMap('aiEnabled');
+  return {
+    if (video)
+      ServerLessonExtras.watchPercent: ?config?.readInt('videoWatchPercent'),
+    ServerLessonExtras.typoMinLetters: ?config?.readInt('typoMinLetters'),
+    ServerLessonExtras.speechPercent: ?config?.readInt('speechAcceptPercent'),
+    ServerLessonExtras.xpFirstTry: ?xp?.readInt('firstTryCorrect'),
+    ServerLessonExtras.xpLater: ?xp?.readInt('laterCorrect'),
+    ServerLessonExtras.aiGrading: ?ai?.readBool('grading'),
+    ServerLessonExtras.aiExplain: ?ai?.readBool('explain'),
+  };
+}
+
 /// The video a lesson of the server's has: a grammar lesson's own, or an
 /// interactive video's. Null with none, or with one not ready yet.
 String? serverVideoId(Map<String, Object?> json) {

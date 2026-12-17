@@ -20,7 +20,9 @@ import 'package:englizia/features/lessons/data/explain_subjects.dart';
 import 'package:englizia/features/lessons/data/repositories/concept_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/explain_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/learning_time_repository_impl.dart';
+import 'package:englizia/features/lessons/data/repositories/lesson_preview_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/lesson_repository_impl.dart';
+import 'package:englizia/features/lessons/data/repositories/previewing_lesson_repository.dart';
 import 'package:englizia/features/lessons/data/repositories/teacher_question_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/unit_repository_impl.dart';
 import 'package:englizia/features/lessons/data/repositories/unit_test_repository_impl.dart';
@@ -30,6 +32,7 @@ import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/domain/repositories/concept_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/explain_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
+import 'package:englizia/features/lessons/domain/repositories/lesson_preview_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/teacher_question_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/unit_repository.dart';
@@ -42,6 +45,7 @@ import 'package:englizia/features/lessons/presentation/explain/cubit/explain_cub
 import 'package:englizia/features/lessons/presentation/grammar/cubit/grammar_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/grammar/cubit/teacher_questions_cubit.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
+import 'package:englizia/features/lessons/presentation/preview/cubit/lesson_preview_cubit.dart';
 import 'package:englizia/features/lessons/presentation/questions/cubit/my_questions_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_text_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_video_cubit.dart';
@@ -81,24 +85,39 @@ void registerLessonDependencies(GetIt sl) {
         isTrial: () => sl<AppSessionController>().isTrial,
       ),
     )
+    ..registerLazySingleton<LessonPreviewRepository>(
+      () => LessonPreviewRepositoryImpl(sl(), settings: sl()),
+    )
+    // The lesson of a preview open now opens from it, and nothing of it is
+    // kept or sent.
     ..registerLazySingleton<LessonRepository>(
-      () => LessonRepositoryImpl(
+      () => PreviewingLessonRepository(
+        LessonRepositoryImpl(
+          sl(),
+          settings: sl(),
+          vault: sl(),
+          // Deleted on the server while its token still works: the same end
+          // as a session the server no longer takes.
+          onAccountGone: () => sl<AppSessionController>().expire(),
+          userId: () => sl<AppSessionController>().userId,
+          day: sl(),
+          completed: sl(),
+          reports: sl(),
+          explains: mayExplain,
+          sendTime: () async {
+            final time = sl<LearningTimeRepository>();
+            await time.sendPending();
+            return !time.waiting;
+          },
+        ),
         sl(),
-        settings: sl(),
-        vault: sl(),
-        // Deleted on the server while its token still works: the same end
-        // as a session the server no longer takes.
-        onAccountGone: () => sl<AppSessionController>().expire(),
-        userId: () => sl<AppSessionController>().userId,
-        day: sl(),
-        completed: sl(),
-        reports: sl(),
-        explains: mayExplain,
-        sendTime: () async {
-          final time = sl<LearningTimeRepository>();
-          await time.sendPending();
-          return !time.waiting;
-        },
+      ),
+    )
+    ..registerFactoryParam<LessonPreviewCubit, String, void>(
+      (externalId, _) => LessonPreviewCubit(
+        sl(),
+        externalId: externalId,
+        signedIn: () => sl<AppSessionController>().hasSession,
       ),
     )
     ..registerLazySingleton<UnitRemoteDataSource>(

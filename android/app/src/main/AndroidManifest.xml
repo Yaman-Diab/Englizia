@@ -40,9 +40,10 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- The links in the app's emails. ASSUMPTION(api): host and paths,
-                 docs/api/auth.md; verifying it needs assetlinks.json on that
-                 host (docs/STATUS.md D-024). -->
+            <!-- The links in the app's emails, and a lesson's preview link
+                 (/open/<id>, docs/api/lessons.md). ASSUMPTION(api): host and
+                 paths, docs/api/auth.md; verifying it needs assetlinks.json on
+                 that host (docs/STATUS.md D-024). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -52,6 +53,7 @@
                     android:host="engleazia.com"
                     android:pathPrefix="/reset-password"/>
                 <data android:pathPrefix="/verify-email"/>
+                <data android:pathPrefix="/open/"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

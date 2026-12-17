@@ -141,6 +141,10 @@ class _Remote implements LessonRemoteDataSource {
   }
 
   @override
+  Future<LessonModel> getPreview(String externalId) =>
+      throw UnimplementedError('not a preview');
+
+  @override
   Future<bool> reviewAnswer(
     String lessonId,
     Map<String, Object?> request,

@@ -23,6 +23,7 @@ import 'package:englizia/core/links/external_link.dart';
 import 'package:englizia/core/links/share_sheet.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/router/app_redirect.dart';
+import 'package:englizia/core/router/stream_refresh.dart';
 import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
@@ -73,9 +74,11 @@ import 'package:englizia/features/launch/presentation/splash/pages/splash_page.d
 import 'package:englizia/features/launch/presentation/update_reminder/update_reminder.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_preview.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
+import 'package:englizia/features/lessons/domain/repositories/lesson_preview_repository.dart';
 import 'package:englizia/features/lessons/presentation/complete/cubit/lesson_complete_cubit.dart';
 import 'package:englizia/features/lessons/presentation/complete/pages/lesson_complete_page.dart';
 import 'package:englizia/features/lessons/presentation/concepts/cubit/concept_session_cubit.dart';
@@ -91,6 +94,8 @@ import 'package:englizia/features/lessons/presentation/grammar/cubit/teacher_que
 import 'package:englizia/features/lessons/presentation/grammar/pages/grammar_lesson_page.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/kids/pages/kid_lesson_page.dart';
+import 'package:englizia/features/lessons/presentation/preview/cubit/lesson_preview_cubit.dart';
+import 'package:englizia/features/lessons/presentation/preview/pages/lesson_preview_page.dart';
 import 'package:englizia/features/lessons/presentation/questions/cubit/my_questions_cubit.dart';
 import 'package:englizia/features/lessons/presentation/questions/pages/my_questions_page.dart';
 import 'package:englizia/features/lessons/presentation/questions/widgets/my_questions_row.dart';
@@ -182,11 +187,13 @@ GoRouter createAppRouter(
   required SplashCubit launch,
   AccountSuspension? suspension,
 }) {
+  final previews = sl<LessonPreviewRepository>();
   final redirect = AppRedirect(
     status: () => session.status,
     launch: () => launch.state.launch,
     policyFor: policyFor,
-    needsSetup: () => session.needsSetup,
+    needsSetup: () =>
+        heldForSetup(session.needsSetup, previewing: previews.current),
     suspended: () => suspension?.raised ?? false,
     trialEnded: () => session.trialEnded,
     splashLocation: AppRoutes.splash,
@@ -240,7 +247,8 @@ GoRouter createAppRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: Listenable.merge([
       session,
-      _LaunchRefresh(launch),
+      StreamRefresh(launch.stream.map((state) => state.launch).distinct()),
+      StreamRefresh(previews.changes),
       ?suspension,
     ]),
     debugLogDiagnostics: kDebugMode,
@@ -1498,6 +1506,36 @@ GoRouter createAppRouter(
         path: AppRoutes.meSettingsDownloads,
         builder: (context, _) => DownloadsPage(onBack: () => _back(context)),
       ),
+      // A lesson's preview link (N-8): the lesson's own screens open over it,
+      // as a learner's would, and it holds the preview while they do.
+      GoRoute(
+        path: AppRoutes.lessonPreview,
+        builder: (context, state) {
+          final externalId = state.pathParameters['externalId']!;
+          return BlocProvider(
+            key: ValueKey(externalId),
+            create: (_) => sl<LessonPreviewCubit>(param1: externalId)..open(),
+            child: LessonPreviewPage(
+              onOpen: (preview) => context.push(
+                lessonPath(
+                  id: preview.lesson.id,
+                  kind: preview.kind,
+                  kids: preview.lesson.kids != null,
+                ),
+              ),
+              onSignIn: () => context.push(AppRoutes.signIn),
+              onOtherAccount: () async {
+                // A guest is the phone's own account, and isn't left for it.
+                if (session.status == SessionStatus.member) {
+                  await _leaveAccount();
+                }
+                if (context.mounted) unawaited(context.push(AppRoutes.signIn));
+              },
+              onLeave: () => context.go(AppRoutes.home),
+            ),
+          );
+        },
+      ),
       GoRoute(
         path: AppRoutes.verifyEmail,
         builder: (context, state) {
@@ -1819,20 +1857,8 @@ void _openTab(BuildContext context, AppTab tab) => switch (tab) {
   AppTab.me => context.go(AppRoutes.me),
 };
 
-/// Runs the route guard again when the opening moves on (ADR 19).
-final class _LaunchRefresh extends ChangeNotifier {
-  _LaunchRefresh(SplashCubit launch) {
-    _changes = launch.stream
-        .map((state) => state.launch)
-        .distinct()
-        .listen((_) => notifyListeners());
-  }
-
-  late final StreamSubscription<LaunchStatus> _changes;
-
-  @override
-  void dispose() {
-    unawaited(_changes.cancel());
-    super.dispose();
-  }
-}
+/// Whether an account with no track joined is held in onboarding's steps
+/// (ADR 23): not while it previews a lesson, as a panel account has no track.
+/// The router runs its guard again as a preview opens and closes.
+bool heldForSetup(bool needsSetup, {required LessonPreview? previewing}) =>
+    needsSetup && previewing == null;

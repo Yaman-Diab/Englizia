@@ -120,6 +120,12 @@ abstract final class AppRoutes {
 
   /// The path of the link that confirms an email (docs/api/auth.md).
   static const verifyEmail = '/verify-email';
+
+  /// A lesson's preview link, by the lesson's id in the panel (N-8).
+  static const lessonPreview = '/open/:externalId';
+
+  static String lessonPreviewOf(String externalId) =>
+      '/open/${Uri.encodeComponent(externalId)}';
   static const signUp = '/sign-up';
   static const signUpWithProvider = '/sign-up/provider';
   static const legalTerms = '/legal/terms';

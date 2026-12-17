@@ -41,6 +41,9 @@ const routePolicies = <String, RoutePolicy>{
   AppRoutes.passwordChanged: RoutePolicy.public,
   // A link can open it on a phone signed out, or signed in as anyone.
   AppRoutes.verifyEmail: RoutePolicy.public,
+  // Opened by a panel account, which has joined no track and is never sent
+  // through onboarding's steps from it; the page says what it needs.
+  AppRoutes.lessonPreview: RoutePolicy.public,
   AppRoutes.signUp: RoutePolicy.withoutAccount,
   AppRoutes.signUpWithProvider: RoutePolicy.withoutAccount,
   AppRoutes.legalTerms: RoutePolicy.public,

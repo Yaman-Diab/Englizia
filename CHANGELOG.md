@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A lesson's preview for the team: the panel's «معاينة على الهاتف» link (`engleazia.com/open/…`) opens the lesson as last saved on its own screens, under a bar that says it is a draft, when it was saved and which questions aren't finished. Nothing of it is saved or sent. A learner's account is told it can't preview, with a way to sign in with another.
 - «وسائل الدخول» in the settings: link Google or Telegram to your account, unlink one you have (never the last), and add a password to an account made with Google. Each change asks you first to confirm it is your account, and the team's server emails you an alert after it. You can now confirm with a code sent to your email or with Telegram too, deleting your account included.
 - Sign in or create your account with Telegram, where the team has it on: write your number, open the bot and tap «📱 شارك رقمي»; the app goes on by itself once the number is shared. Another number shared or a request that ended takes you back to try again.
 - Sign in or create your account with a code sent to your email, where the team has it on: type your email, then the six digits from the message. A wrong code, one that ended or too many codes today is said under the boxes, and a new code is a tap away once the wait is over. Sign-in, create an account and «احفظ تقدّمك» offer only the ways the team has on.

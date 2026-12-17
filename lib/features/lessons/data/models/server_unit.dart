@@ -5,6 +5,9 @@ import 'package:englizia/core/network/json_reader.dart';
 /// from the same pieces.
 
 /// The server's lesson types, by the names the app's reader knows.
+/// One it doesn't know keeps its own.
+String? appLessonKind(String? type) => _kinds[type] ?? type;
+
 const _kinds = {
   'grammar_video': 'grammarVideo',
   'interactive_video': 'interactiveVideo',
@@ -32,7 +35,7 @@ Map<String, Object?> lessonFromMap(
   bool ai = false,
 }) => {
   'id': lesson.readString('id'),
-  'kind': _kinds[lesson.readString('type')] ?? lesson.readString('type'),
+  'kind': appLessonKind(lesson.readString('type')),
   // A scenario is its lesson.
   if (lesson.readString('type') == 'conversation') ...{
     'scenarioId': lesson.readString('id'),

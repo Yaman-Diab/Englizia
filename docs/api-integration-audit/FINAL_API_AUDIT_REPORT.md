@@ -1,10 +1,10 @@
 # Final API audit report
 
-The app against the dev server's App API document of 2026-12-14, on the branch `feat/api-audit` (from `3f1c0dd`). The counts come from the script that made [API_TRACEABILITY_MATRIX.md](API_TRACEABILITY_MATRIX.md); the issues are in [INTEGRATION_ISSUES.md](INTEGRATION_ISSUES.md), the changes in [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md).
+The app against the dev server's App API document of 2026-12-14, on the branch `feat/api-audit` (from `3f1c0dd`). The counts come from the script that made [API_TRACEABILITY_MATRIX.md](API_TRACEABILITY_MATRIX.md); the issues are in [INTEGRATION_ISSUES.md](INTEGRATION_ISSUES.md), the changes in [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md). Its numbers are the audit's, at its end; the matrix and the issues are kept current.
 
 ## The operations
 
-| | When the audit began | Now |
+| | When the audit began | At its end |
 |---|---|---|
 | Documented | 77 | 77 |
 | Fully integrated | 39 | 64 |
