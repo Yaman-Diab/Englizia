@@ -1,0 +1,10 @@
+{
+  "statusCode": 409,
+  "message": "This conversation has ended.",
+  "data": null,
+  "error": {
+    "code": "conversation.finished",
+    "details": null
+  },
+  "traceId": "485695261e4d65921dafedcb0f95deac"
+}

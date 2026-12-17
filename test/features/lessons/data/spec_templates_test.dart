@@ -365,6 +365,26 @@ void main() {
     Evaluation read(Map<String, Object?> json) =>
         SyncResultModel.fromJson(json).spoken;
 
+    test('as the dev server judged three answers', () {
+      Evaluation judged(String name) => SyncReplyModel.fromJson(
+        asJsonMap(ApiClient.unwrap(apiFixture(name))),
+      ).results.single.spoken;
+
+      // On the subject: answered, with its note and no better form.
+      expect(
+        judged('app_speak_answer_right'),
+        const SpokenAnswered(
+          note: 'إجابة ممتازة؛ استخدمت الماضي البسيط بشكل صحيح.',
+        ),
+      );
+      // Off it: not answered, with the note. Its better form isn't shown.
+      expect(judged('app_speak_answer_off_topic'), isA<SpokenOffTopic>());
+      expect(
+        (judged('app_speak_answer_concepts') as SpokenOffTopic).note,
+        startsWith('لم تذكر أين كنت أمس'),
+      );
+    });
+
     test('is what it means to the learner', () {
       expect(
         read(

@@ -16,6 +16,7 @@ import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/fake_http_adapter.dart';
 
 const _fixture = 'test/fixtures/api/explanation_ok.json';
@@ -126,6 +127,82 @@ void main() {
         explainRequestToJson(questionId: 'Q1', answer: answer, conceptId: 'c1'),
         {'questionVersionId': 'Q1', 'conceptId': 'c1', 'answer': answer},
       );
+    });
+  });
+
+  group('as the dev server answers', () {
+    ExplainReady read(String name) =>
+        ExplainModel(asJsonMap(ApiClient.unwrap(apiFixture(name)))).toEntity()
+            as ExplainReady;
+    List<String> marked(List<ExplainWord> words) => [
+      for (final word in words)
+        if (word.marked) word.text,
+    ];
+
+    test('a choice: the wrong word, the right one, why and an example', () {
+      final outcome = read('app_explanation_choice');
+      final explanation = outcome.explanation;
+
+      expect(outcome.left, 9);
+      expect(marked(explanation.yours), ['am']);
+      expect(marked(explanation.right), ['is']);
+      expect(explanation.why, contains('He'));
+      expect(explanation.example, 'He is happy.');
+      expect(explanation.exampleAudioUrl, isNull);
+      expect(explanation.helpful, isNull);
+    });
+
+    test('asked again: the same one, rated, and none more used', () {
+      final first = read('app_explanation_choice');
+      final again = read('app_explanation_asked_again');
+
+      expect(again.explanation.id, first.explanation.id);
+      expect(again.explanation.helpful, isTrue);
+      expect(again.left, first.left);
+    });
+
+    test('a word order is explained word by word', () {
+      final explanation = read('app_explanation_word_order').explanation;
+
+      expect(marked(explanation.yours), ['is']);
+      expect(marked(explanation.right), ['am']);
+    });
+
+    test('the other thumb after the first is refused, and the first '
+        'stays', () async {
+      var rated = 0;
+      final adapter = FakeHttpAdapter((options) {
+        if (!options.path.endsWith('rating')) {
+          return FakeResponse(200, body: apiFixture('app_explanation_choice'));
+        }
+        return rated++ == 0
+            ? FakeResponse(200, body: apiFixture('app_explanation_rating'))
+            : FakeResponse(
+                409,
+                body: apiFixture('app_explanation_already_rated'),
+              );
+      });
+      final subject = ExplainRepositoryImpl(
+        ExplainRemoteDataSourceImpl(
+          ApiClient(
+            Dio(BaseOptions(baseUrl: 'https://api.test'))
+              ..httpClientAdapter = adapter,
+          ),
+        ),
+        requestOf: _asked,
+        now: () => DateTime(2026, 12, 17, 10),
+      );
+      Future<Explanation> opened() async =>
+          ((await subject.explain(_request) as Ok<ExplainOutcome>).value
+                  as ExplainReady)
+              .explanation;
+      final given = await opened();
+
+      await subject.rate(given.id, helpful: true);
+      await subject.rate(given.id, helpful: false);
+
+      expect(rated, 2);
+      expect((await opened()).helpful, isTrue);
     });
   });
 

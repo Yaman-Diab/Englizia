@@ -1,0 +1,86 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [
+      {
+        "clientAttemptId": "259070db-1e67-4af1-8b6b-676f00a7b4a2",
+        "status": "accepted",
+        "attemptId": "01a28308-be5b-7512-9746-b2743804c37b",
+        "isCorrect": false,
+        "typo": null,
+        "xp": 0,
+        "error": null,
+        "evaluation": {
+          "state": "graded",
+          "reason": null,
+          "noteAr": "لم تذكر أين كنت أمس أو ماذا فعلت هناك. حاول استخدام was أو were وفعل منتظم في الماضي.",
+          "betterEn": null,
+          "concepts": [
+            {
+              "id": "01a1f24f-ed1b-72e2-a373-556ee9dca071",
+              "nameAr": "الماضي من to be: was وwere",
+              "nameEn": "Was and were"
+            },
+            {
+              "id": "01a1f24f-ed28-7234-bf33-760c7ea10535",
+              "nameAr": "الماضي البسيط بإضافة ed",
+              "nameEn": "Past simple with -ed"
+            }
+          ],
+          "gradedAt": "2026-12-17T08:05:19.641Z"
+        }
+      }
+    ],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [],
+    "concepts": [
+      {
+        "conceptId": "01a1f24f-ed1b-72e2-a373-556ee9dca071",
+        "status": "active",
+        "station": 1,
+        "stationsDone": 0,
+        "dueOn": "2026-12-18",
+        "errorCount": 1,
+        "masteredOn": null
+      },
+      {
+        "conceptId": "01a1f24f-ed28-7234-bf33-760c7ea10535",
+        "status": "active",
+        "station": 1,
+        "stationsDone": 0,
+        "dueOn": "2026-12-18",
+        "errorCount": 1,
+        "masteredOn": null
+      }
+    ],
+    "activity": [],
+    "conversations": [],
+    "graded": [],
+    "today": {
+      "localDate": "2026-12-17",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 10
+    },
+    "streak": {
+      "current": 0,
+      "longest": 0,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-19"
+      },
+      "lastEvent": null
+    },
+    "serverTime": "2026-12-17T08:05:18.036Z"
+  },
+  "error": null,
+  "traceId": "56876081591df32a16c852be120a21f1"
+}

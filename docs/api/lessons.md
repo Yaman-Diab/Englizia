@@ -522,7 +522,7 @@ Open with the backend team: what counts as completing a lesson with content befo
 
 ## `POST /api/v1/app/speak-answers`
 
-The learner's own words on a `speak_answer` question, judged by the server's AI while they wait: `{sentAt, attempt}`, `attempt` being the sync's own (below), and the answer is the sync's too. Only the words are sent, never a recording. The app holds no AI key (S §16.3). From the document: the dev server has the judging on since 2026-12-16 (`aiEnabled.grading`), and was never tried there, as a guest has none (STATUS D-148).
+The learner's own words on a `speak_answer` question, judged by the server's AI while they wait: `{sentAt, attempt}`, `attempt` being the sync's own (below), and the answer is the sync's too. Only the words are sent, never a recording. The app holds no AI key (S §16.3). The dev server has the judging on since 2026-12-16 (`aiEnabled.grading`); a guest has none. Three answers were judged there on 2026-12-17 with a full test account (`app_speak_answer_right`, `_off_topic`, `_concepts`): each came back `graded` at once, the right one with a note and 2 points, the two off the question with a note, one with a `betterEn` and one with its `concepts`. The app shows a better form only with an answer (below); one under an answer off the question isn't shown (STATUS D-148).
 
 Its result's `evaluation` is `{state, reason, noteAr, betterEn, concepts[], gradedAt}`; `concepts` isn't read.
 

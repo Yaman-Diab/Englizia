@@ -1,67 +1,34 @@
+import 'package:englizia/core/network/api_client.dart';
+import 'package:englizia/core/network/json_reader.dart';
+
+import '../../../helpers/api_fixtures.dart';
+
 /// The demo conversation lesson of the dev server's general track.
 const demoTrack = '01a1f24f-ea3e-7693-b3a7-a60061ac9a53';
 const demoLesson = '01a25fd7-564a-76a9-b3c5-abcb1fb711b9';
 const demoVersion = '01a25fd7-5c70-78b7-a5f1-2565088a2a8f';
 
-/// An AI conversation's answer to a turn (`ConversationTurnResultDto`).
-///
-/// ASSUMPTION(api): built from docs/api/openapi.json, as the next: the dev
-/// server has the assistant off, so no real one was seen.
+/// The AI conversation held on the dev server with a full test account.
+const demoSession = '01a28307-72ab-7645-bfd6-bc7f37bbe63a';
+
+Map<String, Object?> _data(String name) =>
+    asJsonMap(ApiClient.unwrap(apiFixture(name)));
+
+/// The dev server's answer to that conversation's first turn
+/// (`ConversationTurnResultDto`); with [canContinue] false, as when the
+/// server ends it.
 Map<String, Object?> turnAnswer({bool canContinue = true}) => {
-  'turn': {
-    'no': 1,
-    'text': 'My name is Rami.',
-    'spoken': true,
-    'reply': 'Nice to meet you, Rami!',
-    'replyAr': 'سُررت بلقائك يا رامي!',
-    'missionsDone': ['m1'],
-  },
-  'missions': [
-    {'id': 'm1', 'done': true},
-    {'id': 'm2', 'done': false},
-  ],
-  'turnsLeft': 7,
-  'canContinue': canContinue,
-  'endReason': canContinue ? null : 'character',
-  'aiQuota': {'used': 1, 'limit': 3, 'left': 2},
-  'summary': null,
+  ..._data('app_conversation_turn'),
+  if (!canContinue) 'canContinue': false,
 };
 
-/// A conversation that has ended (`ConversationSessionDto`).
-Map<String, Object?> sessionAnswer({
-  List<Map<String, Object?>> corrections = const [],
-}) => {
-  'id': 's1',
-  'clientSessionId': 'c1',
-  'lessonId': demoLesson,
-  'lessonVersionId': demoVersion,
-  'status': 'finished',
-  'endReason': 'learner',
-  'maxTurns': 8,
-  'turnsUsed': 2,
-  'turnsLeft': 6,
-  'turns': [
-    {'no': 1, 'text': 'Hello!', 'spoken': true, 'reply': 'Hi!'},
-    {
-      'no': 2,
-      'text': 'My name Rami. I from Aleppo.',
-      'spoken': false,
-      'reply': 'Nice!',
-    },
-  ],
-  'summary': {
-    'missionsDone': 1,
-    'missionCount': 2,
-    'corrections': corrections,
-    'best': null,
-    'xp': 10,
-    'today': {
-      'localDate': '2026-12-14',
-      'learningSeconds': 60,
-      'goalMinutes': 10,
-      'goalMet': false,
-      'xp': 10,
-    },
-    'streak': {'current': 1, 'longest': 1},
-  },
-};
+/// The same conversation ended by the learner (`ConversationSessionDto`),
+/// with [corrections] in place of its own when given.
+Map<String, Object?> sessionAnswer({List<Map<String, Object?>>? corrections}) {
+  final session = _data('app_conversation_finish');
+  if (corrections == null) return session;
+  return {
+    ...session,
+    'summary': {...session.readMap('summary')!, 'corrections': corrections},
+  };
+}

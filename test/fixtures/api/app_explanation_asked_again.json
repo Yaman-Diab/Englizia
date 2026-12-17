@@ -1,0 +1,55 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "status": "ready",
+    "explanation": {
+      "id": "01a28308-22b4-73da-9c8c-48ac7b20519a",
+      "yours": [
+        {
+          "text": "He",
+          "wrong": false
+        },
+        {
+          "text": "am",
+          "wrong": true
+        },
+        {
+          "text": "a",
+          "wrong": false
+        },
+        {
+          "text": "doctor.",
+          "wrong": false
+        }
+      ],
+      "right": [
+        {
+          "text": "He",
+          "fixed": false
+        },
+        {
+          "text": "is",
+          "fixed": true
+        },
+        {
+          "text": "a",
+          "fixed": false
+        },
+        {
+          "text": "doctor.",
+          "fixed": false
+        }
+      ],
+      "whyAr": "نستخدم is مع He، أما am فتُستخدم مع I. لذلك نقول: He is a doctor.",
+      "example": {
+        "en": "He is happy.",
+        "ar": "هو سعيد."
+      },
+      "helpful": true
+    },
+    "left": 9
+  },
+  "error": null,
+  "traceId": "dc0f03f19d4a9d99334b7d2b140c5e6a"
+}
