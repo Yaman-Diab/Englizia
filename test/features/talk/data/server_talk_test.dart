@@ -292,6 +292,12 @@ void main() {
       }
 
       expect(parts('He go home', 'He goes home'), ('He ', 'goes', ' home'));
+      // A full stop the learner didn't say isn't underlined.
+      expect(parts('My name Rami', 'My name is Rami.'), (
+        'My name ',
+        'is',
+        ' Rami.',
+      ));
       expect(parts('go home', 'I go home'), ('', 'I', ' go home'));
       // Words only taken away: the one after them, or the last one.
       expect(parts('I am go home', 'I go home'), ('I ', 'go', ' home'));
