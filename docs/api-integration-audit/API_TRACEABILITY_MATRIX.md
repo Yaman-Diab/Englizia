@@ -14,7 +14,7 @@ Every operation of the App API traced from the screen to the call, by reading th
 | UNVERIFIABLE | 0 | 0 |
 | **Total** | **77** | **77** |
 
-The one that stays partial is a lesson: a kids' lesson of the server's doesn't open yet (I-22), which waits for the owner. «Answered» says what the dev server was seen to do, by the fixtures of `test/fixtures/api/`, the calls of this audit and, for Google, a sign-in on the owner's phone (STATUS D-110). Of the 68 operations the app calls: 43 were seen answering, 16 only refusing (the success is read by the document), and 9 have no recorded answer.
+The one that stays partial is a lesson: a kids' lesson of the server's doesn't open yet (I-22), which waits for the owner. «Answered» says what the dev server was seen to do, by the fixtures of `test/fixtures/api/`, the calls of this audit and, for Google, a sign-in on the owner's phone (STATUS D-110). Of the 68 operations the app calls: 50 were seen answering, 11 only refusing (the success is read by the document), and 7 have no recorded answer.
 
 What the statuses mean here:
 
