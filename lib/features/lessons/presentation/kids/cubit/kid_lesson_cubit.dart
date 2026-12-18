@@ -242,6 +242,13 @@ final class KidLessonState extends Equatable {
     _ => null,
   };
 
+  /// What the question says aloud, the speaker's; none for a written one.
+  String? get questionClip => switch (question) {
+    ListenChooseExercise(:final audioUrl) => audioUrl,
+    ImageChoiceExercise(:final audioUrl) => audioUrl,
+    _ => null,
+  };
+
   KidLessonState copyWith({
     KidStage? stage,
     Failure? Function()? failure,
@@ -443,8 +450,13 @@ class KidLessonCubit extends Cubit<KidLessonState> {
     then?.call();
   }
 
-  /// A word, a letter or a question's sound: no guide talking, only heard.
-  Future<void> _play(String? url, {bool question = false}) async {
+  /// A word, a letter or a question's sound, or its [stretch]: no guide
+  /// talking, only heard.
+  Future<void> _play(
+    String? url, {
+    bool question = false,
+    KidStretch stretch = (from: null, to: null),
+  }) async {
     _voice.stop();
     if (url == null) return;
     if (question) emit(state.copyWith(questionPlaying: true));
@@ -452,7 +464,12 @@ class KidLessonCubit extends Cubit<KidLessonState> {
       if (!isClosed && question) emit(state.copyWith(questionPlaying: false));
     }
 
-    final outcome = await _voice.start(url, onEnd: ended);
+    final outcome = await _voice.start(
+      url,
+      onEnd: ended,
+      from: stretch.from,
+      to: stretch.to,
+    );
     if (outcome is ClipUnavailable) ended();
   }
 
@@ -463,7 +480,7 @@ class KidLessonCubit extends Cubit<KidLessonState> {
       _say(
         step?.instructionAudioUrl,
         then: () => switch (step) {
-          KidWordStep(:final word) => unawaited(_play(word.audioUrl)),
+          KidWordStep(:final word) => unawaited(sayWord(word)),
           KidQuestionStep() => unawaited(playQuestion()),
           KidStoryStep() => unawaited(narrate()),
           final KidDialogueStep dialogue => _characterSays(
@@ -488,13 +505,10 @@ class KidLessonCubit extends Cubit<KidLessonState> {
     _enter();
   }
 
-  Future<void> playQuestion() => _play(switch (state.question) {
-    ListenChooseExercise(:final audioUrl) => audioUrl,
-    ImageChoiceExercise(:final audioUrl) => audioUrl,
-    _ => null,
-  }, question: true);
+  Future<void> playQuestion() => _play(state.questionClip, question: true);
 
-  Future<void> sayWord(KidWord word) => _play(word.audioUrl);
+  Future<void> sayWord(KidWord word) =>
+      _play(word.audioUrl, stretch: word.stretch);
 
   Future<void> sayLetter() => _play(switch (state.current) {
     KidLetterStep(:final audioUrl) => audioUrl,

@@ -7,15 +7,26 @@ import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 String _required(String? value) =>
     value ?? (throw const FormatException('Kids lesson: a field is missing'));
 
-KidWord _word(Map<String, Object?> json) => KidWord(
-  word: _required(json.readString('word')),
-  image: _required(json.readString('image')),
-  arabic: json.readString('ar') ?? '',
-  audioUrl: json.readString('audio'),
-);
+KidWord _word(Map<String, Object?> json) {
+  final lit = json.readMap('lit');
+  return KidWord(
+    word: _required(json.readString('word')),
+    image: _required(json.readString('image')),
+    arabic: json.readString('ar') ?? '',
+    audioUrl: json.readString('audio'),
+    stretch: _stretch(json),
+    lit: (
+      start: lit?.readInt('start') ?? 0,
+      length: lit?.readInt('length') ?? 1,
+    ),
+  );
+}
 
 Duration? _ms(int? value) =>
     value == null ? null : Duration(milliseconds: value);
+
+KidStretch _stretch(Map<String, Object?> json) =>
+    (from: _ms(json.readInt('fromMs')), to: _ms(json.readInt('toMs')));
 
 KidLine _line(Map<String, Object?>? json) => KidLine(
   text: _required(json?.readString('en')),
@@ -33,6 +44,7 @@ List<KidTimedWord> _timed(List<Object?>? json) => [
 KidStoryPage _page(Map<String, Object?> json) => KidStoryPage(
   image: _required(json.readString('image')),
   audioUrl: json.readString('audio'),
+  stretch: _stretch(json),
   words: _timed(json.readList('words')),
   marked: [
     for (final word in json.readList('marked') ?? const <Object?>[])
@@ -61,6 +73,7 @@ KidLesson? kidLessonFromJson(Map<String, Object?> lesson) {
           id: id,
           instructionAudioUrl: instruction,
           letter: _required(map.readString('letter')),
+          lower: map.readString('lower'),
           videoUrl: map.readString('video'),
           videoLength: _ms(map.readInt('videoMs')),
           audioUrl: map.readString('audio'),
@@ -123,9 +136,10 @@ KidLesson? kidLessonFromJson(Map<String, Object?> lesson) {
   final voice = json.readMap('voice') ?? const {};
   return KidLesson(
     steps: steps,
+    // A word that can't be pictured isn't shown at the end.
     words: [
       for (final word in json.readList('words') ?? const <Object?>[])
-        _word(asJsonMap(word)),
+        if (word is Map && word['image'] is String) _word(word.cast()),
     ],
     voice: KidVoice(
       praise: voice.readString('praise'),

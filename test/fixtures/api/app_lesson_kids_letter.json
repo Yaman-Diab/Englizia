@@ -1,0 +1,241 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a274e4-9a7b-79c4-86bf-4cdfbef49dc5",
+    "versionId": "01a277bc-9d90-7b35-b719-dccaa4531594",
+    "versionNo": 2,
+    "unitId": "01a1f250-15db-7d0d-a61e-be2b3daf4ac9",
+    "trackId": "01a1f250-159d-7f56-ab10-3620890bf827",
+    "type": "grammar_video",
+    "titleAr": "الحرف A",
+    "titleEn": "The letter A",
+    "objectiveAr": "أن تعرف الحرف A وصوته وكلمات تبدأ به.",
+    "objectiveEn": null,
+    "minutes": 5,
+    "bookPages": null,
+    "publishedAt": "2026-12-15T03:26:19.531Z",
+    "presenter": null,
+    "content": {
+      "type": "grammar_video",
+      "withVideo": false,
+      "video": null,
+      "ruleCard": null,
+      "card": "letter",
+      "letterCard": {
+        "upper": "A",
+        "lower": "a",
+        "audioMediaId": "01a274e4-9bc0-7c97-bffb-3ba5a55da1a8",
+        "words": [
+          {
+            "text": "ant",
+            "imageMediaId": "01a274e4-9b20-7951-9d85-1c174688a7e4",
+            "audioMediaId": "01a274e4-9c11-7554-9b93-0337a82d6799",
+            "highlight": {
+              "start": 0,
+              "length": 1
+            }
+          },
+          {
+            "text": "apple",
+            "imageMediaId": "01a274e4-9bb3-7219-917f-17c62aeef890",
+            "audioMediaId": "01a274e4-9c21-7d65-a7b8-721ba678a6d0",
+            "highlight": {
+              "start": 0,
+              "length": 1
+            }
+          }
+        ]
+      }
+    },
+    "questions": [
+      {
+        "versionId": "01a274e4-9dee-7d9f-9ca2-7a7f368c2b3a",
+        "template": "listen_choose",
+        "instructionAr": "استمع واختر ما سمعته",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "هذا هو الحرف A.",
+        "bookPages": null,
+        "body": {
+          "audioMediaId": "01a274e4-9bc0-7c97-bffb-3ba5a55da1a8",
+          "transcript": "A",
+          "options": [
+            {
+              "id": "a",
+              "text": "A"
+            },
+            {
+              "id": "b",
+              "text": "M"
+            },
+            {
+              "id": "c",
+              "text": "S"
+            },
+            {
+              "id": "d",
+              "text": "T"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a274e4-9e08-7df0-a971-5b2cdd447f3a",
+        "template": "picture_choice",
+        "instructionAr": "اختر الصورة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "ant تبدأ بالحرف A.",
+        "bookPages": null,
+        "body": {
+          "prompt": "Which one starts with A?",
+          "promptAudioMediaId": null,
+          "options": [
+            {
+              "id": "a",
+              "imageMediaId": "01a274e4-9b20-7951-9d85-1c174688a7e4"
+            },
+            {
+              "id": "b",
+              "imageMediaId": "01a274e4-9d1a-7ad0-927d-f1eb3e418540"
+            },
+            {
+              "id": "c",
+              "imageMediaId": "01a274e4-9d28-7a9b-b67c-68d556c79226"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a274e4-9e08-747f-b984-11c341fceae2",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "apple تبدأ بالحرف A: تفاحة.",
+        "bookPages": null,
+        "body": {
+          "prompt": "Which word starts with A?",
+          "options": [
+            {
+              "id": "a",
+              "text": "apple"
+            },
+            {
+              "id": "b",
+              "text": "cat"
+            },
+            {
+              "id": "c",
+              "text": "dog"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a274e4-9e08-77f9-b6a0-8dd4e8e2b8b4",
+        "template": "matching",
+        "instructionAr": "طابق كل كلمة بمعناها",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "ant نملة، وapple تفاحة، وcat قطة.",
+        "bookPages": null,
+        "body": {
+          "rightKind": "image",
+          "left": [
+            "ant",
+            "apple",
+            "cat"
+          ],
+          "right": [
+            {
+              "text": null,
+              "imageMediaId": "01a274e4-9b20-7951-9d85-1c174688a7e4"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a274e4-9bb3-7219-917f-17c62aeef890"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a274e4-9d1a-7ad0-927d-f1eb3e418540"
+            }
+          ]
+        },
+        "answerKey": {
+          "pairs": [
+            0,
+            1,
+            2
+          ]
+        }
+      }
+    ],
+    "media": {
+      "01a274e4-9bc0-7c97-bffb-3ba5a55da1a8": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a274e4-9bc0-7c97-bffb-3ba5a55da1a8.mp3",
+        "sizeBytes": 6496,
+        "video": null
+      },
+      "01a274e4-9b20-7951-9d85-1c174688a7e4": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a274e4-9b20-7951-9d85-1c174688a7e4.webp",
+        "sizeBytes": 3774,
+        "video": null
+      },
+      "01a274e4-9c11-7554-9b93-0337a82d6799": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a274e4-9c11-7554-9b93-0337a82d6799.mp3",
+        "sizeBytes": 6966,
+        "video": null
+      },
+      "01a274e4-9bb3-7219-917f-17c62aeef890": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a274e4-9bb3-7219-917f-17c62aeef890.webp",
+        "sizeBytes": 4586,
+        "video": null
+      },
+      "01a274e4-9c21-7d65-a7b8-721ba678a6d0": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a274e4-9c21-7d65-a7b8-721ba678a6d0.mp3",
+        "sizeBytes": 6653,
+        "video": null
+      },
+      "01a274e4-9d1a-7ad0-927d-f1eb3e418540": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a274e4-9d1a-7ad0-927d-f1eb3e418540.webp",
+        "sizeBytes": 5640,
+        "video": null
+      },
+      "01a274e4-9d28-7a9b-b67c-68d556c79226": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a274e4-9d28-7a9b-b67c-68d556c79226.webp",
+        "sizeBytes": 4446,
+        "video": null
+      },
+      "01a277bc-9d63-7de7-aa60-23566d26bd94": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-9d63-7de7-aa60-23566d26bd94.webp",
+        "sizeBytes": 3774,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null
+}

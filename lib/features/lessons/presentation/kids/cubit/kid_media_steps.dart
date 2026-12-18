@@ -25,14 +25,23 @@ extension KidMediaSteps on KidLessonCubit {
   void _setDialogue(KidDialogueView dialogue) =>
       _set(state.copyWith(dialogue: dialogue));
 
-  /// [url], then [then], whether it plays or not.
-  Future<void> _hear(String? url, {void Function()? then}) async {
+  /// [url], or its [stretch], then [then], whether it plays or not.
+  Future<void> _hear(
+    String? url, {
+    void Function()? then,
+    KidStretch stretch = (from: null, to: null),
+  }) async {
     _voice.stop();
     if (url == null) {
       then?.call();
       return;
     }
-    final outcome = await _voice.start(url, onEnd: () => then?.call());
+    final outcome = await _voice.start(
+      url,
+      onEnd: () => then?.call(),
+      from: stretch.from,
+      to: stretch.to,
+    );
     if (outcome is ClipUnavailable) then?.call();
   }
 
@@ -67,7 +76,12 @@ extension KidMediaSteps on KidLessonCubit {
       waiting = 1;
       return markWords();
     }
-    final outcome = await _voice.start(url, onEnd: told);
+    final outcome = await _voice.start(
+      url,
+      onEnd: told,
+      from: page.stretch.from,
+      to: page.stretch.to,
+    );
     switch (outcome) {
       case ClipPlaying():
         markWords();
@@ -110,7 +124,7 @@ extension KidMediaSteps on KidLessonCubit {
   void openMarked(KidWord word) {
     _hush();
     _setStory(state.story.copyWith(opened: () => word, word: -1));
-    unawaited(_hear(word.audioUrl));
+    unawaited(_hear(word.audioUrl, stretch: word.stretch));
   }
 
   void closeMarked() => _setStory(state.story.copyWith(opened: () => null));

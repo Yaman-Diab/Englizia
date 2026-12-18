@@ -1,0 +1,390 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a25fd7-62ab-7ba4-b089-5ea2fe59a1fc",
+    "versionId": "01a277bc-a328-760f-972a-8ec562180305",
+    "versionNo": 2,
+    "unitId": "01a1f250-1717-7905-bfc7-b6a02bd7a47f",
+    "trackId": "01a1f250-159d-7f56-ab10-3620890bf827",
+    "type": "conversation",
+    "titleAr": "حوار: في محل الفواكه",
+    "titleEn": "Talk: at the fruit shop",
+    "objectiveAr": "أن تقول مرحبًا وتطلب فاكهة.",
+    "objectiveEn": null,
+    "minutes": 4,
+    "bookPages": null,
+    "publishedAt": "2026-12-15T03:26:20.954Z",
+    "presenter": null,
+    "content": {
+      "type": "conversation",
+      "mode": "scripted",
+      "character": {
+        "name": "Sara",
+        "descriptionAr": "بائعة في محل الفواكه",
+        "avatarMediaId": "01a25fd7-62c6-7d44-8e3b-96a94ff1320a"
+      },
+      "intro": {
+        "textEn": "Sara is at the fruit shop.",
+        "textAr": "سارة في محل الفواكه.",
+        "audioMediaId": "01a25fd7-62fa-7eca-bb4f-f55302956b6a"
+      },
+      "studentRole": {
+        "textAr": "أنت تشتري فاكهة من سارة.",
+        "textEn": "You buy fruit from Sara."
+      },
+      "openingLine": {
+        "textEn": "",
+        "textAr": null,
+        "audioMediaId": null
+      },
+      "missions": [
+        {
+          "id": "m1",
+          "textAr": "قل مرحبًا لسارة"
+        },
+        {
+          "id": "m2",
+          "textAr": "اطلب موزة"
+        }
+      ],
+      "suggestions": [],
+      "maxTurns": 10,
+      "fallbackEnabled": false,
+      "script": [
+        {
+          "id": "l1",
+          "speaker": "character",
+          "kind": null,
+          "textEn": "Hello! I am Sara.",
+          "textAr": "مرحبًا! أنا سارة.",
+          "audioMediaId": "01a25fd7-6306-7c9f-98dd-7ef3f2e3cd55",
+          "imageMediaId": null,
+          "instruction": null,
+          "missionId": null,
+          "choices": null
+        },
+        {
+          "id": "l2",
+          "speaker": "learner",
+          "kind": "repeat",
+          "textEn": "Hello, Sara!",
+          "textAr": "مرحبًا يا سارة!",
+          "audioMediaId": "01a25fd7-6310-7220-8b57-f115432c580e",
+          "imageMediaId": null,
+          "instruction": {
+            "textAr": "ردّد ما تسمع",
+            "audioMediaId": "01a25fd7-631e-7170-beb0-d22a9fe3066a"
+          },
+          "missionId": "m1",
+          "choices": null
+        },
+        {
+          "id": "l3",
+          "speaker": "character",
+          "kind": null,
+          "textEn": "What fruit do you want?",
+          "textAr": "أيّ فاكهة تريد؟",
+          "audioMediaId": "01a25fd7-6328-71a6-972a-aa04522a5c7a",
+          "imageMediaId": null,
+          "instruction": null,
+          "missionId": null,
+          "choices": null
+        },
+        {
+          "id": "l4",
+          "speaker": "learner",
+          "kind": "choose",
+          "textEn": null,
+          "textAr": null,
+          "audioMediaId": null,
+          "imageMediaId": null,
+          "instruction": {
+            "textAr": "اختر ردّك",
+            "audioMediaId": "01a25fd7-6333-7a87-a055-dd0ace319ff1"
+          },
+          "missionId": "m2",
+          "choices": [
+            {
+              "id": "a",
+              "textEn": "A banana, please.",
+              "audioMediaId": "01a25fd7-633c-7b50-b926-35288215116c",
+              "imageMediaId": "01a25fd7-62d2-7994-87b0-65194d7b2151",
+              "suitable": true,
+              "reply": null
+            },
+            {
+              "id": "b",
+              "textEn": "A dog, please.",
+              "audioMediaId": "01a25fd7-6346-7771-968e-b6c0c80ac6b2",
+              "imageMediaId": "01a25fd7-62ea-7630-9cbd-f500edc06a69",
+              "suitable": false,
+              "reply": {
+                "textEn": "A dog? No, I sell fruit!",
+                "textAr": "كلب؟ لا، أنا أبيع الفاكهة!",
+                "audioMediaId": "01a25fd7-634f-7084-b264-a7776e7d9482"
+              }
+            }
+          ]
+        },
+        {
+          "id": "l5",
+          "speaker": "character",
+          "kind": null,
+          "textEn": "Here you are. Goodbye!",
+          "textAr": "تفضّل. مع السلامة!",
+          "audioMediaId": "01a25fd7-6358-719e-82c3-957f47eabf21",
+          "imageMediaId": null,
+          "instruction": null,
+          "missionId": null,
+          "choices": null
+        }
+      ]
+    },
+    "questions": [
+      {
+        "versionId": "01a25fd7-642e-777e-8070-55397993f52c",
+        "template": "picture_choice",
+        "instructionAr": "اختر الصورة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "هذه هي الموزة: banana.",
+        "bookPages": null,
+        "body": {
+          "prompt": "Where is the banana?",
+          "promptAudioMediaId": "01a25fd7-63ae-7701-bb42-d9d1b72ff4b3",
+          "options": [
+            {
+              "id": "a",
+              "imageMediaId": "01a25fd7-62d2-7994-87b0-65194d7b2151"
+            },
+            {
+              "id": "b",
+              "imageMediaId": "01a25fd7-6398-7e1e-a76e-4dbfd3b2f498"
+            },
+            {
+              "id": "c",
+              "imageMediaId": "01a25fd7-63a4-7285-99ec-fa95aa517562"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a25fd7-642e-7db9-9d87-e0e2f0e15ff8",
+        "template": "listen_choose",
+        "instructionAr": "استمع واختر ما سمعته",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "سمعت banana: موزة.",
+        "bookPages": null,
+        "body": {
+          "audioMediaId": "01a25fd7-63d8-7dc2-b40c-6006d960cdfc",
+          "transcript": "banana",
+          "options": [
+            {
+              "id": "a",
+              "text": "banana"
+            },
+            {
+              "id": "b",
+              "text": "apple"
+            },
+            {
+              "id": "c",
+              "text": "mango"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a25fd7-642e-733e-aadb-59dcc14c0a0f",
+        "template": "matching",
+        "instructionAr": "طابق كل كلمة بمعناها",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "apple تفاحة، وbanana موزة، وorange برتقالة.",
+        "bookPages": null,
+        "body": {
+          "rightKind": "image",
+          "left": [
+            "apple",
+            "banana",
+            "orange"
+          ],
+          "right": [
+            {
+              "text": null,
+              "imageMediaId": "01a25fd7-6398-7e1e-a76e-4dbfd3b2f498"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a25fd7-62d2-7994-87b0-65194d7b2151"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a25fd7-63a4-7285-99ec-fa95aa517562"
+            }
+          ]
+        },
+        "answerKey": {
+          "pairs": [
+            0,
+            1,
+            2
+          ]
+        }
+      },
+      {
+        "versionId": "01a25fd7-642f-7832-8160-ef58773ecbcf",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "الموزة صفراء: yellow.",
+        "bookPages": null,
+        "body": {
+          "prompt": "A banana is ___.",
+          "options": [
+            {
+              "id": "a",
+              "text": "yellow"
+            },
+            {
+              "id": "b",
+              "text": "blue"
+            },
+            {
+              "id": "c",
+              "text": "red"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      }
+    ],
+    "media": {
+      "01a25fd7-62c6-7d44-8e3b-96a94ff1320a": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-62c6-7d44-8e3b-96a94ff1320a.webp",
+        "sizeBytes": 6990,
+        "video": null
+      },
+      "01a25fd7-62fa-7eca-bb4f-f55302956b6a": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-62fa-7eca-bb4f-f55302956b6a.mp3",
+        "sizeBytes": 13706,
+        "video": null
+      },
+      "01a25fd7-6306-7c9f-98dd-7ef3f2e3cd55": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-6306-7c9f-98dd-7ef3f2e3cd55.mp3",
+        "sizeBytes": 13863,
+        "video": null
+      },
+      "01a25fd7-6310-7220-8b57-f115432c580e": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-6310-7220-8b57-f115432c580e.mp3",
+        "sizeBytes": 11041,
+        "video": null
+      },
+      "01a25fd7-631e-7170-beb0-d22a9fe3066a": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-631e-7170-beb0-d22a9fe3066a.mp3",
+        "sizeBytes": 11355,
+        "video": null
+      },
+      "01a25fd7-6328-71a6-972a-aa04522a5c7a": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-6328-71a6-972a-aa04522a5c7a.mp3",
+        "sizeBytes": 12609,
+        "video": null
+      },
+      "01a25fd7-6333-7a87-a055-dd0ace319ff1": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-6333-7a87-a055-dd0ace319ff1.mp3",
+        "sizeBytes": 9161,
+        "video": null
+      },
+      "01a25fd7-633c-7b50-b926-35288215116c": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-633c-7b50-b926-35288215116c.mp3",
+        "sizeBytes": 11825,
+        "video": null
+      },
+      "01a25fd7-62d2-7994-87b0-65194d7b2151": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-62d2-7994-87b0-65194d7b2151.webp",
+        "sizeBytes": 4744,
+        "video": null
+      },
+      "01a25fd7-6346-7771-968e-b6c0c80ac6b2": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-6346-7771-968e-b6c0c80ac6b2.mp3",
+        "sizeBytes": 11668,
+        "video": null
+      },
+      "01a25fd7-62ea-7630-9cbd-f500edc06a69": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-62ea-7630-9cbd-f500edc06a69.webp",
+        "sizeBytes": 4446,
+        "video": null
+      },
+      "01a25fd7-634f-7084-b264-a7776e7d9482": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-634f-7084-b264-a7776e7d9482.mp3",
+        "sizeBytes": 19348,
+        "video": null
+      },
+      "01a25fd7-6358-719e-82c3-957f47eabf21": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-6358-719e-82c3-957f47eabf21.mp3",
+        "sizeBytes": 14333,
+        "video": null
+      },
+      "01a25fd7-63ae-7701-bb42-d9d1b72ff4b3": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-63ae-7701-bb42-d9d1b72ff4b3.mp3",
+        "sizeBytes": 9788,
+        "video": null
+      },
+      "01a25fd7-6398-7e1e-a76e-4dbfd3b2f498": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-6398-7e1e-a76e-4dbfd3b2f498.webp",
+        "sizeBytes": 4586,
+        "video": null
+      },
+      "01a25fd7-63a4-7285-99ec-fa95aa517562": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a25fd7-63a4-7285-99ec-fa95aa517562.webp",
+        "sizeBytes": 4046,
+        "video": null
+      },
+      "01a25fd7-63d8-7dc2-b40c-6006d960cdfc": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-63d8-7dc2-b40c-6006d960cdfc.mp3",
+        "sizeBytes": 7280,
+        "video": null
+      },
+      "01a277bc-a23f-7e7c-a187-2b6e097634c8": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-a23f-7e7c-a187-2b6e097634c8.webp",
+        "sizeBytes": 5856,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null
+}

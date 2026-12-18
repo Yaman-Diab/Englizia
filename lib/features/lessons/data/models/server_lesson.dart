@@ -1,4 +1,5 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/features/lessons/data/models/server_kid_lesson.dart';
 
 /// The server's lesson (`LessonContentDto`, docs/api/lessons.md) put in the
 /// shape the app's readers take, so one reader serves it and the lesson types
@@ -146,6 +147,7 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     ),
     'reader': ?_reader(json.readMap('content'), url, video, watching),
     'vocabulary': ?_vocabulary(json.readMap('content'), url),
+    'kids': ?kidsFromServer(json, url),
     'exercises': [
       for (final question in json.readList('questions') ?? const <Object?>[])
         if (question is Map) _question(question.cast(), url),
@@ -303,8 +305,7 @@ Map<String, Object?>? _content(
 
 /// A vocabulary lesson's cards (the backend's note N-1c), in their order: a
 /// word, its kind, meaning, picture and sound, and an example where it has
-/// one. A kids' `introAudioMediaId` isn't taken: the kids' screens run on the
-/// mock.
+/// one. A child's `introAudioMediaId` is the kids' screens' (`kids`).
 Map<String, Object?>? _vocabulary(
   Map<String, Object?>? content,
   String? Function(String?) url,

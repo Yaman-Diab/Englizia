@@ -510,6 +510,25 @@ void main() {
     UnitPlan unit(String id, {String map = 'app_map_in_progress'}) =>
         UnitPlanModel(unitFromMap(_data(map), id)!).toEntity();
 
+    test(
+      'a kids’ unit: the dev server’s kids’ track, its lessons in order',
+      () {
+        final animals = unit(
+          '01a1f250-15db-7d0d-a61e-be2b3daf4ac9',
+          map: 'app_map_kids',
+        );
+
+        expect(animals.kids, isTrue);
+        expect(animals.title, 'الحيوانات');
+        expect(animals.ordered, isTrue);
+        expect(animals.lessons.map((l) => (l.kind, l.done)), [
+          (LessonKind.grammarVideo, false),
+          (LessonKind.grammarVideo, false),
+          (LessonKind.grammarVideo, false),
+        ]);
+      },
+    );
+
     test('its place, its grammar and its lessons', () {
       final first = unit(_unit1);
 

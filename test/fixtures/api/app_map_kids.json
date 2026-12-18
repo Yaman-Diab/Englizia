@@ -1,0 +1,198 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "trackId": "01a1f250-159d-7f56-ab10-3620890bf827",
+    "levelLabel": "level",
+    "unlockMode": "sequential",
+    "kidsMode": true,
+    "features": {
+      "aiConversation": false,
+      "comments": false,
+      "leaderboard": false,
+      "errorBankUi": false
+    },
+    "level": {
+      "id": "01a1f250-159d-77d9-9d6d-ed813cd70b86",
+      "nameAr": "البداية",
+      "nameEn": "Starter",
+      "cefrCode": "pre_a1",
+      "gradeNumber": null,
+      "taglineAr": null
+    },
+    "nextLevel": null,
+    "nextLessonId": "01a1f250-15ea-702a-9a10-4f74ae9d6a1a",
+    "unitCount": 2,
+    "units": [
+      {
+        "id": "01a1f250-15db-7d0d-a61e-be2b3daf4ac9",
+        "titleAr": "الحيوانات",
+        "titleEn": "Animals",
+        "coverUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a1f250-15d4-77d1-9062-eb3181c5a0e6.webp",
+        "objectives": [],
+        "concepts": [
+          {
+            "nameAr": "أسماء الحيوانات",
+            "nameEn": "Animal words"
+          },
+          {
+            "nameAr": "It is a…",
+            "nameEn": "It is a…"
+          }
+        ],
+        "bookPages": null,
+        "lessonCount": 3,
+        "minutes": 15,
+        "state": "unlocked",
+        "test": null,
+        "lessons": [
+          {
+            "id": "01a1f250-15ea-702a-9a10-4f74ae9d6a1a",
+            "versionId": "01a277bc-9c50-7bc2-9e9f-bd27d2a7b346",
+            "versionNo": 2,
+            "type": "grammar_video",
+            "titleAr": "حيوانات البيت",
+            "titleEn": "Pets",
+            "minutes": 5,
+            "bookPages": null,
+            "state": "available",
+            "best": null,
+            "pictureUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-9b35-703e-85e8-323bb241e74e.webp"
+          },
+          {
+            "id": "01a1f250-1670-7d66-9ee2-5deb156b1305",
+            "versionId": "01a277bc-9d39-78d1-adeb-314cc678aadf",
+            "versionNo": 2,
+            "type": "grammar_video",
+            "titleAr": "حيوانات المزرعة",
+            "titleEn": "Farm animals",
+            "minutes": 5,
+            "bookPages": null,
+            "state": "locked",
+            "best": null,
+            "pictureUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-9d10-7739-b9d4-148e0e2334ae.webp"
+          },
+          {
+            "id": "01a274e4-9a7b-79c4-86bf-4cdfbef49dc5",
+            "versionId": "01a277bc-9d90-7b35-b719-dccaa4531594",
+            "versionNo": 2,
+            "type": "grammar_video",
+            "titleAr": "الحرف A",
+            "titleEn": "The letter A",
+            "minutes": 5,
+            "bookPages": null,
+            "state": "locked",
+            "best": null,
+            "pictureUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-9d63-7de7-aa60-23566d26bd94.webp"
+          }
+        ],
+        "nameAudioUrl": "https://api-dev.engleazia.com/media/audio/2026/12/01a277bc-98d7-774f-bab3-9f47e6a156d7.mp3"
+      },
+      {
+        "id": "01a1f250-1717-7905-bfc7-b6a02bd7a47f",
+        "titleAr": "الألوان والأرقام",
+        "titleEn": "Colours and numbers",
+        "coverUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a1f250-1710-75ec-a700-096419262c94.webp",
+        "objectives": [],
+        "concepts": [
+          {
+            "nameAr": "الألوان",
+            "nameEn": "Colours"
+          },
+          {
+            "nameAr": "الأرقام من 1 إلى 5",
+            "nameEn": "Numbers 1 to 5"
+          }
+        ],
+        "bookPages": null,
+        "lessonCount": 6,
+        "minutes": 28,
+        "state": "locked",
+        "test": null,
+        "lessons": [
+          {
+            "id": "01a1f250-1725-7257-88c6-4053f2060819",
+            "versionId": "01a277bc-9ee7-749f-ad5c-8a875132fa19",
+            "versionNo": 2,
+            "type": "grammar_video",
+            "titleAr": "الألوان",
+            "titleEn": "Colours",
+            "minutes": 5,
+            "bookPages": null,
+            "state": "locked",
+            "best": null,
+            "pictureUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-9e0e-7d28-aaba-452fdfffed47.webp"
+          },
+          {
+            "id": "01a1f250-17d8-7a78-b099-4d5e463a2e94",
+            "versionId": "01a277bc-9fc9-74f8-a851-a64cb75c2bd6",
+            "versionNo": 2,
+            "type": "grammar_video",
+            "titleAr": "الأرقام من 1 إلى 5",
+            "titleEn": "Numbers 1 to 5",
+            "minutes": 5,
+            "bookPages": null,
+            "state": "locked",
+            "best": null,
+            "pictureUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-9f88-78f7-97bf-a0b9ff3dd7c8.webp"
+          },
+          {
+            "id": "01a2160b-e093-73f7-9cf7-0bed7bad29cb",
+            "versionId": "01a277bc-a070-72f4-9a73-b62f170d50f2",
+            "versionNo": 2,
+            "type": "interactive_text",
+            "titleAr": "قصة: أين كرتي؟",
+            "titleEn": "Story: Where is my ball?",
+            "minutes": 5,
+            "bookPages": null,
+            "state": "locked",
+            "best": null,
+            "pictureUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-a00b-7f41-9192-28d2b6a61ee3.webp"
+          },
+          {
+            "id": "01a21920-a9fe-79c5-89bb-c636ff32adc6",
+            "versionId": "01a277bc-a0f2-730c-a997-4214997307ff",
+            "versionNo": 2,
+            "type": "vocabulary",
+            "titleAr": "الفواكه",
+            "titleEn": "Fruits",
+            "minutes": 5,
+            "bookPages": null,
+            "state": "locked",
+            "best": null,
+            "pictureUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-a0ab-70cc-946c-cc4ca59912ca.webp"
+          },
+          {
+            "id": "01a22203-fdf8-7a22-8f89-dba9c91577f3",
+            "versionId": "01a277bc-a19c-710a-8463-6b6f57ef0bb4",
+            "versionNo": 2,
+            "type": "interactive_video",
+            "titleAr": "أغنية الألوان",
+            "titleEn": "Colours song",
+            "minutes": 4,
+            "bookPages": null,
+            "state": "locked",
+            "best": null,
+            "pictureUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-a12d-7407-82f0-8defc037e26e.webp"
+          },
+          {
+            "id": "01a25fd7-62ab-7ba4-b089-5ea2fe59a1fc",
+            "versionId": "01a277bc-a328-760f-972a-8ec562180305",
+            "versionNo": 2,
+            "type": "conversation",
+            "titleAr": "حوار: في محل الفواكه",
+            "titleEn": "Talk: at the fruit shop",
+            "minutes": 4,
+            "bookPages": null,
+            "state": "locked",
+            "best": null,
+            "pictureUrl": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-a23f-7e7c-a187-2b6e097634c8.webp"
+          }
+        ],
+        "nameAudioUrl": "https://api-dev.engleazia.com/media/audio/2026/12/01a277bc-9dd6-7f2c-82d5-5d7505e105e2.mp3"
+      }
+    ],
+    "levelCheck": null
+  },
+  "error": null
+}

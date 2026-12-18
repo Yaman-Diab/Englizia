@@ -462,15 +462,13 @@ void main() {
         (SpanKind.word, 'on', 'على'),
         (SpanKind.word, 'under', 'تحت'),
       ]);
-      // Its questions: three the kids' screens show, and a written gap they
-      // have no screen for yet (docs/STATUS.md D-133).
+      // Its questions, which the kids' screens ask too (server_kid_lesson).
       expect(story.exercises.map((e) => e.runtimeType), [
         ImageChoiceExercise,
         ListenChooseExercise,
         MatchingExercise,
         MultipleChoiceExercise,
       ]);
-      expect(story.kids, isNull);
     });
 
     test('a choice whose question has no blank is read, not left out', () {

@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/shake.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/blank_sentence.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/security/protected_video.dart';
@@ -375,7 +376,7 @@ class _LetterCard extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final cubit = context.read<KidLessonCubit>();
-    final pair = '${step.letter} ${step.letter.toLowerCase()}';
+    final pair = '${step.letter} ${step.small}';
     final playing = state.video == KidVideoStatus.playing;
     final letters = Text(
       pair,
@@ -514,16 +515,20 @@ class _LetterCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            for (final (index, word) in step.words.take(2).indexed) ...[
-              if (index > 0) const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: _WordTile(word: word, picture: _picture),
-              ),
+        for (var row = 0; row < step.words.length; row += 2) ...[
+          if (row > 0) const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              for (final (index, word)
+                  in step.words.skip(row).take(2).indexed) ...[
+                if (index > 0) const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: _WordTile(word: word, picture: _picture),
+                ),
+              ],
             ],
-          ],
-        ),
+          ),
+        ],
         const Spacer(),
         const SizedBox(height: AppSpacing.lg),
         const _NextButton(),
@@ -554,7 +559,7 @@ class _VideoPictureState extends State<_VideoPicture> {
 }
 
 /// A word that starts with the letter: its picture, and the word with its
-/// first letter in the letter's color.
+/// letter in the letter's color (its first, unless the server says).
 class _WordTile extends StatelessWidget {
   const _WordTile({required this.word, required this.picture});
 
@@ -566,6 +571,9 @@ class _WordTile extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final style = texts.kidsCard.copyWith(color: colors.textPrimary);
+    final letters = word.word.characters;
+    final start = word.lit.start.clamp(0, letters.length);
+    final end = (word.lit.start + word.lit.length).clamp(start, letters.length);
     return Semantics(
       button: true,
       label: word.word,
@@ -591,15 +599,16 @@ class _WordTile extends StatelessWidget {
                 Text.rich(
                   TextSpan(
                     children: [
+                      TextSpan(text: letters.take(start).string),
                       TextSpan(
-                        text: word.word.characters.first,
+                        text: letters.skip(start).take(end - start).string,
                         style: texts.kidsWord.copyWith(
                           color: colors.primary.fill,
                           fontSize: style.fontSize,
                           height: style.height,
                         ),
                       ),
-                      TextSpan(text: word.word.characters.skip(1).string),
+                      TextSpan(text: letters.skip(end).string),
                     ],
                   ),
                   textDirection: TextDirection.ltr,
@@ -614,7 +623,10 @@ class _WordTile extends StatelessWidget {
   }
 }
 
-/// «اسمع واختر الحرف» and «اسمع واختر الصورة»: pressing is answering.
+/// «اسمع واختر الحرف» and «اسمع واختر الصورة»: pressing is answering. A
+/// question with nothing to hear shows its words instead of the speaker.
+// ASSUMPTION(design): the design asks by sound only; the server's kids'
+// lessons also ask in writing (docs/STATUS.md D-133).
 class _Choose extends StatelessWidget {
   const _Choose({
     required this.question,
@@ -631,17 +643,25 @@ class _Choose extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<KidLessonCubit>();
+    final written = _written(question, heard: state.questionClip != null);
     return _Screen(
       top: AppSpacing.md,
       children: [
-        KidRoundButton(
-          icon: const Icon(Icons.volume_up_rounded),
-          label: 'kid_listen_again'.tr(),
-          info: true,
-          size: _speaker,
-          ringed: state.questionPlaying,
-          onPressed: cubit.playQuestion,
-        ),
+        if (state.questionClip != null)
+          KidRoundButton(
+            icon: const Icon(Icons.volume_up_rounded),
+            label: 'kid_listen_again'.tr(),
+            info: true,
+            size: _speaker,
+            ringed: state.questionPlaying,
+            onPressed: cubit.playQuestion,
+          ),
+        if (written != null)
+          BlankSentence(
+            before: written.before,
+            after: written.after,
+            style: context.texts.kidsCard,
+          ),
         const SizedBox(height: AppSpacing.xxl - AppSpacing.xs),
         Semantics(
           container: true,
@@ -682,6 +702,20 @@ class _Choose extends StatelessWidget {
     );
   }
 }
+
+/// The words a choice asks with: a written question's, or a picture's word
+/// when it has no sound to ask with.
+({String before, String? after})? _written(
+  ChoiceExercise question, {
+  required bool heard,
+}) => switch (question) {
+  MultipleChoiceExercise(:final before, :final after) => (
+    before: before,
+    after: after,
+  ),
+  ImageChoiceExercise(:final word) when !heard => (before: word, after: null),
+  _ => null,
+};
 
 class _ChoiceCard extends StatelessWidget {
   const _ChoiceCard({
@@ -736,13 +770,21 @@ class _ChoiceCard extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           if (option.image.isEmpty)
-            Text(
-              option.text,
-              textDirection: TextDirection.ltr,
-              style: context.texts.kidsCard.copyWith(
-                color: colors.textPrimary,
-                fontSize: 56,
-                height: 1,
+            // A letter at its size; a whole word smaller, to fit on one line.
+            Padding(
+              padding: const EdgeInsetsDirectional.all(AppSpacing.sm),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  option.text,
+                  textDirection: TextDirection.ltr,
+                  maxLines: 1,
+                  style: context.texts.kidsCard.copyWith(
+                    color: colors.textPrimary,
+                    fontSize: 56,
+                    height: 1,
+                  ),
+                ),
               ),
             )
           else
@@ -892,9 +934,22 @@ class _Match extends StatelessWidget {
                         done: state.matched.contains(pair.id),
                         selected: state.picked == pair.id,
                         flashing: false,
-                        label: pair.alt.isEmpty ? pair.id : pair.alt,
+                        label: pair.image.isEmpty
+                            ? pair.meaning
+                            : pair.alt.isEmpty
+                            ? pair.id
+                            : pair.alt,
                         onTap: () => cubit.pickPicture(pair.id),
-                        child: KidPicture(url: pair.image, size: _picture),
+                        // A pair in words has its meaning where a picture is.
+                        child: pair.image.isEmpty
+                            ? Text(
+                                pair.meaning,
+                                textAlign: TextAlign.center,
+                                style: context.texts.title.copyWith(
+                                  color: colors.textPrimary,
+                                ),
+                              )
+                            : KidPicture(url: pair.image, size: _picture),
                       ),
                       const SizedBox(height: AppSpacing.md + AppSpacing.xxs),
                     ],

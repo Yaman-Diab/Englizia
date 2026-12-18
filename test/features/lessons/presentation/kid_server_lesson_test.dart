@@ -1,0 +1,216 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/audio/mic_cubit.dart';
+import 'package:englizia/core/design_system/widgets/blank_sentence.dart';
+import 'package:englizia/core/network/api_client.dart';
+import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/features/lessons/data/models/exercise_model.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise.dart';
+import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
+import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
+import 'package:englizia/features/lessons/presentation/kids/pages/kid_lesson_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/fake_lesson_repository.dart';
+import '../../../helpers/fakes.dart';
+import '../../../helpers/pump_app.dart';
+
+/// A kids' lesson of the dev server's (`test/fixtures/api`), as it is read.
+Lesson _lesson(String name) => LessonModel(
+  asJsonMap(
+    ApiClient.unwrap(
+      jsonDecode(File('test/fixtures/api/$name.json').readAsStringSync()),
+    ),
+  ),
+).toEntity('seed');
+
+const _clip = Duration(milliseconds: 300);
+
+void main() {
+  setUpAll(initLocalizationForTests);
+
+  late FakeLessonRepository lessons;
+  late FakeClipPlayer player;
+
+  void open(String name) {
+    final lesson = _lesson(name);
+    lessons = FakeLessonRepository(exercises: lesson.exercises)
+      ..kids = lesson.kids;
+  }
+
+  setUp(() {
+    open('app_lesson_kids_letter');
+    player = FakeClipPlayer(length: _clip);
+  });
+
+  KidLessonCubit cubit() => KidLessonCubit(
+    lessons,
+    player,
+    FakeSoundPlayer(),
+    FakeVideoEngine(),
+    lessonId: 'les_kid',
+  );
+
+  /// Answers the question on screen right, at the first press.
+  void answer(KidLessonCubit subject) {
+    switch (subject.state.question) {
+      case final MatchingExercise question:
+        for (final pair in question.pairs) {
+          subject
+            ..pickPicture(pair.id)
+            ..pickWord(pair.id);
+        }
+      case final ChoiceExercise question:
+        subject.pick(question.answerId);
+      case _:
+        fail('No question on screen');
+    }
+  }
+
+  group('the cubit', () {
+    test(
+      'the letter’s lesson completes, each of its questions counted',
+      () async {
+        final subject = cubit();
+        addTearDown(subject.close);
+        await subject.start();
+        expect(subject.state.current, isA<KidLetterStep>());
+
+        subject.next();
+        await Future<void>.delayed(KidLessonCubit.nextAfterPress * 2);
+        while (subject.state.stage == KidStage.playing) {
+          answer(subject);
+          await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
+        }
+
+        expect(subject.state.stage, KidStage.done);
+        final summary = lessons.completions.single;
+        expect((summary.counted, summary.rightFirstTime), (4, 4));
+        expect(lessons.attempts.map((a) => a.questionId), [
+          for (final question in lessons.exercises) question.id,
+        ]);
+      },
+    );
+
+    test('the story tells each page from its stretch of the one sound, and '
+        'a marked word says its own', () async {
+      open('app_lesson_kids_story');
+      final subject = cubit();
+      addTearDown(subject.close);
+      await subject.start();
+      await Future<void>.delayed(_clip);
+
+      final story = subject.state.current! as KidStoryStep;
+      expect(player.loaded.first, story.pages.first.audioUrl);
+      expect(player.stretches.first, (
+        const Duration(milliseconds: 300),
+        const Duration(milliseconds: 2626),
+      ));
+
+      subject.openMarked(story.pages[1].markedFor('on')!);
+      await Future<void>.delayed(Duration.zero);
+      expect(player.stretches.last, (
+        const Duration(milliseconds: 4267),
+        const Duration(milliseconds: 4774),
+      ));
+    });
+  });
+
+  group('the page', () {
+    Future<KidLessonCubit> pump(
+      WidgetTester tester, {
+      Locale locale = const Locale('ar'),
+      Size size = defaultViewport,
+      ThemeMode themeMode = ThemeMode.light,
+    }) async {
+      final subject = cubit();
+      addTearDown(subject.close);
+      final mic = MicCubit(FakeSpeechListener(), FakeMicPermission());
+      addTearDown(mic.close);
+      await tester.pumpLocalized(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: subject),
+            BlocProvider.value(value: mic),
+          ],
+          child: KidLessonPage(onExit: () {}, onNext: () {}),
+        ),
+        locale: locale,
+        size: size,
+        themeMode: themeMode,
+      );
+      await subject.start();
+      await tester.settleFrames();
+      return subject;
+    }
+
+    /// The question of [type], on screen.
+    Future<void> until<T extends Exercise>(
+      WidgetTester tester,
+      KidLessonCubit subject,
+    ) async {
+      if (subject.state.current is KidLetterStep) {
+        subject.next();
+        await tester.settleFrames();
+      }
+      while (subject.state.question is! T) {
+        answer(subject);
+        await tester.settleFrames();
+      }
+    }
+
+    testWidgets('the letter’s card: both cases, and its words', (tester) async {
+      await pump(tester);
+
+      expect(find.text('A a'), findsWidgets);
+      expect(find.bySemanticsLabel('ant'), findsOneWidget);
+      expect(find.bySemanticsLabel('apple'), findsOneWidget);
+    });
+
+    testWidgets('a written question shows its words and no speaker; a heard '
+        'one its speaker', (tester) async {
+      final subject = await pump(tester);
+
+      await until<ListenChooseExercise>(tester, subject);
+      expect(find.bySemanticsLabel('kid_listen_again'.tr()), findsOneWidget);
+      expect(find.byType(BlankSentence), findsNothing);
+
+      // Its picture's word has no sound: it is written.
+      await until<ImageChoiceExercise>(tester, subject);
+      expect(find.bySemanticsLabel('kid_listen_again'.tr()), findsNothing);
+      expect(find.text('Which one starts with A?'), findsOneWidget);
+
+      await until<MultipleChoiceExercise>(tester, subject);
+      expect(find.bySemanticsLabel('kid_listen_again'.tr()), findsNothing);
+      expect(find.text('Which word starts with A?'), findsOneWidget);
+    });
+
+    testLayouts('every screen of a server’s lesson fits', (
+      tester,
+      layout,
+    ) async {
+      final subject = await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      expect(tester.takeException(), isNull);
+      subject.next();
+      await tester.settleFrames();
+      while (subject.state.stage == KidStage.playing) {
+        expect(tester.takeException(), isNull);
+        answer(subject);
+        await tester.settleFrames();
+      }
+      expect(subject.state.stage, KidStage.done);
+      // The stars fill.
+      await tester.settleFrames();
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
