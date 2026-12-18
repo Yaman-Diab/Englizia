@@ -284,6 +284,7 @@ final class _Content {
         ),
         icon: null,
         picture: lesson.base.imageUrl ?? '',
+        lesson: lesson,
       );
     }
     final unit = home.currentUnit;
@@ -841,7 +842,18 @@ class _Bubble extends StatelessWidget {
                   height: picture,
                   color: colors.primary.surface,
                   alignment: Alignment.center,
-                  child: KidPicture(url: content.picture, size: kidPicture),
+                  child: KidPicture(
+                    url: content.picture,
+                    size: kidPicture,
+                    fallback: switch (content.lesson) {
+                      final lesson? => kindIcon(
+                        lesson,
+                        color: colors.primary.text,
+                        size: AppSizes.iconMd,
+                      ),
+                      null => null,
+                    },
+                  ),
                 ),
               ),
               const SizedBox(width: gap),

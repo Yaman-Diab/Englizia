@@ -126,11 +126,17 @@ class _KidCard extends StatelessWidget {
                     child: ColoredBox(
                       color: colors.primary.surface,
                       child: Center(
-                        child: image == null
-                            ? null
-                            : FittedBox(
-                                child: KidPicture(url: image, size: _picture),
-                              ),
+                        child: FittedBox(
+                          child: KidPicture(
+                            url: image ?? '',
+                            size: _picture,
+                            fallback: AppIconView(
+                              lessonKindIcon(lesson.kind),
+                              color: colors.primary.text,
+                              size: _picture / 2,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

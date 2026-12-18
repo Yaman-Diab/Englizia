@@ -30,10 +30,12 @@ bool aiConversations(Map<String, Object?> map) =>
     map.readMap('features')?.readBool('aiConversation') ?? false;
 
 /// One of a unit's `lessons[]`, as a unit's screen and home read it. [ai] is
-/// the level's [aiConversations].
+/// the level's [aiConversations]; [kids], the map's `kidsMode`, shows its
+/// picture, which the server sends for every track (N-32).
 Map<String, Object?> lessonFromMap(
   Map<String, Object?> lesson, {
   bool ai = false,
+  bool kids = false,
 }) => {
   'id': lesson.readString('id'),
   'kind': appLessonKind(lesson.readString('type')),
@@ -48,6 +50,7 @@ Map<String, Object?> lessonFromMap(
   'page': ?lesson.readMap('bookPages')?.readInt('from'),
   'done': lesson.readString('state') == 'completed',
   'starHalves': lessonHalves(lesson),
+  if (kids) 'image': ?lesson.readString('pictureUrl'),
 };
 
 /// A lesson's stars in halves (B-36), from its best run: none until it is
@@ -81,9 +84,10 @@ List<Map<String, Object?>> lessonsFromMap(
   Map<String, Object?> unit, {
   bool test = true,
   bool ai = false,
+  bool kids = false,
 }) => [
   for (final lesson in unit.readList('lessons') ?? const <Object?>[])
-    if (lesson is Map) lessonFromMap(lesson.cast(), ai: ai),
+    if (lesson is Map) lessonFromMap(lesson.cast(), ai: ai, kids: kids),
   if (test)
     if (unit.readMap('test') case final test?)
       if (test.readString('id') case final id?)
@@ -142,13 +146,16 @@ Map<String, Object?>? unitFromMap(Map<String, Object?> map, String unitId) {
   final index = units.indexWhere((unit) => unit.readString('id') == unitId);
   if (index < 0) return null;
   final unit = units[index];
+  final kids = map.readBool('kidsMode') ?? false;
   return {
     'id': unitId,
     'number': index + 1,
     'title': unit.readString('titleAr'),
     'levelLabel': levelNames(map.readMap('level')).label,
     'cover': ?unit.readString('coverUrl'),
-    'kidsMode': map.readBool('kidsMode') ?? false,
+    'kidsMode': kids,
+    // The unit's name said aloud, in kids' tracks only (N-32).
+    if (kids) 'titleAudio': ?unit.readString('nameAudioUrl'),
     'ordered': map.readString('unlockMode') != 'all_open',
     'goals': [
       for (final goal in unit.readList('objectives') ?? const <Object?>[])
@@ -162,6 +169,6 @@ Map<String, Object?>? unitFromMap(Map<String, Object?> map, String unitId) {
     'bookPages': ?unit.readMap('bookPages'),
     'lockedBy': ?lockedByFromMap(units, index),
     'next': ?_link(units, index + 1),
-    'lessons': lessonsFromMap(unit, ai: aiConversations(map)),
+    'lessons': lessonsFromMap(unit, ai: aiConversations(map), kids: kids),
   };
 }

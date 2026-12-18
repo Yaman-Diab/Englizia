@@ -109,27 +109,37 @@ class KidStarRow extends StatelessWidget {
 }
 
 /// A word's picture: from the server, or a bundled file in mock mode.
+/// [fallback] shows with no picture, or one that can't load: a lesson's kind.
 class KidPicture extends StatelessWidget {
-  const KidPicture({required this.url, required this.size, super.key});
+  const KidPicture({
+    required this.url,
+    required this.size,
+    this.fallback,
+    super.key,
+  });
 
   final String url;
   final double size;
+  final Widget? fallback;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox.square(
-      dimension: size,
-      child: url.isEmpty
-          ? null
-          : url.startsWith('http')
-          ? Image(
-              image: KeptMedia.image(url),
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            )
-          : SvgPicture.asset(url),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final instead = fallback == null ? null : Center(child: fallback);
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: url.isEmpty
+            ? instead
+            : url.startsWith('http')
+            ? Image(
+                image: KeptMedia.image(url),
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => instead ?? const SizedBox.shrink(),
+              )
+            : SvgPicture.asset(url),
+      ),
+    );
+  }
 }
 
 /// A round button of the kids' designs, with an icon and no text: [primary]

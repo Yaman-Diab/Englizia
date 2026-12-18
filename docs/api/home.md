@@ -61,6 +61,8 @@ The backend's note B-35 (2026-11-28), tried on the dev server (2026-12-01) with 
 
 **A child's stars** (B-36) come from `lessons[].best`, the lesson's best run (`firstTryCorrect` of `questionCount`, the questions this version showed; a spoken one skipped is in neither), counted in halves with whole numbers as the server does: a finished lesson earns `max(2, (20 × firstTryCorrect + questionCount) ~/ (2 × questionCount))`, one to five stars (7 of 10 is three and a half, 1 of 4 one and a half); one not finished earns none. A unit's are its lessons' halves added up over the lessons on its map, the test not among them, whole halves (`KidStars`, `core/progress/kid_stars.dart`). They show on the kids' map and unit screen only, as `starHalves`, a half drawn as the star's start half (STATUS D-164). The map shows the server's best after a sync; the lesson's end shows the run just played, graded on the phone ([lessons.md](lessons.md)). `ASSUMPTION(api)`: a lesson with `questionCount: 0` earns five stars, and a `completed` one with no `best` one (question 6).
 
+**A child's map speaks and shows pictures** (N-32): `units[].nameAudioUrl` is the unit's name said by the guide (home's banner, which has no speaker without one, and the unit screen's), `units[].lessons[].pictureUrl` a lesson's picture (its stone, its card on the unit screen, and «درسك التالي», which is `nextLessonId`'s). Both are public addresses or null, read in kids' tracks only (`kidsMode`), though the server sends them for every track; a lesson with none shows its kind's icon (`ASSUMPTION(design)` for its size, STATUS D-165). Lessons' names have no recording, and a unit no picture but its cover. Read from the dev server's kids' track (`app_map_kids.json`).
+
 `features.aiConversation` marks the level's conversation lessons ✦ ([talk.md](talk.md)). Not used yet: the other `features`, `lessons[].versionId`, `taglineAr`, and the English names of the level and the lessons (STATUS D-124).
 
 ### A unit's screen
@@ -179,7 +181,7 @@ Other frames, as deltas:
 | `units[].status` | `done`, `current`, `open` or `locked`; unknown reads as `locked`. A `current` unit whose lessons can't be read shows as `open` |
 | `units[].bookPages` | `{from, to}`: Emar's sub-line, banner and page search |
 | `units[].starHalves` | Kids: the unit's stars in halves, 0–10 (7 is three and a half): its lessons' over all of them |
-| `units[].titleAudio` | Kids: the guide says the unit's name |
+| `units[].titleAudio` | Kids: the guide says the unit's name; none, no speaker. Against the server, the map's `nameAudioUrl` |
 | `units[].lockedBy` | `{id, number}`: «تُفتح بعد الوحدة 3» |
 | `units[].preview` | Locked units only: `{goal, lessons[{kind, title, minutes}]}` for the preview sheet, without fetching the unit |
 | `units[].lessons[]` | The **current** unit's lessons only, as in [lessons.md](lessons.md) `GET /units/{id}`; ignored on other units |
@@ -230,5 +232,5 @@ The common errors (`README.md`). Offline, the phone shows what it kept with «ل
 2. Answered (2026-12-04): `lessonsDone` in `GET /app/me/profile` is every lesson finished, in every level and track.
 3. A lesson `in_progress`: is where it stopped kept, for another phone?
 4. Answered (B-33b, 2026-11-24): a unit's `test` is its unit test's state ([unit-tests.md](unit-tests.md)).
-5. Answered (2026-12-04), none of it in the map now: `welcomeBack` has no field and is the app's to work out; a conversation is a lesson of `type: conversation` among the unit's ([talk.md](talk.md)); a child's stars for a lesson are its `best` in the map (`firstTryCorrect` of `questionCount`) and their total `points.total`; a unit's spoken name (14.20) and a lesson's picture (14.17) are put off, and will come as optional fields of the unit and the lesson.
+5. Answered (2026-12-04), none of it in the map now: `welcomeBack` has no field and is the app's to work out; a conversation is a lesson of `type: conversation` among the unit's ([talk.md](talk.md)); a child's stars for a lesson are its `best` in the map (`firstTryCorrect` of `questionCount`) and their total `points.total`; a unit's spoken name (14.20) and a lesson's picture (14.17) came later as `nameAudioUrl` and `pictureUrl` (N-32, above).
 6. A lesson whose `best.questionCount` is 0 (no question this version shows): how many stars? The app gives five, as nothing was missed. And a `completed` lesson whose `best` is null: the app gives one, the least a finished lesson earns.

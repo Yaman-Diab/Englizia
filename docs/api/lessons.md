@@ -423,14 +423,14 @@ A unit's screen (S §6.2, §13.5, §14): what it teaches and its lessons in the 
 | `goals` | «ستتعلّم أن…», open on the learner's first visit and folded after (kept on the phone) |
 | `concepts[].name` | «قواعد الوحدة»: the concepts the unit targets |
 | `bookPages` | `{from, to}` in the student's book (Emar), or `null` |
-| `titleAudio` | Kids: the unit's name, said by the guide when the screen opens and when it is pressed |
+| `titleAudio` | Kids: the unit's name, said by the guide when the screen opens and when it is pressed; none, no speaker. Against the server, the map's `nameAudioUrl` ([home.md](home.md)) |
 | `lockedBy` | `{id, number, title}` of the unit to finish first, or `null`: the lessons show locked as a preview, with «أكمل الوحدة 2 لتفتح هذه الوحدة» |
 | `next` | The next unit, for «الوحدة التالية» once every lesson is done |
 | `lessons[].kind` | One of the lesson kinds of `complete` (`vocabulary`, `interactiveVideo`, `grammarVideo`, `interactiveText`, `conversation`, `unitReview`); another shows with the general icon and opens as exercises. A kids' unit opens each as a kids' lesson, but its `unitReview`, which opens the unit's test as any other |
 | `lessons[].minutes` | Its estimated length, from the media and the questions or written in the content |
 | `lessons[].page` | Its page in the book (Emar) |
 | `lessons[].done`, `starHalves` | Completed, and its best run's stars in halves (kids, 0 to 10, [home.md](home.md)). Against the server, from the map's `best` |
-| `lessons[].image`, `audio` | Kids: its card's picture, and its name said when a locked card is pressed |
+| `lessons[].image`, `audio` | Kids: its card's picture, its kind's icon with none, and its name said when a locked card is pressed. Against the server, the picture is the map's `pictureUrl`, and no name is recorded |
 | `lessons[].scenarioId`, `ai` | A conversation lesson is that «تحدّث» scenario, and opens it; `ai` marks it ✦. Against the server the scenario's id is the lesson's, and `ai` is the map's `features.aiConversation` ([talk.md](talk.md)) |
 | `lessons[].resume` | `{question, share}`: where it stopped on another phone. The phone's own place, and a completion still on its way, come first |
 

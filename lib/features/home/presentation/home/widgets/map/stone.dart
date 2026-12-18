@@ -843,6 +843,10 @@ class _KidStone extends StatelessWidget {
 
   final Stone stone;
 
+  /// A lesson with no picture shows its kind, this share of the stone wide.
+  /// ASSUMPTION(design): the design draws every stone with a picture.
+  static const _kindShare = .4;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -884,7 +888,15 @@ class _KidStone extends StatelessWidget {
       children: [
         Center(
           child: ClipOval(
-            child: KidPicture(url: lesson.base.imageUrl ?? '', size: d - 10),
+            child: KidPicture(
+              url: lesson.base.imageUrl ?? '',
+              size: d - 10,
+              fallback: kindIcon(
+                lesson,
+                color: colors.primary.text,
+                size: d * _kindShare,
+              ),
+            ),
           ),
         ),
         if (done)

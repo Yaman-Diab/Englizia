@@ -80,6 +80,54 @@ HomeSnapshot _home({
 
 void main() {
   group('home from the server’s map', () {
+    test(
+      'a kids’ map: units say their names, lessons show pictures (N-32)',
+      () {
+        final home = _home(map: 'app_map_kids');
+        final animals = home.currentUnit!;
+
+        expect(
+          animals.titleAudioUrl,
+          endsWith('/01a277bc-98d7-774f-bab3-9f47e6a156d7.mp3'),
+        );
+        expect(
+          home.units[1].titleAudioUrl,
+          endsWith('/01a277bc-9dd6-7f2c-82d5-5d7505e105e2.mp3'),
+        );
+        expect(
+          animals.lessons.map((l) => l.base.imageUrl),
+          everyElement(isNotNull),
+        );
+        // «درسك التالي» is the map's next lesson, with its picture.
+        final next = animals.lessons[animals.currentLesson];
+        expect(next.id, _data('app_map_kids')['nextLessonId']);
+        expect(
+          next.base.imageUrl,
+          endsWith('/01a277bc-9b35-703e-85e8-323bb241e74e.webp'),
+        );
+      },
+    );
+
+    test('a learner’s map shows neither, though the server sends them', () {
+      final home = _home(
+        change: (map) {
+          for (final unit in mapUnits(map)) {
+            unit['nameAudioUrl'] = 'https://example.com/name.mp3';
+            for (final lesson in unit['lessons']! as List) {
+              (lesson as Map<String, Object?>)['pictureUrl'] =
+                  'https://example.com/picture.webp';
+            }
+          }
+        },
+      );
+
+      expect(home.units.map((u) => u.titleAudioUrl), everyElement(isNull));
+      expect(
+        home.currentUnit!.lessons.map((l) => l.base.imageUrl),
+        everyElement(isNull),
+      );
+    });
+
     test('a kids’ unit’s stars: its lessons’ over all of them (B-36)', () {
       final home = _home(map: 'app_map_kids', change: _played);
 
@@ -566,6 +614,25 @@ void main() {
         (true, 10),
         (false, 0),
       ]);
+    });
+
+    test('a kids’ unit says its name and shows its lessons’ pictures', () {
+      final animals = unit(
+        '01a1f250-15db-7d0d-a61e-be2b3daf4ac9',
+        map: 'app_map_kids',
+      );
+
+      expect(
+        animals.titleAudioUrl,
+        endsWith('/01a277bc-98d7-774f-bab3-9f47e6a156d7.mp3'),
+      );
+      expect(animals.lessons.map((l) => l.imageUrl?.split('/').last), [
+        '01a277bc-9b35-703e-85e8-323bb241e74e.webp',
+        '01a277bc-9d10-7739-b9d4-148e0e2334ae.webp',
+        '01a277bc-9d63-7de7-aa60-23566d26bd94.webp',
+      ]);
+      expect(unit(_unit1).titleAudioUrl, isNull);
+      expect(unit(_unit1).lessons.map((l) => l.imageUrl), everyElement(isNull));
     });
 
     test('its place, its grammar and its lessons', () {

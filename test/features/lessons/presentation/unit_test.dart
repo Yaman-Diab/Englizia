@@ -1,9 +1,12 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_remote_data_source.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
+import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
 import 'package:englizia/features/lessons/presentation/unit/cubit/unit_cubit.dart';
 import 'package:englizia/features/lessons/presentation/unit/pages/unit_page.dart';
 import 'package:englizia/features/lessons/presentation/unit/widgets/kid_unit_grid.dart';
@@ -320,6 +323,44 @@ void main() {
       expect(opened, hasLength(1));
       expect(player.loaded.last, endsWith('dog_title.mp3'));
       await settle(tester);
+    });
+
+    testWidgets('kids: a card with no picture shows its kind; half stars', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      const lesson = UnitLesson(
+        id: 'l',
+        kind: LessonKind.grammarVideo,
+        title: 'Pets',
+        done: true,
+        starHalves: 7,
+      );
+      await tester.pumpLocalized(
+        SingleChildScrollView(
+          child: KidUnitGrid(
+            plan: const UnitPlan(
+              id: 'u',
+              number: 1,
+              title: 'الحيوانات',
+              kids: true,
+              lessons: [lesson],
+            ),
+            status: (_) => UnitLessonStatus.done,
+            available: (_) => true,
+            onPressed: (_) {},
+          ),
+        ),
+      );
+
+      final kind = lessonKindIcon(LessonKind.grammarVideo);
+      expect(
+        find.byWidgetPredicate((w) => w is AppIconView && w.icon == kind),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('3 نجوم ونصف')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      handle.dispose();
     });
 
     testWidgets('offline: the band, and the lessons not kept dimmed', (

@@ -263,9 +263,15 @@ Map<String, Object?> homeFromServer({
           },
           'bookPages': ?unit.readMap('bookPages'),
           if (kids) 'starHalves': unitHalves(unit),
+          // Said aloud by the guide, in kids' tracks only (N-32).
+          if (kids) 'titleAudio': ?unit.readString('nameAudioUrl'),
           'lockedBy': ?(ordered ? lockedByFromMap(units, i) : null),
           if (i == current)
-            'lessons': lessonsFromMap(unit, ai: aiConversations(map))
+            'lessons': lessonsFromMap(
+              unit,
+              ai: aiConversations(map),
+              kids: kids,
+            )
           else if (unit.readString('state') == 'locked')
             'preview': {
               'goal': [

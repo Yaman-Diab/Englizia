@@ -246,7 +246,12 @@ class IslandBanner extends StatelessWidget {
     return Container(
       height: kidHeight,
       constraints: BoxConstraints(maxWidth: _maxWidth(context)),
-      padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 16, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        unit.titleAudioUrl == null ? 16 : 4,
+        0,
+        16,
+        0,
+      ),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(color: context.scheme.outline),
@@ -255,41 +260,44 @@ class IslandBanner extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            button: true,
-            label: 'home_listen_unit'.tr(
-              namedArgs: {'ar': unit.title, 'en': en},
-            ),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onListen,
-              child: AnimatedContainer(
-                duration: AppMotion.resolve(context, AppMotion.bubbleIn),
-                curve: AppMotion.out,
-                width: AppSizes.kidsMinTapTarget,
-                height: AppSizes.kidsMinTapTarget,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colors.info.fill,
-                  boxShadow: [
-                    BoxShadow(
-                      color: speaking
-                          ? colors.info.surface
-                          : colors.info.surface.withValues(alpha: 0),
-                      spreadRadius: speaking ? 4 : 0,
-                    ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: AppIconView(
-                  AppIcon.volume,
-                  color: colors.surface,
-                  size: 26,
+          // No recording, no speaker (N-32).
+          if (unit.titleAudioUrl != null) ...[
+            Semantics(
+              button: true,
+              label: 'home_listen_unit'.tr(
+                namedArgs: {'ar': unit.title, 'en': en},
+              ),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onListen,
+                child: AnimatedContainer(
+                  duration: AppMotion.resolve(context, AppMotion.bubbleIn),
+                  curve: AppMotion.out,
+                  width: AppSizes.kidsMinTapTarget,
+                  height: AppSizes.kidsMinTapTarget,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colors.info.fill,
+                    boxShadow: [
+                      BoxShadow(
+                        color: speaking
+                            ? colors.info.surface
+                            : colors.info.surface.withValues(alpha: 0),
+                        spreadRadius: speaking ? 4 : 0,
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: AppIconView(
+                    AppIcon.volume,
+                    color: colors.surface,
+                    size: 26,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
+            const SizedBox(width: 10),
+          ],
           Flexible(
             child: Semantics(
               button: true,
