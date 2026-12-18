@@ -94,7 +94,7 @@ Map<String, Object?>? serverAnswerOf(
   // A text's questions go together: one's choice alone is no answer.
   ('reading', final ReadingDraft d) => {'choices': d.optionIds},
   ('speakAnswer', final SpokenDraft d) => {
-    'text': _cut(d.text),
+    'text': _cut(d.text, most: _maxSpoken),
     'typed': d.typed,
   },
   ('repeatSentence' || 'shadowing' || 'speakAnswer', SkippedDraft()) => {
@@ -104,11 +104,14 @@ Map<String, Object?>? serverAnswerOf(
 };
 
 /// The longest typed answer the server takes.
-// ASSUMPTION(api): a spoken answer's is the same; the spec gives none.
-const _maxText = 200;
+const _maxTyped = 200;
 
-String _cut(String text) =>
-    text.length > _maxText ? text.substring(0, _maxText) : text;
+/// The longest text of a spoken answer the server takes (the backend,
+/// 2026-12-17).
+const _maxSpoken = 300;
+
+String _cut(String text, {int most = _maxTyped}) =>
+    text.length > most ? text.substring(0, most) : text;
 
 /// The word by its place in the sentence, and its correction by its id; null
 /// when either isn't the question's.

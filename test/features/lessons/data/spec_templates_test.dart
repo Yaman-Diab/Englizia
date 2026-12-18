@@ -302,10 +302,15 @@ void main() {
       expect(answer(readingId, const ChoiceDraft('r1')), isNull);
     });
 
-    test('is no longer than the server takes', () {
-      final sent = answer(speakId, SpokenDraft('a' * 250))! as Map;
+    test('is no longer than the server takes: 300 letters said, 200 '
+        'typed elsewhere', () {
+      final said = answer(speakId, SpokenDraft('a' * 250))! as Map;
+      final tooLong = answer(speakId, SpokenDraft('a' * 350))! as Map;
 
-      expect('${sent['text']}', hasLength(200));
+      expect('${said['text']}', hasLength(250));
+      expect('${tooLong['text']}', hasLength(300));
+      final typed = answer(translationId, TextDraft('a' * 250))! as Map;
+      expect('${typed['text']}', hasLength(200));
     });
   });
 
