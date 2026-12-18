@@ -40,6 +40,9 @@ Cloud Messaging, and the Push Notifications capability with Background Modes →
 Without `key.properties`, release builds are signed with the debug key — fine locally, rejected by the Play Store.
 
 ## iOS (needs a Mac — do one build in week one)
+- The minimum is iOS 15 (ADR 26): `IPHONEOS_DEPLOYMENT_TARGET` and `ios/Podfile` say 15.0. Don't lower either; Firebase's iOS SDK refuses it.
+- First build: `flutter build ios --no-codesign --dart-define-from-file=env/dev.json`, then commit what `pod install` changed (`Podfile.lock`, the project file).
+- Capabilities, with the Apple team (STATUS D-166): Push Notifications, Sign in with Apple, Associated Domains (`applinks:engleazia.com`), and the APNs key in Firebase.
 - Localized home-screen name: add `InfoPlist.strings` to the Runner target in Xcode with
   `CFBundleDisplayName = "إنجليزيا";` (ar) and `"Engleazia"` (en). `CFBundleLocalizations` is already set.
 - Check every permission purpose string (microphone for shadowing/conversation from v0.4).
