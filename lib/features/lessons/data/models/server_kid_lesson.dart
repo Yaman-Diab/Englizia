@@ -24,6 +24,7 @@ Map<String, Object?>? kidsFromServer(
     'grammar_video' => [?_letter(content.readMap('letterCard'), url)],
     'vocabulary' => _words(content, url),
     'interactive_text' => [?_story(content, url)],
+    'interactive_video' => [?_song(content, url)],
     _ => const <Map<String, Object?>>[],
   };
   final steps = [
@@ -114,6 +115,43 @@ List<Map<String, Object?>> _words(
         },
       },
 ];
+
+/// «أنشودة»: a kids' interactive video is its song, each sentence a line
+/// lit word by word on the video's clock, its still in the video's place.
+/// The video itself has no address in the lesson: the kids' screen asks for
+/// it as it plays, as the learners' player does. None with no timed word.
+Map<String, Object?>? _song(
+  Map<String, Object?> content,
+  String? Function(String?) url,
+) {
+  final media = content.readMap('media');
+  final lines = [
+    for (final sentence in content.readList('sentences') ?? const <Object?>[])
+      if (sentence is Map)
+        [
+          for (final token
+              in sentence.cast<String, Object?>().readList('tokens') ??
+                  const <Object?>[])
+            if (token is Map)
+              if (token.cast<String, Object?>() case final token
+                  when token.readInt('startMs') != null)
+                {
+                  'text': token.readString('text'),
+                  'startMs': token.readInt('startMs'),
+                },
+        ],
+  ].where((line) => line.isNotEmpty).toList();
+  if (lines.isEmpty) return null;
+  return {
+    'kind': 'song',
+    'id': 'song',
+    'videoMs': ?media?.readInt('durationMs'),
+    'poster': ?url(media?.readString('posterMediaId')),
+    'lines': [
+      for (final words in lines) {'words': words},
+    ],
+  };
+}
 
 /// «قصة مصوّرة» (question 5): a page for each sentence, its picture, its
 /// stretch of the lesson's one sound, and its words lit by their times. A

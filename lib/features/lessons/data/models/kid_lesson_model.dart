@@ -100,6 +100,7 @@ KidLesson? kidLessonFromJson(Map<String, Object?> lesson) {
             for (final image in map.readList('pictures') ?? const <Object?>[])
               if (image is String) image,
           ],
+          poster: map.readString('poster'),
           lines: [
             for (final line in map.readList('lines') ?? const <Object?>[])
               _timed(asJsonMap(line).readList('words')),

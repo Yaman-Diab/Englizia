@@ -124,11 +124,46 @@ void main() {
       expect(kids.words, isEmpty);
     });
 
-    test('a rule’s card, a song and a dialogue aren’t drawn there yet: '
-        'their questions are', () {
+    test('the song: each sentence a line lit word by word, its still in '
+        'the video’s place', () {
+      final json = _data('app_lesson_kids_song');
+      final lesson = _lesson('app_lesson_kids_song');
+      final song = lesson.kids!.steps.first as KidSongStep;
+      final sentences = json.readMap('content')!.readList('sentences')!;
+
+      expect(song.videoUrl, isNull, reason: 'asked for as it plays');
+      expect(song.videoLength, const Duration(milliseconds: 12444));
+      expect(song.pictures, isEmpty);
+      expect(
+        song.poster,
+        _media(
+          json,
+          json
+              .readMap('content')!
+              .readMap('media')!
+              .readString('posterMediaId')!,
+        ),
+      );
+      expect(song.lines, hasLength(sentences.length));
+      expect(song.lines.first.map((w) => w.text), [
+        'The',
+        'sun',
+        'is',
+        'yellow.',
+      ]);
+      expect(song.lines.first.first.start, const Duration(milliseconds: 300));
+      expect(song.lines[1].first.start, const Duration(milliseconds: 3311));
+      expect(lesson.reader?.video, isNotNull, reason: 'the video it plays');
+      expect(
+        lesson.kids!.steps.skip(1).map((s) => s.id),
+        lesson.exercises.map((e) => e.id),
+      );
+    });
+
+    test('a rule’s card and a dialogue aren’t drawn there yet: their '
+        'questions are', () {
       for (final name in [
         'app_lesson_kids_grammar',
-        'app_lesson_kids_song',
         'app_lesson_kids_dialogue',
       ]) {
         final lesson = _lesson(name);

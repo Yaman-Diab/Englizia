@@ -129,10 +129,12 @@ extension KidMediaSteps on KidLessonCubit {
 
   void closeMarked() => _setStory(state.story.copyWith(opened: () => null));
 
-  /// The song from its start, at its speed.
+  /// The song from its start, at its speed. A song of the server's asks for
+  /// its video's address now; one that can't be had ends the song, so the
+  /// child goes on.
   Future<void> playSong() async {
     final step = state.current;
-    if (step is! KidSongStep || step.videoUrl == null) return;
+    if (step is! KidSongStep) return;
     _hush();
     _setSong(
       state.song.copyWith(
@@ -142,9 +144,22 @@ extension KidMediaSteps on KidLessonCubit {
         progress: 0,
       ),
     );
+    final url = step.videoUrl ?? await _serverVideo();
+    if (isClosed || state.current != step) return;
+    if (url == null) {
+      _setSong(state.song.copyWith(status: KidVideoStatus.done, progress: 1));
+      return;
+    }
     await _videoChanges?.cancel();
     _videoChanges = _video.changes.listen((shot) => _onSong(shot, step));
-    await _video.open(step.videoUrl!, speed: state.song.speed);
+    await _video.open(url, speed: state.song.speed);
+  }
+
+  /// The lesson's own video, asked of the server in the quality chosen.
+  Future<String?> _serverVideo() async {
+    final video = state.lesson?.reader?.video?.video;
+    if (video == null) return null;
+    return _lessons.videoUrl(lessonId, video, _lessons.videoQuality);
   }
 
   void _onSong(VideoSnapshot shot, KidSongStep step) {

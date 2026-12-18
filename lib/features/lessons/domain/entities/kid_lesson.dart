@@ -191,6 +191,7 @@ final class KidSongStep extends KidStep {
     this.videoUrl,
     this.videoLength,
     this.pictures = const [],
+    this.poster,
   });
 
   /// Each line's words, timed on the video.
@@ -200,6 +201,9 @@ final class KidSongStep extends KidStep {
 
   /// What shows in the video's place before it plays.
   final List<String> pictures;
+
+  /// The video's own still, filling its place behind [pictures].
+  final String? poster;
 
   /// The panel's default (S §13.3), and the normal speed beside it.
   static const slow = .75;
@@ -213,6 +217,7 @@ final class KidSongStep extends KidStep {
     videoUrl,
     videoLength,
     pictures,
+    poster,
   ];
 }
 

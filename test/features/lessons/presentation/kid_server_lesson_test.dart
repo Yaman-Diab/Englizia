@@ -6,11 +6,13 @@ import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/design_system/widgets/blank_sentence.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/kids/pages/kid_lesson_page.dart';
+import 'package:englizia/features/lessons/presentation/kids/widgets/kid_media_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,23 +37,26 @@ void main() {
 
   late FakeLessonRepository lessons;
   late FakeClipPlayer player;
+  late FakeVideoEngine video;
 
   void open(String name) {
     final lesson = _lesson(name);
     lessons = FakeLessonRepository(exercises: lesson.exercises)
-      ..kids = lesson.kids;
+      ..kids = lesson.kids
+      ..reader = lesson.reader;
   }
 
   setUp(() {
     open('app_lesson_kids_letter');
     player = FakeClipPlayer(length: _clip);
+    video = FakeVideoEngine();
   });
 
   KidLessonCubit cubit() => KidLessonCubit(
     lessons,
     player,
     FakeSoundPlayer(),
-    FakeVideoEngine(),
+    video,
     lessonId: 'les_kid',
   );
 
@@ -118,6 +123,36 @@ void main() {
         const Duration(milliseconds: 4774),
       ));
     });
+
+    test('the song asks for its video as it plays, slower first', () async {
+      open('app_lesson_kids_song');
+      final subject = cubit();
+      addTearDown(subject.close);
+      await subject.start();
+      expect(subject.state.current, isA<KidSongStep>());
+
+      await subject.playSong();
+
+      expect(video.opened.single.url, lessons.videoLink);
+      expect(video.opened.single.speed, KidSongStep.slow);
+      expect(subject.state.song.status, KidVideoStatus.playing);
+    });
+
+    test(
+      'a song whose video can\'t be had ends, so the child goes on',
+      () async {
+        open('app_lesson_kids_song');
+        lessons.videoLink = null;
+        final subject = cubit();
+        addTearDown(subject.close);
+        await subject.start();
+
+        await subject.playSong();
+
+        expect(video.opened, isEmpty);
+        expect(subject.state.song.status, KidVideoStatus.done);
+      },
+    );
   });
 
   group('the page', () {
@@ -210,6 +245,36 @@ void main() {
       expect(subject.state.stage, KidStage.done);
       // The stars fill.
       await tester.settleFrames();
+      expect(tester.takeException(), isNull);
+    });
+
+    testLayouts('the song: its still, played, and sung word by word', (
+      tester,
+      layout,
+    ) async {
+      open('app_lesson_kids_song');
+      final subject = await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      final song = subject.state.current! as KidSongStep;
+      expect(find.byType(KidSongScreen), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is Image && widget.fit == BoxFit.cover,
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.bySemanticsLabel('kid_play_song'.tr()));
+      await tester.settleFrames();
+      video.report(VideoSnapshot(position: song.lines[1][1].start));
+      await tester.settleFrames();
+
+      expect(subject.state.song.status, KidVideoStatus.playing);
+      expect((subject.state.song.line, subject.state.song.word), (1, 1));
       expect(tester.takeException(), isNull);
     });
   });

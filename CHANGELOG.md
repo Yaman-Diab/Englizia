@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A kids' song of the server's plays on the kids' song screen: its video asked for as the child presses play, at 0.75 first, its still in the video's place, and each line lit word by word.
 - A child's map shows each lesson's picture and the guide says each unit's name, as the team puts them in the panel; a lesson with no picture shows its kind, and a unit with no recording has no speaker.
 - A kids' lesson of the server's opens on the kids' screens: the letter's card, the word cards, the story told from its one sound, and its choosing and matching questions; a written question shows its words.
 - «اشرح لي» under a reading text: a wrong answer to its last question explains the whole text, with the reason and another example.
