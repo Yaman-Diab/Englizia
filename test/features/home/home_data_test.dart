@@ -139,7 +139,7 @@ void main() {
       expect(home.kids, isTrue);
       expect(home.learner.stars, 14);
       expect(home.learner.firstName, 'ليان');
-      expect(home.units.map((u) => u.stars), [5, 4, 2, 0, 0, 0, 0, 0]);
+      expect(home.units.map((u) => u.starHalves), [10, 7, 4, 0, 0, 0, 0, 0]);
       expect(home.units[2].titleEn, 'Colors');
       expect(home.units[2].titleAudioUrl, isNotNull);
       final lessons = home.currentUnit!.lessons;

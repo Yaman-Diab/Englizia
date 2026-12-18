@@ -117,7 +117,7 @@ class CompactIsland extends StatelessWidget {
               namedArgs: {
                 'number': number,
                 'name': unit.title,
-                'stars': 'home_stars_of_five'.plural(unit.stars ?? 0),
+                'stars': starsOfFive(unit.starHalves ?? 0),
               },
             )
           : 'home_isle_done_semantics'.tr(
@@ -314,7 +314,6 @@ class _Labels extends StatelessWidget {
   static const _gap = 4.0;
   static const _star = 14.0;
   static const _starGap = 2.0;
-  static const _stars = 5;
 
   @override
   Widget build(BuildContext context) {
@@ -354,15 +353,7 @@ class _Labels extends StatelessWidget {
         ],
         if (kids && done) ...[
           const SizedBox(height: _gap),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < _stars; i++) ...[
-                if (i > 0) const SizedBox(width: _starGap),
-                KidStar(size: _star, filled: i < (unit.stars ?? 0)),
-              ],
-            ],
-          ),
+          KidStarRow(halves: unit.starHalves ?? 0, size: _star, gap: _starGap),
         ],
         if (!kids && done) ...[const SizedBox(height: _gap), const _RedoChip()],
         if (!kids && !done) ...[

@@ -262,6 +262,7 @@ Map<String, Object?> homeFromServer({
             _ => 'locked',
           },
           'bookPages': ?unit.readMap('bookPages'),
+          if (kids) 'starHalves': unitHalves(unit),
           'lockedBy': ?(ordered ? lockedByFromMap(units, i) : null),
           if (i == current)
             'lessons': lessonsFromMap(unit, ai: aiConversations(map))

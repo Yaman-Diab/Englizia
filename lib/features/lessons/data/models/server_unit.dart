@@ -1,4 +1,5 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/kid_stars.dart';
 
 /// The level's map as the server sends it (`LevelMapDto`, docs/api/home.md),
 /// put in the shapes the app's readers take: a unit's screen here, and home
@@ -46,7 +47,32 @@ Map<String, Object?> lessonFromMap(
   'minutes': ?lesson.readInt('minutes'),
   'page': ?lesson.readMap('bookPages')?.readInt('from'),
   'done': lesson.readString('state') == 'completed',
+  'starHalves': lessonHalves(lesson),
 };
+
+/// A lesson's stars in halves (B-36), from its best run: none until it is
+/// finished. Shown in kids' tracks only.
+int lessonHalves(Map<String, Object?> lesson) {
+  if (lesson.readString('state') != 'completed') return 0;
+  // ASSUMPTION(api): a finished lesson has its best run; without one, the
+  // least a finished lesson earns (docs/api/home.md).
+  final best = lesson.readMap('best');
+  if (best == null) return 2;
+  return KidStars.lesson(
+    firstTry: best.readInt('firstTryCorrect') ?? 0,
+    questions: best.readInt('questionCount') ?? 0,
+  );
+}
+
+/// A unit's stars in halves: its lessons' over the lessons on its map, the
+/// test not among them.
+int unitHalves(Map<String, Object?> unit) {
+  final lessons = [
+    for (final lesson in unit.readList('lessons') ?? const <Object?>[])
+      if (lesson is Map) lesson.cast<String, Object?>(),
+  ];
+  return KidStars.unit(lessons.map(lessonHalves), lessons.length);
+}
 
 /// A unit's lessons in their order, and its test last when it has one
 /// published: the lighthouse, which opens the test (B-33b). With [test]

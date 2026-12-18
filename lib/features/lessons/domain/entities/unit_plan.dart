@@ -39,7 +39,7 @@ final class UnitLesson extends Equatable {
     this.minutes,
     this.page,
     this.done = false,
-    this.stars = 0,
+    this.starHalves = 0,
     this.imageUrl,
     this.audioUrl,
     this.scenarioId,
@@ -59,8 +59,8 @@ final class UnitLesson extends Equatable {
   final int? page;
   final bool done;
 
-  /// Kids: the stars it earned, out of five.
-  final int stars;
+  /// Kids: its best run's stars in halves (0–10, B-36), none until done.
+  final int starHalves;
 
   /// Kids: its card's picture, and its name said aloud.
   final String? imageUrl;
@@ -85,7 +85,7 @@ final class UnitLesson extends Equatable {
     minutes: minutes,
     page: page,
     done: done || phone.done,
-    stars: stars,
+    starHalves: starHalves,
     imageUrl: imageUrl,
     audioUrl: audioUrl,
     scenarioId: scenarioId,
@@ -103,7 +103,7 @@ final class UnitLesson extends Equatable {
     minutes,
     page,
     done,
-    stars,
+    starHalves,
     imageUrl,
     audioUrl,
     scenarioId,

@@ -41,6 +41,19 @@ const _unit2 = '01a1f24f-f52a-7be8-b2e8-eacf638e789f';
 const _lesson1 = '01a1f24f-eec9-7d31-8c4b-624e894c7858';
 const _lesson2 = '01a1f24f-f304-732f-bcc9-59276e455482';
 
+/// The kids' map with the first unit's first two lessons played: 7 of 10
+/// right the first time (3.5 stars), then all 4 (5 stars).
+void _played(Map<String, Object?> map) {
+  final lessons =
+      (map['units']! as List).cast<Map<String, Object?>>()[0]['lessons']!
+          as List;
+  for (final (i, best) in [(7, 10), (4, 4)].indexed) {
+    (lessons[i] as Map<String, Object?>)
+      ..['state'] = 'completed'
+      ..['best'] = {'firstTryCorrect': best.$1, 'questionCount': best.$2};
+  }
+}
+
 HomeSnapshot _home({
   String map = 'app_map_in_progress',
   void Function(Map<String, Object?> map)? change,
@@ -67,6 +80,18 @@ HomeSnapshot _home({
 
 void main() {
   group('home from the server’s map', () {
+    test('a kids’ unit’s stars: its lessons’ over all of them (B-36)', () {
+      final home = _home(map: 'app_map_kids', change: _played);
+
+      // (7 + 10 + 0) ~/ 3 = 5 halves: two stars and a half.
+      expect(home.units.map((u) => u.starHalves), [5, 0]);
+      expect(
+        _home().units.map((u) => u.starHalves),
+        everyElement(isNull),
+        reason: 'stars are a child’s only',
+      );
+    });
+
     test('the learner, the track and the level', () {
       final home = _home();
 
@@ -528,6 +553,20 @@ void main() {
         ]);
       },
     );
+
+    test('a kids’ unit: each lesson’s stars from its best run', () {
+      final map = _data('app_map_kids');
+      _played(map);
+      final animals = UnitPlanModel(
+        unitFromMap(map, '01a1f250-15db-7d0d-a61e-be2b3daf4ac9')!,
+      ).toEntity();
+
+      expect(animals.lessons.map((l) => (l.done, l.starHalves)), [
+        (true, 7),
+        (true, 10),
+        (false, 0),
+      ]);
+    });
 
     test('its place, its grammar and its lessons', () {
       final first = unit(_unit1);

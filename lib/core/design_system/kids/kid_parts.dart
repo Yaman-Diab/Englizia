@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/media/kept_media.dart';
+import 'package:englizia/core/progress/kid_stars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -15,17 +16,20 @@ import 'package:flutter_svg/flutter_svg.dart';
 const kidRadius = 20.0;
 
 /// A star of the kids' designs: [filled] in the reward color, or an empty one
-/// to fill; [outlined] rides on colored ground, as the bar's does.
+/// to fill; [half] fills its start half only, mirrored by the text direction.
+/// [outlined] rides on colored ground, as the bar's does.
 class KidStar extends StatelessWidget {
   const KidStar({
     required this.size,
     this.filled = true,
+    this.half = false,
     this.outlined = false,
     super.key,
   });
 
   final double size;
   final bool filled;
+  final bool half;
   final bool outlined;
 
   static const _path =
@@ -35,8 +39,7 @@ class KidStar extends StatelessWidget {
   static String _hex(Color color) =>
       '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _drawn(BuildContext context, {required bool filled}) {
     final colors = context.colors;
     final fill = filled ? colors.reward.fill : colors.surface;
     final stroke = outlined
@@ -45,16 +48,64 @@ class KidStar extends StatelessWidget {
         ? colors.reward.fill
         : colors.border;
     final width = outlined ? 2.2 : (filled ? 1.2 : 1.6);
-    return ExcludeSemantics(
-      child: SvgPicture.string(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 26 26">'
-        '<path d="$_path" fill="${_hex(fill)}" stroke="${_hex(stroke)}" '
-        'stroke-width="$width" stroke-linejoin="round"/></svg>',
-        width: size,
-        height: size,
-      ),
+    return SvgPicture.string(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 26 26">'
+      '<path d="$_path" fill="${_hex(fill)}" stroke="${_hex(stroke)}" '
+      'stroke-width="$width" stroke-linejoin="round"/></svg>',
+      width: size,
+      height: size,
     );
   }
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: half
+        ? Stack(
+            children: [
+              _drawn(context, filled: false),
+              ClipRect(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: .5,
+                  child: _drawn(context, filled: true),
+                ),
+              ),
+            ],
+          )
+        : _drawn(context, filled: filled),
+  );
+}
+
+/// A row of five stars showing [halves] (0–10) of them: whole ones from the
+/// start, then a half. Decorative: a caller says the count in words.
+class KidStarRow extends StatelessWidget {
+  const KidStarRow({
+    required this.halves,
+    required this.size,
+    this.gap = AppSpacing.xxs,
+    super.key,
+  });
+
+  final int halves;
+  final double size;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < KidStars.count; i++) ...[
+          if (i > 0) SizedBox(width: gap),
+          switch (KidStars.fillOf(i, halves)) {
+            KidStarFill.full => KidStar(size: size),
+            KidStarFill.half => KidStar(size: size, half: true),
+            KidStarFill.empty => KidStar(size: size, filled: false),
+          },
+        ],
+      ],
+    ),
+  );
 }
 
 /// A word's picture: from the server, or a bundled file in mock mode.

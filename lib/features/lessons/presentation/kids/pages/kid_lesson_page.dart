@@ -14,6 +14,7 @@ import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/blank_sentence.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
+import 'package:englizia/core/progress/kid_stars.dart';
 import 'package:englizia/core/security/protected_video.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
@@ -995,8 +996,8 @@ class _Match extends StatelessWidget {
   }
 }
 
-/// The lesson's end: the guide dancing, five stars filling one by one, the
-/// lesson's words, and «العب مرة أخرى» and «التالي» as icons.
+/// The lesson's end: the guide dancing, this run's stars filling one by one
+/// (a half last), the lesson's words, and «العب مرة أخرى» and «التالي» as icons.
 class _Done extends StatelessWidget {
   const _Done({required this.state, required this.onNext});
 
@@ -1007,6 +1008,23 @@ class _Done extends StatelessWidget {
   static const _star = 52.0;
   static const _thumb = 48.0;
   static const _sway = .12;
+
+  /// A star as it fills: popping in, or still with reduced motion.
+  static Widget _filling(KidStarFill fill, {required bool reduce}) {
+    final star = KidStar(
+      size: _star,
+      filled: fill != KidStarFill.empty,
+      half: fill == KidStarFill.half,
+    );
+    return fill == KidStarFill.empty || reduce
+        ? star
+        : star.animate().scaleXY(
+            begin: .4,
+            end: 1,
+            duration: AppMotion.kidStarFill,
+            curve: AppMotion.overshoot,
+          );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1031,27 +1049,24 @@ class _Done extends StatelessWidget {
               .moveX(begin: -AppSpacing.sm, end: AppSpacing.sm),
         const SizedBox(height: AppSpacing.xxl - AppSpacing.xs),
         Semantics(
-          label: 'kid_stars'.plural(
-            state.stars,
-            namedArgs: {'total': '${KidLessonCubit.starCount}'},
-          ),
+          label: state.earned.isOdd
+              ? 'kid_stars_half'.plural(
+                  state.earned ~/ 2,
+                  namedArgs: {'total': '${KidStars.count}'},
+                )
+              : 'kid_stars'.plural(
+                  state.earned ~/ 2,
+                  namedArgs: {'total': '${KidStars.count}'},
+                ),
           excludeSemantics: true,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (var star = 0; star < KidLessonCubit.starCount; star++) ...[
+                for (var star = 0; star < KidStars.count; star++) ...[
                   if (star > 0) const SizedBox(width: AppSpacing.sm),
-                  if (star < state.stars && !reduce)
-                    const KidStar(size: _star).animate().scaleXY(
-                      begin: .4,
-                      end: 1,
-                      duration: AppMotion.kidStarFill,
-                      curve: AppMotion.overshoot,
-                    )
-                  else
-                    KidStar(size: _star, filled: star < state.stars),
+                  _filling(KidStars.fillOf(star, state.halves), reduce: reduce),
                 ],
               ],
             ),

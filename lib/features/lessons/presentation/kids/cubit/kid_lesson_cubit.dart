@@ -5,6 +5,7 @@ import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/audio/clip_player.dart';
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/progress/kid_stars.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
@@ -173,7 +174,8 @@ final class KidLessonState extends Equatable {
     this.wordFlash,
     this.video = KidVideoStatus.idle,
     this.videoProgress = 0,
-    this.stars = 0,
+    this.earned = 0,
+    this.halves = 0,
     this.won = 0,
     this.wonFrom,
     this.story = const KidStoryView(),
@@ -213,8 +215,10 @@ final class KidLessonState extends Equatable {
   final KidVideoStatus video;
   final double videoProgress;
 
-  /// The lesson's end: how many of its five stars are filled.
-  final int stars;
+  /// The lesson's end: the halves of its five stars this run earned
+  /// (B-36), graded here, and those filled so far.
+  final int earned;
+  final int halves;
 
   /// Right answers so far, and the card the last one was: a star flies from
   /// it to the bar.
@@ -267,7 +271,7 @@ final class KidLessonState extends Equatable {
     String? Function()? wordFlash,
     KidVideoStatus? video,
     double? videoProgress,
-    int? stars,
+    int? halves,
     int? won,
     String? wonFrom,
     KidStoryView? story,
@@ -292,7 +296,8 @@ final class KidLessonState extends Equatable {
     wordFlash: wordFlash != null ? wordFlash() : this.wordFlash,
     video: video ?? this.video,
     videoProgress: videoProgress ?? this.videoProgress,
-    stars: stars ?? this.stars,
+    earned: earned,
+    halves: halves ?? this.halves,
     won: won ?? this.won,
     wonFrom: wonFrom ?? this.wonFrom,
     story: story ?? this.story,
@@ -320,7 +325,8 @@ final class KidLessonState extends Equatable {
     wordFlash,
     video,
     videoProgress,
-    stars,
+    earned,
+    halves,
     won,
     wonFrom,
     story,
@@ -355,7 +361,6 @@ class KidLessonCubit extends Cubit<KidLessonState> {
   static const pairHold = Duration(milliseconds: 1300);
   static const firstStar = Duration(milliseconds: 500);
   static const starGap = Duration(milliseconds: 420);
-  static const starCount = 5;
 
   /// Where the media screens' stars fly from.
   static const storyCard = 'story';
@@ -717,6 +722,12 @@ class KidLessonCubit extends Cubit<KidLessonState> {
   }
 
   void _finish() {
+    final lesson = state.lesson!;
+    final questions = lesson.kids!.steps.whereType<KidQuestionStep>().length;
+    final earned = KidStars.lesson(
+      firstTry: _rightFirstTime,
+      questions: questions,
+    );
     emit(
       KidLessonState(
         stage: KidStage.done,
@@ -724,10 +735,9 @@ class KidLessonCubit extends Cubit<KidLessonState> {
         step: state.stepCount,
         progress: state.stepCount,
         mood: KidMood.happy,
+        earned: earned,
       ),
     );
-    final lesson = state.lesson!;
-    final questions = lesson.kids!.steps.whereType<KidQuestionStep>().length;
     unawaited(
       _lessons.completeLesson(
         LessonSummary(
@@ -741,16 +751,17 @@ class KidLessonCubit extends Cubit<KidLessonState> {
         ),
       ),
     );
-    // One celebration for the five stars: one each would pile up, 420 ms
-    // apart under a sound twice as long.
+    // One celebration for the stars: one each would pile up, 420 ms apart
+    // under a sound twice as long. Whole stars fill, then the half.
     unawaited(_sounds.play(AppSound.lessonComplete));
-    for (var star = 1; star <= starCount; star++) {
+    final steps = (earned + 1) ~/ 2;
+    for (var star = 1; star <= steps; star++) {
       _later(firstStar + starGap * (star - 1), () {
-        emit(state.copyWith(stars: star));
+        emit(state.copyWith(halves: (star * 2).clamp(0, earned)));
       });
     }
     _later(
-      firstStar + starGap * starCount,
+      firstStar + starGap * steps,
       () => unawaited(_say(lesson.kids!.voice.done)),
     );
   }

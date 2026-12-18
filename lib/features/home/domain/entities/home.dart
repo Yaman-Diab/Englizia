@@ -295,7 +295,7 @@ final class HomeUnit extends Equatable {
     this.titleEn,
     this.coverUrl,
     this.bookPages,
-    this.stars,
+    this.starHalves,
     this.titleAudioUrl,
     this.lockedBy,
     this.preview,
@@ -314,8 +314,9 @@ final class HomeUnit extends Equatable {
   /// The unit's pages in the student's book (Emar).
   final ({int from, int to})? bookPages;
 
-  /// Kids: the stars the unit earned, out of five.
-  final int? stars;
+  /// Kids: the unit's stars in halves (0–10, B-36): the mean of its
+  /// lessons'.
+  final int? starHalves;
 
   /// Kids: the unit's name, said by the guide.
   final String? titleAudioUrl;
@@ -344,7 +345,7 @@ final class HomeUnit extends Equatable {
   HomeUnit copyWith({
     UnitLessonStatus? status,
     List<HomeLesson>? lessons,
-    int? stars,
+    int? starHalves,
   }) => HomeUnit(
     id: id,
     number: number,
@@ -353,7 +354,7 @@ final class HomeUnit extends Equatable {
     titleEn: titleEn,
     coverUrl: coverUrl,
     bookPages: bookPages,
-    stars: stars ?? this.stars,
+    starHalves: starHalves ?? this.starHalves,
     titleAudioUrl: titleAudioUrl,
     lockedBy: lockedBy,
     preview: preview,
@@ -369,7 +370,7 @@ final class HomeUnit extends Equatable {
     coverUrl,
     status,
     bookPages,
-    stars,
+    starHalves,
     titleAudioUrl,
     lockedBy,
     preview,

@@ -16,7 +16,7 @@
         "kind": "vocabulary",
         "title": "Animals",
         "done": true,
-        "stars": 5,
+        "starHalves": 10,
         "image": "assets/mock/lessons/kids/cow.svg",
         "audio": "https://example.com/mock/kids/cow_title.mp3"
       },
@@ -25,7 +25,7 @@
         "kind": "vocabulary",
         "title": "Farm song",
         "done": true,
-        "stars": 4,
+        "starHalves": 7,
         "image": "assets/mock/lessons/kids/duck.svg",
         "audio": "https://example.com/mock/kids/duck_title.mp3"
       },
@@ -34,7 +34,7 @@
         "kind": "vocabulary",
         "title": "My cat",
         "done": true,
-        "stars": 3,
+        "starHalves": 6,
         "image": "assets/mock/lessons/kids/cat.svg",
         "audio": "https://example.com/mock/kids/cat_title.mp3"
       },
@@ -43,7 +43,7 @@
         "kind": "vocabulary",
         "title": "Eggs",
         "done": false,
-        "stars": 0,
+        "starHalves": 0,
         "image": "assets/mock/lessons/kids/egg.svg",
         "audio": "https://example.com/mock/kids/egg_title.mp3"
       },
@@ -52,7 +52,7 @@
         "kind": "vocabulary",
         "title": "Hello!",
         "done": false,
-        "stars": 0,
+        "starHalves": 0,
         "image": "assets/mock/lessons/kids/bird.svg",
         "audio": "https://example.com/mock/kids/bird_title.mp3"
       },
@@ -61,7 +61,7 @@
         "kind": "vocabulary",
         "title": "Play",
         "done": false,
-        "stars": 0,
+        "starHalves": 0,
         "image": "assets/mock/lessons/kids/dog.svg",
         "audio": "https://example.com/mock/kids/dog_title.mp3"
       }

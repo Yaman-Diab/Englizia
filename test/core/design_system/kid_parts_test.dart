@@ -15,6 +15,49 @@ void _semanticTap(WidgetTester tester, String label) =>
 void main() {
   setUpAll(initLocalizationForTests);
 
+  group('a half star', () {
+    for (final (locale, start) in [
+      (const Locale('ar'), 'right'),
+      (const Locale('en'), 'left'),
+    ]) {
+      testWidgets(
+        'fills its start half: the $start one (${locale.languageCode})',
+        (tester) async {
+          await tester.pumpLocalized(
+            const Center(child: KidStar(size: 40, half: true)),
+            locale: locale,
+          );
+          final star = tester.getRect(find.byType(KidStar));
+          final filled = tester.getRect(find.byType(ClipRect).last);
+          expect(filled.width, 20);
+          expect(
+            start == 'right' ? filled.right : filled.left,
+            start == 'right' ? star.right : star.left,
+          );
+        },
+      );
+    }
+
+    testWidgets('a row of 3.5 draws three whole stars, a half, an empty one', (
+      tester,
+    ) async {
+      await tester.pumpLocalized(
+        const Center(child: KidStarRow(halves: 7, size: 20)),
+      );
+      final stars = tester.widgetList<KidStar>(find.byType(KidStar));
+      expect(
+        [for (final s in stars) (s.filled, s.half)],
+        [
+          (true, false),
+          (true, false),
+          (true, false),
+          (true, true),
+          (false, false),
+        ],
+      );
+    });
+  });
+
   group('a screen reader presses the kids\' buttons', () {
     testWidgets('a round button', (tester) async {
       final handle = tester.ensureSemantics();

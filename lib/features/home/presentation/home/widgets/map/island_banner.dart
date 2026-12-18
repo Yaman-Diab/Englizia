@@ -242,7 +242,7 @@ class IslandBanner extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final en = unit.titleEn ?? '';
-    final stars = unit.stars ?? 0;
+    final stars = unit.starHalves ?? 0;
     return Container(
       height: kidHeight,
       constraints: BoxConstraints(maxWidth: _maxWidth(context)),
@@ -297,7 +297,7 @@ class IslandBanner extends StatelessWidget {
                 namedArgs: {
                   'ar': unit.title,
                   'en': en,
-                  'stars': 'home_stars_of_five'.plural(stars),
+                  'stars': starsOfFive(stars),
                 },
               ),
               child: GestureDetector(
@@ -357,7 +357,7 @@ class IslandBanner extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.xxs),
-                        UnitStars(stars: stars, size: AppSizes.iconSm),
+                        KidStarRow(halves: stars, size: AppSizes.iconSm),
                       ],
                     ),
                   ),
@@ -426,27 +426,4 @@ class UnitMedal extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A unit's five stars: [stars] filled, the rest empty. Decorative.
-class UnitStars extends StatelessWidget {
-  const UnitStars({required this.stars, required this.size, super.key});
-
-  final int stars;
-  final double size;
-
-  static const count = 5;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.xxs),
-          KidStar(size: size, filled: i < stars),
-        ],
-      ],
-    ),
-  );
 }

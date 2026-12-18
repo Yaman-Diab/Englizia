@@ -1150,6 +1150,11 @@
     "one": "1 star of {total}",
     "other": "{} stars of {total}"
   },
+  "kid_stars_half": {
+    "zero": "Half a star of {total}",
+    "one": "1.5 stars of {total}",
+    "other": "{}.5 stars of {total}"
+  },
   "kid_again": "Play again",
   "kid_stay": "Stay",
   "kid_leave": "Leave",
@@ -1223,6 +1228,11 @@
     "zero": "no stars",
     "one": "1 star",
     "other": "{} stars"
+  },
+  "unit_kid_stars_half": {
+    "zero": "half a star",
+    "one": "1.5 stars",
+    "other": "{}.5 stars"
   },
   "unit_kid_semantics": "{name}, {status}",
   "foundation_try_unit": "Try the unit screen",
@@ -1651,6 +1661,11 @@
   "home_stars_of_five": {
     "one": "1 star of 5",
     "other": "{} stars of 5"
+  },
+  "home_stars_of_five_half": {
+    "zero": "half a star of 5",
+    "one": "1.5 stars of 5",
+    "other": "{}.5 stars of 5"
   },
   "home_bubble_next": "Your next lesson",
   "home_bubble_first": "Your first lesson",

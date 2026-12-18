@@ -1351,6 +1351,14 @@
     "many": "{} نجمة من {total}",
     "other": "{} نجمة من {total}"
   },
+  "kid_stars_half": {
+    "zero": "نصف نجمة من {total}",
+    "one": "نجمة ونصف من {total}",
+    "two": "نجمتان ونصف من {total}",
+    "few": "{} نجوم ونصف من {total}",
+    "many": "{} نجمة ونصف من {total}",
+    "other": "{} نجمة ونصف من {total}"
+  },
   "kid_again": "العب مرة أخرى",
   "kid_stay": "ابقَ",
   "kid_leave": "اخرج",
@@ -1439,6 +1447,14 @@
     "few": "{} نجوم",
     "many": "{} نجمة",
     "other": "{} نجمة"
+  },
+  "unit_kid_stars_half": {
+    "zero": "نصف نجمة",
+    "one": "نجمة ونصف",
+    "two": "نجمتان ونصف",
+    "few": "{} نجوم ونصف",
+    "many": "{} نجمة ونصف",
+    "other": "{} نجمة ونصف"
   },
   "unit_kid_semantics": "{name}، {status}",
   "foundation_try_unit": "جرّب شاشة الوحدة",
@@ -1927,6 +1943,14 @@
     "few": "{} نجوم من 5",
     "many": "{} نجمة من 5",
     "other": "{} نجمة من 5"
+  },
+  "home_stars_of_five_half": {
+    "zero": "نصف نجمة من 5",
+    "one": "نجمة ونصف من 5",
+    "two": "نجمتان ونصف من 5",
+    "few": "{} نجوم ونصف من 5",
+    "many": "{} نجمة ونصف من 5",
+    "other": "{} نجمة ونصف من 5"
   },
   "home_bubble_next": "درسك التالي",
   "home_bubble_first": "درسك الأول",

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
+import 'package:englizia/core/progress/kid_stars.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
@@ -196,11 +197,12 @@ void main() {
       final summary = lessons.completions.single;
       expect(summary.counted, 3);
       expect(summary.rightFirstTime, 3);
-      expect(subject.state.stars, 0);
+      expect(subject.state.earned, KidStars.halves);
+      expect(subject.state.halves, 0);
       await Future<void>.delayed(
         KidLessonCubit.firstStar + KidLessonCubit.starGap * 5,
       );
-      expect(subject.state.stars, KidLessonCubit.starCount);
+      expect(subject.state.halves, KidStars.halves);
       // One celebration for the five stars, not five sounds piled up.
       expect(
         sounds.played.where((s) => s == AppSound.lessonComplete),
@@ -212,6 +214,35 @@ void main() {
       expect(subject.state.stage, KidStage.playing);
       expect(subject.state.step, 0);
       expect(subject.state.progress, 0);
+    });
+
+    test('a miss: 3.5 stars, whole ones first and the half last', () async {
+      final subject = await at(2);
+      subject.pick('M');
+      await Future<void>.delayed(KidLessonCubit.flashHold * 1.5);
+      subject.pick('A');
+      await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
+      subject.pick('cat');
+      await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
+      final filled = <int>{};
+      final listening = subject.stream.listen((s) => filled.add(s.halves));
+      for (final pair in ['apple', 'cat', 'ant']) {
+        subject
+          ..pickPicture(pair)
+          ..pickWord(pair);
+      }
+      await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
+
+      expect(subject.state.stage, KidStage.done);
+      expect(lessons.completions.single.rightFirstTime, 2);
+      // (20 × 2 + 3) ~/ (2 × 3) = 7 halves.
+      expect(subject.state.earned, 7);
+      await Future<void>.delayed(
+        KidLessonCubit.firstStar + KidLessonCubit.starGap * 4,
+      );
+      await listening.cancel();
+      expect(subject.state.halves, 7);
+      expect(filled.toList()..sort(), [0, 2, 4, 6, 7]);
     });
 
     test('the letter\'s video plays to its end, by its own length', () async {
@@ -287,6 +318,36 @@ void main() {
       expect(find.byType(KidStar), findsWidgets);
       await settle(tester);
       expect(subject.state.progress, 3);
+    });
+
+    testWidgets('the end: this run\'s stars in words, a half among them', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final subject = await pump(tester);
+      for (var i = 0; i < 2; i++) {
+        subject.next();
+        await settle(tester);
+      }
+      subject.pick('M');
+      await settle(tester);
+      subject.pick('A');
+      await settle(tester);
+      subject.pick('cat');
+      await settle(tester);
+      for (final pair in ['apple', 'cat', 'ant']) {
+        subject
+          ..pickPicture(pair)
+          ..pickWord(pair);
+      }
+      await settle(tester);
+      await settle(tester);
+
+      expect(subject.state.stage, KidStage.done);
+      expect(find.bySemanticsLabel('3 نجوم ونصف من 5'), findsOneWidget);
+      final stars = tester.widgetList<KidStar>(find.byType(KidStar));
+      expect(stars.where((s) => s.half), hasLength(1));
+      handle.dispose();
     });
 
     testWidgets('the way out asks with two pictures; outside is staying', (

@@ -371,7 +371,7 @@ In kids mode (S §13), a lesson comes with `kids`: its screens in order, the wor
 
 The voice isn't sent or kept: the phone's speech engine only tells the app that the child spoke (D-088).
 
-The end shows five stars filling, whatever the points (S §13.1: points show as stars). A screen that can't be read is left out; with none, the lesson can't be shown.
+The end shows the stars this run earned, graded on the phone by the keys as the server counts them (B-36, [home.md](home.md)): its questions answered right the first time over all of them, in halves, one star at least; a «كرّر بعدي» isn't a question. Whole stars fill one by one, then the half. Played again, the end shows the new run's, while the map keeps the best. A screen that can't be read is left out; with none, the lesson can't be shown.
 
 **A lesson of the server's** comes with no `kids`: the phone builds it from the lesson (`server_kid_lesson.dart`), for every lesson, and a kids' track opens it (`lessonPath`); no other screen reads it. Read from the dev server's kids' track (`test/fixtures/api/app_map_kids.json` and `app_lesson_kids_*.json`, 2026-12-18):
 
@@ -429,7 +429,7 @@ A unit's screen (S §6.2, §13.5, §14): what it teaches and its lessons in the 
 | `lessons[].kind` | One of the lesson kinds of `complete` (`vocabulary`, `interactiveVideo`, `grammarVideo`, `interactiveText`, `conversation`, `unitReview`); another shows with the general icon and opens as exercises. A kids' unit opens each as a kids' lesson, but its `unitReview`, which opens the unit's test as any other |
 | `lessons[].minutes` | Its estimated length, from the media and the questions or written in the content |
 | `lessons[].page` | Its page in the book (Emar) |
-| `lessons[].done`, `stars` | Completed, and the stars it earned (kids, 0 to 5) |
+| `lessons[].done`, `starHalves` | Completed, and its best run's stars in halves (kids, 0 to 10, [home.md](home.md)). Against the server, from the map's `best` |
 | `lessons[].image`, `audio` | Kids: its card's picture, and its name said when a locked card is pressed |
 | `lessons[].scenarioId`, `ai` | A conversation lesson is that «تحدّث» scenario, and opens it; `ai` marks it ✦. Against the server the scenario's id is the lesson's, and `ai` is the map's `features.aiConversation` ([talk.md](talk.md)) |
 | `lessons[].resume` | `{question, share}`: where it stopped on another phone. The phone's own place, and a completion still on its way, come first |

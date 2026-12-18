@@ -9,6 +9,11 @@ import 'package:flutter/widgets.dart';
 /// «5 دقائق».
 String minutesText(int n) => 'unit_minutes'.plural(n);
 
+/// A kids' unit's stars from [halves]: «3 نجوم ونصف من 5».
+String starsOfFive(int halves) => halves.isOdd
+    ? 'home_stars_of_five_half'.plural(halves ~/ 2)
+    : 'home_stars_of_five'.plural(halves ~/ 2);
+
 /// A stone's chip: «قواعد», «فحص المستوى».
 String kindShort(HomeLesson lesson) => switch (lesson.kind) {
   LessonKind.vocabulary => 'lesson_kind_vocabulary'.tr(),
