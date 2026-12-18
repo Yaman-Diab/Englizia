@@ -96,7 +96,7 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 ### I-22 A kids' lesson of the server's doesn't open
 
-**Open:** the backend answered (2026-12-15): every template drawn in kids' sizes. It waits for the owner's word, then the work (STATUS D-133).
+**Open:** the backend answered (2026-12-15): every template drawn in kids' sizes, and called it final (2026-12-17). It waits for the work (STATUS D-133).
 
 ### I-26 The goal's reminder and the streak at risk aren't scheduled
 

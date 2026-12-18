@@ -46,7 +46,7 @@ Status: **live**, used (the mock always sends).
 
 ## The link in the recovery email
 
-`https://engleazia.com/reset-password?token=<token>&email=<email>` opens the app's "set a new password" screen (S §5.2), which shows the email while the token is checked, and hands it to "forgot your password" when the link has expired. A link without a token counts as expired; without an email the screen only leaves that line out. Host and path are **proposed** (`android/app/src/main/AndroidManifest.xml`, STATUS D-024): the server needs `/.well-known/assetlinks.json` on that host for Android and an apple-app-site-association file for iOS. A browser that opens the link without the app needs a page of its own, the backend's to decide.
+`https://engleazia.com/reset-password?token=<token>&email=<email>` opens the app's "set a new password" screen (S §5.2), which shows the email while the token is checked, and hands it to "forgot your password" when the link has expired. A link without a token counts as expired; without an email the screen only leaves that line out. Host and path are the backend's (2026-12-17; `android/app/src/main/AndroidManifest.xml`, STATUS D-024): `engleazia.com` is served by it, with `/.well-known/assetlinks.json` for `com.engleazia.app` and the debug key, and a simple page for a phone without the app, or a computer. The release key's fingerprint is still to be added; iOS's apple-app-site-association waits for the Apple Team ID, and answers 404 until then.
 
 ## `POST /api/v1/auth/password/reset/check`
 
@@ -169,8 +169,8 @@ The app's side:
 
 ## Questions for the backend team
 
-1. **N-33 on the dev server:** turn `emailCode` and `telegram` on there, with a test bot, so the app can be tried against their real answers.
+1. Answered (2026-12-17): Telegram is on on the dev server, with a bot of its own for it (another for production); the app opens the `link` of `POST /auth/telegram/start` and names no bot. The email's code stays off there (`signIn.emailCode: false`) until the mailbox that sends the codes is ready. Was: turn `emailCode` and `telegram` on there, with a test bot.
 2. **A guest's upgrade to an email or a number that has an account:** is it refused with `409` when the code is asked for (`email-code/send`, `telegram/start` with `guest_upgrade`), or only at the upgrade? The app handles both, the first in one step.
 3. **An ended code:** a code of its own for it (`auth.email_code_expired`), apart from a wrong one, so the app needn't count the five tries.
 4. **A guest's Telegram request, once shared:** is `check` `verified` with `session: null`, and what does `used` answer to?
- The backend asks the app's side for: the signing certificate's SHA-256 of each Android app, the Apple Team ID, and whether the beta is a separate app (`com.engleazia.app.beta`) or the same one, for the `engleazia.com/open/…` links (its note N-8, §6). The owner's to answer (RELEASE.md).
+ The backend asks the app's side for: the release key's SHA-256 (and Play App Signing's, if used), beside the debug key's it has; the Apple Team ID; and whether the beta is a separate app (`com.engleazia.app.beta`) or the same one (its note N-8, §6, and 2026-12-17). The owner's to answer (RELEASE.md).

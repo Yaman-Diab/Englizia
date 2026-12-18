@@ -162,7 +162,7 @@ The order: the way to link is proved first (Google's sheet, Telegram's bot), the
 | Refusal | The app |
 |---|---|
 | `400 account.reauth_required` | No proof, or one that isn't the account's: the sheet stays open, the band in it says so |
-| `400 account.reauth_invalid` | A Google token too old or refused: «سجّل الدخول من جديد هنا» in the sheet, and Google is asked again |
+| `400 account.reauth_invalid` | A Google token too old or refused: «سجّل الدخول من جديد هنا» in the sheet, and Google is asked again. An email's code wrong, ended or used: under the code's boxes |
 | `400 auth.current_password_invalid` | «كلمة المرور غير صحيحة» under the field |
 | `400 auth.google_token_invalid` | The account to link was refused: the sign-in's own words |
 | `409 auth.external_login_conflict` | «هذا الحساب مربوط بطالب آخر» |
@@ -174,10 +174,11 @@ The order: the way to link is proved first (Google's sheet, Telegram's bot), the
 
 None of these 400s is an ended session: the session isn't refreshed, nor the request sent again.
 
-ASSUMPTION(api): a wrong or ended code in `confirm` is answered `400 auth.email_code_invalid` or `400 account.reauth_invalid`; either is said under the code's boxes. ASSUMPTION(api): the email's code counts as a way, so an account with Google and the code may unlink Google; and a code to confirm goes to any account with an email while the panel has the way on, whether or not it signs in by it.
+The backend's answers (2026-12-17): a wrong, ended or used code in `confirm` is `400 account.reauth_invalid` (`auth.email_code_invalid` is `email-code/verify`'s alone); a code lasts 10 minutes from its sending, once, and the fifth wrong try ends it. A code in `confirm` from an account with no email is `400 account.reauth_required`. A **confirmed** email counts as a way for `account.last_sign_in_method`, so an account with one may unlink Google, Apple or Telegram with no password; it is also what puts `email_code` in `authMethods`. A code to confirm goes to any learner's account with an email, confirmed or not, whether or not `authMethods` has `email_code`, always to the account's own email (the request's is ignored), with a token; a guest, a trial or a panel account is `403 account.not_allowed`, one with no email `422 account.no_email`. `…/telegram/unlink` takes the same `{ confirm }`, keeps to the last way's rule, and clears the account's phone number. ASSUMPTION(api): the app offers a code to confirm only while `system/config`'s `signIn.emailCode` is on (question 4).
 
 ## Questions for the backend team
 
 1. The deletion's wait in days, for the warning to say before the request: could `system/config` or the settings carry it?
 2. Joining another track from «أنا» (`«انضم»`): `POST /api/v1/app/enrollments` (`JoinTrackRequest {trackId, start, levelId, child}`) enrols; the flow per entry method (the placement test, the grade step) still has no design.
-3. The ways in (N-13, N-33): what does a wrong or ended `emailCode` in `confirm` answer? Does `email_code` count as a way for `account.last_sign_in_method`? May any account with an email ask a code with `purpose: confirm`, or only one whose `authMethods` has `email_code`? Does `…/telegram/unlink` take the same body as Google's?
+3. Answered (2026-12-17): the ways in, above. Was: what a wrong `emailCode` in `confirm` answers, whether `email_code` counts as a way, who may ask a code to confirm, and `…/telegram/unlink`'s body.
+4. With `signIn.emailCode` off (as on the dev server until the mailbox that sends codes is ready), is a code to confirm still sent? The app offers it only while it is on.

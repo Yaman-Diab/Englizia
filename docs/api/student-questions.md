@@ -82,5 +82,5 @@ The screen, with no design yet (`ASSUMPTION(design)`, STATUS D-149): a row in «
 
 ## Questions for the backend team
 
-1. In what order do `items` of both lists come? The app sorts a lesson's by `createdAt`, and leaves «أسئلتي» as it comes.
-2. A lesson's title in «أسئلتي» comes in Arabic alone (`lessonTitleAr`), while a lesson itself has `titleEn`. Can it come too?
+1. Answered (2026-12-17): a lesson's come newest first (`createdAt`), each one's messages oldest first, and «أسئلتي» by its last move first (`lastMessageAt`), as the app shows them.
+2. Answered (2026-12-17): `lessonTitleAr` alone for now, as in the word bank; `lessonTitleEn` can be added if the English app needs it. The app shows a lesson's Arabic title in both languages, as its map does, so it doesn't ask for it now.

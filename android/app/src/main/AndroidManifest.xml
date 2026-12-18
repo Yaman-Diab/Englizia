@@ -41,9 +41,9 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
             <!-- The links in the app's emails, and a lesson's preview link
-                 (/open/<id>, docs/api/lessons.md). ASSUMPTION(api): host and
-                 paths, docs/api/auth.md; verifying it needs assetlinks.json on
-                 that host (docs/STATUS.md D-024). -->
+                 (/open/<id>, docs/api/lessons.md), as the backend serves them
+                 (docs/api/auth.md). Its assetlinks.json names the debug key;
+                 the release key's is still to be added (docs/STATUS.md D-024). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
