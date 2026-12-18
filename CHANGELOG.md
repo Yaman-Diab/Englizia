@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ### Changed
 - Spelling: a letter fades into its place as its key fades out where it stands, with a short ping that rises a note with each place until the word is full; a letter taken back leaves its place at once, its own key fading back in, with a soft knock.
 - A release app bundle without the upload key stops with an error instead of being signed with the debug key; a local release APK still uses it.
+- `flutter_svg` 2.3.4 (from 2.3.0, bug fixes only): a server's error page is no longer read as a picture.
 - iOS 15 is now the minimum, as Firebase needs; the iOS project has its `Podfile`, and notifications can reach the app in the background.
 
 ### Added
