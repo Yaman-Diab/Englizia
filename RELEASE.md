@@ -37,7 +37,7 @@ Cloud Messaging, and the Push Notifications capability with Background Modes →
 2. Copy `android/key.properties.example` to `android/key.properties` (gitignored) and fill it in.
 3. Enroll in Play App Signing on the first upload.
 
-Without `key.properties`, release builds are signed with the debug key — fine locally, rejected by the Play Store.
+Without `key.properties`, a release APK is signed with the debug key (fine locally, for `flutter run --release`), and `flutter build appbundle --release` stops with an error instead of making a bundle the Play Store would refuse.
 
 ## iOS (needs a Mac — do one build in week one)
 - The minimum is iOS 15 (ADR 26): `IPHONEOS_DEPLOYMENT_TARGET` and `ios/Podfile` say 15.0. Don't lower either; Firebase's iOS SDK refuses it.

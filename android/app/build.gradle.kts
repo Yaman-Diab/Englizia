@@ -52,14 +52,23 @@ android {
 
     buildTypes {
         release {
-            // Without key.properties, release builds fall back to debug keys so
-            // `flutter run --release` works locally; such builds are not uploadable.
+            // Without key.properties, a release APK falls back to the debug key so
+            // `flutter run --release` works locally; the app bundle stops (below).
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+// The store's bundle is never signed with the debug key: it would only be refused at upload.
+gradle.taskGraph.whenReady {
+    if (!hasReleaseKeystore && allTasks.any { it.name == "bundleRelease" }) {
+        throw GradleException(
+            "A release app bundle needs android/key.properties with the upload key (RELEASE.md).",
+        )
     }
 }
 

@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Changed
+- A release app bundle without the upload key stops with an error instead of being signed with the debug key; a local release APK still uses it.
 - iOS 15 is now the minimum, as Firebase needs; the iOS project has its `Podfile`, and notifications can reach the app in the background.
 
 ### Added
