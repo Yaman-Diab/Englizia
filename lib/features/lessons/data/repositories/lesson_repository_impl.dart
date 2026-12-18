@@ -1115,10 +1115,16 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     if (lessonId == null) return null;
     final own = (_opened[lessonId] ?? _keptModel(lessonId))?.own;
     if (own == null) return null;
-    final answer = _answerIn(own, request.questionId, request.draft);
+    // A text is explained whole, by the choices of all its questions.
+    final (questionId, draft) = switch (_textOf(own, request.questionId)) {
+      final text? => (text.key, _readAnswers[text.key]),
+      null => (request.questionId, request.draft),
+    };
+    if (draft == null) return null;
+    final answer = _answerIn(own, questionId, draft);
     if (answer == null) return null;
     return explainRequestToJson(
-      questionId: request.questionId,
+      questionId: questionId,
       answer: answer,
       lessonVersionId: own.readString('versionId'),
     );

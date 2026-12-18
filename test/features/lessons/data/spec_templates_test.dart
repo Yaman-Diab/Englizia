@@ -546,20 +546,45 @@ void main() {
       );
     });
 
-    test(
-      'the speaking templates and a text’s questions can’t be explained',
-      () async {
-        final exercises = (await open()).exercises;
+    test('a text is explained whole, under its last question, by all its '
+        'choices', () async {
+      await open();
+      Map<String, Object?>? asked(String stepId) => repository.explainRequestOf(
+        ExplainRequest(
+          questionId: stepId,
+          draft: const ChoiceDraft('r1'),
+          lessonId: 'les',
+        ),
+      );
+      await repository.saveAttempt(
+        attempt('$readingId#0', const ChoiceDraft('r2')),
+      );
+      expect(asked('$readingId#0'), isNull, reason: 'the text isn’t whole');
 
-        expect(
-          [
-            for (final exercise in exercises)
-              if (!exercise.explainable) exercise.runtimeType,
-          ],
-          [ReadingExercise, ReadingExercise, SpeakAnswerExercise],
-        );
-      },
-    );
+      await repository.saveAttempt(
+        attempt('$readingId#1', const ChoiceDraft('r1')),
+      );
+      expect(asked('$readingId#1'), {
+        'questionVersionId': readingId,
+        'lessonVersionId': specLesson()['versionId'],
+        'answer': {
+          'choices': ['r2', 'r1'],
+        },
+      });
+    });
+
+    test('the speaking templates and a text’s questions but its last can’t '
+        'be explained', () async {
+      final exercises = (await open()).exercises;
+
+      expect(
+        [
+          for (final exercise in exercises)
+            if (!exercise.explainable) exercise.runtimeType,
+        ],
+        [ReadingExercise, SpeakAnswerExercise],
+      );
+    });
 
     test('the judging is on only where the server has it', () async {
       expect(

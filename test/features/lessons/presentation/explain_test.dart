@@ -20,10 +20,15 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
 
-/// Where the example has a voice, which the server doesn't send yet.
+/// Where the example has a voice, which the server doesn't send.
 const _voice = 'https://example.com/mock/lessons/ex_plays.mp3';
 
-ExplainReady _ready({bool fresh = true, String? voice, bool? helpful}) {
+ExplainReady _ready({
+  bool fresh = true,
+  String? voice,
+  bool? helpful,
+  bool answers = true,
+}) {
   final outcome =
       ExplainModel(
             asJsonMap(
@@ -44,8 +49,8 @@ ExplainReady _ready({bool fresh = true, String? voice, bool? helpful}) {
       why: given.why,
       example: given.example,
       exampleArabic: given.exampleArabic,
-      yours: given.yours,
-      right: given.right,
+      yours: answers ? given.yours : const [],
+      right: answers ? given.right : const [],
       exampleAudioUrl: voice,
       helpful: helpful,
     ),
@@ -232,6 +237,21 @@ void main() {
         findsOneWidget,
       );
       expect(find.byTooltip('explain_listen'.tr()), findsNothing);
+    });
+
+    testWidgets('a text’s, explained whole: the reason and another example '
+        'alone', (tester) async {
+      explain.answers = [Ok(_ready(answers: false))];
+      await open(tester);
+      await settle(tester);
+
+      expect(find.text('explain_yours'.tr()), findsNothing);
+      expect(find.text('explain_right'.tr()), findsNothing);
+      expect(find.text('explain_why'.tr()), findsOneWidget);
+      expect(
+        find.text('My brother plays football on Fridays.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the AI is off: the lesson’s own, with no retry', (

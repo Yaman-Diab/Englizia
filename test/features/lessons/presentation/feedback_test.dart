@@ -391,6 +391,23 @@ void main() {
       expect(find.text('lesson_fb_explain'.tr()), findsNothing);
       await leave(tester);
     });
+
+    testWidgets('on a text, under a wrong answer to its last question alone, '
+        'as the server explains it whole', (tester) async {
+      lessons.explainEnabled = true;
+      final steps = all.whereType<ReadingExercise>().toList();
+      for (final (step, offered) in [
+        (steps.first, findsNothing),
+        (steps.last, findsOneWidget),
+      ]) {
+        final subject = await pump(tester, exercise: step);
+        final wrong = step.options.firstWhere((o) => o.id != step.answerId);
+        await answer(tester, subject, wrong.text);
+
+        expect(find.text('lesson_fb_explain'.tr()), offered);
+        await leave(tester);
+      }
+    });
   });
 
   group('listening', () {

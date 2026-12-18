@@ -814,10 +814,12 @@ final class ReadingExercise extends ChoiceExercise {
   @override
   String get stayKey => passage.id;
 
-  /// The server marks a text's answers together, so one alone has nothing to
-  /// ask about.
+  /// The server explains a text whole, by all its choices: under a wrong
+  /// answer to its last question, when each has one.
+  // ASSUMPTION(design): the design draws «اشرح لي» under one question; a
+  // text's earlier ones offer none (docs/STATUS.md D-161).
   @override
-  bool get explainable => false;
+  bool get explainable => step == steps;
 
   @override
   List<Object?> get props => [...super.props, passage, ask, step, steps];

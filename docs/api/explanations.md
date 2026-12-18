@@ -8,7 +8,7 @@ Requirements: student doc §7.2 (the feedback after a wrong answer), §16.3 (dai
 - `aiEnabled.explain` of `system/config` is true ([settings.md](settings.md)). A lesson asks for it as it opens and keeps it; the mistake bank once a run. Not known, it is off.
 - The account is a full one: the server refuses a guest and a trial account (`ai.account_not_allowed`).
 - The active track isn't a child's (`ai.kids_mode`).
-- The question can be explained: not a speaking one, `speak_answer` included (`explanation.not_available`, the backend, 2026-12-17), and not one of a text's. The server explains a text whole: with its answer wrong, all its `choices` are sent and «السبب» and «مثال آخر» come back alone, `yours` and `right` empty (2026-12-17). The app doesn't offer it yet (STATUS D-161). A silent concept's question at a lesson's end has none either.
+- The question can be explained: not a speaking one, `speak_answer` included (`explanation.not_available`, the backend, 2026-12-17), and not one of a text's. The server explains a text whole: with its answer wrong, all its `choices` are sent and «السبب» and «مثال آخر» come back alone, `yours` and `right` empty (2026-12-17). The app offers it under a wrong answer to a text's last question, when each of its questions has a choice: the request names the text (`questionVersionId`) and its answer is the text's whole, `{choices}` as the sync sends it. A text's earlier questions offer none (`ASSUMPTION(design)`, STATUS D-161). A silent concept's question at a lesson's end has none either.
 
 ## `POST /api/v1/app/explanations`
 

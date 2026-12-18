@@ -40,8 +40,8 @@ final class ExplainModel {
         why: _required(explanation.readString('whyAr')),
         example: _required(example.readString('en')),
         exampleArabic: example.readString('ar') ?? '',
-        // ASSUMPTION(api): the design gives the example a voice; the server
-        // sends none yet, and the button shows only with one.
+        // The design gives the example a voice; the server sends none (the
+        // backend, 2026-12-17), and the button shows only with one.
         exampleAudioUrl: example.readString('audioUrl'),
         helpful: explanation.readBool('helpful'),
       ),
