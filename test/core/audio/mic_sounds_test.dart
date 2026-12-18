@@ -22,7 +22,7 @@ class _SlowStart implements SoundPlayer {
   Future<void> preload() async {}
 
   @override
-  Future<void> play(AppSound sound) async {
+  Future<void> play(AppSound sound, {int step = 0}) async {
     played.add(sound);
     if (sound == AppSound.micOn) await started.future;
   }

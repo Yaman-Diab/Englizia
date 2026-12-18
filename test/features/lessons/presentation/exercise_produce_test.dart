@@ -600,6 +600,148 @@ void main() {
       await leave(tester);
     });
 
+    /// How much of what holds [of] shows: its nearest fade.
+    double shown(WidgetTester tester, Finder of) => tester
+        .widget<FadeTransition>(
+          find.ancestor(of: of, matching: find.byType(FadeTransition)).first,
+        )
+        .opacity
+        .value;
+
+    Finder place(int number, {String? letter}) => find.descendant(
+      of: find.bySemanticsLabel(
+        letter == null
+            ? 'lesson_letter_empty'.tr(namedArgs: {'number': '$number'})
+            : 'lesson_letter'.tr(
+                namedArgs: {'number': '$number', 'letter': letter},
+              ),
+      ),
+      matching: find.byType(FadeTransition),
+    );
+
+    testWidgets('a letter fades into its place as its key fades out where it '
+        'stands, with nothing flying', (tester) async {
+      final sounds = hearSounds();
+      await pump(tester, exercise: first<SpellingExercise>());
+      await tester.tap(find.text('b').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // The place's letter and the key's: no third one in the air.
+      expect(find.text('b'), findsNWidgets(2));
+      expect(shown(tester, find.text('b').first), closeTo(.5, .05));
+      expect(shown(tester, find.text('b').last), closeTo(.5, .05));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(shown(tester, find.text('b').first), 1);
+      expect(shown(tester, find.text('b').last), 0);
+      expect(sounds.played, [AppSound.letterIn]);
+      await leave(tester);
+    });
+
+    testWidgets('a letter taken back leaves its place at once, and its key '
+        'fades back in', (tester) async {
+      final sounds = hearSounds();
+      await pump(tester, exercise: first<SpellingExercise>());
+      await letter(tester, 'e');
+      sounds.played.clear();
+
+      await tester.tap(
+        find.bySemanticsLabel(
+          'lesson_letter'.tr(namedArgs: {'number': '1', 'letter': 'e'}),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.widget<FadeTransition>(place(1).first).opacity.value, 0);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(shown(tester, find.text('e')), closeTo(.5, .05));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(shown(tester, find.text('e')), 1);
+      expect(sounds.played, [AppSound.letterOut]);
+      await leave(tester);
+    });
+
+    testWidgets('each letter rings a step higher than the one before, by its '
+        'place', (tester) async {
+      final sounds = hearSounds();
+      await pump(tester, exercise: first<SpellingExercise>());
+      for (final text in ['b', 'a', 'r']) {
+        await letter(tester, text);
+      }
+      // The second letter back, then another one in its place.
+      await tester.tap(
+        find.bySemanticsLabel(
+          'lesson_letter'.tr(namedArgs: {'number': '2', 'letter': 'a'}),
+        ),
+      );
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      await letter(tester, 'e');
+
+      expect(sounds.played, [
+        AppSound.letterIn,
+        AppSound.letterIn,
+        AppSound.letterIn,
+        AppSound.letterOut,
+        AppSound.letterIn,
+      ]);
+      expect(
+        [
+          for (final (i, sound) in sounds.played.indexed)
+            if (sound == AppSound.letterIn) sounds.steps[i],
+        ],
+        [0, 1, 2, 1],
+      );
+      await leave(tester);
+    });
+
+    testWidgets('of two same letters, the one taken back goes back to its own '
+        'key', (tester) async {
+      final spelling = first<SpellingExercise>();
+      final subject = await pump(
+        tester,
+        exercise: SpellingExercise(
+          id: spelling.id,
+          instruction: spelling.instruction,
+          word: 'add',
+          image: '',
+          alt: '',
+          bank: const [
+            WordChip(id: 'd1', text: 'd'),
+            WordChip(id: 'a1', text: 'a'),
+            WordChip(id: 'd2', text: 'd'),
+            WordChip(id: 'x1', text: 'x'),
+          ],
+        ),
+      );
+      List<String?> placed() =>
+          (subject.state.draft! as SlotsDraft).chips.map((c) => c?.id).toList();
+
+      // The second d first, then the first one.
+      await letter(tester, 'd');
+      expect(placed(), ['d2', null, null]);
+      await tester.tap(find.text('d').at(1));
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      expect(placed(), ['d2', 'd1', null]);
+
+      await tester.tap(
+        find.bySemanticsLabel(
+          'lesson_letter'.tr(namedArgs: {'number': '1', 'letter': 'd'}),
+        ),
+      );
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+
+      expect(placed(), [null, 'd1', null]);
+      // The place left; the d2 key shows again, the d1 key stays used.
+      expect(find.text('d'), findsNWidgets(3));
+      expect(shown(tester, find.text('d').at(1)), 0);
+      expect(shown(tester, find.text('d').at(2)), 1);
+      await leave(tester);
+    });
+
     testWidgets('a wrong letter is marked, and the word shown', (tester) async {
       final subject = await pump(tester, exercise: first<SpellingExercise>());
       for (final text in ['b', 'e', 'r', 'n']) {

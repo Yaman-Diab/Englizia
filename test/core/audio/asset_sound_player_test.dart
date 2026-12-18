@@ -44,6 +44,33 @@ void main() {
     expect(backend.played, [('assets/sounds/correct.wav', .7)]);
   });
 
+  test('a sound with steps plays the step\'s file, the last one past '
+      'them', () async {
+    for (final step in [0, 1, 9, 14]) {
+      now = now.add(const Duration(seconds: 1));
+      await player.play(AppSound.letterIn, step: step);
+    }
+
+    expect(backend.played.map((p) => p.$1), [
+      'assets/sounds/letter_in_1.wav',
+      'assets/sounds/letter_in_2.wav',
+      'assets/sounds/letter_in_10.wav',
+      'assets/sounds/letter_in_10.wav',
+    ]);
+  });
+
+  test('each step\'s file is loaded ahead', () async {
+    await player.preload();
+
+    expect(
+      backend.loaded,
+      containsAll([
+        for (var step = 1; step <= 10; step++)
+          'assets/sounds/letter_in_$step.wav',
+      ]),
+    );
+  });
+
   test('kids mode plays the kids\' file where there is one', () async {
     player.kidsMode = true;
 

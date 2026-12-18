@@ -365,6 +365,25 @@ def remove():
     return mix(air + [(0.05, fall), (0.20, land)], 0.05)
 
 
+# A spelling letter set in its place rings one note higher for each place,
+# up the app's pentatonic key, until the word is full (the owner, 2026-12-18).
+LETTER_STEPS = ["A5", "C6", "D6", "E6", "G6", "A6", "C7", "D7", "E7", "G7"]
+
+
+def letter_in(note):
+    # A short, clean ping, nearly one partial, its body about 0.1 s (after
+    # the owner's reference, 2026-12-18).
+    return lambda: modal(hz(note), 0.3, ratios=[1.0, 2.0], amps=[1.0, 0.06],
+                         taus=[0.055, 0.02], attack_ms=1.5, knock=0.015,
+                         knock_cut=4000)
+
+
+def letter_out():
+    # A spelling letter taken back: a soft, dull, low knock, over at once.
+    return modal(240, 0.08, ratios=[1.0, 2.07], amps=[1.0, 0.25],
+                 taus=[0.02, 0.008], attack_ms=0.5, knock=0.08, knock_cut=1800)
+
+
 # Kids: the same key, a toy's colours.
 
 def kids_correct():
@@ -441,6 +460,9 @@ SOUNDS = {
     # New ones go last: each sound draws from one seeded stream in this
     # order, so a sound added before another would change that other's file.
     "remove.wav": (remove, "A short swish falling, and a soft low knock"),
+    **{f"letter_in_{i + 1}.wav": (letter_in(note), f"A short, clean ping on {note}")
+       for i, note in enumerate(LETTER_STEPS)},
+    "letter_out.wav": (letter_out, "A soft, dull, low knock"),
 }
 
 if __name__ == "__main__":

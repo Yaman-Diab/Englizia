@@ -65,9 +65,7 @@ void main() {
   });
 
   test('every file of the catalog is bundled, and nothing else is', () {
-    final listed = {
-      for (final spec in soundCatalog.values) ...[spec.asset, ?spec.kidsAsset],
-    };
+    final listed = {for (final spec in soundCatalog.values) ...spec.assets};
     final onDisk = {
       for (final file in Directory(SoundSpec.folder).listSync(recursive: true))
         if (file is File && file.path.endsWith('.wav'))
@@ -84,6 +82,9 @@ void main() {
     final licenses = File('${SoundSpec.folder}/LICENSES.md').readAsStringSync();
     for (final spec in soundCatalog.values) {
       expect(licenses, contains('`${spec.file}`'), reason: spec.file);
+      for (final step in spec.steps) {
+        expect(licenses, contains('`$step`'), reason: step);
+      }
       if (spec.kids case final kids?) {
         expect(licenses, contains('`kids/$kids`'), reason: kids);
       }
@@ -111,7 +112,7 @@ void main() {
 
   test('each lasts as the brief has it', () {
     // The longest each may last: a sound heard 50 times must stay short.
-    const longest = {
+    final longest = {
       'correct.wav': .5,
       'incorrect.wav': .35,
       'tap.wav': .1,
@@ -127,6 +128,8 @@ void main() {
       'xp_tick.wav': .06,
       'card_flip.wav': .2,
       'remove.wav': .5,
+      for (var step = 1; step <= 10; step++) 'letter_in_$step.wav': .3,
+      'letter_out.wav': .1,
     };
     for (final MapEntry(key: name, value: seconds) in longest.entries) {
       final wav = _wav(File('${SoundSpec.folder}/$name'));
