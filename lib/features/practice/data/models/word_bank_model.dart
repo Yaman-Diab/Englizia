@@ -34,15 +34,6 @@ final class WordBankModel {
     sessionSize: json.readInt('sessionSize'),
     conceptsDue: json.readInt('conceptsDue'),
     savedSentences: json.readInt('savedSentences') ?? 0,
-    units: [
-      for (final unit in json.readList('units') ?? const <Object?>[])
-        if (asJsonMap(unit).readString('id') case final id?)
-          BankUnit(
-            id: id,
-            title: asJsonMap(unit).readString('title') ?? '',
-            imageUrl: asJsonMap(unit).readString('image'),
-          ),
-    ],
     kidsVoice: switch (json.readMap('kidsVoice')) {
       final voice? => KidWordsVoice(
         words: voice.readString('words'),
@@ -70,7 +61,6 @@ final class WordBankModel {
         note: json.readString('note'),
         sentence: sentence.readString('en') ?? '',
         sentenceArabic: sentence.readString('ar') ?? '',
-        unitId: json.readString('unitId'),
         highlighted: {
           for (final place in sentence.readList('highlight') ?? const [])
             if (place is int) place,
@@ -107,10 +97,6 @@ final class WordBankModel {
     'sessionSize': ?bank.sessionSize,
     'conceptsDue': ?bank.conceptsDue,
     'savedSentences': bank.savedSentences,
-    'units': [
-      for (final unit in bank.units)
-        {'id': unit.id, 'title': unit.title, 'image': ?unit.imageUrl},
-    ],
     'kidsVoice': {
       'words': ?bank.kidsVoice.words,
       'empty': ?bank.kidsVoice.empty,
@@ -135,7 +121,6 @@ final class WordBankModel {
           },
           'image': ?word.imageUrl,
           'audio': ?word.audioUrl,
-          'unitId': ?word.unitId,
           'source': {
             'title': ?word.lessonTitle,
             'lessonId': ?word.sourceLessonId,

@@ -16,7 +16,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Kids' «كلماتي» (requirements v3.0 §13.4, design "Kid Media"): how many
-/// words, «العب بكلماتي», the units as pictures, and the words as a grid of
+/// words, «العب بكلماتي», the lessons as pictures, and the words as a grid of
 /// pictures that say themselves.
 class KidWordsPage extends StatelessWidget {
   const KidWordsPage({required this.onPlay, super.key});
@@ -167,7 +167,7 @@ class _Words extends StatelessWidget {
           ),
         ),
         SliverToBoxAdapter(
-          child: _UnitChips(bank: bank, unit: state.unit),
+          child: _LessonChips(bank: bank, lesson: state.lesson),
         ),
         SliverPadding(
           padding: const EdgeInsetsDirectional.fromSTEB(
@@ -245,12 +245,13 @@ class _PlayButton extends StatelessWidget {
   }
 }
 
-/// The units as pictures only, and «الكل».
-class _UnitChips extends StatelessWidget {
-  const _UnitChips({required this.bank, required this.unit});
+/// «الكل», then each lesson the words came from by its picture alone, in
+/// the order they were done (N-27).
+class _LessonChips extends StatelessWidget {
+  const _LessonChips({required this.bank, required this.lesson});
 
   final WordBank bank;
-  final String? unit;
+  final String? lesson;
 
   static const _width = 72.0;
   static const _height = 56.0;
@@ -260,13 +261,12 @@ class _UnitChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final cubit = context.read<KidWordsCubit>();
-    if (bank.units.isEmpty) return const SizedBox.shrink();
     Widget chip({
       required String? id,
       required String label,
       required Widget icon,
     }) {
-      final on = unit == id;
+      final on = lesson == id;
       return Semantics(
         inMutuallyExclusiveGroup: true,
         checked: on,
@@ -310,12 +310,20 @@ class _UnitChips extends StatelessWidget {
               color: colors.primaryStrong,
             ),
           ),
-          for (final unit in bank.units) ...[
+          for (final lesson in bank.lessons) ...[
             const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
             chip(
-              id: unit.id,
-              label: unit.title,
-              icon: KidPicture(url: unit.imageUrl ?? '', size: _picture),
+              id: lesson.id,
+              label: lesson.title,
+              icon: KidPicture(
+                url: lesson.imageUrl ?? '',
+                size: _picture,
+                fallback: Icon(
+                  Icons.menu_book_rounded,
+                  size: AppSizes.iconMd,
+                  color: colors.primaryStrong,
+                ),
+              ),
             ),
           ],
         ],

@@ -140,6 +140,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- A child's «كلماتي» is filtered by the lessons its words came from, in the order they were done, each by its first word's picture, with «الكل» always there; «العب بكلماتي» takes ten words at most, those waiting longest first.
 - A child's stars follow how they did: a kids' lesson's end fills the stars this go earned, by the answers right the first time, from one to five with half stars; the map and the unit screen show each lesson's best and each unit's, as the server has them.
 - In a written conversation, a sentence to repeat can be let go with «تخطَّ الجملة» when the microphone is refused or hears nothing three times, so the conversation never sticks there. Its task isn't done.
 - In a conversation with the assistant, a reply that didn't arrive says so under your line, with «أعد الإرسال». When the assistant can't go on, or fails your line twice, the character says goodbye in its own line, and you go on to the summary with what you did.

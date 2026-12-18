@@ -15,7 +15,7 @@ final class KidWordsState extends Equatable {
     this.load = LoadStatus.loading,
     this.failure,
     this.bank,
-    this.unit,
+    this.lesson,
     this.speaking = false,
     this.said,
     this.sayings = 0,
@@ -25,8 +25,8 @@ final class KidWordsState extends Equatable {
   final Failure? failure;
   final WordBank? bank;
 
-  /// The unit filtered by; null for all.
-  final String? unit;
+  /// The lesson filtered by; null for all.
+  final String? lesson;
 
   /// The guide says something: it talks, and its bubble is ringed.
   final bool speaking;
@@ -37,14 +37,14 @@ final class KidWordsState extends Equatable {
 
   List<BankWord> get shown => [
     for (final word in bank?.words ?? const <BankWord>[])
-      if (unit == null || word.unitId == unit) word,
+      if (lesson == null || word.sourceLessonId == lesson) word,
   ];
 
   KidWordsState copyWith({
     LoadStatus? load,
     Failure? Function()? failure,
     WordBank? bank,
-    String? Function()? unit,
+    String? Function()? lesson,
     bool? speaking,
     String? said,
     int? sayings,
@@ -52,7 +52,7 @@ final class KidWordsState extends Equatable {
     load: load ?? this.load,
     failure: failure != null ? failure() : this.failure,
     bank: bank ?? this.bank,
-    unit: unit != null ? unit() : this.unit,
+    lesson: lesson != null ? lesson() : this.lesson,
     speaking: speaking ?? this.speaking,
     said: said ?? this.said,
     sayings: sayings ?? this.sayings,
@@ -63,7 +63,7 @@ final class KidWordsState extends Equatable {
     load,
     failure,
     bank,
-    unit,
+    lesson,
     speaking,
     said,
     sayings,
@@ -71,8 +71,8 @@ final class KidWordsState extends Equatable {
 }
 
 /// Kids' «كلماتي» (requirements v3.0 §13.4, design "Kid Media"): the words of
-/// the lessons done, as pictures that say themselves, filtered by their unit's
-/// picture. The guide says what the screen is, or that it is still empty.
+/// the lessons done, as pictures that say themselves, filtered by their
+/// lesson (N-27). The guide says what the screen is, or that it is still empty.
 class KidWordsCubit extends Cubit<KidWordsState> {
   KidWordsCubit(this._practice, ClipPlayer player)
     : _clip = ClipPlayback(player),
@@ -124,7 +124,7 @@ class KidWordsCubit extends Cubit<KidWordsState> {
     if (outcome is ClipUnavailable) done();
   }
 
-  void filter(String? unit) => emit(state.copyWith(unit: () => unit));
+  void filter(String? lesson) => emit(state.copyWith(lesson: () => lesson));
 
   /// A word, pressed: it says itself.
   Future<void> say(BankWord word) async {

@@ -21,8 +21,15 @@ BankWord answered(BankWord word, {required bool known, required DateTime now}) {
   );
 }
 
+/// The most cards a child's game takes (N-27).
+///
+/// ASSUMPTION(api): the backend's note says ten, with no setting for it
+/// (docs/api/practice.md, question 5).
+const kidsSessionSize = 10;
+
 /// What a review takes: the words due, the longest waiting first; or, asked for
-/// with none due, those coming soonest.
+/// with none due, those coming soonest. A child's takes [kidsSessionSize] at
+/// most.
 List<BankWord> sessionWords(WordBank bank, DateTime now) {
   final due = [
     for (final word in bank.words)
@@ -30,7 +37,8 @@ List<BankWord> sessionWords(WordBank bank, DateTime now) {
   ];
   final pool = due.isNotEmpty ? due : [...bank.words];
   pool.sort((a, b) => a.dueAt.compareTo(b.dueAt));
-  return pool.take(bank.sessionSize ?? pool.length).toList();
+  final size = bank.sessionSize ?? (bank.kids ? kidsSessionSize : pool.length);
+  return pool.take(size).toList();
 }
 
 /// The days from today until [word] is due, one at least: «تراها بعد 3 أيام»

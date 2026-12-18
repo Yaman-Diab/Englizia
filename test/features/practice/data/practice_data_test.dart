@@ -326,6 +326,20 @@ void main() {
       expect(sessionWords(bank, now), hasLength(20));
     });
 
+    test('a child\'s game takes ten at most, the longest waiting first', () {
+      final bank = WordBank(
+        kids: true,
+        words: [
+          for (var day = 12; day >= 1; day--) at(1, DateTime(2026, 10, day)),
+        ],
+      );
+
+      final session = sessionWords(bank, now);
+      expect(session, hasLength(kidsSessionSize));
+      expect(session.first.dueAt, DateTime(2026, 10, 1));
+      expect(session.last.dueAt, DateTime(2026, 10, 10));
+    });
+
     test('a card that keeps its day says how far that is', () {
       expect(daysUntilDue(at(2, DateTime(2026, 11, 5)), now), 3);
       expect(daysUntilDue(at(2, DateTime(2026, 11, 3)), now), 1);
@@ -388,13 +402,19 @@ void main() {
           isEmpty,
         ],
       );
-      // Pictures that say themselves; no units to filter by.
+      // Pictures that say themselves, filtered by the lesson they came from.
       expect(bank.words.map((word) => word.word), contains('apple'));
       for (final word in bank.words) {
         expect(word.imageUrl, isNotNull);
         expect(word.audioUrl, isNotNull);
       }
-      expect(bank.units, isEmpty);
+      expect(bank.lessons, [
+        BankLesson(
+          id: '01a21920-a9fe-79c5-89bb-c636ff32adc6',
+          title: 'الفواكه',
+          imageUrl: bank.words.first.imageUrl,
+        ),
+      ]);
     });
 
     test('a child\'s words asked for again are answered with those kept, as '
