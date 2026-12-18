@@ -14,8 +14,11 @@ final class VideoPlayerEngine implements VideoEngine {
   VideoPlayerEngine({
     SoundPlayer sounds = const SilentSoundPlayer(),
     Future<Uri?> Function(String url)? kept,
+    VideoPlayerController Function(Uri uri) controllerFor =
+        VideoPlayerController.networkUrl,
   }) : _sounds = sounds,
-       _kept = kept;
+       _kept = kept,
+       _controllerFor = controllerFor;
 
   static const _screen = MethodChannel('englizia/screen_awake');
 
@@ -24,7 +27,12 @@ final class VideoPlayerEngine implements VideoEngine {
   /// A video kept on the phone (`MediaVault.playable`) plays with no
   /// connection.
   final Future<Uri?> Function(String url)? _kept;
+  final VideoPlayerController Function(Uri uri) _controllerFor;
   VoidCallback? _quiet;
+
+  /// Counts the calls to [open]: only the last one may show its video, as a
+  /// quality change or a retry can start one while another still loads.
+  int _opening = 0;
 
   final _changes = StreamController<VideoSnapshot>.broadcast();
   final _open = ValueNotifier<VideoPlayerController?>(null);
@@ -41,29 +49,33 @@ final class VideoPlayerEngine implements VideoEngine {
     double speed = 1,
     bool play = true,
   }) async {
+    if (_disposed) return;
+    final opening = ++_opening;
+    bool stale() => _disposed || opening != _opening;
     final old = _open.value;
     old?.removeListener(_report);
     _open.value = null;
+    _keepScreenOn(false);
     await old?.dispose();
-    final controller = VideoPlayerController.networkUrl(
-      await _kept?.call(url) ?? Uri.parse(url),
-    );
+    final source = await _kept?.call(url) ?? Uri.parse(url);
+    if (stale()) return;
+    final controller = _controllerFor(source);
     try {
       await controller.initialize();
-      if (_disposed) {
-        await controller.dispose();
-        return;
-      }
       if (from > Duration.zero) await controller.seekTo(from);
       await controller.setPlaybackSpeed(speed);
       if (play) await controller.play();
+      if (stale()) {
+        await controller.dispose();
+        return;
+      }
       controller.addListener(_report);
       _open.value = controller;
       _report();
     } on Object catch (error, stackTrace) {
       AppLogger.error(error, stackTrace, 'The video could not open');
       await controller.dispose();
-      if (!_disposed) _changes.add(const VideoSnapshot(failed: true));
+      if (!stale()) _changes.add(const VideoSnapshot(failed: true));
     }
   }
 

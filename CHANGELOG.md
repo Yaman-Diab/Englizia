@@ -106,6 +106,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- A video asked for again while it still loads (another quality, «جودة أقل», a retry) no longer leaves the first one playing behind it.
 - A spoken answer is sent whole up to 300 letters, as the server takes it, not cut at 200 like a typed one.
 - In a conversation's summary, «لتقول أفضل» underlines only the words put right, not a word whose full stop the corrected line added.
 - «أبلغ عن مشكلة» thanks you only once the team has your report. A report kept on the phone with no connection says it will be sent, and at the day's limit you are told to send it tomorrow.
