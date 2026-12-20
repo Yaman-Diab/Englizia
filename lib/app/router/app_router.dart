@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/app/router/app_routes.dart';
+import 'package:englizia/app/router/home_restart.dart';
 import 'package:englizia/app/router/lesson_paths.dart';
 import 'package:englizia/app/router/notification_routes.dart';
 import 'package:englizia/app/router/route_policies.dart';
@@ -137,6 +138,8 @@ import 'package:englizia/features/onboarding/presentation/goal/cubit/goal_cubit.
 import 'package:englizia/features/onboarding/presentation/goal/pages/goal_page.dart';
 import 'package:englizia/features/onboarding/presentation/grade/cubit/grade_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/grade/pages/grade_page.dart';
+import 'package:englizia/features/onboarding/presentation/join_track/cubit/join_track_cubit.dart';
+import 'package:englizia/features/onboarding/presentation/join_track/pages/join_track_page.dart';
 import 'package:englizia/features/onboarding/presentation/kid_welcome/cubit/kid_welcome_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/kid_welcome/pages/kid_welcome_page.dart';
 import 'package:englizia/features/onboarding/presentation/language/pages/language_page.dart';
@@ -301,45 +304,8 @@ GoRouter createAppRouter(
         ),
       ),
       // Placeholders until the next onboarding steps and sign-in exist.
-      GoRoute(
-        path: AppRoutes.onboardingChildProfile,
-        builder: (context, state) {
-          final path = _pathOf(state);
-          return BlocProvider(
-            create: (_) => sl<ChildProfileCubit>(),
-            child: ChildProfilePage(
-              path: path,
-              onContinue: (child) => _pushNextStep(
-                context,
-                OnboardingStep.childProfile,
-                path.copyWith(
-                  childName: child.name.trim(),
-                  childAge: child.age,
-                ),
-              ),
-              onBack: () => context.pop(),
-            ),
-          );
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.onboardingGrade,
-        builder: (context, state) {
-          final path = _pathOf(state);
-          return BlocProvider(
-            create: (_) => sl<GradeCubit>()..load(),
-            child: GradePage(
-              path: path,
-              onContinue: (grade) => _pushNextStep(
-                context,
-                OnboardingStep.grade,
-                path.copyWith(grade: grade),
-              ),
-              onBack: () => context.pop(),
-            ),
-          );
-        },
-      ),
+      GoRoute(path: AppRoutes.onboardingChildProfile, builder: _childStep),
+      GoRoute(path: AppRoutes.onboardingGrade, builder: _gradeStep),
       GoRoute(
         path: AppRoutes.onboardingReason,
         builder: (context, state) {
@@ -395,31 +361,7 @@ GoRouter createAppRouter(
           );
         },
       ),
-      GoRoute(
-        path: AppRoutes.onboardingLevel,
-        builder: (context, state) {
-          final path = _pathOf(state);
-          void next(TrackLevel? start) => _pushNextStep(
-            context,
-            OnboardingStep.level,
-            path.copyWith(startLevel: start),
-          );
-          return BlocProvider(
-            create: (_) => sl<LevelCubit>()..start(path.trackId),
-            child: LevelPage(
-              path: path,
-              onStartFromBeginning: next,
-              onTakeTest: () => _pushNextStep(
-                context,
-                OnboardingStep.level,
-                path.copyWith(placementTest: true),
-              ),
-              onTestLater: next,
-              onBack: () => context.pop(),
-            ),
-          );
-        },
-      ),
+      GoRoute(path: AppRoutes.onboardingLevel, builder: _levelStep),
       GoRoute(
         path: AppRoutes.onboardingSaveProgress,
         builder: (context, state) {
@@ -1075,7 +1017,8 @@ GoRouter createAppRouter(
                     scenarioId: next.scenarioId,
                   ),
                 ),
-                null => context.push(AppRoutes.unitStart),
+                // Home celebrates the unit done and goes on to the next.
+                null => context.go(AppRoutes.home),
               },
             ),
             // Back to the unit it was opened from.
@@ -1287,10 +1230,7 @@ GoRouter createAppRouter(
                   onVerifyEmail: () => showVerifyEmailSheet(context),
                   onRetest: () =>
                       context.push<void>(AppRoutes.onboardingPlacement),
-                  onJoin: (track) => context.push<void>(
-                    AppRoutes.meJoin,
-                    extra: track.title.of(context.locale.languageCode),
-                  ),
+                  onJoin: (track) => _joinTrack(context, track),
                 ),
               );
               return BlocSelector<MeCubit, MeState, bool>(
@@ -1438,10 +1378,38 @@ GoRouter createAppRouter(
         ),
       ),
       GoRoute(
+        path: AppRoutes.meJoinChild,
+        redirect: _withoutJoining,
+        builder: _childStep,
+      ),
+      GoRoute(
+        path: AppRoutes.meJoinGrade,
+        redirect: _withoutJoining,
+        builder: _gradeStep,
+      ),
+      GoRoute(
+        path: AppRoutes.meJoinLevel,
+        redirect: _withoutJoining,
+        builder: _levelStep,
+      ),
+      GoRoute(
         path: AppRoutes.meJoin,
-        builder: (_, state) => PendingPage(
-          title: state.extra is String ? state.extra! as String : '',
-        ),
+        redirect: _withoutJoining,
+        builder: (context, state) {
+          final path = _pathOf(state);
+          return BlocProvider(
+            create: (_) => sl<JoinTrackCubit>()..join(path),
+            child: JoinTrackPage(
+              path: path,
+              // The new track is the active one: its test first when the
+              // learner chose it, else its home, afresh.
+              onJoined: () => path.placementTest
+                  ? context.go(AppRoutes.onboardingPlacement, extra: path)
+                  : context.go(AppRoutes.home, extra: HomeRestart()),
+              onBack: () => _back(context),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.notificationPrompt,
@@ -1452,10 +1420,6 @@ GoRouter createAppRouter(
             onDone: () => _back(context),
           ),
         ),
-      ),
-      GoRoute(
-        path: AppRoutes.unitStart,
-        builder: (_, _) => PendingPage(title: 'lesson_done_next_unit'.tr()),
       ),
       // Opened by home over itself, with the level it found finished.
       GoRoute(
@@ -1468,7 +1432,6 @@ GoRouter createAppRouter(
           onDone: (choice) => context.pop(choice),
         ),
       ),
-      // After `unitStart`, so «/units/next» isn't taken for a unit's id.
       GoRoute(
         path: AppRoutes.unit,
         builder: (context, state) => BlocProvider(
@@ -1631,6 +1594,66 @@ Future<void> _signedInWithoutPassword(
   if (context.mounted) context.go(AppRoutes.home);
 }
 
+/// The steps a track of its own kind asks, in onboarding and when another
+/// track is joined.
+Widget _childStep(BuildContext context, GoRouterState state) {
+  final path = _pathOf(state);
+  return BlocProvider(
+    create: (_) => sl<ChildProfileCubit>(),
+    child: ChildProfilePage(
+      path: path,
+      onContinue: (child) => _pushNextStep(
+        context,
+        OnboardingStep.childProfile,
+        path.copyWith(childName: child.name.trim(), childAge: child.age),
+      ),
+      onBack: () => context.pop(),
+    ),
+  );
+}
+
+Widget _gradeStep(BuildContext context, GoRouterState state) {
+  final path = _pathOf(state);
+  return BlocProvider(
+    create: (_) => sl<GradeCubit>(
+      // Onboarding finds the school's track itself.
+      param1: path.joining ? path.trackId : null,
+    )..load(),
+    child: GradePage(
+      path: path,
+      onContinue: (grade) => _pushNextStep(
+        context,
+        OnboardingStep.grade,
+        path.copyWith(grade: grade),
+      ),
+      onBack: () => context.pop(),
+    ),
+  );
+}
+
+Widget _levelStep(BuildContext context, GoRouterState state) {
+  final path = _pathOf(state);
+  void next(TrackLevel? start) => _pushNextStep(
+    context,
+    OnboardingStep.level,
+    path.copyWith(startLevel: start),
+  );
+  return BlocProvider(
+    create: (_) => sl<LevelCubit>()..start(path.trackId),
+    child: LevelPage(
+      path: path,
+      onStartFromBeginning: next,
+      onTakeTest: () => _pushNextStep(
+        context,
+        OnboardingStep.level,
+        path.copyWith(placementTest: true),
+      ),
+      onTestLater: next,
+      onBack: () => context.pop(),
+    ),
+  );
+}
+
 /// Opens the step after [from] on the learner's path, if there is one,
 /// handing the path on.
 void _pushNextStep(
@@ -1639,6 +1662,10 @@ void _pushNextStep(
   OnboardingPath path,
 ) {
   final next = onboardingNextStep(from, path: path);
+  if (path.joining) {
+    unawaited(context.push(_joinRoute(next), extra: path));
+    return;
+  }
   if (next == null) return;
   // An account already signed in has no progress to save: its answers go
   // to it, and it carries on from there.
@@ -1649,6 +1676,23 @@ void _pushNextStep(
   context.push(_onboardingRoute(next), extra: path);
 }
 
+/// «انضم»: the track's own questions, then the joining.
+Future<void> _joinTrack(BuildContext context, LearningTrack track) {
+  final path = OnboardingPath.joining(track);
+  return context.push<void>(
+    _joinRoute(onboardingStepsFor(path).firstOrNull),
+    extra: path,
+  );
+}
+
+/// With no question left, the joining itself.
+String _joinRoute(OnboardingStep? step) => switch (step) {
+  OnboardingStep.childProfile => AppRoutes.meJoinChild,
+  OnboardingStep.grade => AppRoutes.meJoinGrade,
+  OnboardingStep.level => AppRoutes.meJoinLevel,
+  _ => AppRoutes.meJoin,
+};
+
 /// Signs the account out, as «تسجيل الخروج» does.
 Future<void> _leaveAccount() async {
   final session = sl<AppSessionController>();
@@ -1656,6 +1700,13 @@ Future<void> _leaveAccount() async {
   await sl<AccountRepository>().logOut();
   await session.signOut();
 }
+
+/// Joining's pages are opened with the track's path alone.
+String? _withoutJoining(BuildContext context, GoRouterState state) =>
+    switch (state.extra) {
+      OnboardingPath(joining: true) => null,
+      _ => AppRoutes.home,
+    };
 
 /// The learner's path travels between steps as route `extra`; a step opened
 /// without it (deep link, restored route) assumes the common adult path.
@@ -1794,10 +1845,7 @@ Widget _homeTab(
                 AppRoutes.levelComplete,
                 extra: end,
               ),
-              joinTrack: (track) => context.push<void>(
-                AppRoutes.meJoin,
-                extra: track.title.of(context.locale.languageCode),
-              ),
+              joinTrack: (track) => _joinTrack(context, track),
               openDev: AppConfig.isMock
                   ? () => context.push<void>(AppRoutes.foundation)
                   : null,

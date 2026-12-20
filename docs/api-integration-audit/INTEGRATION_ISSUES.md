@@ -163,11 +163,11 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 - Sign-in, the guest's upgrade and the link are live; the app has placeholder pages. Decided later, STATUS D-031 (needed for iOS).
 
-### I-18 «انضم» to another track opens a placeholder
+### I-18 «انضم» to another track opened a placeholder
 
-**Open:** no design; the server makes a joined track the active one (the backend, 2026-12-15; STATUS D-090).
+**Fixed:** it asks onboarding's own steps, the track's alone, then joins; the server makes it the active one (the backend, 2026-12-15). Tried on the dev server (2026-12-20), not on a phone (STATUS D-090).
 
-- `POST /app/enrollments` is live; the steps of each kind of entry have no design, `docs/api/me.md`.
+- `POST /app/enrollments`, `docs/api/tracks.md`.
 
 ## P3
 

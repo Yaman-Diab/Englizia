@@ -82,9 +82,14 @@ abstract final class AppRoutes {
   static const meTelegram = '/me/settings/telegram';
   static const accountDeleted = '/account-deleted';
   static const meSettingsDownloads = '/me/settings/downloads';
+
+  /// Joining another track: its questions, opened with their
+  /// `OnboardingPath`, then the joining itself.
   static const meJoin = '/me/join';
+  static const meJoinChild = '/me/join/child';
+  static const meJoinGrade = '/me/join/grade';
+  static const meJoinLevel = '/me/join/level';
   static const meQuestions = '/me/questions';
-  static const unitStart = '/units/next';
 
   /// «نذكّرك بدرسك؟», once after the first lesson (design "Notifications").
   static const notificationPrompt = '/notifications/prompt';

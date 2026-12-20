@@ -164,7 +164,7 @@ The level's map, a lesson, the word bank (each of its two) and the mistake bank 
 | `/api/v1/app/lessons/{id}/download` | GET | — | `{lessonId, lessonVersion, lesson, files[]}` ([downloads.md](downloads.md)) | proposed, mock; not planned on the server (an open decision) |
 | `/api/v1/auth/guest/upgrade/email` | POST | `{email, password, displayName}`, with the guest's session | `UserDto`; the session carries on ([auth.md](auth.md)) | live, used |
 | `/api/v1/auth/guest/upgrade/google` | POST | `{idToken}`, with the guest's session | `UserDto`; `409 auth.external_login_conflict` signs in to that account instead ([auth.md](auth.md)) | live, used |
-| `/api/v1/app/enrollments` | POST | `JoinTrackRequest {trackId, start, levelId, child}` | `EnrollmentDto` | live, not used: joining another track has no design (STATUS D-090) |
+| `/api/v1/app/enrollments` | POST | `JoinTrackRequest {trackId, start, levelId, child}` | `EnrollmentDto` | live, used by «انضم» ([tracks.md](tracks.md)) |
 | `/api/v1/app/enrollments/{trackId}/child` | PUT | `ChildRequest {name, age}` | `EnrollmentDto` | live, not used: no screen (STATUS D-150) |
 | `/api/v1/app/me/password` | POST | `{newPassword, confirm}` | `UserDto` ([me.md](me.md)) | live, used («أضف كلمة مرور»); a guest's `403` seen, a member's answer not yet (STATUS D-155) |
 | `/api/v1/app/me/sign-in-methods/google`, `…/telegram`, `…/{provider}/unlink` | POST | `{idToken, confirm}`, `{secret, confirm}`, `{confirm}` | `UserDto` ([me.md](me.md)) | live, used («وسائل الدخول»); a guest's `403` seen, a member's answer not yet (STATUS D-155); `…/apple` waits for D-031 |

@@ -10,9 +10,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// "Which grade are you in?": the grades are the levels of the published
 /// school-curriculum track, grouped as configured in the control panel.
 class GradeCubit extends Cubit<GradeState> {
-  GradeCubit(this._tracks) : super(const GradeState());
+  /// The grades of [trackId] when it is known (a track being joined), else
+  /// of the school track onboarding suggests.
+  GradeCubit(this._tracks, {this.trackId}) : super(const GradeState());
 
   final TrackRepository _tracks;
+  final String? trackId;
 
   Future<void> load() async {
     emit(state.copyWith(status: LoadStatus.loading, failure: () => null));
@@ -38,6 +41,7 @@ class GradeCubit extends Cubit<GradeState> {
   void select(TrackLevel level) => emit(state.copyWith(selected: () => level));
 
   Future<Result<List<TrackLevel>>> _loadLevels() async {
+    if (trackId case final id?) return _tracks.getLevels(id);
     switch (await _tracks.getOnboardingTracks()) {
       case Err(:final failure):
         return Err(failure);

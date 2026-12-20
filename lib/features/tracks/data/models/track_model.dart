@@ -32,6 +32,7 @@ final class TrackModel {
           'grade_choice' => TrackEntryMethod.gradeSelection,
           _ => TrackEntryMethod.directStart,
         },
+        kidsMode: kidsMode,
       ),
       [
         for (final (index, level) in levels.indexed)

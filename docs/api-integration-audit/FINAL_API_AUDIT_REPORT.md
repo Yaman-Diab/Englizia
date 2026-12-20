@@ -15,7 +15,7 @@ The app against the dev server's App API document of 2026-12-14, on the branch `
 | Deprecated in the document | 0 | 0 |
 
 - **The partial one:** `GET /app/lessons/{lessonId}`, as a kids' lesson of the server's doesn't open (I-22).
-- **The 12 not integrated:** Apple's three (I-17), joining a track (I-18), a child's details (I-16), adding and removing ways in, three calls (I-15), and four that aren't the app's to call or wait for the backend (I-19).
+- **The 12 not integrated:** Apple's three (I-17), joining a track (I-18, joined since), a child's details (I-16), adding and removing ways in, three calls (I-15), and four that aren't the app's to call or wait for the backend (I-19).
 
 "Fully integrated" means the code and the document agree from the screen to the call. It doesn't say the dev server was seen doing it:
 
@@ -42,7 +42,7 @@ The app against the dev server's App API document of 2026-12-14, on the branch `
 |---|---|
 | I-22, kids' lessons of the server's don't open (P1) | The owner's word on the backend's answer (every template in kids' sizes), then the work. STATUS D-133 |
 | I-26, the goal's reminder and the streak at risk aren't scheduled (P1) | A package for the phone's own notifications, the owner's to approve. STATUS D-151 |
-| I-15, the ways into an account; I-16, a child's name and age; I-18, joining another track | A design: 12.04 and 15.21 come with the designer's next batch; what each needs is in [MISSING_APIS.md](MISSING_APIS.md). STATUS D-150, D-090 |
+| I-15, the ways into an account; I-16, a child's name and age | A design: 12.04 and 15.21 come with the designer's next batch; what each needs is in [MISSING_APIS.md](MISSING_APIS.md). STATUS D-150 |
 | I-17, Apple | Before iOS. STATUS D-031 |
 
 ## Tests and checks

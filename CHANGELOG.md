@@ -12,6 +12,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - iOS 15 is now the minimum, as Firebase needs; the iOS project has its `Podfile`, and notifications can reach the app in the background.
 
 ### Added
+- «انضم» in «أضف مسارًا» joins another track: it asks only what that track needs (the child's name and age, the grade, or a start from the beginning or the test), then opens on it.
+- «الوحدة التالية» at a lesson's end goes home, where the finished unit is celebrated and the next one opens.
 - The daily goal's reminder rings at the time you chose, and a warning comes before your streak breaks; neither once the day's goal is reached.
 - A notification that a question you reported was fixed opens its lesson, or the mistake bank.
 - A kids' song of the server's plays on the kids' song screen: its video asked for as the child presses play, at 0.75 first, its still in the video's place, and each line lit word by word.

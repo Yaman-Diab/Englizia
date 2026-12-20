@@ -54,7 +54,7 @@ What the statuses mean here:
 | `PUT /app/devices/{deviceId}/push-token` | notifications | `PushTokenRemoteDataSource.register` | PushTokenRepository | PushTokenSync (service) | None: on its own once allowed | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-08 |
 | `DELETE /app/devices/{deviceId}/push-token` | notifications | `PushTokenRemoteDataSource.remove` | PushTokenRepository | PushTokenSync (service) | None: when the phone stops allowing them | NOT INTEGRATED | FULLY INTEGRATED | Yes | I-08 |
 | `GET /app/enrollments` | tracks | `EnrollmentsReader.all` | TrackRepository, HomeRepository, UnitRepository, PlacementRepository | HomeCubit, UnitCubit, LevelCubit | Home, unit, placement | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
-| `POST /app/enrollments` | tracks | — | — | — | «أنا»: «انضم», a placeholder page | NOT INTEGRATED | NOT INTEGRATED | Yes | I-18 |
+| `POST /app/enrollments` | tracks | `TrackRemoteDataSource.join` | TrackRepository | JoinTrackCubit | «أنا»: «انضم» | NOT INTEGRATED | FULLY INTEGRATED | Yes | I-18 |
 | `PUT /app/enrollments/{trackId}/active` | me | `ProfileRemoteDataSource.switchTrack` | ProfileRepository | MeCubit | «أنا»: switch track | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `PUT /app/enrollments/{trackId}/level` | me | `ProfileRemoteDataSource.changeLevel` | ProfileRepository | MeCubit | «أنا»: change grade | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `PUT /app/enrollments/{trackId}/child` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | Yes | I-16 |

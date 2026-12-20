@@ -34,6 +34,7 @@ import 'package:englizia/features/home/presentation/home/pages/home_page.dart';
 import 'package:englizia/features/launch/presentation/splash/pages/splash_page.dart';
 import 'package:englizia/features/lessons/data/datasources/learning_time_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/repositories/learning_time_repository_impl.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/lessons/presentation/exercise/pages/exercise_page.dart';
@@ -52,6 +53,7 @@ import 'package:englizia/features/placement/presentation/result/pages/placement_
 import 'package:englizia/features/placement/presentation/test/pages/placement_test_page.dart';
 import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
+import 'package:englizia/features/tracks/domain/entities/track_join.dart';
 import 'package:englizia/features/tracks/domain/repositories/track_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -588,6 +590,46 @@ void main() {
       expect(find.text('lesson_complete_title'.tr()), findsWidgets);
     });
 
+    testWidgets('«الوحدة التالية» goes home', (tester) async {
+      (sl<LessonRepository>() as FakeLessonRepository).completion = const Ok(
+        LessonResult(
+          xp: 15,
+          next: NextStep(kind: NextKind.unit, unitNumber: 4, title: 'Market'),
+        ),
+      );
+      await sl<SettingsStorageService>().setNotificationPromptShown();
+      tester.setViewport(defaultViewport);
+      await boot(tester);
+      await sl<AppSessionController>().signIn(guestTokens);
+      await tester.pumpUntilLocalized();
+      await tester.pump(const Duration(seconds: 1));
+      final router = GoRouter.of(tester.element(find.byType(HomePage)));
+      unawaited(
+        router.push<void>(
+          AppRoutes.lessonComplete,
+          extra: const LessonSummary(
+            lessonId: 'les',
+            lessonVersion: 1,
+            rightFirstTime: 1,
+            counted: 1,
+            pending: 0,
+            seconds: 60,
+            outline: LessonOutline(),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.tap(find.text('lesson_done_next_unit'.tr()));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(router.canPop(), isFalse);
+    });
+
     testWidgets('«اشرح لي» opens over the lesson, and comes back', (
       tester,
     ) async {
@@ -627,6 +669,81 @@ void main() {
 
       expect(find.byType(ExercisePage), findsNothing);
       expect(find.byType(WelcomePage), findsOneWidget);
+    });
+  });
+
+  group('joining another track', () {
+    late FakeTrackRepository tracks;
+
+    setUp(() {
+      tracks = FakeTrackRepository(
+        levels: [
+          Ok([fakeGrade(6), fakeGrade(7)]),
+        ],
+      );
+      sl
+        ..unregister<TrackRepository>()
+        ..registerLazySingleton<TrackRepository>(() => tracks);
+    });
+
+    Future<GoRouter> openHome(WidgetTester tester) async {
+      await tester.pumpWidget(
+        localizedTestRoot(locale: AppLocales.arabic, child: const App()),
+      );
+      await tester.pumpUntilLocalized();
+      await tester.openApp();
+      await sl<AppSessionController>().signIn(tokens);
+      await tester.pumpUntilLocalized();
+      await tester.pump(const Duration(seconds: 3));
+      return GoRouter.of(tester.element(find.byType(HomePage)));
+    }
+
+    testWidgets('its grade, then home afresh', (tester) async {
+      final router = await openHome(tester);
+      final fetched = (sl<HomeRepository>() as FakeHomeRepository).fetches;
+      unawaited(
+        router.push<void>(
+          AppRoutes.meJoinGrade,
+          extra: OnboardingPath.joining(
+            fakeTrack(
+              'emar',
+              TrackAudience.schoolStudent,
+              entryMethod: TrackEntryMethod.gradeSelection,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tracks.levelRequests, ['emar']);
+
+      await tester.tap(find.text('الصف 7'));
+      await tester.pump();
+      await tester.tap(find.text('common_continue'.tr()));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      expect(tracks.joined, const [TrackJoin(trackId: 'emar', levelId: 'g7')]);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(router.canPop(), isFalse);
+      // By the joining, then by the home that starts afresh.
+      expect(
+        (sl<HomeRepository>() as FakeHomeRepository).fetches,
+        greaterThanOrEqualTo(fetched + 2),
+      );
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('without its path, home stays', (tester) async {
+      final router = await openHome(tester);
+      router.go(AppRoutes.meJoin);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(tracks.joined, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
     });
   });
 

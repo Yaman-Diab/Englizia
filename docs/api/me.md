@@ -179,6 +179,6 @@ The backend's answers (2026-12-17): a wrong, ended or used code in `confirm` is 
 ## Questions for the backend team
 
 1. The deletion's wait in days, for the warning to say before the request: could `system/config` or the settings carry it?
-2. Joining another track from «أنا» (`«انضم»`): `POST /api/v1/app/enrollments` (`JoinTrackRequest {trackId, start, levelId, child}`) enrols; the flow per entry method (the placement test, the grade step) still has no design.
+2. Answered: joining another track from «أنا» (`«انضم»`) is `POST /api/v1/app/enrollments` ([tracks.md](tracks.md)), which makes it the active one.
 3. Answered (2026-12-17): the ways in, above. Was: what a wrong `emailCode` in `confirm` answers, whether `email_code` counts as a way, who may ask a code to confirm, and `…/telegram/unlink`'s body.
 4. Answered (2026-12-18): a code to confirm is sent whenever the server's mailbox is ready, whatever the panel's switch, always to the account's own email; `signIn.emailCode` is on only with the switch and the mailbox both, so the app offers it only while that is on (above). Was: with `signIn.emailCode` off, is a code to confirm still sent?

@@ -8,6 +8,7 @@ import 'package:englizia/features/lessons/data/models/server_unit.dart';
 import 'package:englizia/features/tracks/data/datasources/enrollments_reader.dart';
 import 'package:englizia/features/tracks/data/models/track_model.dart';
 import 'package:englizia/features/tracks/data/models/track_unit_model.dart';
+import 'package:englizia/features/tracks/domain/entities/track_join.dart';
 import 'package:englizia/features/tracks/domain/entities/track_unit.dart';
 import 'package:flutter/services.dart';
 
@@ -22,6 +23,11 @@ abstract interface class TrackRemoteDataSource {
   /// The units of the level the learner is in, which must be [levelId] when
   /// it is given.
   Future<List<TrackUnitModel>> getUnits(String? levelId);
+
+  Future<void> join(TrackJoin request);
+
+  /// Makes a joined track the active one.
+  Future<void> makeActive(String trackId);
 }
 
 final class TrackRemoteDataSourceImpl implements TrackRemoteDataSource {
@@ -72,6 +78,25 @@ final class TrackRemoteDataSourceImpl implements TrackRemoteDataSource {
           ),
     ];
   }
+
+  /// `JoinTrackRequest`. A field the track doesn't take is null.
+  @override
+  Future<void> join(TrackJoin request) => _client.post(
+    ApiEndpoints.enrollments,
+    data: {
+      'trackId': request.trackId,
+      'start': request.start?.name,
+      'levelId': request.levelId,
+      'child': switch (request.child) {
+        (:final name, :final age) => {'name': name, 'age': age},
+        null => null,
+      },
+    },
+  );
+
+  @override
+  Future<void> makeActive(String trackId) =>
+      _client.put(ApiEndpoints.activeEnrollment(trackId));
 }
 
 /// Mock mode (`env/mock.json`): example responses in the server's shape,
@@ -116,6 +141,13 @@ final class TrackFakeDataSource implements TrackRemoteDataSource {
   @override
   Future<List<TrackUnitModel>> getUnits(String? levelId) async =>
       parseUnits(await _read(unitsAsset(levelId ?? '')));
+
+  /// The bundled profile and home stay as they are.
+  @override
+  Future<void> join(TrackJoin request) => Future<void>.delayed(latency);
+
+  @override
+  Future<void> makeActive(String trackId) => Future<void>.delayed(latency);
 }
 
 /// `SystemConfigDto.onboarding`: the tracks by audience, in that order.

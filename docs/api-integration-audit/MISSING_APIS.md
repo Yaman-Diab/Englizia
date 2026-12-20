@@ -17,7 +17,6 @@ What the server offers and the app didn't use when the audit began, with what ea
 | `ResetTokenInfo.minPasswordLength` | The new password's rule | account | Yes | One field | **Done** (P2) |
 | `POST /app/me/password`, the sign-in methods | Adding and removing ways in | me | Yes, «وسائل الدخول» | Built from the design batches' words (STATUS D-155) | **Done** (P2) |
 | `PUT /app/enrollments/{trackId}/child` | A child's name and age | me | No | A design: where a parent changes it, behind what gate | Wait for a design (P2) |
-| `POST /app/enrollments` | Joining another track | tracks, me | A placeholder | A design for each kind of entry | Wait for a design (P2) |
 | Apple: sign-in, the guest's upgrade, the link | Apple accounts | account | Placeholders | An Apple developer account, the owner's word (STATUS D-031) | Before iOS |
 | `POST /app/speech/transcriptions` | Speech to text in the cloud | core | No | The backend keeps it off (STATUS D-063) | Don't build yet |
 | `GET /app/preview/lessons/{externalId}` | An author's draft, on a phone | lessons | Yes, the `/open/` link | A panel account to see it answer | **Done** |
@@ -31,9 +30,3 @@ Proposed here and not built: the contract says what can be done, not where it sh
 
 - **Where:** the child's «أنا», behind the parents' gate it has (`showParentGate`); the two fields of onboarding's step, filled with what is there.
 - **Answered** (the backend, 2026-12-15): both change at any time, the age 5 to 9; it changes nothing but what is shown. Its design is 15.21, in the designer's next batch.
-
-### Joining another track (`POST /app/enrollments`)
-
-- **Where:** «انضم» in «أضف مسارًا», which opens a placeholder today.
-- **By the track's `entryMode`,** with onboarding's own steps: `direct` joins at once, `grade_choice` asks for the grade, `placement` asks «من البداية» or the test. A kids' track asks for the child's name and age first.
-- **After it:** the new track is the active one (the server's, 2026-12-15), and the app's home, map and talk already follow the active one.

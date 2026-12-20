@@ -18,6 +18,7 @@ final class LearningTrack extends Equatable {
     required this.order,
     required this.entryMethod,
     this.audience,
+    this.kidsMode = false,
   });
 
   final String id;
@@ -31,6 +32,9 @@ final class LearningTrack extends Equatable {
   final TrackAudience? audience;
   final TrackEntryMethod entryMethod;
 
+  /// A kids' track: joining it asks for the child's name and age.
+  final bool kidsMode;
+
   @override
   List<Object?> get props => [
     id,
@@ -39,5 +43,6 @@ final class LearningTrack extends Equatable {
     order,
     audience,
     entryMethod,
+    kidsMode,
   ];
 }

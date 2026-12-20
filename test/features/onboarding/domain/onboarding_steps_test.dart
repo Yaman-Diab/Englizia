@@ -148,4 +148,43 @@ void main() {
     expect(path.entryMethod, emar.entryMethod);
     expect(path.trackTitle, track.title);
   });
+
+  group('joining another track', () {
+    LearningTrack track(TrackEntryMethod method, {bool kids = false}) =>
+        LearningTrack(
+          id: 't1',
+          title: const LocalizedText(ar: 'مسار'),
+          description: const LocalizedText(ar: ''),
+          order: 0,
+          entryMethod: method,
+          kidsMode: kids,
+        );
+
+    test('asks the track\'s own questions alone', () {
+      List<OnboardingStep> steps(LearningTrack track) =>
+          onboardingStepsFor(OnboardingPath.joining(track));
+      expect(steps(track(TrackEntryMethod.placementTest)), [
+        OnboardingStep.level,
+      ]);
+      expect(steps(track(TrackEntryMethod.gradeSelection)), [
+        OnboardingStep.grade,
+      ]);
+      expect(steps(track(TrackEntryMethod.directStart)), isEmpty);
+      expect(steps(track(TrackEntryMethod.directStart, kids: true)), [
+        OnboardingStep.childProfile,
+      ]);
+    });
+
+    test('it stays a joining as it is answered, and ends', () {
+      final path = OnboardingPath.joining(
+        track(TrackEntryMethod.gradeSelection, kids: true),
+      ).copyWith(childName: 'Layan', childAge: 6);
+      expect(path.joining, isTrue);
+      expect(
+        onboardingNextStep(OnboardingStep.childProfile, path: path),
+        OnboardingStep.grade,
+      );
+      expect(onboardingNextStep(OnboardingStep.grade, path: path), isNull);
+    });
+  });
 }
