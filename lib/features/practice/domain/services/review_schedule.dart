@@ -21,10 +21,8 @@ BankWord answered(BankWord word, {required bool known, required DateTime now}) {
   );
 }
 
-/// The most cards a child's game takes (N-27).
-///
-/// ASSUMPTION(api): the backend's note says ten, with no setting for it
-/// (docs/api/practice.md, question 5).
+/// The most cards a child's game takes (N-27): the app's own rule by the
+/// contract, not a setting (docs/api/practice.md, question 5).
 const kidsSessionSize = 10;
 
 /// What a review takes: the words due, the longest waiting first; or, asked for

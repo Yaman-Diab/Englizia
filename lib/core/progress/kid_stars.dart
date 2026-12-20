@@ -11,8 +11,8 @@ abstract final class KidStars {
   /// A finished lesson's halves, from its questions answered right the first
   /// time: rounded to the nearest half, one star at least.
   ///
-  /// ASSUMPTION(api): a lesson with no question earns all five, as nothing
-  /// in it was missed (docs/api/home.md).
+  /// A finished lesson always has a question (docs/api/home.md, question 6);
+  /// with none, all five, as nothing in it was missed.
   static int lesson({required int firstTry, required int questions}) =>
       questions <= 0
       ? halves

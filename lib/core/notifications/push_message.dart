@@ -35,8 +35,9 @@ final class PushMessage extends Equatable {
   final String? questionId;
   final String? lessonId;
 
-  // ASSUMPTION(api): the data's `type` values and `questionId`/`lessonId`
-  // (docs/api/notifications.md).
+  // `teacher_reply` with `questionId` and `lessonId` is the server's
+  // (docs/api/notifications.md); `daily_goal` and `streak` are the app's own
+  // kinds, which the server never sends.
   static const _kinds = {
     'teacher_reply': PushKind.teacherReply,
     'daily_goal': PushKind.dailyGoal,

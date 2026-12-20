@@ -46,8 +46,8 @@ abstract final class TelegramModel {
         code: json.readString('code') ?? '',
         link: link,
         expiresAt: expiresAt,
-        // ASSUMPTION(api): a request that names no pace is asked every few
-        // seconds.
+        // The server always names its pace, three seconds; the same when a
+        // request names none.
         checkEvery: Duration(seconds: json.readInt('checkAfterSeconds') ?? 3),
       ),
     );

@@ -52,9 +52,9 @@ final class OwnerProofState extends Equatable {
 
   bool get google => ways.google;
 
-  // ASSUMPTION(api): a code to confirm goes to any account's email while
-  // the panel has the way on, whether or not the account signs in by it
-  // (docs/api/me.md).
+  // The server sends a code to confirm whatever the panel's switch, but
+  // `signIn.emailCode` is on only with the switch and the mailbox both, so
+  // the app offers it only then (docs/api/me.md, question 4).
   bool get emailCode => ways.email != null && signInWays.emailCode;
 
   bool get telegram => ways.telegram && signInWays.telegram;
@@ -225,8 +225,8 @@ class OwnerProofCubit extends Cubit<OwnerProofState> {
       switch ((proof, failure.code)) {
         (PasswordProof(), ApiErrorCodes.currentPasswordInvalid) =>
           OwnerProofProblem.password,
-        // ASSUMPTION(api): a wrong or ended code to confirm is answered as
-        // one to sign in, or as a refused proof (docs/api/me.md).
+        // A wrong or ended code to confirm is `account.reauth_invalid`;
+        // `auth.email_code_invalid` is the sign-in's (docs/api/me.md).
         (
           EmailCodeProof(),
           ApiErrorCodes.emailCodeInvalid || ApiErrorCodes.reauthInvalid,

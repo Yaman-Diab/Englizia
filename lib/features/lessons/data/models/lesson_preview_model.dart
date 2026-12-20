@@ -21,8 +21,8 @@ LessonPreview lessonPreviewFromJson(
   final lesson = LessonModel({
     ...json,
     if (server) ...{
-      // ASSUMPTION(api): a lesson never published may have no version; its
-      // preview sends nothing, so none is needed (docs/api/lessons.md).
+      // A preview never has a version; it sends nothing, so none is needed
+      // (docs/api/lessons.md).
       'versionId': json.readString('versionId') ?? '',
       'versionNo': json.readInt('versionNo') ?? 0,
       ...lessonMarking(config, video: serverVideoId(json) != null),
@@ -35,8 +35,8 @@ LessonPreview lessonPreviewFromJson(
     skipped: [
       for (final question
           in info?.readList('skippedQuestions') ?? const <Object?>[])
-        // ASSUMPTION(api): `position` is the question's number in the
-        // lesson, from 1, as the panel shows it.
+        // `position` is the question's number in the lesson, from 1, as the
+        // panel shows it (docs/api/lessons.md).
         if (question is Map)
           ?question.cast<String, Object?>().readInt('position'),
     ]..sort(),

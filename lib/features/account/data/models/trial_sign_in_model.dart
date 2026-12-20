@@ -21,9 +21,9 @@ abstract final class TrialSignInModel {
 
   /// The code as printed: small letters and spaces typed are taken (the
   /// designer's batch 3, row 9).
-  // ASSUMPTION(api): the server's codes are capitals with no spaces, as
-  // printed; the dev server refuses `pt-zzzz` as it does `PT-ZZZZ`, so it
-  // isn't known whether it would fold the letters itself.
+  // Sent as printed, capitals with no spaces; the server folds case,
+  // spaces, dashes, a left-out `PT` and Arabic-Indic digits too
+  // (docs/api/auth.md).
   static String normalized(String code) =>
       code.replaceAll(RegExp(r'\s'), '').toUpperCase();
 

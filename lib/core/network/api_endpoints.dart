@@ -55,7 +55,7 @@ abstract final class ApiEndpoints {
   static String unlinkSignInMethod(String provider) =>
       '/api/v1/app/me/sign-in-methods/$provider/unlink';
 
-  // ASSUMPTION(api): proposed, docs/api/me.md.
+  // Confirmed in docs/api/openapi.json (docs/api/me.md).
   static const profile = '/api/v1/app/me/profile';
 
   // Confirmed in docs/api/openapi.json: the goal and the reminder.
@@ -187,7 +187,7 @@ abstract final class ApiEndpoints {
   /// «أبلغ عن مشكلة», from a lesson or the mistake bank.
   static const contentReports = '/api/v1/app/content-reports';
 
-  // ASSUMPTION(api): docs/api/explanations.md.
+  // Confirmed in docs/api/openapi.json (docs/api/explanations.md).
   static const explanations = '/api/v1/app/explanations';
 
   static String explanationRating(String explanationId) =>

@@ -331,9 +331,9 @@ final class AccountRepositoryImpl implements AccountRepository {
     try {
       return await send(EmailCodePurpose.guestUpgrade);
     } on ApiException catch (error) {
-      // ASSUMPTION(api): an email with an account is refused for a guest's
-      // upgrade as soon as the code is asked for (docs/api/auth.md): the
-      // code signs in to that account instead, leaving the guest behind.
+      // An email with an account is refused for a guest's upgrade as soon
+      // as the code is asked for (`409`, docs/api/auth.md): the code signs
+      // in to that account instead, leaving the guest behind.
       if (error.statusCode != ApiStatusCodes.conflict) rethrow;
       return send(EmailCodePurpose.signIn);
     }
@@ -429,8 +429,8 @@ final class AccountRepositoryImpl implements AccountRepository {
     try {
       return await start(TelegramPurpose.guestUpgrade);
     } on ApiException catch (error) {
-      // ASSUMPTION(api): as an email's, a number with an account is refused
-      // for a guest's upgrade when the request begins.
+      // The server refuses a number with an account only at the upgrade
+      // (`409`, docs/api/auth.md), not here; a conflict here starts a sign-in.
       if (error.statusCode != ApiStatusCodes.conflict) rethrow;
       return start(TelegramPurpose.signIn);
     }
@@ -469,8 +469,8 @@ final class AccountRepositoryImpl implements AccountRepository {
       );
       return const TelegramCheck(TelegramStatus.verified);
     }
-    // ASSUMPTION(api): a guest's request, once shared, answers `verified`
-    // with no session; the upgrade then takes its secret.
+    // A guest's request, once shared, answers `verified` with no session;
+    // the upgrade then takes its secret (docs/api/auth.md).
     if (request.purpose == TelegramPurpose.guestUpgrade) {
       if (!request.shared) {
         final check = await _remote.checkTelegram(

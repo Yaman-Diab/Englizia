@@ -34,8 +34,8 @@ class EmailCodeCubit extends Cubit<EmailCodeState> {
   static const length = 6;
 
   /// Refused codes that end one.
-  // ASSUMPTION(api): the note's fifth wrong code ends it, and the answer is
-  // the same `auth.email_code_invalid` as a wrong one (docs/api/auth.md).
+  // The fifth wrong code ends it, and the answer is the same
+  // `auth.email_code_invalid` as a wrong one (docs/api/auth.md).
   static const tries = 5;
 
   /// Wrong codes since this one was sent.

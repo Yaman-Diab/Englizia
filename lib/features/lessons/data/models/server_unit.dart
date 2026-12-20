@@ -57,8 +57,8 @@ Map<String, Object?> lessonFromMap(
 /// finished. Shown in kids' tracks only.
 int lessonHalves(Map<String, Object?> lesson) {
   if (lesson.readString('state') != 'completed') return 0;
-  // ASSUMPTION(api): a finished lesson has its best run; without one, the
-  // least a finished lesson earns (docs/api/home.md).
+  // A finished lesson always has its best run (docs/api/home.md, question
+  // 6); without one, the least a finished lesson earns.
   final best = lesson.readMap('best');
   if (best == null) return 2;
   return KidStars.lesson(

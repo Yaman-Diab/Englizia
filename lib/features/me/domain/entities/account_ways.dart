@@ -25,8 +25,8 @@ final class AccountWays extends Equatable {
   bool get emailCode => methods.contains(SignInMethod.emailCode);
 
   /// The only way left can't be taken away (`422
-  /// account.last_sign_in_method`). ASSUMPTION(api): a code to the email
-  /// counts as a way in, as `authMethods` lists it.
+  /// account.last_sign_in_method`). A code to the email counts as a way in,
+  /// as `authMethods` lists it (docs/api/me.md).
   bool isLast(SignInMethod method) =>
       methods.length == 1 && methods.contains(method);
 

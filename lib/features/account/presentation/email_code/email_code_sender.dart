@@ -52,7 +52,7 @@ final class EmailCodeSender {
   final DateTime Function() _now;
   final _sent = <String, EmailCodeSent>{};
 
-  // ASSUMPTION(api): the note N-33's fifteen minutes; only for a code this
+  // A code lasts fifteen minutes (docs/api/auth.md); only for a code this
   // sender didn't send, when the server refuses another too soon.
   static const codeLife = Duration(minutes: 15);
 
