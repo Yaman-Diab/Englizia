@@ -702,6 +702,22 @@ void main() {
       }
     });
 
+    test('the panel\'s switch of the assistant\'s conversations off, no '
+        'lesson says it is with the assistant', () {
+      final map = _data('app_map_in_progress');
+      final unit = asJsonMap(map.readList('units')!.first);
+      asJsonMap(unit.readList('lessons')!.last)['type'] = 'conversation';
+      map['features'] = {'aiConversation': true};
+      bool ai({bool? on}) => UnitPlanModel(
+        unitFromMap(map, _unit1, aiOn: on)!,
+      ).toEntity().lessons.last.ai;
+
+      expect(ai(on: false), isFalse);
+      expect(ai(on: true), isTrue);
+      // Not known: the map's word stands.
+      expect(ai(), isTrue);
+    });
+
     test('a locked unit names the one that opens it', () {
       final second = unit(_unit2);
 
@@ -766,6 +782,62 @@ void main() {
 
     List<String> asked() => [for (final r in adapter.requests) r.path];
 
+    /// What was asked but the panel's switches.
+    List<String> learnersOwn() => [
+      for (final path in asked())
+        if (path != '/api/v1/app/system/config') path,
+    ];
+
+    /// The first unit's last lesson a conversation, with the assistant as
+    /// the map has it, and the panel's own switch [on].
+    void conversations({required bool on}) {
+      final map = asJsonMap(_body('app_map_in_progress'));
+      final data = asJsonMap(map['data'])
+        ..['features'] = {'aiConversation': true};
+      for (final unit in data.readList('units')!) {
+        for (final lesson in asJsonMap(unit).readList('lessons')!) {
+          asJsonMap(lesson)['type'] = 'conversation';
+        }
+      }
+      answers
+        ..['/api/v1/app/enrollments/$_track/map'] = FakeResponse(200, body: map)
+        ..['/api/v1/app/system/config'] = FakeResponse(
+          200,
+          body: {
+            'statusCode': 200,
+            'data': {
+              'aiEnabled': {'conversation': on},
+            },
+          },
+        );
+    }
+
+    test('the panel’s switch of the assistant’s conversations is asked once '
+        'a run, and takes it off home’s lessons and a unit’s', () async {
+      for (final on in [true, false]) {
+        conversations(on: on);
+        adapter.requests.clear();
+        final home = HomeRemoteDataSourceImpl(client);
+        final units = UnitRemoteDataSourceImpl(client);
+
+        await home.getHome();
+        final shown = (await home.getHome()).toEntity();
+        await units.getUnit(_unit1);
+        final unit = (await units.getUnit(_unit1)).toEntity();
+
+        expect(
+          shown.units.expand((unit) => unit.lessons).any((lesson) => lesson.ai),
+          on,
+        );
+        expect(unit.lessons.any((lesson) => lesson.ai), on);
+        // Once by home, and once by the units.
+        expect(
+          asked().where((path) => path == '/api/v1/app/system/config'),
+          hasLength(2),
+        );
+      }
+    });
+
     Map<String, Object?> pendingEnrollments() {
       final body = asJsonMap(_body('app_enrollments_one'));
       asJsonMap(
@@ -787,6 +859,7 @@ void main() {
         '/api/v1/app/review/today',
         '/api/v1/app/progress/summary',
         '/api/v1/app/me/profile',
+        '/api/v1/app/system/config',
       });
       expect(home.units, hasLength(2));
       expect(home.review, isNull, reason: 'the call failed: home without it');
@@ -1020,7 +1093,7 @@ void main() {
 
         expect(first.id, _unit1);
         expect(second.id, _unit2);
-        expect(asked(), [
+        expect(learnersOwn(), [
           '/api/v1/app/enrollments',
           '/api/v1/app/enrollments/$_track/map',
           '/api/v1/app/enrollments/$_track/map',
@@ -1057,7 +1130,7 @@ void main() {
       final unit = (await source.getUnit(_unit2)).toEntity();
 
       expect(unit.id, _unit2);
-      expect(asked(), [
+      expect(learnersOwn(), [
         '/api/v1/app/enrollments/$_track/map',
         '/api/v1/app/enrollments',
         '/api/v1/app/enrollments/$other/map',

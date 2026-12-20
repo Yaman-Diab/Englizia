@@ -432,7 +432,7 @@ A unit's screen (S §6.2, §13.5, §14): what it teaches and its lessons in the 
 | `lessons[].page` | Its page in the book (Emar) |
 | `lessons[].done`, `starHalves` | Completed, and its best run's stars in halves (kids, 0 to 10, [home.md](home.md)). Against the server, from the map's `best` |
 | `lessons[].image`, `audio` | Kids: its card's picture, its kind's icon with none, and its name said when a locked card is pressed. Against the server, the picture is the map's `pictureUrl`, and no name is recorded |
-| `lessons[].scenarioId`, `ai` | A conversation lesson is that «تحدّث» scenario, and opens it; `ai` marks it ✦. Against the server the scenario's id is the lesson's, and `ai` is the map's `features.aiConversation` ([talk.md](talk.md)) |
+| `lessons[].scenarioId`, `ai` | A conversation lesson is that «تحدّث» scenario, and opens it; `ai` marks it ✦. Against the server the scenario's id is the lesson's, and `ai` is the map's `features.aiConversation` with the panel's switch on ([talk.md](talk.md)) |
 | `lessons[].resume` | `{question, share}`: where it stopped on another phone. The phone's own place, and a completion still on its way, come first |
 
 The current lesson is the first not done; `unitReview` waits until every other lesson is done («تُفتح بعد إكمال الدروس»). Offline, only lessons kept on the phone open («يمكنك متابعة ما بدأته فقط»). A lesson that can't be read is left out; with none, the unit can't be shown.

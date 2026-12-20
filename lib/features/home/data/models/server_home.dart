@@ -173,6 +173,7 @@ Map<String, Object?> homeFromServer({
   Map<String, Object?>? review,
   Map<String, Object?>? summary,
   Map<String, Object?>? profile,
+  bool? aiOn,
 }) {
   final trackId = map.readString('trackId');
   final active = enrollments
@@ -269,7 +270,7 @@ Map<String, Object?> homeFromServer({
           if (i == current)
             'lessons': lessonsFromMap(
               unit,
-              ai: aiConversations(map),
+              ai: aiConversations(map, on: aiOn),
               kids: kids,
             )
           else if (unit.readString('state') == 'locked')
@@ -283,7 +284,7 @@ Map<String, Object?> homeFromServer({
               'lessons': lessonsFromMap(
                 unit,
                 test: false,
-                ai: aiConversations(map),
+                ai: aiConversations(map, on: aiOn),
               ),
             },
         },

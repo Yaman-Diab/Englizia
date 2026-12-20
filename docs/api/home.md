@@ -63,7 +63,7 @@ The backend's note B-35 (2026-11-28), tried on the dev server (2026-12-01) with 
 
 **A child's map speaks and shows pictures** (N-32): `units[].nameAudioUrl` is the unit's name said by the guide (home's banner, which has no speaker without one, and the unit screen's), `units[].lessons[].pictureUrl` a lesson's picture (its stone, its card on the unit screen, and «درسك التالي», which is `nextLessonId`'s). Both are public addresses or null, read in kids' tracks only (`kidsMode`), though the server sends them for every track; a lesson with none shows its kind's icon (`ASSUMPTION(design)` for its size, STATUS D-165). Lessons' names have no recording, and a unit no picture but its cover. Read from the dev server's kids' track (`app_map_kids.json`).
 
-`features.aiConversation` marks the level's conversation lessons ✦ ([talk.md](talk.md)). Not used yet: the other `features`, `lessons[].versionId`, `taglineAr`, and the English names of the level and the lessons (STATUS D-124).
+`features.aiConversation` marks the level's conversation lessons ✦, unless the panel's own switch is off (`system/config`'s `aiEnabled.conversation`, [settings.md](settings.md)) ([talk.md](talk.md)). Not used yet: the other `features`, `lessons[].versionId`, `taglineAr`, and the English names of the level and the lessons (STATUS D-124).
 
 ### A unit's screen
 

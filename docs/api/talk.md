@@ -74,4 +74,4 @@ Seen on the dev server: the same start or turn again is answered the same, count
 
 A conversation lesson opens its scenario. «انتهيت» goes on to the lesson's own questions, whose end completes it; opened from «تحدّث», it goes back to the tab. When nothing can start it, the lesson goes to its questions at once. Its time counts as a lesson's (docs/api/progress.md).
 
-The level's map says `features.aiConversation` for the whole level, not for each lesson: the ✦ on a conversation lesson follows it.
+The level's map says `features.aiConversation` for the whole level, not for each lesson: the ✦ on a conversation lesson follows it, and `system/config`'s `aiEnabled.conversation`, which the map doesn't follow.

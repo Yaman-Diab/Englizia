@@ -109,6 +109,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- A conversation lesson on home or in a unit no longer says it is with the assistant once the team has turned the assistant's conversations off.
 - A refresh's tokens are saved in one go, so a save cut short can no longer leave the next start with a used refresh token and sign the learner out, a guest's progress with it.
 - A video asked for again while it still loads (another quality, «جودة أقل», a retry) no longer leaves the first one playing behind it.
 - A spoken answer is sent whole up to 300 letters, as the server takes it, not cut at 200 like a typed one.

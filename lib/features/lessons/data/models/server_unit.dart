@@ -25,9 +25,12 @@ List<Map<String, Object?>> mapUnits(Map<String, Object?> map) => [
 
 /// Whether the learner's conversations are with the assistant in this level;
 /// off, they run on their written dialogue. The map doesn't tell one lesson
-/// from another in this.
-bool aiConversations(Map<String, Object?> map) =>
-    map.readMap('features')?.readBool('aiConversation') ?? false;
+/// from another in this, and doesn't follow the panel's own switch, [on]
+/// (`ConversationSwitch`), which turns it off too; not known, the map's word
+/// stands.
+bool aiConversations(Map<String, Object?> map, {bool? on}) =>
+    (on ?? true) &&
+    (map.readMap('features')?.readBool('aiConversation') ?? false);
 
 /// One of a unit's `lessons[]`, as a unit's screen and home read it. [ai] is
 /// the level's [aiConversations]; [kids], the map's `kidsMode`, shows its
@@ -140,8 +143,13 @@ Map<String, Object?>? lockedByFromMap(
     : null;
 
 /// The unit [unitId] of [map] as a unit's screen reads it, or null when the
-/// level has no such unit.
-Map<String, Object?>? unitFromMap(Map<String, Object?> map, String unitId) {
+/// level has no such unit; [aiOn] is the panel's switch, for
+/// [aiConversations].
+Map<String, Object?>? unitFromMap(
+  Map<String, Object?> map,
+  String unitId, {
+  bool? aiOn,
+}) {
   final units = mapUnits(map);
   final index = units.indexWhere((unit) => unit.readString('id') == unitId);
   if (index < 0) return null;
@@ -169,6 +177,10 @@ Map<String, Object?>? unitFromMap(Map<String, Object?> map, String unitId) {
     'bookPages': ?unit.readMap('bookPages'),
     'lockedBy': ?lockedByFromMap(units, index),
     'next': ?_link(units, index + 1),
-    'lessons': lessonsFromMap(unit, ai: aiConversations(map), kids: kids),
+    'lessons': lessonsFromMap(
+      unit,
+      ai: aiConversations(map, on: aiOn),
+      kids: kids,
+    ),
   };
 }
