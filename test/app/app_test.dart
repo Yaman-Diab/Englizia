@@ -14,6 +14,7 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
+import 'package:englizia/core/notifications/local_notifications.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
 import 'package:englizia/core/notifications/push_message.dart';
 import 'package:englizia/core/result/result.dart';
@@ -69,6 +70,21 @@ import '../helpers/fakes.dart';
 import '../helpers/home_harness.dart';
 import '../helpers/platform_mocks.dart';
 import '../helpers/pump_app.dart';
+
+/// The phone's own reminders, tapped by the test.
+class _Reminders extends SilentLocalNotifications {
+  // The test closes it.
+  // ignore: close_sinks
+  final tapped = StreamController<PushMessage>.broadcast();
+  final channels = <PushKind>{};
+
+  @override
+  Future<void> nameChannels(Map<PushKind, String> names) async =>
+      channels.addAll(names.keys);
+
+  @override
+  Stream<PushMessage> get opened => tapped.stream;
+}
 
 void main() {
   setUpAll(initLocalizationForTests);
@@ -1145,6 +1161,13 @@ void main() {
   });
 
   testWidgets('switching the language updates Accept-Language', (tester) async {
+    // The reminders ask for the account's preferences.
+    sl
+      ..unregister<ProfileRepository>()
+      ..registerLazySingleton<ProfileRepository>(
+        () => FakeProfileRepository(mockProfile()),
+      );
+
     /// Accept-Language as sent by the app's own Dio (DI-registered interceptors).
     Future<Object?> sentLanguage() async {
       final adapter = FakeHttpAdapter((_) => const FakeResponse(200));
@@ -1176,10 +1199,15 @@ void main() {
 
   group('notifications while the app is open', () {
     late MockPushChannel push;
+    late _Reminders reminders;
 
     setUp(() {
       push = MockPushChannel();
+      reminders = _Reminders();
+      addTearDown(reminders.tapped.close);
       sl
+        ..unregister<LocalNotifications>()
+        ..registerLazySingleton<LocalNotifications>(() => reminders)
         ..unregister<PushChannel>()
         ..registerLazySingleton<PushChannel>(() => push);
     });
@@ -1245,7 +1273,8 @@ void main() {
       tester,
     ) async {
       await openHome(tester);
-      push.open(const PushMessage(kind: PushKind.dailyGoal));
+      expect(reminders.channels, PushKind.values.toSet());
+      reminders.tapped.add(const PushMessage(kind: PushKind.dailyGoal));
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(seconds: 2));

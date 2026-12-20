@@ -74,7 +74,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | [`practice.md`](practice.md) | The «تدرّب» tab, a review of the word bank, «كلماتي», the star | live; a child's «كلماتي» on the mock |
 | [`me.md`](me.md) | «أنا» and the settings: the profile, its name, the active track and the grade, the goal and the reminder, the password and deleting the account | live, the profile mock; the deletion seen on the dev server for a guest only |
 | [`home.md`](home.md) | The «تعلّم» tab and a unit's screen: put together from the account, the joined tracks, the active track's map, today with its week and streak, and the day's review | live; `welcomeBack` the app's to work out |
-| [`notifications.md`](notifications.md) | Notifications: the push token, what the server sends and what a tap opens (ADR 21) | the address live; the sending not yet |
+| [`notifications.md`](notifications.md) | Notifications: the push token, what the server sends, what the phone schedules and what a tap opens (ADR 21, 27) | the address live; the sending not yet |
 | [`downloads.md`](downloads.md) | Lessons downloaded to open with no connection: a lesson's files, and the panel's limits (ADR 22) | proposed, mock |
 | [`settings.md`](settings.md) | Onboarding reminder step (reminder times, the reminder's text), the splash's version gate, later every screen that reads a setting | mock |
 

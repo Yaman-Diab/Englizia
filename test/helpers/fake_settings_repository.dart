@@ -2,6 +2,7 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/localized_text.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
+import 'package:englizia/features/settings/domain/entities/reminder_rules.dart';
 import 'package:englizia/features/settings/domain/entities/sign_in_ways.dart';
 import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
@@ -116,6 +117,11 @@ class FakeSettingsRepository implements SettingsRepository {
 
   @override
   Future<Result<SupportLinks>> getSupportLinks() async => links;
+
+  Result<ReminderRules> reminders = const Ok(ReminderRules());
+
+  @override
+  Future<Result<ReminderRules>> getReminderRules() async => reminders;
 
   /// What the ways answer, in turn, and whether each read was fresh.
   List<Result<SignInWays>> ways = const [Ok(SignInWays.fallback)];

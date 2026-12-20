@@ -13,7 +13,8 @@ final class OpenQuestions {
 
 /// Where a tapped notification leads (design "Notifications" 11), once the
 /// opening is done and an account is on the phone. A reply opens its
-/// lesson's questions; a reminder, the next lesson from home. What can't be
+/// lesson's questions; a fixed question, its lesson's exercises, or the
+/// mistake bank it was reviewed from; a reminder, the next lesson from home. What can't be
 /// found ends on home, which the redirect turns into a child's own.
 ({String location, Object? extra, bool push}) notificationDestination(
   PushMessage message,
@@ -21,6 +22,13 @@ final class OpenQuestions {
   PushMessage(kind: PushKind.teacherReply, :final lessonId?) => (
     location: AppRoutes.grammarOf(lessonId),
     extra: const OpenQuestions(),
+    push: true,
+  ),
+  PushMessage(kind: PushKind.reportFixed, :final lessonId) => (
+    location: lessonId == null
+        ? AppRoutes.practiceConcepts
+        : AppRoutes.exercisesOf(lessonId),
+    extra: null,
     push: true,
   ),
   PushMessage(kind: PushKind.dailyGoal || PushKind.streak) => (

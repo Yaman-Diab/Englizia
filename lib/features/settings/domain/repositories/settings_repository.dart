@@ -1,5 +1,6 @@
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
+import 'package:englizia/features/settings/domain/entities/reminder_rules.dart';
 import 'package:englizia/features/settings/domain/entities/sign_in_ways.dart';
 import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
@@ -17,6 +18,10 @@ abstract interface class SettingsRepository {
   /// Support's number and the legal pages, from the same settings as the
   /// versions, fetched once a session.
   Future<Result<SupportLinks>> getSupportLinks();
+
+  /// The reminders the phone schedules, as the panel words them, from the
+  /// same settings.
+  Future<Result<ReminderRules>> getReminderRules();
 
   /// The ways into an account the panel has on, from the same settings;
   /// [fresh] asks the server again, after it refused a way as off.

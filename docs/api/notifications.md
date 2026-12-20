@@ -31,24 +31,26 @@ An FCM message with a `notification` (title and body, shown by the phone while t
 | `data.type` | Other `data` | When (S §20) | The app's tap |
 |---|---|---|---|
 | `teacher_reply` | `questionId`, `lessonId` | A teacher answered the learner's question | The lesson's grammar page with its questions open; without `lessonId`, home |
-| `report_fixed` | `lessonId`, left out (not null) when the question was a review's | A question the learner reported was fixed | Not read yet (STATUS D-113): the phone shows it and opens the app. To come: its lesson, or the mistake bank without `lessonId` |
+| `report_fixed` | `lessonId`, left out (not null) when the question was a review's | A question the learner reported was fixed | The lesson's exercises; without `lessonId`, the mistake bank |
 
 - The title and body are the panel's words (S §20) in the learner's language. **They never quote the question or the reply** (design "Notifications" 01): not on the lock screen, not in the app. The app has its own words per kind when a message has none.
-- The `data` is final (the backend, 2026-12-16). Each kind collapses: a teacher's replies by question, a fix by the question reported, not by report. On Android each goes on the channel named as its `type`.
+- The `data` is final (the backend, 2026-12-16). Each kind collapses: a teacher's replies by question, a fix by the question reported, not by report. On Android each goes on the channel named as its `type`, which the app makes on opening.
 - A `type` the app doesn't know is shown by the phone and opens the app, nothing more.
 - The server sends these two only, and keeps `quietHours` for them itself (the backend, 2026-12-15).
 - Android: a `notification` message is shown by the phone when the app isn't open, with the app's icon. While the app is open, the app shows its own banner instead (iOS too: the app asks the phone not to show it then).
 
 ## What the phone schedules
 
-The daily goal's reminder and the streak at risk are the app's own notifications, and the server sends neither (the backend, 2026-12-15, their contract §6.20). **Not built** (STATUS D-151): scheduling one needs a package.
+The daily goal's reminder and the streak at risk are the app's own notifications, and the server sends neither (the backend, 2026-12-15, their contract §6.20). Built as ADR 27 says: `ReminderPlan` plans each day apart, and `ReminderScheduler` plans again on every open, when an answer says the learner's day anew, when the preferences are saved and when the language changes. A trial account has none.
 
 | Kind | When | Words | Not when |
 |---|---|---|---|
-| The goal's reminder | The learner's reminder time | `system/config`'s `notifications.goalReminder` | — (`quietHours` don't hold it back: the learner chose the time, the backend 2026-12-16) |
+| The goal's reminder | The learner's reminder time | `system/config`'s `notifications.goalReminder` | Today's goal is reached (`quietHours` don't hold it back: the learner chose the time, the backend 2026-12-16) |
 | The streak at risk | Midnight, the learner's, less `streakRisk.hoursBefore` | `streakRisk`'s own | The day's goal is reached, `streak.current` is 0, or it falls inside `quietHours` |
 
-A tap on either opens home, then the next lesson as its bubble opens it, as the app's `daily_goal` and `streak` kinds already do.
+The places in the words: `{الدقائق}` / `{minutes}` is the day's goal (`today.goalMinutes`, a child's own in a kids' track, else the account's), `{الساعات}` / `{hours}` is `hoursBefore`, `{الأيام}` / `{days}` is `streak.current`. The requirements (S §20) send a warning that falls in quiet hours at their start instead; the backend's contract drops it, and the app follows the contract (STATUS D-151).
+
+A tap on either opens home, then the next lesson as its bubble opens it.
 
 ## Questions for the backend team
 

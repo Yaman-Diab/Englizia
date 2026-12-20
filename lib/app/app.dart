@@ -12,6 +12,7 @@ import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/di/service_locator.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
+import 'package:englizia/core/notifications/local_notifications.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
 import 'package:englizia/core/notifications/push_message.dart';
 import 'package:englizia/core/router/app_redirect.dart';
@@ -25,6 +26,7 @@ import 'package:englizia/features/lessons/data/answers_sync.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_preview_repository.dart';
 import 'package:englizia/features/lessons/presentation/preview/widgets/lesson_preview_bar.dart';
 import 'package:englizia/features/notifications/data/services/push_token_sync.dart';
+import 'package:englizia/features/notifications/data/services/reminder_scheduler.dart';
 import 'package:englizia/features/notifications/presentation/banner/cubit/in_app_notifications_cubit.dart';
 import 'package:englizia/features/notifications/presentation/banner/widgets/notification_banner_host.dart';
 import 'package:flutter/material.dart';
@@ -90,8 +92,10 @@ class _AppState extends State<App> {
 
   Future<void> _startPush() async {
     final push = sl<PushChannel>();
-    await push.start();
+    final local = sl<LocalNotifications>();
+    await (push.start(), local.start()).wait;
     if (!mounted) return;
+    _nameChannels();
     _subscriptions
       ..add(
         push.arrived.listen(
@@ -99,14 +103,31 @@ class _AppState extends State<App> {
               _notifications.arrived(message, learning: isLearningPath(_path)),
         ),
       )
-      ..add(push.opened.listen(_open));
-    final first = await push.launchedBy();
+      ..add(push.opened.listen(_open))
+      ..add(local.opened.listen(_open));
+    final reminders = sl<ReminderScheduler>()..start();
+    final first = await push.launchedBy() ?? await local.launchedBy();
     if (first != null && mounted) _open(first);
     // Back from the phone's settings, notifications may have been turned on
     // or off there.
     final tokens = sl<PushTokenSync>()..start();
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(tokens.sync()));
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        unawaited(tokens.sync());
+        unawaited(reminders.sync());
+      },
+    );
   }
+
+  /// Android lists the kinds by these in the phone's settings.
+  void _nameChannels() => unawaited(
+    sl<LocalNotifications>().nameChannels({
+      PushKind.teacherReply: 'notification_channel_teacher'.tr(),
+      PushKind.dailyGoal: 'notification_channel_goal'.tr(),
+      PushKind.streak: 'notification_channel_streak'.tr(),
+      PushKind.reportFixed: 'notification_channel_fixed'.tr(),
+    }),
+  );
 
   /// The top route's path, a pushed one included.
   String get _path => _router.routerDelegate.currentConfiguration.isEmpty
@@ -189,6 +210,8 @@ class _AppState extends State<App> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     sl<CurrentLanguage>().code = context.locale.languageCode;
+    _nameChannels();
+    unawaited(sl<ReminderScheduler>().sync());
   }
 
   @override

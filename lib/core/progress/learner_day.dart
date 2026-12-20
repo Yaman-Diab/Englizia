@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 
 /// The learner's day as the server counts it (`TodayDto`,
 /// docs/api/progress.md).
@@ -36,8 +37,9 @@ final class ServerDay extends Equatable {
 /// The learner's day and streak as the server last said them. Every reply
 /// that moves them carries both (a sync's, a word review's, a unit test's
 /// result, the summary), so what a screen shows of them needs no call of its
-/// own. The phone computes neither: it keeps the server's last word.
-final class LearnerDay {
+/// own. The phone computes neither: it keeps the server's last word, and its
+/// listeners hear each new one.
+final class LearnerDay extends ChangeNotifier {
   ServerDay? _today;
   Map<String, Object?>? _streak;
   var _said = 0;
@@ -75,6 +77,7 @@ final class LearnerDay {
     _today = today;
     _streak = next;
     _said++;
+    notifyListeners();
   }
 
   /// The account left: nothing of its day stays.

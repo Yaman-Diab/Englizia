@@ -12,6 +12,7 @@ import 'package:englizia/features/launch/presentation/splash/cubit/splash_state.
 import 'package:englizia/features/launch/presentation/splash/pages/splash_page.dart';
 import 'package:englizia/features/settings/domain/entities/app_version.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
+import 'package:englizia/features/settings/domain/entities/reminder_rules.dart';
 import 'package:englizia/features/settings/domain/entities/sign_in_ways.dart';
 import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
@@ -92,6 +93,10 @@ final class _Versions implements SettingsRepository {
   @override
   Future<Result<SupportLinks>> getSupportLinks() =>
       sl<SettingsRepository>().getSupportLinks();
+
+  @override
+  Future<Result<ReminderRules>> getReminderRules() =>
+      sl<SettingsRepository>().getReminderRules();
 
   @override
   Future<Result<SignInWays>> getSignInWays({bool fresh = false}) =>

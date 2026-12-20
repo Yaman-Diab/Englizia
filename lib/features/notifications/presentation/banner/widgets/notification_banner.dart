@@ -18,12 +18,14 @@ import 'package:flutter/material.dart';
         PushKind.teacherReply => 'notification_teacher_title'.tr(),
         PushKind.dailyGoal => 'notification_goal_title'.tr(),
         PushKind.streak => 'notification_streak_title'.tr(),
+        PushKind.reportFixed => 'notification_fixed_title'.tr(),
       },
   message.body ??
       switch (message.kind) {
         PushKind.teacherReply => 'notification_teacher_body'.tr(),
         PushKind.dailyGoal => 'notification_goal_body'.tr(),
         PushKind.streak => 'notification_streak_body'.tr(),
+        PushKind.reportFixed => 'notification_fixed_body'.tr(),
       },
 );
 
@@ -314,6 +316,11 @@ class _BannerCard extends StatelessWidget {
                 child: switch (message.kind) {
                   PushKind.teacherReply => AppIconView(
                     AppIcon.message,
+                    size: _icon,
+                    color: colors.primary.fill,
+                  ),
+                  PushKind.reportFixed => AppIconView(
+                    AppIcon.checkCircle,
                     size: _icon,
                     color: colors.primary.fill,
                   ),

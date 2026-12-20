@@ -6,8 +6,8 @@ import 'package:permission_handler/permission_handler.dart';
 enum NotificationAccess { granted, denied }
 
 /// The system permission to show notifications, asked for once the learner
-/// has seen why (onboarding reminder step). Reminders themselves are sent by
-/// the server at the learner's time (server doc §19.7).
+/// has seen why (the reminders' prompt). The reminders themselves are the
+/// phone's own (`LocalNotifications`).
 abstract interface class NotificationPermission {
   Future<NotificationAccess> status();
 

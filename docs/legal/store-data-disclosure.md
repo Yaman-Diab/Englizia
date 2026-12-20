@@ -11,6 +11,7 @@ Source of the facts: `pubspec.yaml` (SDKs), `docs/api/` (what is sent), `docs/pr
 | `google_sign_in` | Sign in with Google | Google account identifier, email, name (token sent to our server) |
 | Sign in with Apple (iOS) [not built yet] | Sign in with Apple | Apple identifier, email, name |
 | `speech_to_text` | The phone's own speech engine | Audio, processed by Google/Apple; not sent to us |
+| `flutter_local_notifications` | The reminders, scheduled and shown on the phone | None leaves the phone |
 | `permission_handler`, `package_info_plus`, `connectivity_plus`, `flutter_timezone`, `video_player`, `just_audio`, `share_plus` | Permissions, version, connectivity, time zone, playback, share sheet | Device and app version, time zone |
 
 No analytics SDK, no advertising SDK, no crash-reporting SDK is present. `[confirm before each release]`

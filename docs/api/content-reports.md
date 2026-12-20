@@ -53,7 +53,7 @@ Once «إرسال» is tapped, the report goes at once, after any waiting before
 | The day's limit | «وصلت إلى حدّ البلاغات اليوم. أرسل غدًا.» The design says «وصلت إلى 20 بلاغًا اليوم», but no answer carries the number (`ASSUMPTION(design)`, question 1) |
 | Refused for good | «تعذّر إرسال هذا البلاغ.» (`ASSUMPTION(design)`) |
 
-The thanks promises word of the fix: the push `report_fixed` (N-28), which the app doesn't take yet (STATUS D-061).
+The thanks promises word of the fix: the push `report_fixed` (N-28), whose tap opens the lesson's exercises, or the mistake bank ([notifications.md](notifications.md)).
 
 ## Questions for the backend team
 

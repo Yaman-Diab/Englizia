@@ -9,6 +9,7 @@ import 'package:englizia/features/me/presentation/owner_proof/cubit/owner_proof_
 import 'package:englizia/features/me/presentation/settings/cubit/delete_account_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/preferences_cubit.dart';
 import 'package:englizia/features/me/presentation/sign_in_methods/cubit/sign_in_methods_cubit.dart';
+import 'package:englizia/features/notifications/data/services/reminder_scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
@@ -25,6 +26,8 @@ void registerMeDependencies(GetIt sl) {
         settings: sl(),
         tokens: sl(),
         devicePlatform: devicePlatform(),
+        onPreferencesSaved: (preferences) =>
+            sl<ReminderScheduler>().preferencesSaved(preferences),
       ),
     )
     ..registerFactory(() => PreferencesCubit(sl(), sl(), sl(), sl()))

@@ -22,6 +22,7 @@ final class ProfileRepositoryImpl implements ProfileRepository {
     required SettingsStorageService settings,
     required TokenStorage tokens,
     this.devicePlatform,
+    this.onPreferencesSaved,
   }) : _settings = settings,
        _tokens = tokens;
 
@@ -31,6 +32,9 @@ final class ProfileRepositoryImpl implements ProfileRepository {
 
   /// The server's `DevicePlatform` for this phone, or null when it has none.
   final String? devicePlatform;
+
+  /// Hears the preferences the server took, for the phone's reminders.
+  final void Function(Preferences preferences)? onPreferencesSaved;
 
   @override
   Profile? get keptProfile {
@@ -98,9 +102,13 @@ final class ProfileRepositoryImpl implements ProfileRepository {
   });
 
   @override
-  Future<Result<void>> savePreferences(Preferences preferences) => guard(
-    () => _remote.savePreferences(ProfileModel.preferencesToJson(preferences)),
-  );
+  Future<Result<void>> savePreferences(Preferences preferences) =>
+      guard(() async {
+        await _remote.savePreferences(
+          ProfileModel.preferencesToJson(preferences),
+        );
+        onPreferencesSaved?.call(preferences);
+      });
 
   @override
   Future<Result<void>> changePassword({

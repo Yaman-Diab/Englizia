@@ -32,6 +32,7 @@ import 'package:englizia/core/network/media_client.dart';
 import 'package:englizia/core/network/server_clock.dart';
 import 'package:englizia/core/network/token_refresh_service.dart';
 import 'package:englizia/core/network/update_required.dart';
+import 'package:englizia/core/notifications/local_notifications.dart';
 import 'package:englizia/core/notifications/notification_permission.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
 import 'package:englizia/core/progress/completed_lessons.dart';
@@ -125,6 +126,12 @@ Future<void> setupCoreDependencies(GetIt sl) async {
     // The server's notifications (ADR 21); the dev page's in mock mode.
     ..registerLazySingleton<PushChannel>(
       () => AppConfig.isMock ? MockPushChannel() : FirebasePushChannel(),
+    )
+    // The phone's own reminders (ADR 27); none in mock mode.
+    ..registerLazySingleton<LocalNotifications>(
+      () => AppConfig.isMock
+          ? const SilentLocalNotifications()
+          : PlatformLocalNotifications(),
     )
     // The app's sounds (ADR 9), off with the «المؤثرات الصوتية» setting.
     ..registerLazySingleton<SoundPlayer>(
