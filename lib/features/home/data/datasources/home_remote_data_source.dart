@@ -11,7 +11,7 @@ import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/features/home/data/datasources/home_mock_scenarios.dart';
 import 'package:englizia/features/home/data/models/home_model.dart';
 import 'package:englizia/features/home/data/models/server_home.dart';
-import 'package:englizia/features/lessons/data/datasources/conversation_switch.dart';
+import 'package:englizia/features/lessons/data/datasources/panel_config.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
 import 'package:englizia/features/tracks/data/datasources/enrollments_reader.dart';
 import 'package:flutter/services.dart';
@@ -23,10 +23,10 @@ abstract interface class HomeRemoteDataSource {
 final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   HomeRemoteDataSourceImpl(this._client, {LearnerDay? day})
     : _day = day,
-      _conversations = ConversationSwitch(_client);
+      _panel = PanelConfig(_client);
 
   final ApiClient _client;
-  final ConversationSwitch _conversations;
+  final PanelConfig _panel;
 
   /// The server's last word of the day and the streak, from any reply.
   final LearnerDay? _day;
@@ -53,7 +53,8 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         code: ApiErrorCodes.noTrackJoined,
       );
     }
-    final aiOn = _conversations.read();
+    final aiOn = _panel.conversationsOn();
+    final riskHours = _panel.streakRiskHours();
     final followed = _followed();
     final [me, map, review, summary, profile] = await Future.wait([
       _client.get(ApiEndpoints.me),
@@ -80,6 +81,7 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         summary: summary == null ? null : asJsonMap(summary),
         profile: profile == null ? null : asJsonMap(profile),
         aiOn: await aiOn,
+        streakRiskHours: await riskHours,
       ),
     );
   }

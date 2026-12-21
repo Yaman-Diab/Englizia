@@ -70,10 +70,9 @@ final class PageUnitHit extends PageHit {
 /// Home's rules, from its data and the clock. Pure, so every frame of the
 /// design can be checked without a screen.
 abstract final class HomeRules {
-  /// ASSUMPTION(design): «صباح الخير» until noon and the streak at risk from
-  /// 18:00 are product constants, not panel settings (D-096).
+  /// ASSUMPTION(design): «صباح الخير» until noon is a product constant, not
+  /// a panel setting (D-096).
   static const morningUntilHour = 12;
-  static const riskFromHour = 18;
 
   /// When the learner's day starts before home has data of its own: the
   /// contract's default (docs/api/README.md, Times).
@@ -103,6 +102,17 @@ abstract final class HomeRules {
     final hours = int.tryParse(parts.first.trim()) ?? 0;
     final minutes = parts.length > 1 ? int.tryParse(parts[1].trim()) ?? 0 : 0;
     return now.hour * 60 + now.minute < hours * 60 + minutes;
+  }
+
+  /// The minutes from [now] on the wall clock to the next [dayStart]
+  /// («04:00»): a whole day at the very start of one.
+  static int _minutesToDayEnd(DateTime now, String dayStart) {
+    final parts = dayStart.split(':');
+    final hours = int.tryParse(parts.first.trim()) ?? 0;
+    final minutes = parts.length > 1 ? int.tryParse(parts[1].trim()) ?? 0 : 0;
+    const day = 24 * 60;
+    final left = (hours * 60 + minutes - (now.hour * 60 + now.minute)) % day;
+    return left == 0 ? day : left;
   }
 
   static String _dateKey(DateTime day) {
@@ -178,16 +188,15 @@ abstract final class HomeRules {
     return (kind: kind, minutesLeft: minutesLeft);
   }
 
-  /// The streak can still be kept today, and the evening has come: from
-  /// [riskFromHour] until the next day starts.
+  /// The streak can still be kept today, and the day's end is near: the
+  /// panel's [HomeSnapshot.streakRiskHours] before the next day starts, as
+  /// the phone's warning rings (docs/api/notifications.md).
   static bool atRisk(HomeSnapshot home, DateTime now) {
     final start = home.week?.dayStart ?? '';
-    final evening =
-        now.hour >= riskFromHour ||
-        _beforeDayStart(now, start.isEmpty ? defaultDayStart : start);
+    final left = _minutesToDayEnd(now, start.isEmpty ? defaultDayStart : start);
     return !home.kids &&
         !home.v01 &&
-        evening &&
+        left <= home.streakRiskHours * 60 &&
         (home.streak?.current ?? 0) > 0 &&
         home.todayMinutes < home.goalMinutes;
   }

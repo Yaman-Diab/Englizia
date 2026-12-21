@@ -174,6 +174,7 @@ Map<String, Object?> homeFromServer({
   Map<String, Object?>? summary,
   Map<String, Object?>? profile,
   bool? aiOn,
+  int? streakRiskHours,
 }) {
   final trackId = map.readString('trackId');
   final active = enrollments
@@ -294,6 +295,7 @@ Map<String, Object?> homeFromServer({
       today: summary?.readMap('today')?.readString('localDate'),
     ),
     'streak': ?streakFromServer(streak),
+    'streakRiskHours': ?streakRiskHours,
     'events': streakEventsFromServer(streak),
     'review': ?_review(review, kids: kids),
     'cards': {

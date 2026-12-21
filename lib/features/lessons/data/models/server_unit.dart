@@ -26,7 +26,7 @@ List<Map<String, Object?>> mapUnits(Map<String, Object?> map) => [
 /// Whether the learner's conversations are with the assistant in this level;
 /// off, they run on their written dialogue. The map doesn't tell one lesson
 /// from another in this, and doesn't follow the panel's own switch, [on]
-/// (`ConversationSwitch`), which turns it off too; not known, the map's word
+/// (`PanelConfig`), which turns it off too; not known, the map's word
 /// stands.
 bool aiConversations(Map<String, Object?> map, {bool? on}) =>
     (on ?? true) &&

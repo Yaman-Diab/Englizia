@@ -199,7 +199,7 @@ Not in the payload on purpose: the lesson's content (`GET /lessons/{id}`, preloa
 
 ### What the app decides itself
 
-The greeting's hours («صباح الخير» until 12:00) and the streak at risk from 18:00 until midnight are app rules (docs/STATUS.md D-096). The learner's day starts at midnight on their clock, for the streak, the days learned and the opening's once-a-day: the server has no setting for it (the backend's answers of 2026-11-23, §3); a `week.dayStart` the mock sends is still read. The one-card-at-a-time priority (a one-time notice, the level done, the email, the level check, the deferred test) is the design's, applied by `HomeRules.notices`.
+The greeting's hours («صباح الخير» until 12:00) are an app rule (docs/STATUS.md D-096). The streak is at risk from `system/config`'s `notifications.streakRisk.hoursBefore` before the day ends, read once a run with the conversations' switch, as the phone's warning rings then ([notifications.md](notifications.md)); while it can't be read, from 18:00. The learner's day starts at midnight on their clock, for the streak, the days learned and the opening's once-a-day: the server has no setting for it (the backend's answers of 2026-11-23, §3); a `week.dayStart` the mock sends is still read. The one-card-at-a-time priority (a one-time notice, the level done, the email, the level check, the deferred test) is the design's, applied by `HomeRules.notices`.
 
 ### The next level
 

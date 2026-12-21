@@ -812,6 +812,31 @@ void main() {
         );
     }
 
+    test('the panel’s hours before the day ends set when the streak is at '
+        'risk, the design’s six with none', () async {
+      answers['/api/v1/app/system/config'] = const FakeResponse(
+        200,
+        body: {
+          'statusCode': 200,
+          'data': {
+            'notifications': {
+              'streakRisk': {'enabled': true, 'hoursBefore': 3},
+            },
+          },
+        },
+      );
+      final home = (await HomeRemoteDataSourceImpl(
+        client,
+      ).getHome()).toEntity();
+      expect(home.streakRiskHours, 3);
+
+      answers['/api/v1/app/system/config'] = const FakeResponse(500);
+      final unknown = (await HomeRemoteDataSourceImpl(
+        client,
+      ).getHome()).toEntity();
+      expect(unknown.streakRiskHours, HomeSnapshot.defaultStreakRiskHours);
+    });
+
     test('the panel’s switch of the assistant’s conversations is asked once '
         'a run, and takes it off home’s lessons and a unit’s', () async {
       for (final on in [true, false]) {

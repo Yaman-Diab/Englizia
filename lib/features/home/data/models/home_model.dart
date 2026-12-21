@@ -94,6 +94,10 @@ final class HomeModel {
       streak: ProfileModel.streakOf(streak),
       // ASSUMPTION(api): `streak.freezesPerWeek` — docs/api/home.md.
       freezesPerWeek: (streak?.readInt('freezesPerWeek') ?? 1).clamp(0, 3),
+      streakRiskHours:
+          (json.readInt('streakRiskHours') ??
+                  HomeSnapshot.defaultStreakRiskHours)
+              .clamp(0, 24),
       review: _review(json.readMap('review')),
       cards: _cards(json.readMap('cards')),
       events: [

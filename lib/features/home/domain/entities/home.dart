@@ -29,6 +29,7 @@ final class HomeSnapshot extends Equatable {
     this.week,
     this.streak,
     this.freezesPerWeek = 1,
+    this.streakRiskHours = defaultStreakRiskHours,
     this.review,
     this.cards = const HomeCards(),
     this.events = const [],
@@ -52,6 +53,14 @@ final class HomeSnapshot extends Equatable {
 
   /// Freezes added each week (0–3); 0 hides «يُضاف واحد كل أسبوع».
   final int freezesPerWeek;
+
+  /// How long before the day ends the streak is at risk (0–24), the panel's
+  /// `streakRisk.hoursBefore`.
+  final int streakRiskHours;
+
+  /// ASSUMPTION(design): with no word from the panel, from 18:00 to the
+  /// day's end at midnight, as the design draws it (D-096).
+  static const defaultStreakRiskHours = 6;
 
   /// Null when nothing is due: no review box, no badge.
   final HomeReview? review;
@@ -99,6 +108,7 @@ final class HomeSnapshot extends Equatable {
     StudyWeek? Function()? week,
     Streak? Function()? streak,
     int? freezesPerWeek,
+    int? streakRiskHours,
     HomeReview? Function()? review,
     HomeCards? cards,
     List<HomeEvent>? events,
@@ -111,6 +121,7 @@ final class HomeSnapshot extends Equatable {
     week: week != null ? week() : this.week,
     streak: streak != null ? streak() : this.streak,
     freezesPerWeek: freezesPerWeek ?? this.freezesPerWeek,
+    streakRiskHours: streakRiskHours ?? this.streakRiskHours,
     review: review != null ? review() : this.review,
     cards: cards ?? this.cards,
     events: events ?? this.events,
@@ -126,6 +137,7 @@ final class HomeSnapshot extends Equatable {
     week,
     streak,
     freezesPerWeek,
+    streakRiskHours,
     review,
     cards,
     events,
