@@ -9,7 +9,7 @@ What the phone keeps of an account is in `SharedPreferences` (ADR 12), which loa
 
 ## Decision
 - **`ApiClient.get(…, conditional: true)`** for those four GETs: the answer kept is asked for again with its `ETag`, and a `304` is answered with it. A `304` to nothing asked is the server's error.
-- **Kept by account, path and query** (`EtagCache`, `core/network/etag_cache.dart`), not by language, which the bodies don't change. The account is the session's; with none, or a request with a token of its own, nothing is kept or asked, and an answer that comes after the account changed isn't kept. The store is cleared with the account's data (`AppSessionController.onClearing`).
+- **Kept by account, path and query** (`EtagCache`, `core/network/etag_cache.dart`), not by language: the bodies are the same in Arabic and English (seen on the dev server, 2026-12-16), the server's `ETag` isn't made from the language, and its `Vary` names `Accept-Encoding` alone (the backend's contract, §6.4.1). The account is the session's; with none, or a request with a token of its own, nothing is kept or asked, and an answer that comes after the account changed isn't kept. The store is cleared with the account's data (`AppSessionController.onClearing`).
 - **Files in the app's cache folder** (`FileEtagCache`), one per answer, named by its SHA-256, the hundred used last kept. The system may empty it, which costs only whole answers; it isn't the support folder, where the downloads are kept (ADR 22). A failure to read or write is only a miss.
 - **No new package**: `path_provider` and `cryptography` are already the app's.
 
