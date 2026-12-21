@@ -82,6 +82,7 @@ abstract final class AppRoutes {
   static const meTelegram = '/me/settings/telegram';
   static const accountDeleted = '/account-deleted';
   static const meSettingsDownloads = '/me/settings/downloads';
+  static const meSettingsLicenses = '/me/settings/licenses';
 
   /// Joining another track: its questions, opened with their
   /// `OnboardingPath`, then the joining itself.

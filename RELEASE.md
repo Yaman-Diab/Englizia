@@ -65,5 +65,5 @@ flutter build ipa --release --obfuscate --split-debug-info=build/symbols --dart-
 - [ ] Privacy Policy and Terms reachable in-app and before sign-up.
 - [ ] Accurate, localized purpose strings for every permission.
 - [ ] Play Data safety form matches what is actually collected.
-- [ ] Open-source licenses screen (`showLicensePage`).
+- [x] Open-source licenses screen: «تراخيص البرامج مفتوحة المصدر» in the settings (Flutter's `LicensePage`).
 - [ ] Written permission from the Emar series rights holder before publishing that track.

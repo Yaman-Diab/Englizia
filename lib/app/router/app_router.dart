@@ -181,6 +181,7 @@ import 'package:englizia/features/talk/presentation/talk/pages/talk_page.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:englizia/features/tracks/domain/entities/track_level.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show LicensePage;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -1305,6 +1306,8 @@ GoRouter createAppRouter(
                     context.push<void>(AppRoutes.meSignInMethods),
                 onTelegram: () => _telegramFor(context, TelegramAim.confirm),
                 onDelete: () => context.push<void>(AppRoutes.meSettingsDelete),
+                onLicenses: () =>
+                    context.push<void>(AppRoutes.meSettingsLicenses),
                 version: sl<AppInfo>().version,
               ),
             ),
@@ -1464,6 +1467,15 @@ GoRouter createAppRouter(
       GoRoute(
         path: AppRoutes.meSettingsDownloads,
         builder: (context, _) => DownloadsPage(onBack: () => _back(context)),
+      ),
+      // Flutter's own page: every package's licence, the fonts' with them
+      // (`main.dart`), in the app's theme and language.
+      GoRoute(
+        path: AppRoutes.meSettingsLicenses,
+        builder: (_, _) => LicensePage(
+          applicationName: 'app_name'.tr(),
+          applicationVersion: sl<AppInfo>().version,
+        ),
       ),
       // A lesson's preview link (N-8): the lesson's own screens open over it,
       // as a learner's would, and it holds the preview while they do.

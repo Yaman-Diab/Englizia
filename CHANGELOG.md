@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - iOS 15 is now the minimum, as Firebase needs; the iOS project has its `Podfile`, and notifications can reach the app in the background.
 
 ### Added
+- «تراخيص البرامج مفتوحة المصدر» in the settings lists the licences of the packages and fonts the app is built with, as the stores ask.
 - Downloads work with the server: a lesson or a whole unit, video included, opens with no connection for the days the team sets, then asks the server once and goes on. A download cut on the way carries on from where it stopped.
 - «انضم» in «أضف مسارًا» joins another track: it asks only what that track needs (the child's name and age, the grade, or a start from the beginning or the test), then opens on it.
 - «الوحدة التالية» at a lesson's end goes home, where the finished unit is celebrated and the next one opens.

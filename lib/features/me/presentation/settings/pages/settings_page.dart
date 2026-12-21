@@ -37,6 +37,7 @@ final class SettingsActions {
     required this.onSignInMethods,
     required this.onTelegram,
     required this.onDelete,
+    required this.onLicenses,
     required this.version,
     this.onDownloads,
   });
@@ -66,6 +67,9 @@ final class SettingsActions {
   /// shared.
   final Future<bool?> Function() onTelegram;
   final VoidCallback onDelete;
+
+  /// The licences of the packages and fonts the app is built with.
+  final VoidCallback onLicenses;
 
   /// «الدروس المنزّلة»; null while the panel doesn't offer downloads.
   final VoidCallback? onDownloads;
@@ -466,6 +470,12 @@ class _SettingsPageState extends State<SettingsPage> {
           onPressed: _actions.onPrivacy,
         ),
         SettingsRow(label: 'settings_terms'.tr(), onPressed: _actions.onTerms),
+        // ASSUMPTION(design): the design has no row for the licences the
+        // stores ask the app to show; it follows the terms.
+        SettingsRow(
+          label: 'settings_licenses'.tr(),
+          onPressed: _actions.onLicenses,
+        ),
       ],
     );
   }

@@ -239,6 +239,7 @@ void main() {
               onSignInMethods: () async => did.add('ways'),
               onTelegram: () async => false,
               onDelete: () => did.add('delete'),
+              onLicenses: () => did.add('licenses'),
               onDownloads: downloads ? () => did.add('downloads') : null,
               version: '1.0.0',
             ),
@@ -270,6 +271,18 @@ void main() {
       expect(find.text('settings_terms'.tr()), findsOneWidget);
     });
 
+    testWidgets('the licences the stores ask for, from the support group', (
+      tester,
+    ) async {
+      await pump(tester);
+      final licenses = find.text('settings_licenses'.tr());
+      await tester.scrollUntilVisible(licenses, 300);
+      await tester.ensureVisible(licenses);
+      await settle(tester);
+      await tester.tap(licenses);
+      expect(did, ['licenses']);
+    });
+
     testWidgets('a trial account is offered no account, and shows no email', (
       tester,
     ) async {
@@ -284,8 +297,11 @@ void main() {
     testWidgets('a guest deletes its account from here too', (tester) async {
       await pump(tester, guest: true);
 
-      await tester.scrollUntilVisible(find.text('settings_delete'.tr()), 300);
-      await tester.tap(find.text('settings_delete'.tr()));
+      final delete = find.text('settings_delete'.tr());
+      await tester.scrollUntilVisible(delete, 300);
+      await tester.ensureVisible(delete);
+      await settle(tester);
+      await tester.tap(delete);
       expect(did, ['delete']);
     });
 
