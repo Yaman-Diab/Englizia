@@ -6,6 +6,7 @@
 - [ ] App icon and splash generated from one source (`flutter_launcher_icons`, `flutter_native_splash`).
 - [ ] Crash reporter chosen and wired into `AppLogger.reporter` (provider must work for users in Syria).
 - [ ] `env/prod.json` has the real `BASE_URL`.
+- [ ] The first run on a real phone, item by item (`docs/guides/device-test-checklist.md`), its results back in `docs/STATUS.md`.
 
 ## Google sign-in (once, then per signing key)
 In the app's Google Cloud project (one project for every client):
