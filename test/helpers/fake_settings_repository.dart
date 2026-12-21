@@ -75,13 +75,6 @@ const testSettings = EffectiveSettings(
           'you challenge yourself?',
     ),
   ),
-  downloads: DownloadLimits(
-    maxBytes: 1024 * 1024 * 1024,
-    maxLessons: 40,
-    validFor: Duration(days: 30),
-    minFreeBytes: 300 * 1024 * 1024,
-    keepDoneFor: Duration(days: 14),
-  ),
 );
 
 /// Serves queued results in order, repeating the last one.
@@ -119,6 +112,11 @@ class FakeSettingsRepository implements SettingsRepository {
   Future<Result<SupportLinks>> getSupportLinks() async => links;
 
   Result<ReminderRules> reminders = const Ok(ReminderRules());
+
+  Result<Duration> downloadPeriod = const Ok(Duration(days: 30));
+
+  @override
+  Future<Result<Duration>> getDownloadPeriod() async => downloadPeriod;
 
   @override
   Future<Result<ReminderRules>> getReminderRules() async => reminders;

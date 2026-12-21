@@ -227,8 +227,4 @@ abstract final class ApiEndpoints {
 
   static String lessonCompletion(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/complete';
-
-  // ASSUMPTION(api): docs/api/downloads.md.
-  static String lessonDownload(String lessonId) =>
-      '/api/v1/app/lessons/$lessonId/download';
 }

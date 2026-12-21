@@ -29,7 +29,6 @@ class UnitPage extends StatefulWidget {
     this.onGone,
     this.lessonTrailing,
     this.aboveLessons,
-    this.onShown,
     super.key,
   });
 
@@ -50,9 +49,6 @@ class UnitPage extends StatefulWidget {
   final Widget? Function(UnitPlan plan, UnitLesson lesson)? lessonTrailing;
   final Widget? Function(UnitPlan plan)? aboveLessons;
 
-  /// Each time the unit comes from the server.
-  final ValueChanged<UnitPlan>? onShown;
-
   @override
   State<UnitPage> createState() => _UnitPageState();
 }
@@ -69,20 +65,12 @@ class _UnitPageState extends State<UnitPage> {
   String? _arrived;
 
   /// What the listener last acted on, as it hears of two things.
-  UnitPlan? _shown;
   String? _settling;
 
   @override
   void initState() {
     super.initState();
     _settling = _cubit.state.settling;
-    // A unit kept from before is there before anything listens.
-    if (_cubit.state.plan case final plan?) {
-      _shown = plan;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.onShown?.call(plan);
-      });
-    }
   }
 
   /// Where the current lesson stays once scrolled to: under the cover's edge.
@@ -188,14 +176,9 @@ class _UnitPageState extends State<UnitPage> {
       child: BlocConsumer<UnitCubit, UnitState>(
         listenWhen: (previous, current) =>
             previous.settling != current.settling ||
-            previous.plan != current.plan ||
             previous.gone != current.gone,
         listener: (context, state) {
           if (state.gone) return _leave();
-          if (state.plan case final plan? when plan != _shown) {
-            _shown = plan;
-            widget.onShown?.call(plan);
-          }
           if (state.settling != _settling) {
             _settling = state.settling;
             _onSettling(context, state);

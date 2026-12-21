@@ -148,7 +148,6 @@ void main() {
   group('the page', () {
     late List<(String, bool)> opened;
     late List<String> unitsOpened;
-    late List<UnitPlan> shown;
     late int gone;
 
     Future<UnitCubit> pump(
@@ -160,7 +159,6 @@ void main() {
     }) async {
       opened = [];
       unitsOpened = [];
-      shown = [];
       gone = 0;
       units.unit = mockUnit(unitId);
       final subject = cubit(unitId);
@@ -179,7 +177,6 @@ void main() {
             ),
             aboveLessons: (_) =>
                 const SizedBox(height: 72, key: ValueKey('above')),
-            onShown: shown.add,
           ),
         ),
         locale: locale,
@@ -395,12 +392,9 @@ void main() {
     });
 
     testWidgets('the parts the app adds: at the end of a lesson and over the '
-        'list, told when the unit comes; none on a locked unit', (
-      tester,
-    ) async {
+        'list; none on a locked unit', (tester) async {
       await pump(tester);
-      final plan = shown.last;
-      expect(plan.id, UnitFakeDataSource.farm);
+      final plan = mockUnit(UnitFakeDataSource.farm);
       expect(find.byKey(const ValueKey('above')), findsOneWidget);
       expect(
         find.byKey(ValueKey('trailing ${plan.lessons.first.id}')),

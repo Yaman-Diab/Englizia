@@ -70,8 +70,6 @@ The app's versions are not here: they come from `GET /api/v1/app/system/config` 
 
 An unknown slot, a malformed time, or a goal or challenge option without its number or label is skipped. A response without any usable time, the reminder text, any goal or challenge option, their defaults or the challenge question is rejected.
 
-The `downloads` group (the limits for downloaded lessons) is in [downloads.md](downloads.md).
-
 ### Errors
 
 The common errors (`docs/api/README.md`).
@@ -100,7 +98,7 @@ Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** a
 | `templateMinVersions` | Each question template's least app version; a question of one the app is too old for is left out of a lesson ([README.md](README.md), the app's version) | not read: the app's own version decides what it is sent |
 | `videoWatchPercent` | The share of a lesson's video to watch before its questions | yes: read when a lesson with a video opens ([lessons.md](lessons.md)) |
 | `signIn` | The ways into an account the panel has on: `{password, emailCode, google, apple, telegram, guest}` (N-33; `test/fixtures/api/app_system_config_sign_in.json`: the dev server has `emailCode`, `apple` and `telegram` off) | yes: "save progress", create an account and sign in offer only the ways on ([auth.md](auth.md)). A way left out keeps what the app offered before |
-| `videoDownloadDays` | New in the document of 2026-12-15, not in a note yet | not read |
+| `videoDownloadDays` | How many days a downloaded lesson opens with no connection before the server is asked again | yes ([downloads.md](downloads.md)) |
 | `typoMinLetters`, `speechAcceptPercent`, `speechToText {mode: device \| cloud, cloudFallbackToDevice, deleteRecording}` | The numbers of v0.4's typed and spoken answers | `typoMinLetters` and `speechAcceptPercent`: yes, asked for beside a lesson that needs one ([lessons.md](lessons.md)). `speechToText`: no, the phone's own engine is used whatever it says. The backend's decision (2026-12-08): it stays so, `mode` is always `device` on every server, and the app builds no side for the cloud (`POST /api/v1/app/speech/transcriptions`, their note N-24) until trials on phones in Syria find the phone's engine weak; then it is built on the contract's §6.13. The app would send the recording to the server alone, never to a provider, so the provider's choice (the owner's, none yet) changes nothing in it. The limits are the panel's: `cloudDailyMinutes` (A20.10, 3 by default) and `ai_monthly_budget_usd` (A20.08, $50), whose reach answers `speech.monthly_budget` |
 
 A version that isn't a release number (a build `+12` or a tag `-beta` is ignored) or a link that isn't `https` is left out alone, so it decides nothing. The phone keeps the three, so an open without a connection still stops a version too old to run (ADR 19).

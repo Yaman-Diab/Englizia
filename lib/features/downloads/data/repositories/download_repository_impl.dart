@@ -9,17 +9,19 @@ import 'package:englizia/core/media/device_storage.dart';
 import 'package:englizia/core/media/hls_playlist.dart';
 import 'package:englizia/core/media/kept_lesson.dart';
 import 'package:englizia/core/media/media_vault.dart';
+import 'package:englizia/core/network/api_exception.dart';
+import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/media_client.dart';
+import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/downloads/data/datasources/download_remote_data_source.dart';
-import 'package:englizia/features/downloads/data/models/download_manifest_model.dart';
+import 'package:englizia/features/downloads/data/models/lesson_files_model.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 import 'package:englizia/features/downloads/domain/repositories/download_repository.dart';
-import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
 
 /// Keeps lessons in the vault, one at a time and a file at a time, so a cut
 /// connection loses one file at most and the next try carries on from it.
@@ -32,7 +34,8 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     required SettingsStorageService settings,
     required ConnectivityService connectivity,
     required DeviceStorage storage,
-    required Future<DownloadLimits?> Function() limits,
+    required Future<Duration?> Function() validFor,
+    int spareBytes = 200 * 1024 * 1024,
     this.canKeep = true,
     DateTime Function()? now,
   }) : _client = client,
@@ -40,7 +43,8 @@ final class DownloadRepositoryImpl implements DownloadRepository {
        _settings = settings,
        _connectivity = connectivity,
        _storage = storage,
-       _limits = limits,
+       _validFor = validFor,
+       _spareBytes = spareBytes,
        _now = now ?? DateTime.now;
 
   static const _indexName = 'downloads/index';
@@ -54,7 +58,14 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   final SettingsStorageService _settings;
   final ConnectivityService _connectivity;
   final DeviceStorage _storage;
-  final Future<DownloadLimits?> Function() _limits;
+
+  /// How long a download opens before the server must be asked again, the
+  /// panel's; null while it can't be read.
+  final Future<Duration?> Function() _validFor;
+
+  /// The room a download leaves on the phone, so it never fills it: the
+  /// app's own, as the server sets none.
+  final int _spareBytes;
   final DateTime Function() _now;
 
   /// False on a phone that gave the vault no folder.
@@ -112,7 +123,10 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   @override
-  Future<bool> available() async => canKeep && await _limits() != null;
+  Future<bool> available() async =>
+      canKeep &&
+      // With no connection yet, what is already kept still shows.
+      ((await _load()).isNotEmpty || await _validFor() != null);
 
   @override
   List<LessonDownload> get downloads => [
@@ -137,49 +151,30 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   Future<Result<DownloadUsage>> usage() => guard(_usage);
 
   Future<DownloadUsage> _usage() async {
-    final limits = await _limits();
-    if (limits == null) throw const FormatException('Downloads are off');
     final records = await _load();
     return DownloadUsage(
       usedBytes: await _vault.usedBytes(),
-      maxBytes: limits.maxBytes,
-      lessons: _count(records.values, DownloadStatus.done),
-      maxLessons: limits.maxLessons,
+      lessons: records.values
+          .where((record) => record.status == DownloadStatus.done)
+          .length,
       freeBytes: await _storage.freeBytes(),
     );
   }
 
-  static int _count(Iterable<_Record> records, DownloadStatus status) =>
-      records.where((record) => record.status == status).length;
-
-  /// Why [more] bytes don't fit, or [lessons] kept in all are too many; else
-  /// null.
-  DownloadProblem? _misfit(
-    DownloadUsage usage,
-    DownloadLimits limits, {
-    required int more,
-    required int lessons,
-  }) {
-    if (lessons > limits.maxLessons) return DownloadProblem.tooManyLessons;
-    if (usage.usedBytes + more > limits.maxBytes) {
-      return DownloadProblem.overLimit;
-    }
+  /// Whether [more] bytes leave the phone its room; a phone that doesn't say
+  /// how much it has is taken to fit them.
+  bool _fits(DownloadUsage usage, int more) {
     final free = usage.freeBytes;
-    if (free != null && free - more < limits.minFreeBytes) {
-      return DownloadProblem.noRoom;
-    }
-    return null;
+    return free == null || free - more >= _spareBytes;
   }
 
-  int _missing(DownloadManifestModel manifest) => manifest.files
-      .where((file) => !_vault.has(file.url))
+  int _missing(LessonFilesModel lesson) => lesson.files
+      .where((file) => !_vault.has(file.address))
       .fold(0, (sum, file) => sum + file.bytes);
 
   @override
   Future<Result<DownloadEstimate>> estimate(List<DownloadRequest> lessons) =>
       guard(() async {
-        final limits = await _limits();
-        if (limits == null) throw const FormatException('Downloads are off');
         final records = await _load();
         final wanted = [
           for (final lesson in lessons)
@@ -189,7 +184,7 @@ final class DownloadRepositoryImpl implements DownloadRepository {
         var count = 0;
         for (final lesson in wanted) {
           try {
-            bytes += _missing(await _remote.getManifest(lesson.lessonId));
+            bytes += _missing(await _remote.getLesson(lesson.lessonId));
             count++;
           } catch (error, stackTrace) {
             // A lesson the server doesn't offer is left out of the offer.
@@ -200,18 +195,11 @@ final class DownloadRepositoryImpl implements DownloadRepository {
           }
         }
         final usage = await _usage();
-        // What is on its way will take its place too.
-        final coming = records.values.where((record) => record.active).length;
         return DownloadEstimate(
           lessons: count,
           bytes: bytes,
           usage: usage,
-          problem: _misfit(
-            usage,
-            limits,
-            more: bytes,
-            lessons: usage.lessons + coming + count,
-          ),
+          problem: _fits(usage, bytes) ? null : DownloadProblem.noRoom,
         );
       });
 
@@ -262,22 +250,8 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   @override
-  Future<void> markDone(Set<String> lessonIds) async {
-    final records = await _load();
-    var changed = false;
-    for (final id in lessonIds) {
-      final record = records[id];
-      if (record == null || record.doneAt != null) continue;
-      record.doneAt = _now();
-      changed = true;
-    }
-    if (changed) await _save();
-  }
-
-  @override
   Future<void> tidy() async {
     final records = await _load();
-    final limits = await _limits();
     final now = _now();
     final online = await _connectivity.isOnline();
     for (final record in [...records.values]) {
@@ -291,15 +265,7 @@ final class DownloadRepositoryImpl implements DownloadRepository {
             ..status = DownloadStatus.queued
             ..problem = null;
         case DownloadStatus.done:
-          final doneAt = record.doneAt;
-          final keepFor = limits?.keepDoneFor;
-          if (doneAt != null &&
-              keepFor != null &&
-              now.isAfter(doneAt.add(keepFor))) {
-            records.remove(record.lessonId);
-          } else if (record.entity.expiredAt(now) && online && limits != null) {
-            await _renew(record, limits);
-          }
+          if (record.entity.expiredAt(now) && online) await _renew(record);
         default:
       }
     }
@@ -309,24 +275,18 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     unawaited(_run());
   }
 
-  /// A download that ran out: the same version opens for another while, a
-  /// new one is fetched again, and a lesson no longer offered is removed.
-  Future<void> _renew(_Record record, DownloadLimits limits) async {
+  /// A download that ran out: with its files still the lesson's it opens for
+  /// another while, with others they are fetched, and a lesson that is no
+  /// longer the learner's is removed.
+  Future<void> _renew(_Record record) async {
     try {
-      final manifest = await _remote.getManifest(record.lessonId);
-      if (manifest.version != record.version) {
+      final lesson = await _remote.getLesson(record.lessonId);
+      if (_missing(lesson) > 0) {
         record.status = DownloadStatus.queued;
         return;
       }
-      record.expiresAt = _now().add(limits.validFor);
-      await _vault.putJson(
-        KeptLesson.nameOf(record.lessonId),
-        KeptLesson.wrap(
-          manifest.lesson,
-          version: manifest.version,
-          expiresAt: record.expiresAt!,
-        ),
-      );
+      record.files = [for (final file in lesson.files) file.address];
+      await _keepLesson(record, lesson);
     } catch (error, stackTrace) {
       final failure = FailureMapper.fromError(error, stackTrace);
       if (failure is ForbiddenFailure || failure is NotFoundFailure) {
@@ -334,6 +294,20 @@ final class DownloadRepositoryImpl implements DownloadRepository {
       }
       // Anything else: it stays run out until the server answers.
     }
+  }
+
+  /// The lesson itself, for a while from now: with it the lesson opens
+  /// offline.
+  Future<void> _keepLesson(_Record record, LessonFilesModel lesson) async {
+    final validFor = await _validFor();
+    if (validFor == null) throw const NetworkException('no settings');
+    final marking = await _remote.marking(video: lesson.hasVideo);
+    final expiresAt = _now().add(validFor);
+    await _vault.putJson(
+      KeptLesson.nameOf(record.lessonId),
+      KeptLesson.wrap({...lesson.lesson, ...marking}, expiresAt: expiresAt),
+    );
+    record.expiresAt = expiresAt;
   }
 
   /// Fetches what is queued, one lesson after another. A second call while
@@ -394,8 +368,8 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     try {
       await _fetch(record);
       return null;
-    } on _Misfit catch (misfit) {
-      return misfit.problem;
+    } on _NoRoom {
+      return DownloadProblem.noRoom;
     } on FormatException catch (error) {
       AppLogger.debug('A lesson could not be kept: $error');
       return DownloadProblem.unsupported;
@@ -413,36 +387,26 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   bool _gone(_Record record) => identical(_stopped, record);
 
   Future<void> _fetch(_Record record) async {
-    final limits = await _limits();
-    if (limits == null) throw const _Misfit(DownloadProblem.refused);
-    final manifest = await _remote.getManifest(record.lessonId);
+    final lesson = await _remote.getLesson(record.lessonId);
     record
-      ..bytes = manifest.bytes
-      ..version = manifest.version
-      ..files = [for (final file in manifest.files) file.url];
-    final usage = await _usage();
-    final misfit = _misfit(
-      usage,
-      limits,
-      more: _missing(manifest),
-      lessons: usage.lessons + 1,
-    );
-    if (misfit != null) throw _Misfit(misfit);
+      ..bytes = lesson.bytes
+      ..files = [for (final file in lesson.files) file.address];
+    if (!_fits(await _usage(), _missing(lesson))) throw const _NoRoom();
     // Its files are named before the first arrives, so a tidy-up after a
     // cut keeps what is half done.
     await _save();
 
-    for (final file in manifest.files) {
+    for (final file in lesson.files) {
       if (_gone(record)) return;
       final before = record.received;
-      if (!_vault.has(file.url)) {
-        if (file.kind == ManifestFileKind.video) {
+      if (!_vault.has(file.address)) {
+        if (file.isVideo) {
           await _keepVideo(record, file);
         } else {
           await _vault.put(
-            file.url,
+            file.address,
             await _client.fetch(
-              Uri.parse(file.url),
+              Uri.parse(file.address),
               onReceived: (received) => _progress(record, before + received),
             ),
             contentType: file.contentType,
@@ -453,48 +417,64 @@ final class DownloadRepositoryImpl implements DownloadRepository {
       record.received = before + file.bytes;
       _emit();
     }
-    record.expiresAt = _now().add(limits.validFor);
-    // The lesson itself goes last: with it the lesson opens offline.
-    await _vault.putJson(
-      KeptLesson.nameOf(record.lessonId),
-      KeptLesson.wrap(
-        manifest.lesson,
-        version: manifest.version,
-        expiresAt: record.expiresAt!,
-      ),
-    );
+    // Last, so a lesson kept has every file of its own.
+    await _keepLesson(record, lesson);
   }
 
-  /// The lightest rendition, a part at a time; parts kept by an earlier try
-  /// aren't fetched again.
-  Future<void> _keepVideo(_Record record, ManifestFile file) async {
-    var address = Uri.parse(file.url);
-    var text = utf8.decode(await _client.fetch(address));
+  /// The video's address runs out after a while (`403`): the rest goes on
+  /// with a new one, as long as each brings something.
+  Future<void> _keepVideo(_Record record, LessonFile file) async {
+    final before = record.received;
+    while (true) {
+      var arrived = false;
+      try {
+        await _keepParts(
+          record,
+          file,
+          await _remote.videoAddress(record.lessonId),
+          onPart: (share) {
+            arrived = true;
+            _progress(record, before + (file.bytes * share).round());
+          },
+        );
+        return;
+      } on ApiException catch (error) {
+        if (error.statusCode != ApiStatusCodes.forbidden || !arrived) rethrow;
+      }
+    }
+  }
+
+  /// The lightest quality at [address], a part at a time; parts kept by an
+  /// earlier try aren't fetched again. [onPart] is told how much of it is
+  /// here, 0 to 1, after each part that comes.
+  Future<void> _keepParts(
+    _Record record,
+    LessonFile file,
+    Uri address, {
+    required void Function(double share) onPart,
+  }) async {
+    var playlist = address;
+    var text = utf8.decode(await _client.fetch(playlist));
     if (HlsPlaylist.isMaster(text)) {
-      address = HlsPlaylist.lightest(text, address);
-      text = utf8.decode(await _client.fetch(address));
+      playlist = HlsPlaylist.lightest(text, playlist);
+      text = utf8.decode(await _client.fetch(playlist));
     }
     final media = HlsPlaylist.media(
       text,
-      address,
-      ivPrefix: await _vault.videoIvPrefix(file.url),
+      playlist,
+      ivPrefix: await _vault.videoIvPrefix(file.address),
     );
-    final before = record.received;
     for (final (index, part) in media.parts.indexed) {
       if (_gone(record)) return;
-      if (!_vault.hasVideoPart(file.url, part.name)) {
-        await _vault.putVideoPart(
-          file.url,
-          part,
-          await _client.fetch(part.source),
-        );
-      }
-      _progress(
-        record,
-        before + file.bytes * (index + 1) ~/ media.parts.length,
+      if (_vault.hasVideoPart(file.address, part.name)) continue;
+      await _vault.putVideoPart(
+        file.address,
+        part,
+        await _client.fetch(part.source),
       );
+      onPart((index + 1) / media.parts.length);
     }
-    await _vault.finishVideo(file.url, media.lines);
+    await _vault.finishVideo(file.address, media.lines);
   }
 
   void _progress(_Record record, int received) {
@@ -507,11 +487,9 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   }
 }
 
-/// A download that doesn't fit, with why.
-final class _Misfit implements Exception {
-  const _Misfit(this.problem);
-
-  final DownloadProblem problem;
+/// The phone has too little room for a download.
+final class _NoRoom implements Exception {
+  const _NoRoom();
 }
 
 /// A download as the index keeps it.
@@ -523,12 +501,10 @@ final class _Record {
     this.status = DownloadStatus.queued,
     this.bytes = 0,
     this.received = 0,
-    this.version = 0,
     this.files = const [],
     this.problem,
     this.savedAt,
     this.expiresAt,
-    this.doneAt,
   });
 
   final String lessonId;
@@ -537,16 +513,12 @@ final class _Record {
   DownloadStatus status;
   int bytes;
   int received;
-  int version;
 
   /// The addresses of its files, which keep them from being swept.
   List<String> files;
   DownloadProblem? problem;
   DateTime? savedAt;
   DateTime? expiresAt;
-
-  /// When the server was first seen to count the lesson completed.
-  DateTime? doneAt;
 
   bool get active =>
       status == DownloadStatus.queued || status == DownloadStatus.downloading;
@@ -570,12 +542,10 @@ final class _Record {
     'status': status.name,
     'bytes': bytes,
     'received': received,
-    'version': version,
     'files': files,
     'problem': problem?.name,
     'savedAt': savedAt?.toIso8601String(),
     'expiresAt': expiresAt?.toIso8601String(),
-    'doneAt': doneAt?.toIso8601String(),
   };
 
   /// A record that can't be read is dropped; its files are swept with it.
@@ -593,12 +563,10 @@ final class _Record {
       status: status,
       bytes: json.readInt('bytes') ?? 0,
       received: json.readInt('received') ?? 0,
-      version: json.readInt('version') ?? 0,
       files: [...?json.readList('files')?.whereType<String>()],
       problem: DownloadProblem.values.asNameMap()[json['problem']],
       savedAt: time('savedAt'),
       expiresAt: time('expiresAt'),
-      doneAt: time('doneAt'),
     );
   }
 }

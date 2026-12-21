@@ -324,6 +324,8 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     VideoQuality quality, {
     bool fresh = false,
   }) async {
+    final own = KeptLesson.videoOf(video.id);
+    if (_vault.has(own)) return own;
     final kept = video.sources
         .where((source) => _vault.has(source.url))
         .firstOrNull

@@ -2,10 +2,10 @@ import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 
 /// Lessons kept on the phone to open with no connection (ADR 22): sealed in
-/// the app's own folder, within the panel's limits, for a while.
+/// the app's own folder, for a while.
 abstract interface class DownloadRepository {
-  /// False when the panel doesn't offer downloads or the phone can't keep
-  /// them: nothing about them is then shown.
+  /// False while how long a download opens isn't known yet, or when the
+  /// phone can't keep one: nothing about downloads is then shown.
   Future<bool> available();
 
   /// Every download as it stands now.
@@ -32,10 +32,6 @@ abstract interface class DownloadRepository {
   bool get wifiOnly;
 
   Future<void> setWifiOnly({required bool on});
-
-  /// Tells which lessons the server counts as completed, so their downloads
-  /// can make room after a while.
-  Future<void> markDone(Set<String> lessonIds);
 
   /// At startup and whenever the connection returns: carries on what was cut,
   /// asks the server again about what ran out, and removes what is no longer

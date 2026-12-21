@@ -274,6 +274,7 @@
         ]
       }
     ],
+    "videoDownloadDays": 30,
     "signIn": {
       "password": true,
       "emailCode": true,

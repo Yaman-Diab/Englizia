@@ -72,7 +72,6 @@ flutter:
     - assets/mock/unit_tests/
     - assets/mock/me/
     - assets/mock/settings/
-    - assets/mock/downloads/
     - assets/mock/home/
     # The mock's clips, spoken by tool/sounds/mock_clips.py (STATUS D-050).
     - assets/mock/audio/

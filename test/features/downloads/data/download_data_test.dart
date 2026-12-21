@@ -2,38 +2,49 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:englizia/core/media/hls_playlist.dart';
 import 'package:englizia/core/media/kept_lesson.dart';
 import 'package:englizia/core/media/media_vault.dart';
 import 'package:englizia/core/media/vault_cipher.dart';
-import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/downloads/data/datasources/download_remote_data_source.dart';
-import 'package:englizia/features/downloads/data/models/download_manifest_model.dart';
+import 'package:englizia/features/downloads/data/models/lesson_files_model.dart';
 import 'package:englizia/features/downloads/data/repositories/download_repository_impl.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
-import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
-import 'package:flutter/services.dart';
+import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/models/exercise_model.dart';
+import 'package:englizia/features/lessons/data/models/server_lesson.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/fake_downloads.dart';
-import '../../../helpers/fake_http_adapter.dart';
 import '../../../helpers/fakes.dart';
 
 const _cdn = 'https://cdn.example.com';
 const _picture = '$_cdn/p1.webp';
 const _clip = '$_cdn/c1.mp3';
-const _video = '$_cdn/v1/index.m3u8';
+const _video = 'video:v1';
+const _stream = '$_cdn/v1/master.m3u8';
+const _light = '$_cdn/v1/240/index.m3u8';
+
+const _master = '''
+#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=854x480
+480/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=300000,RESOLUTION=426x240
+240/index.m3u8
+''';
 
 const _playlist = '''
 #EXTM3U
 #EXT-X-VERSION:3
 #EXT-X-TARGETDURATION:6
+#EXT-X-KEY:METHOD=AES-128,URI="../key.bin",IV=0x00000000000000000000000000000000
 #EXTINF:6.0,
 s0.ts
 #EXTINF:6.0,
@@ -41,49 +52,91 @@ s1.ts
 #EXT-X-ENDLIST
 ''';
 
-const _limits = DownloadLimits(
-  maxBytes: 10000,
-  maxLessons: 3,
-  validFor: Duration(days: 30),
-  minFreeBytes: 1000,
-  keepDoneFor: Duration(days: 14),
-);
+const _month = Duration(days: 30);
 
-Map<String, Object?> _manifest(
-  String lessonId, {
-  int version = 1,
-  List<Map<String, Object?>>? files,
-}) => {
-  'lessonId': lessonId,
-  'lessonVersion': version,
-  'lesson': {'id': lessonId, 'version': version, 'exercises': <Object?>[]},
-  'files':
-      files ??
-      [
-        {
-          'url': '$_picture?sig=1',
-          'kind': 'picture',
-          'bytes': 100,
-          'contentType': 'image/webp',
-        },
-        {'url': _clip, 'kind': 'clip', 'bytes': 200},
-        {'url': _video, 'kind': 'video', 'bytes': 600},
-      ],
+/// A lesson as the server gives it: its files in `media`, its video by its
+/// id alone.
+Map<String, Object?> _lesson(String lessonId, {Map<String, Object?>? media}) =>
+    {
+      'id': lessonId,
+      'versionId': 'ver-$lessonId',
+      'content': {
+        'type': 'grammar_video',
+        'video': {'mediaId': 'v1'},
+      },
+      'questions': <Object?>[],
+      'media':
+          media ??
+          {
+            'p1': {'kind': 'image', 'url': _picture, 'sizeBytes': 100},
+            'c1': {'kind': 'audio', 'url': _clip, 'sizeBytes': 200},
+            'v1': {
+              'kind': 'video',
+              'url': null,
+              'sizeBytes': 5000,
+              'video': {
+                'durationMs': 12000,
+                'qualities': [
+                  {'height': 480, 'sizeBytes': 5000},
+                  {'height': 240, 'sizeBytes': 600},
+                ],
+              },
+            },
+          },
+    };
+
+Map<String, Object?> _image(String url, int bytes) => {
+  'kind': 'image',
+  'url': url,
+  'sizeBytes': bytes,
 };
 
 class _Remote implements DownloadRemoteDataSource {
-  final manifests = <String, Map<String, Object?>>{};
+  final lessons = <String, Map<String, Object?>>{};
   final refused = <String, int>{};
   final asked = <String>[];
+  var links = 0;
 
   @override
-  Future<DownloadManifestModel> getManifest(String lessonId) async {
+  Future<LessonFilesModel> getLesson(String lessonId) async {
     asked.add(lessonId);
     if (refused[lessonId] case final status?) {
       throw ApiException(statusCode: status);
     }
-    return DownloadManifestModel.fromJson(manifests[lessonId]!);
+    return LessonFilesModel.fromLesson(lessons[lessonId]!);
   }
+
+  @override
+  Future<Map<String, Object?>> marking({required bool video}) async => {
+    if (video) ServerLessonExtras.watchPercent: 90,
+  };
+
+  @override
+  Future<Uri> videoAddress(String lessonId) async {
+    links++;
+    return Uri.parse(_stream);
+  }
+}
+
+/// The server's lesson calls, answered from its own saved answers.
+class _Lessons implements LessonRemoteDataSource {
+  @override
+  Future<LessonModel> getLesson(String lessonId) async => LessonModel(
+    asJsonMap(asJsonMap(apiFixture('app_lesson_grammar_video'))['data']),
+  );
+
+  @override
+  Future<Map<String, Object?>> config() async => {
+    'videoWatchPercent': 90,
+    'typoMinLetters': 4,
+  };
+
+  @override
+  Future<VideoLink> videoLink(String lessonId) async =>
+      (url: '$_stream?for=$lessonId', expiresAt: null);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// The vault, telling when it has first swept: what a repository does,
@@ -144,12 +197,6 @@ final class _Watched implements MediaVault {
   Future<int> usedBytes() => _vault.usedBytes();
 }
 
-class _DiskBundle extends CachingAssetBundle {
-  @override
-  Future<ByteData> load(String key) async =>
-      ByteData.sublistView(File(key).readAsBytesSync());
-}
-
 void main() {
   late Directory root;
   late FileMediaVault vault;
@@ -171,19 +218,18 @@ void main() {
     files = FakeMediaFiles({
       _picture: List.filled(100, 1),
       _clip: List.filled(200, 2),
-      _video: utf8.encode(_playlist),
-      '$_cdn/v1/s0.ts': List.filled(300, 3),
-      '$_cdn/v1/s1.ts': List.filled(300, 4),
+      _stream: utf8.encode(_master),
+      _light: utf8.encode(_playlist),
+      '$_cdn/v1/key.bin': List.filled(16, 9),
+      '$_cdn/v1/240/s0.ts': List.filled(300, 3),
+      '$_cdn/v1/240/s1.ts': List.filled(300, 4),
       '$_cdn/p2.webp': List.filled(50, 5),
     });
     remote = _Remote()
-      ..manifests['l1'] = _manifest('l1')
-      ..manifests['l2'] = _manifest(
+      ..lessons['l1'] = _lesson('l1')
+      ..lessons['l2'] = _lesson(
         'l2',
-        files: [
-          {'url': '$_picture?sig=2', 'kind': 'picture', 'bytes': 100},
-          {'url': '$_cdn/p2.webp', 'kind': 'picture', 'bytes': 50},
-        ],
+        media: {'p1': _image(_picture, 100), 'p2': _image('$_cdn/p2.webp', 50)},
       );
     connectivity = FakeConnectivityService();
     storage = FakeDeviceStorage(1000000);
@@ -197,7 +243,7 @@ void main() {
   });
 
   DownloadRepositoryImpl repository({
-    DownloadLimits? limits = _limits,
+    Duration? period = _month,
     MediaVault? kept,
   }) => DownloadRepositoryImpl(
     remote,
@@ -206,7 +252,8 @@ void main() {
     settings: settings,
     connectivity: connectivity,
     storage: storage,
-    limits: () async => limits,
+    validFor: () async => period,
+    spareBytes: 1000,
     now: () => now,
   );
 
@@ -229,63 +276,53 @@ void main() {
   LessonDownload of(DownloadRepositoryImpl subject, String lessonId) =>
       subject.downloads.firstWhere((d) => d.lessonId == lessonId);
 
-  group('the manifest', () {
-    test('the example parses; an unknown file is left out', () {
-      final body = jsonDecode(
-        File(DownloadFakeDataSource.asset).readAsStringSync(),
-      );
-      final manifest = DownloadManifestModel.fromJson(
-        asJsonMap(ApiClient.unwrap(body)),
-      );
-      expect(manifest.version, 3);
-      expect(manifest.files.map((f) => f.kind), [
-        ManifestFileKind.picture,
-        ManifestFileKind.clip,
-        ManifestFileKind.video,
-      ]);
-      expect(manifest.bytes, 900000);
+  group('a lesson\'s files', () {
+    test('the server\'s own: every file of its media, the video by its id and '
+        'its lightest quality', () async {
+      final subject = DownloadRemoteDataSourceImpl(_Lessons());
+      final lesson = await subject.getLesson('l1');
 
-      final odd = DownloadManifestModel.fromJson(
-        _manifest(
+      final media = asJsonMap(lesson.lesson['media']);
+      expect(lesson.files, hasLength(media.length));
+      final video = lesson.files.singleWhere((file) => file.isVideo);
+      final id = serverVideoId(lesson.lesson)!;
+      expect(video.address, KeptLesson.videoOf(id));
+      final qualities =
+          asJsonMap(asJsonMap(media[id])['video'])['qualities']!
+              as List<Object?>;
+      expect(video.bytes, asJsonMap(qualities.first)['sizeBytes']);
+      expect(lesson.hasVideo, isTrue);
+
+      expect(await subject.marking(video: true), {
+        ServerLessonExtras.watchPercent: 90,
+        ServerLessonExtras.typoMinLetters: 4,
+      });
+      expect(await subject.videoAddress('l1'), Uri.parse('$_stream?for=l1'));
+    });
+
+    test('a file with no address is left out, a size below none is none', () {
+      final odd = LessonFilesModel.fromLesson(
+        _lesson(
           'l',
-          files: [
-            {'url': _picture, 'kind': 'hologram', 'bytes': 1},
-            {'kind': 'picture', 'bytes': 1},
-            {'url': _clip, 'kind': 'clip', 'bytes': -5},
-          ],
+          media: {
+            'a': {'kind': 'image', 'url': null, 'sizeBytes': 1},
+            'b': {'kind': 'audio', 'url': _clip, 'sizeBytes': -5},
+            'c': 'nope',
+          },
         ),
       );
-      expect(odd.files.single.bytes, 0);
-      expect(
-        () => DownloadManifestModel.fromJson(const {'lessonId': 'l'}),
-        throwsFormatException,
-      );
+      expect(odd.files.single.address, _clip);
+      expect(odd.bytes, 0);
+      expect(odd.files.single.contentType, 'audio/mpeg');
+      expect(const LessonFile(address: _picture, bytes: 1).contentType, isNull);
     });
 
-    test('GET /api/v1/app/lessons/{id}/download', () async {
-      final adapter = FakeHttpAdapter(
-        (_) => FakeResponse(
-          200,
-          body: {'statusCode': 200, 'data': _manifest('l1'), 'error': null},
-        ),
-      );
-      final manifest = await DownloadRemoteDataSourceImpl(
-        ApiClient(
-          Dio(BaseOptions(baseUrl: 'https://api.test'))
-            ..httpClientAdapter = adapter,
-        ),
-      ).getManifest('l1');
-
-      expect(adapter.requests.single.path, '/api/v1/app/lessons/l1/download');
-      expect(manifest.lessonId, 'l1');
-    });
-
-    test('mock mode serves the example for any lesson', () async {
-      final manifest = await DownloadFakeDataSource(
-        _DiskBundle(),
-        latency: Duration.zero,
-      ).getManifest('any');
-      expect(manifest.lessonId, 'any');
+    test('mock mode makes files up for any lesson', () async {
+      final subject = DownloadFakeDataSource(_Lessons());
+      final lesson = await subject.getLesson('any');
+      expect(lesson.hasVideo, isTrue);
+      expect(await subject.marking(video: true), isEmpty);
+      expect((await subject.videoAddress('any')).path, endsWith('.m3u8'));
     });
   });
 
@@ -316,12 +353,45 @@ void main() {
         now,
       );
       expect(lesson?['id'], 'l1');
+      // With what it is marked by, which the server gives apart.
+      expect(lesson?[ServerLessonExtras.watchPercent], 90);
+      expect(files.fetched, isNot(contains('$_cdn/v1/480/index.m3u8')));
+    });
+
+    test('the video\'s address runs out on the way: the rest comes with a '
+        'new one', () async {
+      files.expired['$_cdn/v1/240/s1.ts'] = 1;
+      final subject = repository();
+      await settle(subject, () => subject.start([first]));
+
+      expect(of(subject, 'l1').status, DownloadStatus.done);
+      expect(remote.links, 2);
+      expect(
+        files.fetched.where((address) => address == '$_cdn/v1/240/s0.ts'),
+        hasLength(1),
+      );
+    });
+
+    test('an address that brings nothing isn\'t asked for for ever', () async {
+      files.expired[_stream] = 100;
+      final subject = repository();
+      await settle(subject, () => subject.start([first]));
+
+      expect(of(subject, 'l1').status, DownloadStatus.failed);
+      expect(remote.links, 1);
+    });
+
+    test('how long it opens isn\'t known: it waits for it', () async {
+      final subject = repository(period: null);
+      await settle(subject, () => subject.start([first]));
+      expect(of(subject, 'l1').problem, DownloadProblem.network);
+      expect(vault.hasJson(KeptLesson.nameOf('l1')), isFalse);
     });
 
     test('a cut connection keeps what arrived; the next try fetches the '
         'rest only', () async {
       final subject = repository();
-      files.broken.add('$_cdn/v1/s1.ts');
+      files.broken.add('$_cdn/v1/240/s1.ts');
       await settle(subject, () => subject.start([first]));
 
       final cut = of(subject, 'l1');
@@ -339,7 +409,7 @@ void main() {
       await settle(subject, () => subject.start([first]));
 
       expect(of(subject, 'l1').status, DownloadStatus.done);
-      expect(files.fetched, [_video, '$_cdn/v1/s1.ts']);
+      expect(files.fetched, [_stream, _light, '$_cdn/v1/240/s1.ts']);
     });
 
     test('a file two lessons share is fetched once and stays while either '
@@ -372,7 +442,7 @@ void main() {
     });
 
     test('a video the phone cannot keep', () async {
-      files.files[_video] = utf8.encode(
+      files.files[_light] = utf8.encode(
         _playlist.replaceFirst('#EXT-X-ENDLIST', ''),
       );
       final subject = repository();
@@ -391,35 +461,7 @@ void main() {
     });
   });
 
-  group('the limits', () {
-    test('the panel\'s room', () async {
-      final subject = repository(
-        limits: const DownloadLimits(
-          maxBytes: 500,
-          maxLessons: 3,
-          validFor: Duration(days: 30),
-          minFreeBytes: 0,
-        ),
-      );
-      await settle(subject, () => subject.start([first]));
-      expect(of(subject, 'l1').problem, DownloadProblem.overLimit);
-      expect(files.fetched, isEmpty);
-    });
-
-    test('the panel\'s count of lessons', () async {
-      final subject = repository(
-        limits: const DownloadLimits(
-          maxBytes: 10000,
-          maxLessons: 1,
-          validFor: Duration(days: 30),
-          minFreeBytes: 0,
-        ),
-      );
-      await settle(subject, () => subject.start([first, second]));
-      expect(of(subject, 'l1').status, DownloadStatus.done);
-      expect(of(subject, 'l2').problem, DownloadProblem.tooManyLessons);
-    });
-
+  group('the room', () {
     test('the phone\'s own room', () async {
       storage.free = 1500;
       final subject = repository();
@@ -427,15 +469,25 @@ void main() {
       expect(of(subject, 'l1').problem, DownloadProblem.noRoom);
     });
 
-    test('off in the panel: nothing is offered', () async {
-      expect(await repository(limits: null).available(), isFalse);
-      expect(await repository().available(), isTrue);
-      expect(await repository(limits: null).usage(), isA<Err<DownloadUsage>>());
+    test('a phone that doesn\'t say its room is taken to have it', () async {
+      storage.free = null;
+      final subject = repository();
+      await settle(subject, () => subject.start([first]));
+      expect(of(subject, 'l1').status, DownloadStatus.done);
+    });
+
+    test('offered once the panel\'s days are known; what is kept shows '
+        'without them', () async {
+      expect(await repository(period: null).available(), isFalse);
+      final subject = repository();
+      expect(await subject.available(), isTrue);
+      await settle(subject, () => subject.start([first]));
+      expect(await repository(period: null).available(), isTrue);
     });
 
     test('an estimate: what is missing, without what is refused', () async {
       remote
-        ..manifests['l3'] = _manifest('l3')
+        ..lessons['l3'] = _lesson('l3')
         ..refused['l3'] = 404;
       final subject = repository();
       final estimate =
@@ -488,7 +540,7 @@ void main() {
       expect(subject.downloads, isEmpty);
       expect(await vault.usedBytes(), 0);
       final usage = (await subject.usage() as Ok<DownloadUsage>).value;
-      expect((usage.usedBytes, usage.lessons, usage.maxLessons), (0, 0, 3));
+      expect((usage.usedBytes, usage.lessons), (0, 0));
     });
 
     test('while it is being fetched: it stops and leaves nothing', () async {
@@ -518,7 +570,7 @@ void main() {
       return subject;
     }
 
-    test('run out, same version: it opens for another while', () async {
+    test('run out, unchanged: it opens for another while', () async {
       final subject = await kept();
       now = now.add(const Duration(days: 31));
       expect(of(subject, 'l1').expiredAt(now), isTrue);
@@ -551,22 +603,19 @@ void main() {
       expect(vault.has(_picture), isTrue);
     });
 
-    test('run out, a new version: it is fetched again', () async {
+    test('run out, other files: they are fetched', () async {
       final subject = await kept();
       now = now.add(const Duration(days: 31));
-      remote.manifests['l1'] = _manifest(
+      remote.lessons['l1'] = _lesson(
         'l1',
-        version: 2,
-        files: [
-          {'url': '$_cdn/p2.webp', 'kind': 'picture', 'bytes': 50},
-        ],
+        media: {'p2': _image('$_cdn/p2.webp', 50)},
       );
 
       await settle(subject, subject.tidy);
 
       expect(of(subject, 'l1').status, DownloadStatus.done);
       final document = await vault.readJson(KeptLesson.nameOf('l1'));
-      expect(document?['version'], 2);
+      expect(asJsonMap(asJsonMap(document?['lesson'])['media']).keys, ['p2']);
       // The old version's files went with it.
       await subject.tidy();
       expect(vault.has(_clip), isFalse);
@@ -582,19 +631,6 @@ void main() {
 
       expect(subject.downloads, isEmpty);
       expect(await vault.usedBytes(), 0);
-    });
-
-    test('a completed lesson makes room after the panel\'s while', () async {
-      final subject = await kept();
-      await subject.markDone({'l1', 'unknown'});
-
-      now = now.add(const Duration(days: 13));
-      await subject.tidy();
-      expect(subject.downloads, hasLength(1));
-
-      now = now.add(const Duration(days: 2));
-      await subject.tidy();
-      expect(subject.downloads, isEmpty);
     });
 
     test('a fetch the app closed on carries on at the next start', () async {

@@ -81,6 +81,15 @@ final class SettingsRepositoryImpl implements SettingsRepository {
       guard(() async => ReminderRulesModel.fromJson(await _systemConfig()));
 
   @override
+  Future<Result<Duration>> getDownloadPeriod() => guard(() async {
+    final days = (await _systemConfig()).readInt('videoDownloadDays');
+    if (days == null || days <= 0) {
+      throw const FormatException('No videoDownloadDays');
+    }
+    return Duration(days: days);
+  });
+
+  @override
   Future<Result<SignInWays>> getSignInWays({bool fresh = false}) {
     if (fresh) _config = null;
     return guard(() async => SignInWaysModel.fromJson(await _systemConfig()));

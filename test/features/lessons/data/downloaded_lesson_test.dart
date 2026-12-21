@@ -64,7 +64,6 @@ void main() {
     KeptLesson.nameOf(lessonId),
     KeptLesson.wrap(
       lesson,
-      version: 1,
       expiresAt: DateTime.utc(2026, 11, 18).add(Duration(days: days)),
     ),
   );
@@ -120,5 +119,21 @@ void main() {
       await subject.videoUrl('les', video, VideoQuality.high),
       'https://c.example/l.m3u8',
     );
+  });
+
+  test('the server\'s video, with no address of its own, plays from the '
+      'phone once kept', () async {
+    const video = LessonVideo(
+      id: '0193v1',
+      duration: Duration(minutes: 1),
+      sources: [],
+    );
+    final subject = repository();
+    expect(await subject.videoUrl('les', video, VideoQuality.low), isNull);
+
+    final kept = KeptLesson.videoOf(video.id);
+    await vault.finishVideo(kept, const ['#EXTM3U']);
+    expect(await subject.videoUrl('les', video, VideoQuality.low), kept);
+    expect(await vault.playable(kept), isNotNull);
   });
 }

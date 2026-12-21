@@ -23,12 +23,12 @@ No app can make copying impossible: a rooted phone, or a camera pointed at the s
 - Real DRM (Widevine, FairPlay) would be stronger, but needs licence servers that must work in Syria and a streaming service that offers it, neither decided (STATUS D-021).
 
 **For a while, and for the account**
-- A download opens offline until the panel's `validDays` pass; then the server is asked again: the same version opens for another while, a new version is fetched again, and a lesson no longer offered is removed. The moment it runs out is sealed with the lesson.
+- A download opens offline until the panel's `videoDownloadDays` pass; then the server is asked for the lesson again: with the same files it opens for another while, other files are fetched, and a lesson no longer the learner's is removed. The moment it runs out is sealed with the lesson.
 - Downloads go with the account: signing out, or another account signing in, removes them and throws the key away. A guest's upgrade keeps them, as it is the same account.
 
 **So downloads don't grow without bound**
 - By hand only: a lesson, or a unit, from the unit screen. Nothing bigger, and nothing by itself.
-- Every limit is the panel's, in the effective settings (`downloads`): the room all downloads may take, how many lessons, how long they open, the room to leave on the phone, and after how long a completed lesson's download is removed. With no limits, nothing about downloads is shown.
+- How long a download opens is the panel's one limit: the server sets no count of lessons and no total size (the backend, 2026-12-16), so there is neither, and a completed lesson's download stays until it is removed. A download leaves 200 MB free on the phone.
 - A download says its size and the phone's free room before it starts, and is refused when it doesn't fit.
 - «عبر Wi-Fi فقط» is on until the learner turns it off.
 - What is half done after a cut is kept and carried on; whatever no download names any more is swept.
@@ -39,5 +39,5 @@ No app can make copying impossible: a rooted phone, or a camera pointed at the s
 ## Consequences
 - Downloads run while the app is open; a closed app carries on at its next start.
 - The phone's clock decides when a download runs out, so a clock set back keeps one open longer.
-- The server must give each lesson's files with their sizes (docs/api/downloads.md, proposed). Until then mock mode downloads made-up files.
+- A download is made of the lesson's own calls (docs/api/downloads.md); mock mode downloads made-up files.
 - Unchecked on a device: playing a kept video through the local server on both platforms above all (STATUS D-119).

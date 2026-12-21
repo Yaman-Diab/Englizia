@@ -1703,8 +1703,6 @@
   "downloads_settings_row": "الدروس المنزّلة",
   "downloads_size": "{size} م.ب",
   "downloads_size_small": "أقل من 1 م.ب",
-  "downloads_used": "{used} من {max}",
-  "downloads_lessons_of": "{count} من {max} درسًا",
   "downloads_lessons": {
     "zero": "لا دروس",
     "one": "درس واحد",
@@ -1738,8 +1736,6 @@
   "downloads_nothing": "دروس هذه الوحدة على هاتفك، أو لا تُتاح للتنزيل",
   "downloads_problem_network": "انقطع التنزيل، ونكمله عند عودة الاتصال",
   "downloads_problem_wifi": "بانتظار شبكة Wi-Fi",
-  "downloads_problem_over_limit": "امتلأت مساحة التنزيلات. احذف دروسًا لتنزّل غيرها",
-  "downloads_problem_too_many": "وصلت إلى أقصى عدد من الدروس المنزّلة",
   "downloads_problem_no_room": "لا مساحة كافية على هاتفك",
   "downloads_problem_refused": "هذا الدرس غير متاح للتنزيل",
   "downloads_problem_unsupported": "تعذّر تنزيل فيديو هذا الدرس",

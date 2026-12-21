@@ -95,6 +95,10 @@ final class _Versions implements SettingsRepository {
       sl<SettingsRepository>().getSupportLinks();
 
   @override
+  Future<Result<Duration>> getDownloadPeriod() =>
+      sl<SettingsRepository>().getDownloadPeriod();
+
+  @override
   Future<Result<ReminderRules>> getReminderRules() =>
       sl<SettingsRepository>().getReminderRules();
 

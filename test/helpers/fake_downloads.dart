@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/media/device_storage.dart';
 import 'package:englizia/core/media/vault_cipher.dart';
+import 'package:englizia/core/network/api_exception.dart';
+import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/media_client.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/result/result.dart';
@@ -40,6 +42,9 @@ class FakeMediaFiles implements MediaClient {
 
   final Map<String, List<int>> files;
   final broken = <String>{};
+
+  /// Addresses refused as run out, each the times left to refuse it.
+  final expired = <String, int>{};
   final fetched = <String>[];
 
   /// Completes a fetch only once the test lets it.
@@ -59,6 +64,10 @@ class FakeMediaFiles implements MediaClient {
       if (!held.isCompleted) held.complete();
       await hold.future;
     }
+    if (expired[address] case final left? when left > 0) {
+      expired[address] = left - 1;
+      throw const ApiException(statusCode: ApiStatusCodes.forbidden);
+    }
     final bytes = files[address];
     if (broken.contains(address) || bytes == null) {
       throw const NetworkException('connectionError');
@@ -77,7 +86,6 @@ class FakeDownloadRepository implements DownloadRepository {
   final kept = <String, LessonDownload>{};
   final started = <List<DownloadRequest>>[];
   final removed = <String>[];
-  final done = <String>{};
   var tidied = 0;
   var removedAll = 0;
   bool wifi = true;
@@ -89,21 +97,14 @@ class FakeDownloadRepository implements DownloadRepository {
       bytes: 12 * 1024 * 1024,
       usage: DownloadUsage(
         usedBytes: 0,
-        maxBytes: 1024 * 1024 * 1024,
         lessons: 0,
-        maxLessons: 40,
         freeBytes: 5 * 1024 * 1024 * 1024,
       ),
     ),
   );
 
   Result<DownloadUsage> used = const Ok(
-    DownloadUsage(
-      usedBytes: 120 * 1024 * 1024,
-      maxBytes: 1024 * 1024 * 1024,
-      lessons: 3,
-      maxLessons: 40,
-    ),
+    DownloadUsage(usedBytes: 120 * 1024 * 1024, lessons: 3),
   );
 
   /// Puts a download in [status] and tells whoever listens.
@@ -171,9 +172,6 @@ class FakeDownloadRepository implements DownloadRepository {
 
   @override
   Future<void> setWifiOnly({required bool on}) async => wifi = on;
-
-  @override
-  Future<void> markDone(Set<String> lessonIds) async => done.addAll(lessonIds);
 
   @override
   Future<void> tidy() async => tidied++;

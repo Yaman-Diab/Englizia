@@ -250,6 +250,53 @@ void main() {
       expect(media.lines.join('\n'), isNot(contains('example.com')));
     });
 
+    // The dev server's own answers (2026-12-20), without the signed address.
+    test('the server\'s: the lowest quality, its key beside the qualities', () {
+      final address = Uri.parse('https://api.example.com/video/s/v1/');
+      final light = HlsPlaylist.lightest('''
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-STREAM-INF:BANDWIDTH=400400,RESOLUTION=426x240
+240/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=985600,RESOLUTION=854x480
+480/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=1900800,RESOLUTION=1280x720
+720/index.m3u8
+''', address.resolve('master.m3u8'));
+      expect(light, address.resolve('240/index.m3u8'));
+
+      final media = HlsPlaylist.media(
+        '''
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-TARGETDURATION:6
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXT-X-KEY:METHOD=AES-128,URI="../key.bin",IV=0x00000000000000000000000000000000
+#EXTINF:6.000000,
+seg_0000.ts
+#EXTINF:1.240000,
+seg_0001.ts
+#EXT-X-ENDLIST
+''',
+        light,
+        ivPrefix: List.filled(8, 1),
+      );
+      expect(media.sealsItself, isFalse);
+      expect(media.parts.map((part) => part.source), [
+        address.resolve('key.bin'),
+        address.resolve('240/seg_0000.ts'),
+        address.resolve('240/seg_0001.ts'),
+      ]);
+      expect(
+        media.lines,
+        contains(
+          '#EXT-X-KEY:METHOD=AES-128,URI="k0",'
+          'IV=0x00000000000000000000000000000000',
+        ),
+      );
+    });
+
     test('the lightest rendition with its sound inside', () {
       expect(HlsPlaylist.isMaster(_master), isTrue);
       expect(HlsPlaylist.isMaster(_plainStream), isFalse);

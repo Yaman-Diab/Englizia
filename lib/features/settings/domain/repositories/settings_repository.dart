@@ -23,6 +23,10 @@ abstract interface class SettingsRepository {
   /// same settings.
   Future<Result<ReminderRules>> getReminderRules();
 
+  /// How long a downloaded lesson opens with no connection before the server
+  /// must be asked again, from the same settings.
+  Future<Result<Duration>> getDownloadPeriod();
+
   /// The ways into an account the panel has on, from the same settings;
   /// [fresh] asks the server again, after it refused a way as off.
   Future<Result<SignInWays>> getSignInWays({bool fresh = false});

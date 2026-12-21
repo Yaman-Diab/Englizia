@@ -7,14 +7,13 @@ import 'package:englizia/features/downloads/data/repositories/download_repositor
 import 'package:englizia/features/downloads/domain/repositories/download_repository.dart';
 import 'package:englizia/features/downloads/presentation/downloads/cubit/downloads_cubit.dart';
 import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
-import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
 void registerDownloadsDependencies(GetIt sl) {
   sl
     ..registerLazySingleton<DownloadRemoteDataSource>(
       () => AppConfig.isMock
-          ? DownloadFakeDataSource(rootBundle)
+          ? DownloadFakeDataSource(sl())
           : DownloadRemoteDataSourceImpl(sl()),
     )
     ..registerLazySingleton<DownloadRepository>(
@@ -26,10 +25,9 @@ void registerDownloadsDependencies(GetIt sl) {
         connectivity: sl(),
         storage: sl(),
         canKeep: sl<MediaVault>() is! NoMediaVault,
-        // The panel's limits, read with the rest of the effective settings.
-        limits: () async =>
-            switch (await sl<SettingsRepository>().getSettings()) {
-              Ok(:final value) => value.downloads,
+        validFor: () async =>
+            switch (await sl<SettingsRepository>().getDownloadPeriod()) {
+              Ok(:final value) => value,
               Err() => null,
             },
       ),

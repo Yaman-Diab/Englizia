@@ -1458,10 +1458,6 @@ GoRouter createAppRouter(
                         if (_downloadable(lesson)) _downloadOf(plan, lesson),
                     ],
                   ),
-            onShown: (plan) => sl<DownloadsCubit>().markDone({
-              for (final lesson in plan.lessons)
-                if (lesson.done) lesson.id,
-            }),
           ),
         ),
       ),

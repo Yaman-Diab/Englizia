@@ -75,7 +75,7 @@ One file per endpoint group, with request, response and example; the matching mo
 | [`me.md`](me.md) | «أنا» and the settings: the profile, its name, the active track and the grade, the goal and the reminder, the password and deleting the account | live, the profile mock; the deletion seen on the dev server for a guest only |
 | [`home.md`](home.md) | The «تعلّم» tab and a unit's screen: put together from the account, the joined tracks, the active track's map, today with its week and streak, and the day's review | live; `welcomeBack` the app's to work out |
 | [`notifications.md`](notifications.md) | Notifications: the push token, what the server sends, what the phone schedules and what a tap opens (ADR 21, 27) | the address live; the sending not yet |
-| [`downloads.md`](downloads.md) | Lessons downloaded to open with no connection: a lesson's files, and the panel's limits (ADR 22) | proposed, mock |
+| [`downloads.md`](downloads.md) | Lessons downloaded to open with no connection: what a download asks for, and how long it opens (ADR 22) | live calls; not tried on a phone |
 | [`settings.md`](settings.md) | Onboarding reminder step (reminder times, the reminder's text), the splash's version gate, later every screen that reads a setting | mock |
 
 ## Headers sent on every request
@@ -161,7 +161,6 @@ The level's map, a lesson, the word bank (each of its two) and the mistake bank 
 | `/api/v1/auth/apple` | POST | `AppleSignInRequest {identityToken, authorizationCode, nonce, givenName, familyName, deviceId, platform}` | `TokenResponse` | live, not used |
 | `/api/v1/app/devices/{deviceId}/push-token` | PUT | `SetPushTokenRequest {fcmToken}` | `DevicePushDto {deviceId, platform, pushAvailable}` ([notifications.md](notifications.md)) | live, used |
 | `/api/v1/app/devices/{deviceId}/push-token` | DELETE | — | none ([notifications.md](notifications.md)) | live, used when the phone's permission goes |
-| `/api/v1/app/lessons/{id}/download` | GET | — | `{lessonId, lessonVersion, lesson, files[]}` ([downloads.md](downloads.md)) | proposed, mock; not planned on the server (an open decision) |
 | `/api/v1/auth/guest/upgrade/email` | POST | `{email, password, displayName}`, with the guest's session | `UserDto`; the session carries on ([auth.md](auth.md)) | live, used |
 | `/api/v1/auth/guest/upgrade/google` | POST | `{idToken}`, with the guest's session | `UserDto`; `409 auth.external_login_conflict` signs in to that account instead ([auth.md](auth.md)) | live, used |
 | `/api/v1/app/enrollments` | POST | `JoinTrackRequest {trackId, start, levelId, child}` | `EnrollmentDto` | live, used by «انضم» ([tracks.md](tracks.md)) |
