@@ -29,7 +29,9 @@ import '../../../helpers/fake_settings_repository.dart';
 
 /// The contract's example response: the same file mock mode serves.
 final exampleBody =
-    jsonDecode(File(SettingsFakeDataSource.asset).readAsStringSync())
+    jsonDecode(
+          File(SettingsRemoteDataSourceImpl.bundledAsset).readAsStringSync(),
+        )
         as Map<String, Object?>;
 
 class _DiskBundle extends CachingAssetBundle {

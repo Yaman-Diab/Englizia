@@ -8,7 +8,7 @@ import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
 import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
 
-/// The contract's example (`assets/mock/settings/effective.json`) as entities.
+/// The contract's example (`assets/settings/effective.json`) as entities.
 const testSettings = EffectiveSettings(
   reminder: ReminderSettings(
     presets: [

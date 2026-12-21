@@ -53,6 +53,7 @@ Bump `version:` in `pubspec.yaml` (`X.Y.Z+N`, N increases on every distributed b
 flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define-from-file=env/prod.json
 flutter build ipa --release --obfuscate --split-debug-info=build/symbols --dart-define-from-file=env/prod.json
 ```
+- Android leaves `assets/mock/` out unless `APP_ENV=mock`; iOS still carries it (STATUS D-168).
 - Upload `build/symbols` to the crash reporter.
 - Tag the commit: `git tag vX.Y.Z` and move `Unreleased` entries in `CHANGELOG.md` under the new version.
 

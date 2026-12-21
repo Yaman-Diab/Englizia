@@ -59,6 +59,8 @@ flutter:
     # came from is in assets/sounds/LICENSES.md.
     - assets/sounds/
     - assets/sounds/kids/
+    # What the panel doesn't send, read in every build (docs/api/settings.md).
+    - assets/settings/
     # Mock mode data (env/mock.json); each file goes when its endpoint is
     # confirmed, see docs/STATUS.md.
     - assets/mock/tracks/

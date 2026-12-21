@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -76,6 +77,20 @@ gradle.taskGraph.whenReady {
 
 flutter {
     source = "../.."
+}
+
+// Mock mode's files (assets/mock/: its fake answers, pictures and clips) are only for mock
+// mode (env/mock.json, APP_ENV=mock): every other build leaves them out of the app.
+val dartDefines: List<String> =
+    (findProperty("dart-defines") as String?)
+        ?.split(",")
+        ?.filter { it.isNotEmpty() }
+        ?.map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
+        .orEmpty()
+if ("APP_ENV=mock" !in dartDefines) {
+    tasks.withType<Copy>()
+        .matching { it.name.startsWith("copyFlutterAssets") }
+        .configureEach { exclude("flutter_assets/assets/mock/**") }
 }
 
 dependencies {
