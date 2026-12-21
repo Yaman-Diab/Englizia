@@ -71,7 +71,8 @@ void main() {
   }
 
   group('the ways offered', () {
-    test('the account’s own, a code and Telegram only while on', () async {
+    test('the account’s own, Telegram only while on, a code whatever the '
+        'switch', () async {
       final every = (await cubit()).state;
       expect([
         every.password,
@@ -82,7 +83,7 @@ void main() {
 
       settings.ways = const [Ok(SignInWays.fallback)];
       final off = (await cubit()).state;
-      expect(off.emailCode, isFalse);
+      expect(off.emailCode, isTrue);
       expect(off.telegram, isFalse);
       expect(off.password, isTrue);
     });
@@ -97,6 +98,48 @@ void main() {
       )).state;
       expect(state.emailCode, isTrue);
       expect(state.telegram, isFalse);
+    });
+
+    test('the server can’t send mail: the code is offered no more', () async {
+      accounts.codeSendResults = [
+        const Err(ValidationFailure(code: ApiErrorCodes.signInMethodOff)),
+      ];
+      final subject = await cubit();
+      expect(subject.state.emailCode, isTrue);
+
+      expect(
+        await subject.sendCode(),
+        const ValidationFailure(code: ApiErrorCodes.signInMethodOff),
+      );
+      expect(subject.state.emailCode, isFalse);
+      expect(subject.state.password, isTrue);
+    });
+
+    test('a code already sent stands when a new one can’t go', () async {
+      accounts.codeSendResults = [
+        // Another may be asked for at once.
+        Ok(
+          EmailCodeSent(
+            resendAt: _now,
+            expiresAt: _now.add(const Duration(minutes: 15)),
+          ),
+        ),
+        const Err(ValidationFailure(code: ApiErrorCodes.signInMethodOff)),
+      ];
+      final subject = await cubit();
+      await subject.sendCode();
+      expect(subject.state.canResend, isTrue);
+      expect(await subject.sendCode(), isNotNull);
+
+      expect(subject.state.emailCode, isTrue);
+      expect(subject.proof(code: '123456'), isA<EmailCodeProof>());
+    });
+
+    test('another refusal keeps the code', () async {
+      accounts.codeSendResults = [const Err(NetworkFailure())];
+      final subject = await cubit();
+      await subject.sendCode();
+      expect(subject.state.emailCode, isTrue);
     });
 
     test(

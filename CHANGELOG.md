@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Changed
+- «أكّد أنك صاحب الحساب» offers a code to your email whenever the account has one, as the server sends it whatever the sign-in switch; it goes once the server says it can't send mail.
 - Home shows the streak at risk from the hour the team sets before the day ends, the same as the phone's warning, instead of always from 18:00.
 - The Android app leaves mock mode's files (about 9.5 MB) out of every build but mock mode's.
 - Spelling: a letter fades into its place as its key fades out where it stands, with a short ping that rises a note with each place until the word is full; a letter taken back leaves its place at once, its own key fading back in, with a soft knock.

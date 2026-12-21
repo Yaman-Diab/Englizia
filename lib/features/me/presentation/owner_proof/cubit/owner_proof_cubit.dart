@@ -23,6 +23,7 @@ final class OwnerProofState extends Equatable {
     this.signInWays = SignInWays.fallback,
     this.googling = false,
     this.sending = false,
+    this.mailDown = false,
     this.codeSent,
     this.proved,
   });
@@ -30,7 +31,7 @@ final class OwnerProofState extends Equatable {
   /// The account's own ways, which it confirms with.
   final AccountWays ways;
 
-  /// The ways the panel has on: a code or Telegram only while they are.
+  /// The ways the panel has on: Telegram only while it is.
   final SignInWays signInWays;
 
   /// Google's sheet is open.
@@ -38,6 +39,11 @@ final class OwnerProofState extends Equatable {
 
   /// A code is on its way to the email.
   final bool sending;
+
+  /// The server can't send mail now (`auth.sign_in_method_off` to a code to
+  /// confirm): the code isn't offered again here, but one already sent
+  /// still stands.
+  final bool mailDown;
 
   /// The code sent last: its boxes show, and «أعد الإرسال» waits for it.
   final EmailCodeSent? codeSent;
@@ -52,10 +58,10 @@ final class OwnerProofState extends Equatable {
 
   bool get google => ways.google;
 
-  // The server sends a code to confirm whatever the panel's switch, but
-  // `signIn.emailCode` is on only with the switch and the mailbox both, so
-  // the app offers it only then (docs/api/me.md, question 4).
-  bool get emailCode => ways.email != null && signInWays.emailCode;
+  // The server sends a code to confirm to any account with an email,
+  // whatever the panel's switch, as long as it can send mail; it says when
+  // it can't (docs/api/me.md, question 4).
+  bool get emailCode => ways.email != null && (!mailDown || codeSent != null);
 
   bool get telegram => ways.telegram && signInWays.telegram;
 
@@ -82,6 +88,7 @@ final class OwnerProofState extends Equatable {
     SignInWays? signInWays,
     bool? googling,
     bool? sending,
+    bool? mailDown,
     EmailCodeSent? Function()? codeSent,
     DateTime? now,
     SignInMethod? Function()? proved,
@@ -90,6 +97,7 @@ final class OwnerProofState extends Equatable {
     signInWays: signInWays ?? this.signInWays,
     googling: googling ?? this.googling,
     sending: sending ?? this.sending,
+    mailDown: mailDown ?? this.mailDown,
     codeSent: codeSent != null ? codeSent() : this.codeSent,
     now: now ?? this.now,
     proved: proved != null ? proved() : this.proved,
@@ -101,6 +109,7 @@ final class OwnerProofState extends Equatable {
     signInWays,
     googling,
     sending,
+    mailDown,
     codeSent,
     now,
     proved,
@@ -193,7 +202,12 @@ class OwnerProofCubit extends Cubit<OwnerProofState> {
         );
         return null;
       case Err(:final failure):
-        emit(state.copyWith(sending: false));
+        emit(
+          state.copyWith(
+            sending: false,
+            mailDown: failure.code == ApiErrorCodes.signInMethodOff,
+          ),
+        );
         return failure;
     }
   }
