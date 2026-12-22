@@ -194,6 +194,9 @@ FakeSoundPlayer hearSounds() {
 class FakeSoundPlayer implements SoundPlayer {
   final played = <AppSound>[];
 
+  /// The step each of [played] was asked with.
+  final steps = <int>[];
+
   /// How many [holdQuiet]s are still held.
   var holds = 0;
 
@@ -204,7 +207,10 @@ class FakeSoundPlayer implements SoundPlayer {
   Future<void> preload() async {}
 
   @override
-  Future<void> play(AppSound sound) async => played.add(sound);
+  Future<void> play(AppSound sound, {int step = 0}) async {
+    played.add(sound);
+    steps.add(step);
+  }
 
   @override
   VoidCallback holdQuiet() {

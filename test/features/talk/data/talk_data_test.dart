@@ -114,13 +114,16 @@ void main() {
           'app_lesson_conversation_ai',
         ),
         '/api/v1/app/sync' => apiFixture('app_sync_conversation'),
-        '/api/v1/app/conversations/s1/turns' => {
-          'statusCode': 200,
-          'data': turnAnswer(),
-        },
+        '/api/v1/app/conversations' => apiFixture('app_conversation_start'),
+        '/api/v1/app/conversations/$demoSession/turns' => apiFixture(
+          'app_conversation_turn',
+        ),
+        '/api/v1/app/conversations/$demoSession/finish' => apiFixture(
+          'app_conversation_finish',
+        ),
         final path when path.startsWith('/api/v1/app/enrollments/') =>
           apiFixture('app_conversations'),
-        _ => {'statusCode': 200, 'data': sessionAnswer()},
+        _ => apiFixture('app_conversation_get'),
       };
       adapter = FakeHttpAdapter(
         (options) => FakeResponse(200, body: answer(options)),
@@ -165,23 +168,64 @@ void main() {
       ]);
     });
 
-    test('an AI conversation: where the contract says', () async {
+    test('an AI conversation: where the contract says, read as the dev '
+        'server answers', () async {
       final id = await remote.start({'clientSessionId': 'c1'});
-      await remote.say(id, {'clientTurnId': 't1'});
-      await remote.finish(id, unavailable: false);
+      final reply = await remote.say(id, {'clientTurnId': 't1'});
+      final ended = await remote.finish(id, unavailable: false);
       await remote.finish(id, unavailable: true);
-      await remote.notes(id);
+      final read = await remote.notes(id);
 
-      expect(id, 's1');
+      expect(id, demoSession);
+      expect(reply.toEntity().tasksDone, {'m1'});
+      expect(ended.toEntity().notes, hasLength(2));
+      // Read again, the session has the same notes, its points given once.
+      expect(read.toEntity().notes, ended.toEntity().notes);
       expect(sent(), [
         'POST /api/v1/app/conversations',
-        'POST /api/v1/app/conversations/s1/turns',
-        'POST /api/v1/app/conversations/s1/finish',
-        'POST /api/v1/app/conversations/s1/finish',
-        'GET /api/v1/app/conversations/s1',
+        'POST /api/v1/app/conversations/$demoSession/turns',
+        'POST /api/v1/app/conversations/$demoSession/finish',
+        'POST /api/v1/app/conversations/$demoSession/finish',
+        'GET /api/v1/app/conversations/$demoSession',
       ]);
       expect(adapter.requests[2].data, {'reason': 'learner'});
       expect(adapter.requests[3].data, {'reason': 'ai_unavailable'});
+    });
+
+    test('a full account\'s list has the day\'s AI conversations', () async {
+      final base = answer;
+      answer = (options) => options.path.startsWith('/api/v1/app/enrollments/')
+          ? apiFixture('app_conversations_ai_quota')
+          : base(options);
+
+      final home = (await remote.getHome()).toEntity();
+
+      expect((home.quotaLeft, home.quotaTotal), (2, 3));
+    });
+
+    test('a turn after the end is refused as the dev server does', () {
+      final refusing = TalkRemoteDataSourceImpl(
+        ApiClient(
+          Dio(BaseOptions(baseUrl: 'https://api.test'))
+            ..httpClientAdapter = FakeHttpAdapter(
+              (_) => FakeResponse(
+                409,
+                body: apiFixture('app_conversation_turn_finished'),
+              ),
+            ),
+        ),
+      );
+
+      expect(
+        refusing.say(demoSession, {'clientTurnId': 't9'}),
+        throwsA(
+          isA<ApiException>().having(
+            (error) => error.code,
+            'code',
+            ApiErrorCodes.conversationFinished,
+          ),
+        ),
+      );
     });
 
     test('written runs go through the sync, and a repeat is answered '

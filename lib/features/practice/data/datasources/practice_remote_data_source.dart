@@ -30,7 +30,11 @@ final class PracticeRemoteDataSourceImpl implements PracticeRemoteDataSource {
   @override
   Future<WordBankModel> getBank({bool kids = false}) async {
     final json = asJsonMap(
-      await _client.get(ApiEndpoints.wordBank, query: {if (kids) 'kids': true}),
+      await _client.get(
+        ApiEndpoints.wordBank,
+        query: {if (kids) 'kids': true},
+        conditional: true,
+      ),
     );
     return WordBankModel(isServerBank(json) ? bankFromServer(json) : json);
   }

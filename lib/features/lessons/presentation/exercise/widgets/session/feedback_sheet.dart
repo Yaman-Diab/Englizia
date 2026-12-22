@@ -64,9 +64,9 @@ class FeedbackSheet extends StatefulWidget {
   final VoidCallback onNext;
   final VoidCallback onExplain;
 
-  /// «أبلغ عن مشكلة»; none where a report has nowhere to go, and then the
-  /// button isn't there.
-  final ValueChanged<ProblemReason>? onReport;
+  /// «أبلغ عن مشكلة», saying what became of the report; none where a report
+  /// has nowhere to go, and then the button isn't there.
+  final Future<ReportOutcome> Function(ProblemReason reason)? onReport;
 
   /// A sentence not heard well enough: try again, or move on uncounted.
   final VoidCallback onRetry;
@@ -88,7 +88,9 @@ class _FeedbackSheetState extends State<FeedbackSheet>
   late final _curve = CurvedAnimation(parent: _rise, curve: AppMotion.out);
   bool _overflows = false;
   bool _leaving = false;
-  bool _thanks = false;
+
+  /// What became of the last report, said for a moment over the sheet.
+  ReportOutcome? _reported;
   Timer? _thanksTimer;
 
   @override
@@ -119,11 +121,12 @@ class _FeedbackSheetState extends State<FeedbackSheet>
       right: widget.evaluation.correct,
     );
     if (reason == null || !mounted) return;
-    widget.onReport?.call(reason);
-    setState(() => _thanks = true);
+    final outcome = await widget.onReport?.call(reason);
+    if (outcome == null || !mounted) return;
+    setState(() => _reported = outcome);
     _thanksTimer?.cancel();
     _thanksTimer = Timer(AppMotion.toastHold, () {
-      if (mounted) setState(() => _thanks = false);
+      if (mounted) setState(() => _reported = null);
     });
   }
 
@@ -263,14 +266,14 @@ class _FeedbackSheetState extends State<FeedbackSheet>
         clipBehavior: Clip.none,
         children: [
           sheet,
-          if (_thanks)
-            const PositionedDirectional(
+          if (_reported case final outcome?)
+            PositionedDirectional(
               top: -AppSpacing.md,
               start: AppSpacing.lg,
               end: AppSpacing.lg,
               child: FractionalTranslation(
-                translation: Offset(0, -1),
-                child: _ThanksStrip(),
+                translation: const Offset(0, -1),
+                child: _ReportedStrip(outcome),
               ),
             ),
         ],
@@ -1141,9 +1144,12 @@ class _AiNote extends StatelessWidget {
   }
 }
 
-/// Floats over the sheet for a moment; the sheet stays as it was.
-class _ThanksStrip extends StatelessWidget {
-  const _ThanksStrip();
+/// What became of a report, over the sheet for a moment; the sheet stays as
+/// it was. Thanks only once the server has it.
+class _ReportedStrip extends StatelessWidget {
+  const _ReportedStrip(this.outcome);
+
+  final ReportOutcome outcome;
 
   static const _minHeight = AppSizes.minTapTarget;
   static const _iconSize = 20.0;
@@ -1152,6 +1158,32 @@ class _ThanksStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final (tone, icon, said) = switch (outcome) {
+      ReportOutcome.sent => (
+        colors.success,
+        AppIcon.check,
+        'lesson_report_thanks'.tr(),
+      ),
+      // ASSUMPTION(design): the design says the thanks once sent, and
+      // nothing of one kept on the phone to go later.
+      ReportOutcome.waiting => (
+        colors.success,
+        AppIcon.clock,
+        'lesson_report_kept'.tr(),
+      ),
+      // ASSUMPTION(design): the design's «وصلت إلى 20 بلاغًا اليوم», without
+      // the number, which the server doesn't send.
+      ReportOutcome.limited => (
+        colors.info,
+        AppIcon.infoCircle,
+        'lesson_report_limit'.tr(),
+      ),
+      ReportOutcome.refused => (
+        colors.error,
+        AppIcon.errorCircle,
+        'lesson_report_failed'.tr(),
+      ),
+    };
     final strip = Semantics(
       liveRegion: true,
       child: Container(
@@ -1161,24 +1193,18 @@ class _ThanksStrip extends StatelessWidget {
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: colors.success.surface,
+          color: tone.surface,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: colors.success.fill),
+          border: Border.all(color: tone.fill),
         ),
         child: Row(
           children: [
-            AppIconView(
-              AppIcon.check,
-              size: _iconSize,
-              color: colors.success.fill,
-            ),
+            AppIconView(icon, size: _iconSize, color: tone.fill),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
-                'lesson_report_thanks'.tr(),
-                style: context.texts.captionStrong.copyWith(
-                  color: colors.success.text,
-                ),
+                said,
+                style: context.texts.captionStrong.copyWith(color: tone.text),
               ),
             ),
           ],

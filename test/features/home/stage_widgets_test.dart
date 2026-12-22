@@ -255,9 +255,34 @@ void main() {
       expect(find.text('أعد'), findsNothing);
       final stars = tester.widgetList<KidStar>(find.byType(KidStar)).toList();
       expect(stars, hasLength(5));
-      expect(stars.where((s) => s.filled), hasLength(kidDone.stars!));
+      expect(stars.where((s) => s.filled && !s.half), hasLength(5));
       expect(
         find.bySemanticsLabel(RegExp('^الوحدة 1، مرحبًا، مكتملة، ')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('kids: a unit of 3.5 stars fills three and half the fourth', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final unit = _home(kids: true).units[1];
+      expect(unit.starHalves, 7);
+      await _pump(tester, _island(unit, kids: true));
+      final stars = tester.widgetList<KidStar>(find.byType(KidStar)).toList();
+      expect(
+        [for (final s in stars) (s.filled, s.half)],
+        [
+          (true, false),
+          (true, false),
+          (true, false),
+          (true, true),
+          (false, false),
+        ],
+      );
+      expect(
+        find.bySemanticsLabel('الوحدة 2، عائلتي، مكتملة، 3 نجوم ونصف من 5'),
         findsOneWidget,
       );
       handle.dispose();

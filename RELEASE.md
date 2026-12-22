@@ -6,6 +6,7 @@
 - [ ] App icon and splash generated from one source (`flutter_launcher_icons`, `flutter_native_splash`).
 - [ ] Crash reporter chosen and wired into `AppLogger.reporter` (provider must work for users in Syria).
 - [ ] `env/prod.json` has the real `BASE_URL`.
+- [ ] The first run on a real phone, item by item (`docs/guides/device-test-checklist.md`), its results back in `docs/STATUS.md`.
 
 ## Google sign-in (once, then per signing key)
 In the app's Google Cloud project (one project for every client):
@@ -37,9 +38,12 @@ Cloud Messaging, and the Push Notifications capability with Background Modes →
 2. Copy `android/key.properties.example` to `android/key.properties` (gitignored) and fill it in.
 3. Enroll in Play App Signing on the first upload.
 
-Without `key.properties`, release builds are signed with the debug key — fine locally, rejected by the Play Store.
+Without `key.properties`, a release APK is signed with the debug key (fine locally, for `flutter run --release`), and `flutter build appbundle --release` stops with an error instead of making a bundle the Play Store would refuse.
 
 ## iOS (needs a Mac — do one build in week one)
+- The minimum is iOS 15 (ADR 26): `IPHONEOS_DEPLOYMENT_TARGET` and `ios/Podfile` say 15.0. Don't lower either; Firebase's iOS SDK refuses it.
+- First build: `flutter build ios --no-codesign --dart-define-from-file=env/dev.json`, then commit what `pod install` changed (`Podfile.lock`, the project file).
+- Capabilities, with the Apple team (STATUS D-166): Push Notifications, Sign in with Apple, Associated Domains (`applinks:engleazia.com`), and the APNs key in Firebase.
 - Localized home-screen name: add `InfoPlist.strings` to the Runner target in Xcode with
   `CFBundleDisplayName = "إنجليزيا";` (ar) and `"Engleazia"` (en). `CFBundleLocalizations` is already set.
 - Check every permission purpose string (microphone for shadowing/conversation from v0.4).
@@ -50,6 +54,7 @@ Bump `version:` in `pubspec.yaml` (`X.Y.Z+N`, N increases on every distributed b
 flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define-from-file=env/prod.json
 flutter build ipa --release --obfuscate --split-debug-info=build/symbols --dart-define-from-file=env/prod.json
 ```
+- Android leaves `assets/mock/` out unless `APP_ENV=mock`; iOS still carries it (STATUS D-168).
 - Upload `build/symbols` to the crash reporter.
 - Tag the commit: `git tag vX.Y.Z` and move `Unreleased` entries in `CHANGELOG.md` under the new version.
 
@@ -62,5 +67,5 @@ flutter build ipa --release --obfuscate --split-debug-info=build/symbols --dart-
 - [ ] Privacy Policy and Terms reachable in-app and before sign-up.
 - [ ] Accurate, localized purpose strings for every permission.
 - [ ] Play Data safety form matches what is actually collected.
-- [ ] Open-source licenses screen (`showLicensePage`).
+- [x] Open-source licenses screen: «تراخيص البرامج مفتوحة المصدر» in the settings (Flutter's `LicensePage`).
 - [ ] Written permission from the Emar series rights holder before publishing that track.

@@ -39,3 +39,14 @@ kids' «try again» −5.6 dBFS, to sound as loud as the grown-ups' one).
 | `kids/star.wav` | Four quick bell notes up, with a twinkle | 0.70 s | `tool/sounds/synth.py` | project's own | temporary |
 | `kids/bulbul.wav` | Two little bird chirps | 0.22 s | `tool/sounds/synth.py` | project's own | temporary |
 | `remove.wav` | A short swish falling, and a soft low knock | 0.45 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_1.wav` | A short, clean ping on A5, a spelling letter's place 1 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_2.wav` | A short, clean ping on C6, a spelling letter's place 2 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_3.wav` | A short, clean ping on D6, a spelling letter's place 3 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_4.wav` | A short, clean ping on E6, a spelling letter's place 4 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_5.wav` | A short, clean ping on G6, a spelling letter's place 5 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_6.wav` | A short, clean ping on A6, a spelling letter's place 6 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_7.wav` | A short, clean ping on C7, a spelling letter's place 7 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_8.wav` | A short, clean ping on D7, a spelling letter's place 8 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_9.wav` | A short, clean ping on E7, a spelling letter's place 9 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_in_10.wav` | A short, clean ping on G7, a spelling letter's place 10 and on | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `letter_out.wav` | A soft, dull, low knock | 0.08 s | `tool/sounds/synth.py` | project's own | temporary |

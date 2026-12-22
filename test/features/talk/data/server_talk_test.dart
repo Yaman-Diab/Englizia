@@ -218,12 +218,12 @@ void main() {
     });
   });
 
-  group('an AI conversation, as the document has it', () {
+  group('an AI conversation, as the dev server answers', () {
     test('a reply: the line, every task done so far, and what is left', () {
       final reply = TalkReplyModel(replyFromServer(turnAnswer())).toEntity();
 
-      expect(reply.line.english, 'Nice to meet you, Rami!');
-      expect(reply.line.arabic, isNotEmpty);
+      expect(reply.line.english, 'Nice to meet you, Rami! Where are you from?');
+      expect(reply.line.arabic, 'سعيد بلقائك يا رامي! من أين أنت؟');
       expect(reply.line.audioUrl, isNull);
       expect(reply.tasksDone, {'m1'});
       expect(reply.turnsLeft, 7);
@@ -237,16 +237,27 @@ void main() {
       );
     });
 
-    test('the summary\'s corrections, each on its line', () {
+    test('the summary\'s corrections, each on the line it came from', () {
+      final notes = TalkNotesModel(notesFromServer(sessionAnswer())).toEntity();
+
+      expect(notes.status, NotesStatus.ready);
+      final [first, second] = notes.notes;
+      expect(first.turn, 0);
+      expect(first.said, 'My name Rami');
+      expect(first.before, 'My name ');
+      expect(first.fix, 'is');
+      expect(first.after, ' Rami.');
+      expect(first.sentence, 'My name is Rami.');
+      expect(first.concept, 'الفعل to be: am وis وare');
+      expect(second.turn, 1);
+      expect(second.fix, 'are you');
+    });
+
+    test('a correction found in no line, with no concept', () {
       final notes = TalkNotesModel(
         notesFromServer(
           sessionAnswer(
             corrections: const [
-              {
-                'original': 'I from Aleppo.',
-                'corrected': 'I am from Aleppo.',
-                'concept': {'id': 'k1', 'nameAr': 'فعل الكون', 'nameEn': 'be'},
-              },
               {
                 'original': 'Not said.',
                 'corrected': 'Not quite said.',
@@ -257,17 +268,8 @@ void main() {
         ),
       ).toEntity();
 
-      expect(notes.status, NotesStatus.ready);
-      final [first, second] = notes.notes;
-      expect(first.turn, 1);
-      expect(first.said, 'I from Aleppo.');
-      expect(first.before, 'I ');
-      expect(first.fix, 'am');
-      expect(first.after, ' from Aleppo.');
-      expect(first.sentence, 'I am from Aleppo.');
-      expect(first.concept, 'فعل الكون');
-      expect(second.turn, isNull);
-      expect(second.concept, isNull);
+      expect(notes.notes.single.turn, isNull);
+      expect(notes.notes.single.concept, isNull);
     });
 
     test('no more than three, and none without a summary', () {
@@ -292,6 +294,12 @@ void main() {
       }
 
       expect(parts('He go home', 'He goes home'), ('He ', 'goes', ' home'));
+      // A full stop the learner didn't say isn't underlined.
+      expect(parts('My name Rami', 'My name is Rami.'), (
+        'My name ',
+        'is',
+        ' Rami.',
+      ));
       expect(parts('go home', 'I go home'), ('', 'I', ' go home'));
       // Words only taken away: the one after them, or the last one.
       expect(parts('I am go home', 'I go home'), ('I ', 'go', ' home'));

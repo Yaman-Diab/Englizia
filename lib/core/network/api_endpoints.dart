@@ -18,6 +18,19 @@ abstract final class ApiEndpoints {
   static const upgradeGuestWithEmail = '/api/v1/auth/guest/upgrade/email';
   // Confirmed in docs/api/openapi.json.
   static const upgradeGuestWithGoogle = '/api/v1/auth/guest/upgrade/google';
+  // Confirmed in docs/api/openapi.json: a code sent by email (N-33).
+  static const emailCodeSend = '/api/v1/auth/email-code/send';
+  // Confirmed in docs/api/openapi.json.
+  static const emailCodeVerify = '/api/v1/auth/email-code/verify';
+  // Confirmed in docs/api/openapi.json.
+  static const upgradeGuestWithEmailCode =
+      '/api/v1/auth/guest/upgrade/email-code';
+  // Confirmed in docs/api/openapi.json: Telegram's bot (N-33).
+  static const telegramStart = '/api/v1/auth/telegram/start';
+  // Confirmed in docs/api/openapi.json.
+  static const telegramCheck = '/api/v1/auth/telegram/check';
+  // Confirmed in docs/api/openapi.json.
+  static const upgradeGuestWithTelegram = '/api/v1/auth/guest/upgrade/telegram';
   // Confirmed in docs/api/openapi.json.
   static const onboarding = '/api/v1/app/me/onboarding';
   // Confirmed in docs/api/openapi.json.
@@ -33,7 +46,16 @@ abstract final class ApiEndpoints {
   // Confirmed in docs/api/openapi.json: «حذف الحساب».
   static const accountDeletion = '/api/v1/app/me/deletion';
 
-  // ASSUMPTION(api): proposed, docs/api/me.md.
+  // Confirmed in docs/api/openapi.json: «وسائل الدخول» (N-13, N-33).
+  static const addPassword = '/api/v1/app/me/password';
+
+  static String linkSignInMethod(String provider) =>
+      '/api/v1/app/me/sign-in-methods/$provider';
+
+  static String unlinkSignInMethod(String provider) =>
+      '/api/v1/app/me/sign-in-methods/$provider/unlink';
+
+  // Confirmed in docs/api/openapi.json (docs/api/me.md).
   static const profile = '/api/v1/app/me/profile';
 
   // Confirmed in docs/api/openapi.json: the goal and the reminder.
@@ -94,6 +116,11 @@ abstract final class ApiEndpoints {
 
   // Confirmed in docs/api/openapi.json.
   static String lesson(String lessonId) => '/api/v1/app/lessons/$lessonId';
+
+  /// A lesson as an author last saved it, for a panel account; its id is the
+  /// panel's own (`externalId`). Confirmed in docs/api/openapi.json.
+  static String lessonPreview(String externalId) =>
+      '/api/v1/app/preview/lessons/${Uri.encodeComponent(externalId)}';
 
   /// The address a lesson's video plays from, for a while. Confirmed in
   /// docs/api/openapi.json, as the next.
@@ -160,7 +187,7 @@ abstract final class ApiEndpoints {
   /// «أبلغ عن مشكلة», from a lesson or the mistake bank.
   static const contentReports = '/api/v1/app/content-reports';
 
-  // ASSUMPTION(api): docs/api/explanations.md.
+  // Confirmed in docs/api/openapi.json (docs/api/explanations.md).
   static const explanations = '/api/v1/app/explanations';
 
   static String explanationRating(String explanationId) =>
@@ -200,8 +227,4 @@ abstract final class ApiEndpoints {
 
   static String lessonCompletion(String lessonId) =>
       '/api/v1/app/lessons/$lessonId/complete';
-
-  // ASSUMPTION(api): docs/api/downloads.md.
-  static String lessonDownload(String lessonId) =>
-      '/api/v1/app/lessons/$lessonId/download';
 }

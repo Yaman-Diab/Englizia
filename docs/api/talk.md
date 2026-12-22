@@ -1,6 +1,6 @@
 # Talk (conversations with a character)
 
-Status: **connected** (`docs/api/openapi.json`, 2026-12-14). The list, a conversation lesson and a written run were tried on the dev server with a throwaway guest, and their answers are fixtures. The assistant is off there (`system/config.aiEnabled.conversation: false`) and a guest can't use it, so an AI conversation's calls are built from the document alone: `ASSUMPTION(api)` until one is seen.
+Status: **connected** (`docs/api/openapi.json`, 2026-12-14). The list, a conversation lesson and a written run were tried on the dev server with a throwaway guest, and their answers are fixtures. The assistant is on there since 2026-12-16 (`system/config.aiEnabled.conversation`; the `demo-gen` track's `demo-gen-a1-u01-l05` starts with it). A guest can't use it; an AI conversation was held there on 2026-12-17 with a full test account, and its start, a turn, its end, its read and a turn after the end are fixtures (`app_conversation_*`, and the list with `aiQuota` filled, `app_conversations_ai_quota`).
 Requirements: student doc §8.6 (the tab, the intro, the conversation and its states), §16.3 (daily limits, what is never sent to the AI).
 
 A scenario is a **lesson** of `type: conversation`: its id is the lesson's. `server_talk.dart` puts the server's answers in the app's own shape, which the mock's files (`assets/mock/talk/`) have too, and `talk_model.dart` reads both.
@@ -38,7 +38,7 @@ The lesson with `content.type: conversation` (`ConversationLessonDto`). How it s
 Every `…MediaId` is found in the lesson's `media`. The script is flat: `{speaker: character | learner, kind, textEn, textAr, audioMediaId, missionId, choices[]}`.
 
 - The character's lines between two of the learner's are all said, one after the other.
-- `kind: repeat` is «ردّد»: the words heard show with no score, and any attempt counts.
+- `kind: repeat` is «ردّد»: the words heard show with no score, and any attempt counts. With the microphone refused, or after three tries that heard nothing, «تخطَّ الجملة» lets the sentence go as the learner's line, its mission not done, and the conversation goes on (B-42a's suggestion; `ASSUMPTION(design)`, STATUS D-159).
 - `kind: choose` is «اختر ردك»: `choices[] {textEn, audioMediaId, suitable, reply}`, shown in an order of chance. One that isn't `suitable` is answered by its `reply`, then the character says its last line again and the turn stays; it isn't counted wrong (S §8.6).
 
 Not shown, as the design has no place for them: a line's `instruction`, and a learner line's `textAr`.
@@ -59,16 +59,19 @@ A written conversation runs on the phone, with no request per turn. Once it ends
 |---|---|---|
 | `POST /app/conversations` | `{clientSessionId, lessonId, lessonVersionId}` | `201`, or `200` for the same `clientSessionId`: the session (`ConversationSessionDto`). A start with no answer is asked again with the same id, so it counts once against the day |
 | `POST /app/conversations/{id}/turns` | `{clientTurnId, text, spoken}` | `ConversationTurnResultDto`: `turn.reply` and `replyAr`, `missions[] {id, done}` (all of them, so a repeated turn changes nothing), `turnsLeft`, `canContinue`. A turn sent again keeps its id |
-| `POST /app/conversations/{id}/finish` | `{reason: learner \| ai_unavailable}` | The session with its `summary`. Not called when the server ended it (`canContinue: false`): the session is read instead |
+| `POST /app/conversations/{id}/finish` | `{reason: learner \| ai_unavailable}` | The session with its `summary`. Not called when the server ended it (`canContinue: false`): the session is read instead. Asked again, the same session |
 | `GET /app/conversations/{id}` | — | The same session |
 
+Seen on the dev server: the same start or turn again is answered the same, counted once; `aiQuota {used, limit, left}` comes in the list, the session and each turn, filled for a full account (3 a day there); `summary.xp` is `10` in the finish's answer only, `null` when it is asked again or read; a turn after the end is `409 conversation.finished`. A correction's `corrected` ends with a full stop the learner may not have said, which isn't underlined.
+
 - The reply has no voice: its text shows alone.
-- `summary.corrections[] {original, corrected, concept}` is «لتقول أفضل», three at most. The app finds the words that changed, to underline them, and the learner's line each came from. `summary.xp` isn't shown, as the design has no place for it; `summary.today` updates the learner's day.
-- A failed turn (`503 ai.provider_failed`, no connection) is «تعذّر الرد» with «إعادة المحاولة», and the same turn goes again.
-- `ai.off`, `ai.kids_mode`, `ai.account_not_allowed`, `ai.daily_limit`, `ai.monthly_budget` and `conversation.finished` on a turn mean it can't go on: it ends with what was done. On the start they show as a line under «ابدأ المحادثة»: none left today, or «المحادثات الذكية غير متاحة الآن».
+- `summary.corrections[] {original, corrected, concept}` is «لتقول أفضل», three at most. The app finds the words that changed, to underline them (a full stop or mark ending a word isn't a change), and the learner's line each came from. `summary.xp` isn't shown, as the design has no place for it; `summary.today` updates the learner's day.
+- A failed turn (`503 ai.provider_failed`, no connection) is «لم يصل الرد» under the learner's line, with «أعد الإرسال»: the same turn goes again, so nothing counts twice. A resend the server fails too ends it as below; with no connection it only waits for another (the design's row 13, B-42b).
+- `ai.off`, `ai.kids_mode`, `ai.account_not_allowed`, `ai.daily_limit` and `ai.monthly_budget` on a turn mean the assistant can't go on: the character takes its leave with the app's own line, «Sorry, I have to go now. It was great talking to you!» (its Arabic, «آسف، عليّ أن أذهب الآن. سعدتُ كثيرًا بالحديث معك!», is `ASSUMPTION(design)`), and it ends with what was done, its end sent as `ai_unavailable`. `conversation.finished` ends it with no such line, the session read. On the start they show as a line under «ابدأ المحادثة»: none left today, or «المحادثات الذكية غير متاحة الآن».
+- A turn's `endReason`, `aiQuota` and `summary` aren't read: `canContinue: false` ends it, and the summary comes from the session read then (STATUS D-134).
 
 ## From a unit
 
 A conversation lesson opens its scenario. «انتهيت» goes on to the lesson's own questions, whose end completes it; opened from «تحدّث», it goes back to the tab. When nothing can start it, the lesson goes to its questions at once. Its time counts as a lesson's (docs/api/progress.md).
 
-The level's map says `features.aiConversation` for the whole level, not for each lesson: the ✦ on a conversation lesson follows it.
+The level's map says `features.aiConversation` for the whole level, not for each lesson: the ✦ on a conversation lesson follows it, and `system/config`'s `aiEnabled.conversation`, which the map doesn't follow.

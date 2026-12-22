@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
@@ -8,6 +9,11 @@ import 'package:flutter/widgets.dart';
 
 /// «5 دقائق».
 String minutesText(int n) => 'unit_minutes'.plural(n);
+
+/// A kids' unit's stars from [halves]: «3 نجوم ونصف من 5».
+String starsOfFive(int halves) => halves.isOdd
+    ? 'home_stars_of_five_half'.plural(halves ~/ 2)
+    : 'home_stars_of_five'.plural(halves ~/ 2);
 
 /// A stone's chip: «قواعد», «فحص المستوى».
 String kindShort(HomeLesson lesson) => switch (lesson.kind) {
@@ -76,7 +82,7 @@ String daysText(int n) => 'home_days'.plural(n);
 
 /// «الوحدة 3 · يوم في المزرعة».
 String unitTitle(HomeUnit unit) => 'home_isle_title'.tr(
-  namedArgs: {'number': '${unit.number}', 'name': unit.title},
+  namedArgs: {'number': '${unit.number}', 'name': contentText(unit.title)},
 );
 
 /// «12 كلمة و3 مفاهيم، نحو 5 دقائق»; one part when the other is nothing.

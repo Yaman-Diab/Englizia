@@ -12,6 +12,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_accounts.dart';
+import '../../../helpers/fake_settings_repository.dart';
 import '../../../helpers/pump_app.dart';
 
 void main() {
@@ -194,14 +195,19 @@ void main() {
     tester,
   ) async {
     var opened = 0;
-    final cubit = SignInCubit(FakeAccountRepository());
+    final cubit = SignInCubit(
+      FakeAccountRepository(),
+      FakeSettingsRepository(),
+    );
     addTearDown(cubit.close);
     await tester.pumpLocalized(
       BlocProvider.value(
         value: cubit,
         child: SignInPage(
           onSignedIn: (_, _, _) {},
+          onCodeSent: (_, _) {},
           onApple: () {},
+          onTelegram: () {},
           onForgotPassword: (_) {},
           onCreateAccount: () {},
           onBack: () {},

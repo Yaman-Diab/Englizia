@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/features/account/domain/entities/account_email.dart';
+import 'package:englizia/features/account/domain/entities/account_proof.dart';
+import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
+import 'package:englizia/features/account/domain/entities/telegram_sign_in.dart';
 import 'package:englizia/features/account/domain/repositories/account_repository.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
 
@@ -233,6 +236,121 @@ class FakeAccountRepository implements AccountRepository {
       0,
       verifyResults.length - 1,
     )];
+  }
+
+  /// What sending an email code answers, in turn, and what was sent:
+  /// the address and whether it was for signing in.
+  List<Result<EmailCodeSent>> codeSendResults = [
+    Ok(
+      EmailCodeSent(
+        resendAt: DateTime.utc(2026, 12, 15, 10, 1),
+        expiresAt: DateTime.utc(2026, 12, 15, 10, 15),
+      ),
+    ),
+  ];
+  final codeSends = <(String, bool)>[];
+
+  @override
+  Future<Result<EmailCodeSent>> sendEmailCode(
+    String email, {
+    bool forSignIn = false,
+  }) async {
+    codeSends.add((email, forSignIn));
+    await gate?.future;
+    return codeSendResults[(codeSends.length - 1).clamp(
+      0,
+      codeSendResults.length - 1,
+    )];
+  }
+
+  /// Codes sent to confirm, answered from [codeSendResults] in turn.
+  final confirmCodes = <String>[];
+
+  @override
+  Future<Result<EmailCodeSent>> sendConfirmCode(String email) async {
+    confirmCodes.add(email);
+    await gate?.future;
+    return codeSendResults[(confirmCodes.length - 1).clamp(
+      0,
+      codeSendResults.length - 1,
+    )];
+  }
+
+  /// What a code signs in with, in turn, and the email, code, name and
+  /// answers sent.
+  List<Result<SocialSession>> codeResults = const [Ok(googleSession)];
+  final codeSignIns = <(String, String, String?, OnboardingPath?)>[];
+
+  @override
+  Future<Result<SocialSession>> signInWithEmailCode({
+    required String email,
+    required String code,
+    String? name,
+    OnboardingPath? answers,
+  }) async {
+    codeSignIns.add((email, code, name, answers));
+    await gate?.future;
+    return codeResults[(codeSignIns.length - 1).clamp(
+      0,
+      codeResults.length - 1,
+    )];
+  }
+
+  /// What beginning a Telegram sign-in answers, in turn, and the numbers
+  /// and whether each was for signing in.
+  List<Result<TelegramRequest>> telegramStartResults = [
+    Ok(
+      TelegramRequest(
+        code: 'EZ-7KQ4MX',
+        link: Uri.parse('https://t.me/example_bot?start=EZ-7KQ4MX'),
+        expiresAt: DateTime.utc(2026, 12, 15, 10, 10),
+        checkEvery: const Duration(seconds: 3),
+      ),
+    ),
+  ];
+  final telegramStarts = <(String, bool)>[];
+  final telegramAims = <TelegramAim>[];
+
+  @override
+  Future<Result<TelegramRequest>> startTelegram(
+    String phone, {
+    bool forSignIn = false,
+    TelegramAim aim = TelegramAim.account,
+  }) async {
+    telegramStarts.add((phone, forSignIn));
+    telegramAims.add(aim);
+    await gate?.future;
+    return telegramStartResults[(telegramStarts.length - 1).clamp(
+      0,
+      telegramStartResults.length - 1,
+    )];
+  }
+
+  /// What asking after the request answers, in turn, and the answers each
+  /// ask came with.
+  List<Result<TelegramCheck>> telegramCheckResults = const [
+    Ok(TelegramCheck(TelegramStatus.waiting)),
+  ];
+  final telegramChecks = <OnboardingPath?>[];
+
+  @override
+  Future<Result<TelegramCheck>> checkTelegram({OnboardingPath? answers}) async {
+    telegramChecks.add(answers);
+    await gate?.future;
+    return telegramCheckResults[(telegramChecks.length - 1).clamp(
+      0,
+      telegramCheckResults.length - 1,
+    )];
+  }
+
+  /// The secret of a request to link or confirm, once shared: given once.
+  TelegramProof? telegramProof;
+
+  @override
+  TelegramProof? takeTelegramProof() {
+    final proof = telegramProof;
+    telegramProof = null;
+    return proof;
   }
 
   /// Answers from [accountResults], like [createAccount].

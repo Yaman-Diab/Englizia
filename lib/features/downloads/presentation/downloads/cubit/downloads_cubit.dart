@@ -16,8 +16,8 @@ final class DownloadsState extends Equatable {
     this.asking = false,
   });
 
-  /// The panel offers downloads and the phone can keep them. Until it is
-  /// known, and when it is false, nothing about downloads is shown.
+  /// The phone can keep downloads, and for how long is known. Until it is,
+  /// nothing about downloads is shown.
   final bool available;
 
   /// Each lesson's download, by its id.
@@ -137,13 +137,6 @@ class DownloadsCubit extends Cubit<DownloadsState> {
   Future<void> setWifiOnly({required bool on}) async {
     emit(state.copyWith(wifiOnly: on));
     await _downloads.setWifiOnly(on: on);
-  }
-
-  /// The server counts these lessons completed: their downloads make room
-  /// after the panel's while.
-  Future<void> markDone(Set<String> lessonIds) async {
-    if (!state.available || lessonIds.isEmpty) return;
-    await _downloads.markDone(lessonIds);
   }
 
   @override

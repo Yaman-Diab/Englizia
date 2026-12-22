@@ -32,6 +32,8 @@ const routePolicies = <String, RoutePolicy>{
   AppRoutes.accountDeleted: RoutePolicy.public,
   AppRoutes.signInWithProvider: RoutePolicy.withoutAccount,
   AppRoutes.trialCode: RoutePolicy.withoutAccount,
+  AppRoutes.emailCode: RoutePolicy.withoutAccount,
+  AppRoutes.telegram: RoutePolicy.withoutAccount,
   // A recovery link can open these on a phone that is signed in.
   AppRoutes.forgotPassword: RoutePolicy.public,
   AppRoutes.forgotPasswordSent: RoutePolicy.public,
@@ -39,6 +41,9 @@ const routePolicies = <String, RoutePolicy>{
   AppRoutes.passwordChanged: RoutePolicy.public,
   // A link can open it on a phone signed out, or signed in as anyone.
   AppRoutes.verifyEmail: RoutePolicy.public,
+  // Opened by a panel account, which has joined no track and is never sent
+  // through onboarding's steps from it; the page says what it needs.
+  AppRoutes.lessonPreview: RoutePolicy.public,
   AppRoutes.signUp: RoutePolicy.withoutAccount,
   AppRoutes.signUpWithProvider: RoutePolicy.withoutAccount,
   AppRoutes.legalTerms: RoutePolicy.public,

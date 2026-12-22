@@ -1107,6 +1107,38 @@ void main() {
       expect((listened, opened), (1, 1));
       expect(tester.getSize(find.byType(IslandBanner)).height, 64);
     });
+
+    testWidgets('kids: no recording of the name, no speaker (N-32)', (
+      tester,
+    ) async {
+      const unit = HomeUnit(
+        id: 'u',
+        number: 1,
+        title: 'الحيوانات',
+        titleEn: 'Animals',
+        status: UnitLessonStatus.current,
+        starHalves: 5,
+      );
+      await tester.pumpLocalized(
+        Center(
+          child: IslandBanner.kid(
+            unit: unit,
+            speaking: false,
+            onListen: () {},
+            onOpen: () {},
+          ),
+        ),
+      );
+      expect(find.text('الحيوانات'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^استمع')), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          'الحيوانات، Animals. نجمتان ونصف من 5. افتح الوحدة',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('KidSayBubble says the unit in both languages', (tester) async {

@@ -100,10 +100,14 @@ void main() {
         PushKind.dailyGoal,
       );
       expect(PushMessage.fromData({'type': 'streak'})?.kind, PushKind.streak);
+      expect(
+        PushMessage.fromData({'type': 'report_fixed', 'lessonId': 'l2'}),
+        const PushMessage(kind: PushKind.reportFixed, lessonId: 'l2'),
+      );
     });
 
     test('a kind this app doesn\'t know is left alone', () {
-      expect(PushMessage.fromData({'type': 'report_fixed'}), isNull);
+      expect(PushMessage.fromData({'type': 'season'}), isNull);
       expect(PushMessage.fromData({}), isNull);
     });
   });
@@ -187,6 +191,18 @@ void main() {
         const PushMessage(kind: PushKind.teacherReply),
       );
       expect((none.location, none.extra), (AppRoutes.home, null));
+    });
+
+    test('a fixed question opens its exercises, or the mistake bank', () {
+      final lesson = notificationDestination(
+        const PushMessage(kind: PushKind.reportFixed, lessonId: 'l1'),
+      );
+      expect(lesson.location, AppRoutes.exercisesOf('l1'));
+      final review = notificationDestination(
+        const PushMessage(kind: PushKind.reportFixed),
+      );
+      expect(review.location, AppRoutes.practiceConcepts);
+      expect((lesson.push, review.push), (true, true));
     });
 
     test('the goal and the streak open the next lesson from home', () {

@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
@@ -219,7 +220,7 @@ class _ConceptRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  concept.arabic,
+                  contentText(concept.arabic),
                   style: texts.bodyStrong.copyWith(color: colors.textPrimary),
                 ),
                 Text(
@@ -440,7 +441,7 @@ class _Later extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                name.arabic,
+                                contentText(name.arabic),
                                 style: texts.body.copyWith(
                                   color: colors.textPrimary,
                                 ),
@@ -580,7 +581,7 @@ class _MasteredSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            name.arabic,
+                            contentText(name.arabic),
                             style: texts.body.copyWith(
                               color: colors.textPrimary,
                             ),

@@ -1,0 +1,213 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "_note": "ASSUMPTION(api): the shape of the server's document, built on a real lesson (app_lesson_speak_answer.json); only a panel account is answered (docs/api/lessons.md)",
+    "id": "01a25fd7-5e29-7c4c-af60-6d23483f30ce",
+    "versionId": "01a25fd7-608b-70da-bba9-e94b9a6193bd",
+    "versionNo": 1,
+    "unitId": "01a1f24f-ffab-77b3-bcf3-ff116434a658",
+    "type": "grammar_video",
+    "titleAr": "حدّثنا عن عطلتك",
+    "titleEn": "Tell us about your weekend",
+    "objectiveAr": "أن تجيب بجملة من عندك في الماضي البسيط.",
+    "objectiveEn": null,
+    "minutes": 8,
+    "bookPages": null,
+    "publishedAt": null,
+    "presenter": null,
+    "content": {
+      "type": "grammar_video",
+      "withVideo": false,
+      "video": null,
+      "ruleCard": {
+        "summaryAr": "نحكي ما فعلناه في الماضي: نضيف ed إلى الفعل المنتظم: visit ← visited، وwas وwere مع to be.",
+        "forms": [
+          [
+            "visit",
+            "visit[ed]"
+          ],
+          [
+            "play",
+            "play[ed]"
+          ],
+          [
+            "I / he / she / it",
+            "[was]"
+          ]
+        ],
+        "examples": [
+          {
+            "textEn": "We walked to school.",
+            "highlight": [
+              1
+            ],
+            "translationAr": "مشينا إلى المدرسة.",
+            "audioMediaId": "01a25fd7-5e54-7ea7-b094-5d2ab1a796f7"
+          },
+          {
+            "textEn": "I played football yesterday.",
+            "highlight": [
+              1
+            ],
+            "translationAr": "لعبتُ كرة القدم أمس.",
+            "audioMediaId": "01a25fd7-5e7f-7123-a8a6-bfba6d528e2c"
+          },
+          {
+            "textEn": "I was at home yesterday.",
+            "highlight": [
+              1
+            ],
+            "translationAr": "كنتُ في البيت أمس.",
+            "audioMediaId": "01a25fd7-5ea7-7102-8101-a2c643a07c07"
+          }
+        ]
+      },
+      "card": "rule",
+      "letterCard": null
+    },
+    "questions": [
+      {
+        "versionId": "01a25fd7-6089-7834-8711-fe6682a5da61",
+        "template": "multiple_choice",
+        "instructionAr": "اختر الكلمة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "last weekend تعني الماضي: cooked.",
+        "bookPages": null,
+        "body": {
+          "prompt": "Last weekend my father ___ fish.",
+          "options": [
+            {
+              "id": "a",
+              "text": "cooked"
+            },
+            {
+              "id": "b",
+              "text": "cook"
+            },
+            {
+              "id": "c",
+              "text": "cooks"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a25fd7-6089-724c-bb1f-870763e2ea6a",
+        "template": "speak_answer",
+        "instructionAr": "أجب عن السؤال بجملة أو جملتين",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "الفعل في الماضي: visited، played، watched.",
+        "bookPages": null,
+        "body": {
+          "promptEn": "What did you do last weekend?",
+          "promptAudioMediaId": "01a25fd7-5f47-733f-bf45-444a847e8ec5",
+          "allowTyping": true
+        },
+        "answerKey": {
+          "modelAnswerEn": "Last weekend I visited my grandparents and we cooked together."
+        }
+      },
+      {
+        "versionId": "01a25fd7-6089-7642-8c04-92c5fdcb8737",
+        "template": "speak_answer",
+        "instructionAr": "أجب عن السؤال بجملة أو جملتين",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "مع I وhe وshe في الماضي was، ومع we وthey were.",
+        "bookPages": null,
+        "body": {
+          "promptEn": "Where were you yesterday, and what did you do there?",
+          "promptAudioMediaId": null,
+          "allowTyping": false
+        },
+        "answerKey": {
+          "modelAnswerEn": "I was at the park and I played football with my friends."
+        }
+      },
+      {
+        "versionId": "01a25fd7-608a-708e-b188-a8c59428441d",
+        "template": "word_order",
+        "instructionAr": "رتّب الجملة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": "watch في الماضي watched، وlast night في آخر الجملة.",
+        "bookPages": null,
+        "body": {
+          "meaningAr": "شاهدنا فيلمًا الليلة الماضية.",
+          "chips": [
+            "We",
+            "watched",
+            "a",
+            "film",
+            "last",
+            "night",
+            "watch"
+          ]
+        },
+        "answerKey": {
+          "chips": [
+            "We",
+            "watched",
+            "a",
+            "film",
+            "last",
+            "night"
+          ],
+          "alternatives": []
+        }
+      }
+    ],
+    "media": {
+      "01a25fd7-5e54-7ea7-b094-5d2ab1a796f7": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-5e54-7ea7-b094-5d2ab1a796f7.mp3",
+        "sizeBytes": 11512,
+        "video": null
+      },
+      "01a25fd7-5e7f-7123-a8a6-bfba6d528e2c": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-5e7f-7123-a8a6-bfba6d528e2c.mp3",
+        "sizeBytes": 15117,
+        "video": null
+      },
+      "01a25fd7-5ea7-7102-8101-a2c643a07c07": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-5ea7-7102-8101-a2c643a07c07.mp3",
+        "sizeBytes": 13549,
+        "video": null
+      },
+      "01a25fd7-5f47-733f-bf45-444a847e8ec5": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/12/01a25fd7-5f47-733f-bf45-444a847e8ec5.mp3",
+        "sizeBytes": 13549,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0,
+    "preview": {
+      "savedAt": "2026-12-17T13:43:00Z",
+      "skippedQuestions": [
+        {
+          "position": 5,
+          "code": "no_correct_answer"
+        },
+        {
+          "position": 3,
+          "code": "no_correct_answer"
+        }
+      ]
+    }
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

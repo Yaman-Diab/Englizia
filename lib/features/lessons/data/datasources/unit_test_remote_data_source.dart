@@ -154,6 +154,18 @@ final class UnitTestFakeDataSource implements UnitTestRemoteDataSource {
           : _retryAt[testId]!.toUtc().toIso8601String(),
       'bestPercent': best,
       'questions': marks,
+      'xp': correct * 2,
+      'today': {
+        'localDate': _now().toIso8601String().substring(0, 10),
+        'learningSeconds': 12 * Duration.secondsPerMinute,
+        'goalMinutes': 10,
+        'goalMet': true,
+        'xp': 40,
+      },
+      'streak': {'current': 3},
+      'units': [
+        if (passed) {'unitId': 'unit_mock_next', 'state': 'unlocked'},
+      ],
       // The mock's levels around the learner's, from its own asset.
       'levelCheck': suggest && (percent >= 85 || percent < 50)
           ? {

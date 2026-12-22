@@ -104,8 +104,9 @@ abstract interface class LessonRepository {
   /// The lesson's content was finished. Kept and sent like an answer.
   Future<void> sendContentDone(String lessonId, int lessonVersion);
 
-  /// Keeps the report on the phone and sends it when it can. Never fails.
-  Future<void> saveReport(ExerciseReport report);
+  /// Keeps the report on the phone and sends it when it can, and says what
+  /// became of it as it was sent. Never fails.
+  Future<ReportOutcome> saveReport(ExerciseReport report);
 
   /// Forgets the answers kept for [userId]'s account, which the server no
   /// longer has: a guest who signed out, or an account deleted.

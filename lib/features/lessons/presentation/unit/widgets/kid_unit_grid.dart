@@ -94,7 +94,10 @@ class _KidCard extends StatelessWidget {
       UnitLessonStatus.locked => 'unit_status_locked'.tr(),
       UnitLessonStatus.current => 'unit_status_current'.tr(),
       _ when !open => 'unit_status_offline'.tr(),
-      _ => 'unit_kid_stars'.plural(lesson.stars),
+      _ when lesson.starHalves.isOdd => 'unit_kid_stars_half'.plural(
+        lesson.starHalves ~/ 2,
+      ),
+      _ => 'unit_kid_stars'.plural(lesson.starHalves ~/ 2),
     };
     final image = lesson.imageUrl;
     Widget card = Material(
@@ -123,11 +126,17 @@ class _KidCard extends StatelessWidget {
                     child: ColoredBox(
                       color: colors.primary.surface,
                       child: Center(
-                        child: image == null
-                            ? null
-                            : FittedBox(
-                                child: KidPicture(url: image, size: _picture),
-                              ),
+                        child: FittedBox(
+                          child: KidPicture(
+                            url: image ?? '',
+                            size: _picture,
+                            fallback: AppIconView(
+                              lessonKindIcon(lesson.kind),
+                              color: colors.primary.text,
+                              size: _picture / 2,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -143,15 +152,7 @@ class _KidCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var star = 0; star < 5; star++) ...[
-                        if (star > 0) const SizedBox(width: AppSpacing.xxs),
-                        KidStar(size: _star, filled: star < lesson.stars),
-                      ],
-                    ],
-                  ),
+                  KidStarRow(halves: lesson.starHalves, size: _star),
                 ],
               ),
             ),

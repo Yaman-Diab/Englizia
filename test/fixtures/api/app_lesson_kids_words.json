@@ -1,0 +1,361 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a21920-a9fe-79c5-89bb-c636ff32adc6",
+    "versionId": "01a277bc-a0f2-730c-a997-4214997307ff",
+    "versionNo": 2,
+    "unitId": "01a1f250-1717-7905-bfc7-b6a02bd7a47f",
+    "trackId": "01a1f250-159d-7f56-ab10-3620890bf827",
+    "type": "vocabulary",
+    "titleAr": "الفواكه",
+    "titleEn": "Fruits",
+    "objectiveAr": "أن تعرف أسماء ست فواكه.",
+    "objectiveEn": null,
+    "minutes": 5,
+    "bookPages": null,
+    "publishedAt": "2026-12-15T03:26:20.397Z",
+    "presenter": null,
+    "content": {
+      "type": "vocabulary",
+      "items": [
+        {
+          "id": "01a21920-abec-7b68-af89-7be4cb7462fc",
+          "word": "apple",
+          "pos": null,
+          "textAr": "تفاحة",
+          "imageMediaId": "01a21920-aa14-7960-ad88-4821237ba39d",
+          "wordAudioMediaId": "01a21920-aa6e-7643-b0a1-c3a733cba3cd",
+          "introAudioMediaId": "01a21920-aa7b-7042-8b91-a0502664bc0c",
+          "example": null
+        },
+        {
+          "id": "01a21920-abec-729c-8593-482284dca4c8",
+          "word": "banana",
+          "pos": null,
+          "textAr": "موزة",
+          "imageMediaId": "01a21920-aa22-7470-bcbe-922e7cf23f2c",
+          "wordAudioMediaId": "01a21920-aa88-7b93-8d9c-d8594da5f995",
+          "introAudioMediaId": "01a21920-aaba-7326-a5aa-51f2d204c264",
+          "example": null
+        },
+        {
+          "id": "01a21920-abec-71c8-a98a-42f0f0ee02e6",
+          "word": "orange",
+          "pos": null,
+          "textAr": "برتقالة",
+          "imageMediaId": "01a21920-aa30-7119-94c1-80a42fcac652",
+          "wordAudioMediaId": "01a21920-aaea-775b-b586-0422317483bf",
+          "introAudioMediaId": "01a21920-ab0f-73a8-a61b-733531bfc44a",
+          "example": null
+        },
+        {
+          "id": "01a21920-abec-74b7-b96b-b15e4d1de5c8",
+          "word": "grapes",
+          "pos": null,
+          "textAr": "عنب",
+          "imageMediaId": "01a21920-aa3d-7615-b57f-cf9689dede94",
+          "wordAudioMediaId": "01a21920-ab2c-7594-9cff-d549fff9408e",
+          "introAudioMediaId": "01a21920-ab47-7c3c-b794-094828695e80",
+          "example": null
+        },
+        {
+          "id": "01a21920-abec-7fe0-91de-8851316fd5d2",
+          "word": "mango",
+          "pos": null,
+          "textAr": "مانجو",
+          "imageMediaId": "01a21920-aa54-7bbf-9c24-47422804a3fd",
+          "wordAudioMediaId": "01a21920-ab63-7b3a-b9d9-cfe536bf3ca4",
+          "introAudioMediaId": "01a21920-ab85-7501-bd9f-86330ce4df9c",
+          "example": null
+        },
+        {
+          "id": "01a21920-abec-703a-8399-396519fc327f",
+          "word": "strawberry",
+          "pos": null,
+          "textAr": "فراولة",
+          "imageMediaId": "01a21920-aa62-7969-9839-3a357c324025",
+          "wordAudioMediaId": "01a21920-aba5-743d-bd35-891a7d4b843c",
+          "introAudioMediaId": "01a21920-abc5-7512-85eb-08febb1ab885",
+          "example": null
+        }
+      ]
+    },
+    "questions": [
+      {
+        "versionId": "01a21920-ac34-7aab-91aa-171a9993b4fd",
+        "template": "picture_choice",
+        "instructionAr": "اختر الصورة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": null,
+        "bookPages": null,
+        "body": {
+          "prompt": "apple",
+          "promptAudioMediaId": "01a21920-aa6e-7643-b0a1-c3a733cba3cd",
+          "options": [
+            {
+              "id": "a",
+              "imageMediaId": "01a21920-aa14-7960-ad88-4821237ba39d"
+            },
+            {
+              "id": "b",
+              "imageMediaId": "01a21920-aa22-7470-bcbe-922e7cf23f2c"
+            },
+            {
+              "id": "c",
+              "imageMediaId": "01a21920-aa30-7119-94c1-80a42fcac652"
+            },
+            {
+              "id": "d",
+              "imageMediaId": "01a21920-aa3d-7615-b57f-cf9689dede94"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a21920-ac35-7a60-952d-353b4c8ae8ca",
+        "template": "picture_choice",
+        "instructionAr": "اختر الصورة المناسبة",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": null,
+        "bookPages": null,
+        "body": {
+          "prompt": "banana",
+          "promptAudioMediaId": "01a21920-aa88-7b93-8d9c-d8594da5f995",
+          "options": [
+            {
+              "id": "a",
+              "imageMediaId": "01a21920-aa30-7119-94c1-80a42fcac652"
+            },
+            {
+              "id": "b",
+              "imageMediaId": "01a21920-aa22-7470-bcbe-922e7cf23f2c"
+            },
+            {
+              "id": "c",
+              "imageMediaId": "01a21920-aa3d-7615-b57f-cf9689dede94"
+            },
+            {
+              "id": "d",
+              "imageMediaId": "01a21920-aa54-7bbf-9c24-47422804a3fd"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "b"
+        }
+      },
+      {
+        "versionId": "01a21920-ac35-76a6-bc02-0b06050db803",
+        "template": "listen_choose",
+        "instructionAr": "استمع واختر ما سمعته",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": null,
+        "bookPages": null,
+        "body": {
+          "audioMediaId": "01a21920-aa6e-7643-b0a1-c3a733cba3cd",
+          "transcript": "apple",
+          "options": [
+            {
+              "id": "a",
+              "text": "apple"
+            },
+            {
+              "id": "b",
+              "text": "banana"
+            },
+            {
+              "id": "c",
+              "text": "orange"
+            },
+            {
+              "id": "d",
+              "text": "grapes"
+            }
+          ]
+        },
+        "answerKey": {
+          "optionId": "a"
+        }
+      },
+      {
+        "versionId": "01a21920-ac35-7620-a4ed-ce9bb7db58c6",
+        "template": "matching",
+        "instructionAr": "طابق كل كلمة بمعناها",
+        "instructionIsDefault": true,
+        "instructionAudioMediaId": null,
+        "hintAr": null,
+        "explanationAr": null,
+        "bookPages": null,
+        "body": {
+          "rightKind": "image",
+          "left": [
+            "apple",
+            "banana",
+            "orange",
+            "grapes",
+            "mango"
+          ],
+          "right": [
+            {
+              "text": null,
+              "imageMediaId": "01a21920-aa14-7960-ad88-4821237ba39d"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a21920-aa22-7470-bcbe-922e7cf23f2c"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a21920-aa30-7119-94c1-80a42fcac652"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a21920-aa3d-7615-b57f-cf9689dede94"
+            },
+            {
+              "text": null,
+              "imageMediaId": "01a21920-aa54-7bbf-9c24-47422804a3fd"
+            }
+          ]
+        },
+        "answerKey": {
+          "pairs": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    ],
+    "media": {
+      "01a21920-aa14-7960-ad88-4821237ba39d": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa14-7960-ad88-4821237ba39d.webp",
+        "sizeBytes": 4586,
+        "video": null
+      },
+      "01a21920-aa6e-7643-b0a1-c3a733cba3cd": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aa6e-7643-b0a1-c3a733cba3cd.mp3",
+        "sizeBytes": 6653,
+        "video": null
+      },
+      "01a21920-aa7b-7042-8b91-a0502664bc0c": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aa7b-7042-8b91-a0502664bc0c.mp3",
+        "sizeBytes": 13392,
+        "video": null
+      },
+      "01a21920-aa22-7470-bcbe-922e7cf23f2c": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa22-7470-bcbe-922e7cf23f2c.webp",
+        "sizeBytes": 4744,
+        "video": null
+      },
+      "01a21920-aa88-7b93-8d9c-d8594da5f995": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aa88-7b93-8d9c-d8594da5f995.mp3",
+        "sizeBytes": 7280,
+        "video": null
+      },
+      "01a21920-aaba-7326-a5aa-51f2d204c264": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aaba-7326-a5aa-51f2d204c264.mp3",
+        "sizeBytes": 12766,
+        "video": null
+      },
+      "01a21920-aa30-7119-94c1-80a42fcac652": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa30-7119-94c1-80a42fcac652.webp",
+        "sizeBytes": 4046,
+        "video": null
+      },
+      "01a21920-aaea-775b-b586-0422317483bf": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aaea-775b-b586-0422317483bf.mp3",
+        "sizeBytes": 7123,
+        "video": null
+      },
+      "01a21920-ab0f-73a8-a61b-733531bfc44a": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-ab0f-73a8-a61b-733531bfc44a.mp3",
+        "sizeBytes": 12922,
+        "video": null
+      },
+      "01a21920-aa3d-7615-b57f-cf9689dede94": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa3d-7615-b57f-cf9689dede94.webp",
+        "sizeBytes": 4576,
+        "video": null
+      },
+      "01a21920-ab2c-7594-9cff-d549fff9408e": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-ab2c-7594-9cff-d549fff9408e.mp3",
+        "sizeBytes": 7437,
+        "video": null
+      },
+      "01a21920-ab47-7c3c-b794-094828695e80": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-ab47-7c3c-b794-094828695e80.mp3",
+        "sizeBytes": 11041,
+        "video": null
+      },
+      "01a21920-aa54-7bbf-9c24-47422804a3fd": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa54-7bbf-9c24-47422804a3fd.webp",
+        "sizeBytes": 4412,
+        "video": null
+      },
+      "01a21920-ab63-7b3a-b9d9-cfe536bf3ca4": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-ab63-7b3a-b9d9-cfe536bf3ca4.mp3",
+        "sizeBytes": 8063,
+        "video": null
+      },
+      "01a21920-ab85-7501-bd9f-86330ce4df9c": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-ab85-7501-bd9f-86330ce4df9c.mp3",
+        "sizeBytes": 13236,
+        "video": null
+      },
+      "01a21920-aa62-7969-9839-3a357c324025": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-aa62-7969-9839-3a357c324025.webp",
+        "sizeBytes": 5508,
+        "video": null
+      },
+      "01a21920-aba5-743d-bd35-891a7d4b843c": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-aba5-743d-bd35-891a7d4b843c.mp3",
+        "sizeBytes": 8690,
+        "video": null
+      },
+      "01a21920-abc5-7512-85eb-08febb1ab885": {
+        "kind": "audio",
+        "url": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-abc5-7512-85eb-08febb1ab885.mp3",
+        "sizeBytes": 13549,
+        "video": null
+      },
+      "01a277bc-a0ab-70cc-946c-cc4ca59912ca": {
+        "kind": "image",
+        "url": "https://api-dev.engleazia.com/media/image/2026/12/01a277bc-a0ab-70cc-946c-cc4ca59912ca.webp",
+        "sizeBytes": 4744,
+        "video": null
+      }
+    },
+    "hiddenQuestionCount": 0
+  },
+  "error": null
+}

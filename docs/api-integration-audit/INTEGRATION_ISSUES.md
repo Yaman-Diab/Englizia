@@ -96,7 +96,7 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 ### I-22 A kids' lesson of the server's doesn't open
 
-**Open:** the backend answered (2026-12-15): every template drawn in kids' sizes. It waits for the owner's word, then the work (STATUS D-133).
+**Open:** the backend answered (2026-12-15): every template drawn in kids' sizes, and called it final (2026-12-17). It waits for the work (STATUS D-133).
 
 ### I-26 The goal's reminder and the streak at risk aren't scheduled
 
@@ -147,9 +147,9 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 ### I-15 No way to add or remove a way into the account
 
-**Open:** design 12.04, in the designer's next batch (STATUS D-150).
+**Fixed:** «وسائل الدخول», built from design batch 5's rows 41–43 and batch 6's row 4 (STATUS D-155).
 
-- **The server's:** adding a password, linking Google, unlinking. No screen is designed.
+- **The server's:** adding a password, linking Google or Telegram, unlinking, each confirmed by one of the account's ways ([../api/me.md](../api/me.md)).
 
 ### I-16 A child's name and age can't be changed
 
@@ -163,11 +163,11 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 - Sign-in, the guest's upgrade and the link are live; the app has placeholder pages. Decided later, STATUS D-031 (needed for iOS).
 
-### I-18 «انضم» to another track opens a placeholder
+### I-18 «انضم» to another track opened a placeholder
 
-**Open:** no design; the server makes a joined track the active one (the backend, 2026-12-15; STATUS D-090).
+**Fixed:** it asks onboarding's own steps, the track's alone, then joins; the server makes it the active one (the backend, 2026-12-15). Tried on the dev server (2026-12-20), not on a phone (STATUS D-090).
 
-- `POST /app/enrollments` is live; the steps of each kind of entry have no design, `docs/api/me.md`.
+- `POST /app/enrollments`, `docs/api/tracks.md`.
 
 ## P3
 
@@ -175,13 +175,12 @@ Found by reading each call from the screen to the server's document, and by tryi
 
 **Nothing to do** (STATUS D-063, D-134).
 
-- `POST /auth/apple/callback` and `/auth/apple/notifications` are called by Apple; `GET /app/preview/lessons/{externalId}` is for authors; `POST /app/speech/transcriptions` waits for the backend, which keeps `speechToText.mode` at `device`.
+- `POST /auth/apple/callback` and `/auth/apple/notifications` are called by Apple; `POST /app/speech/transcriptions` waits for the backend, which keeps `speechToText.mode` at `device`.
+- `GET /app/preview/lessons/{externalId}` was listed here as the authors'. **Done:** the design's batch 3 has its screens, and a panel account opens it from the lesson's `/open/` link ([../api/lessons.md](../api/lessons.md)).
 
 ### I-20 `If-None-Match` isn't sent
 
-**Open**, small: the whole answer is right, only larger (STATUS D-124, D-139).
-
-- The map, a lesson, the word bank and the mistake bank answer `304`; the app asks for each whole. Known, STATUS D-124 and D-139. The backend recommends it for those four, not urgently (2026-12-15).
+**Fixed:** the map, a lesson, the word bank and the mistake bank are asked for again with the `ETag` kept for the account, and a `304` is answered with that one (ADR 25, [../api/README.md](../api/README.md#asking-again-with-an-etag)). Not run on a phone yet (STATUS D-157).
 
 ### I-21 Paths proposed by the app and never built
 

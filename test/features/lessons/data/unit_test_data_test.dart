@@ -14,6 +14,7 @@ import 'package:englizia/features/lessons/data/models/unit_test_model.dart';
 import 'package:englizia/features/lessons/data/repositories/unit_test_repository_impl.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -322,7 +323,73 @@ void main() {
       expect(result.suggestion?.suggested.label, 'A2');
     });
 
-    test('the same try sent again is the same result', () {
+    test('a pass brings its points, the day as it stands and the unit it '
+        'opened', () {
+      final result = unitTestResultFromJson(
+        _live('app_unit_test_submit_passed_first'),
+        passPercent: 70,
+      );
+
+      expect(result.xp, 12);
+      expect(result.goal, const DailyGoal(before: 0, now: 0, target: 10));
+      expect(result.streak, const StreakDays(before: 0, now: 0));
+      expect(result.nextUnitId, '01a1f24f-f52a-7be8-b2e8-eacf638e789f');
+      expect(result.mistakes, isEmpty);
+    });
+
+    test('an answer from before the points still reads', () {
+      final result = unitTestResultFromJson(
+        _live('app_unit_test_submit_passed_level_up'),
+        passPercent: 70,
+      );
+
+      expect(result.xp, isNull);
+      expect(result.goal, isNull);
+      expect(result.streak, isNull);
+    });
+
+    test('a fail names its wrong questions and opens no unit', () {
+      final json = _live('app_unit_test_submit_failed_waits');
+      final result = unitTestResultFromJson(
+        json,
+        passPercent: 70,
+        steps: {
+          for (final mark in json.readList('questions')!)
+            asJsonMap(mark).readString('questionVersionId')!: [
+              asJsonMap(mark).readString('questionVersionId')!,
+            ],
+        },
+      );
+
+      expect(result.mistakes.map((m) => m.number), [1, 2, 4, 5]);
+      expect(result.nextUnitId, isNull);
+    });
+
+    test('a wrong question is known by its place and its steps', () {
+      final result = unitTestResultFromJson(
+        {
+          'questionCount': 2,
+          'percent': 0,
+          'passed': false,
+          'questions': [
+            {'questionVersionId': 'q1', 'isCorrect': true},
+            {'questionVersionId': 'text', 'isCorrect': false},
+          ],
+        },
+        passPercent: 70,
+        steps: const {
+          'q1': ['q1'],
+          'text': ['text:0', 'text:1'],
+        },
+      );
+
+      expect(result.mistakes, const [
+        UnitTestMistake(number: 2, exerciseIds: ['text:0', 'text:1']),
+      ]);
+    });
+
+    test('the same try sent again is the same result, its unit opened '
+        'before', () {
       final first = unitTestResultFromJson(
         _live('app_unit_test_submit_passed_level_up'),
         passPercent: 70,
@@ -332,7 +399,10 @@ void main() {
         passPercent: 70,
       );
 
-      expect(again, first);
+      expect(again.nextUnitId, isNull);
+      expect(again.percent, first.percent);
+      expect(again.marks, first.marks);
+      expect(again.suggestion, first.suggestion);
     });
 
     test('a first try failed badly waits, and suggests the level below', () {

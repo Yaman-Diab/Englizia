@@ -1,0 +1,112 @@
+{
+  "statusCode": 200,
+  "message": "Data retrieved successfully",
+  "data": {
+    "id": "01a28307-72ab-7645-bfd6-bc7f37bbe63a",
+    "clientSessionId": "5069ba57-da1a-4f0e-ba36-0dd57f21aebb",
+    "lessonId": "01a25fd7-564a-76a9-b3c5-abcb1fb711b9",
+    "lessonVersionId": "01a25fd7-5c70-78b7-a5f1-2565088a2a8f",
+    "status": "finished",
+    "endReason": "learner",
+    "maxTurns": 8,
+    "turnsUsed": 3,
+    "turnsLeft": 5,
+    "missions": [
+      {
+        "id": "m1",
+        "done": true
+      },
+      {
+        "id": "m2",
+        "done": true
+      }
+    ],
+    "turns": [
+      {
+        "no": 1,
+        "text": "My name Rami, I am new here.",
+        "spoken": true,
+        "reply": "Nice to meet you, Rami! Where are you from?",
+        "replyAr": "سعيد بلقائك يا رامي! من أين أنت؟",
+        "missionsDone": [
+          "m1"
+        ]
+      },
+      {
+        "no": 2,
+        "text": "Where you are from?",
+        "spoken": false,
+        "reply": "I am from Aleppo. Do you like football or music?",
+        "replyAr": "أنا من حلب. هل تحب كرة القدم أم الموسيقى؟",
+        "missionsDone": [
+          "m2"
+        ]
+      },
+      {
+        "no": 3,
+        "text": "I am from Syria. Nice to meet you!",
+        "spoken": true,
+        "reply": "Nice to meet you too! I like football and music. What music do you like?",
+        "replyAr": "سعيد بلقائك أيضًا! أحب كرة القدم والموسيقى. ما نوع الموسيقى الذي تحبه؟",
+        "missionsDone": []
+      }
+    ],
+    "transcriptDeleted": false,
+    "aiQuota": {
+      "used": 1,
+      "limit": 3,
+      "left": 2
+    },
+    "startedAt": "2026-12-17T08:03:53.126Z",
+    "finishedAt": "2026-12-17T08:04:02.186Z",
+    "summary": {
+      "missionsDone": 2,
+      "missionCount": 2,
+      "corrections": [
+        {
+          "original": "My name Rami",
+          "corrected": "My name is Rami.",
+          "concept": {
+            "id": "01a1f24f-ec5d-78a6-9065-8088acbc35de",
+            "nameAr": "الفعل to be: am وis وare",
+            "nameEn": "To be: am, is, are"
+          }
+        },
+        {
+          "original": "Where you are from?",
+          "corrected": "Where are you from?",
+          "concept": {
+            "id": "01a1f24f-ec5d-78a6-9065-8088acbc35de",
+            "nameAr": "الفعل to be: am وis وare",
+            "nameEn": "To be: am, is, are"
+          }
+        }
+      ],
+      "best": {
+        "missionsDone": 2,
+        "missionCount": 2,
+        "finishedAt": "2026-12-17T08:04:02.186Z"
+      },
+      "xp": null,
+      "today": {
+        "localDate": "2026-12-17",
+        "learningSeconds": 0,
+        "goalMinutes": 10,
+        "goalMet": false,
+        "xp": 10
+      },
+      "streak": {
+        "current": 0,
+        "longest": 0,
+        "freezes": {
+          "available": 1,
+          "max": 3,
+          "nextGrantOn": "2026-12-19"
+        },
+        "lastEvent": null
+      }
+    }
+  },
+  "error": null,
+  "traceId": "6b58613ba64ea0df2483572da39c475f"
+}

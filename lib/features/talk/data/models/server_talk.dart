@@ -230,19 +230,24 @@ int? _lineOf(String original, List<String> said) {
 }
 
 /// [corrected] around the words that differ from [original], which the app
-/// underlines. A correction that only takes words away underlines the word
-/// after them, or the last one.
+/// underlines. A mark ending a word isn't a change: the server ends its
+/// sentence with a full stop the learner may not have said. A correction
+/// that only takes words away underlines the word after them, or the last
+/// one.
 Map<String, String> betterParts(String original, String corrected) {
-  final was = original.trim().split(RegExp(r'\s+'));
+  final was = original.trim().split(RegExp(r'\s+')).map(_bare).toList();
   final now = corrected.trim().split(RegExp(r'\s+'));
+  final bare = now.map(_bare).toList();
   var start = 0;
-  while (start < was.length && start < now.length && was[start] == now[start]) {
+  while (start < was.length &&
+      start < now.length &&
+      was[start] == bare[start]) {
     start++;
   }
   var same = 0;
   while (same < was.length - start &&
       same < now.length - start &&
-      was[was.length - 1 - same] == now[now.length - 1 - same]) {
+      was[was.length - 1 - same] == bare[now.length - 1 - same]) {
     same++;
   }
   var end = now.length - same;
@@ -261,3 +266,7 @@ Map<String, String> betterParts(String original, String corrected) {
     'after': after.isEmpty ? '' : ' $after',
   };
 }
+
+String _bare(String word) => word.replaceFirst(_endMarks, '');
+
+final _endMarks = RegExp(r'[.,!?;:]+$');

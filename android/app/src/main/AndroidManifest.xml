@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 13+: asked for on the onboarding reminder step. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The reminders scheduled on the phone outlive a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Hearing a sentence to repeat; nothing is recorded or kept (S §7.5). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <queries>
@@ -40,9 +42,10 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- The links in the app's emails. ASSUMPTION(api): host and paths,
-                 docs/api/auth.md; verifying it needs assetlinks.json on that
-                 host (docs/STATUS.md D-024). -->
+            <!-- The links in the app's emails, and a lesson's preview link
+                 (/open/<id>, docs/api/lessons.md), as the backend serves them
+                 (docs/api/auth.md). Its assetlinks.json names the debug key;
+                 the release key's is still to be added (docs/STATUS.md D-024). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -52,8 +55,28 @@
                     android:host="engleazia.com"
                     android:pathPrefix="/reset-password"/>
                 <data android:pathPrefix="/verify-email"/>
+                <data android:pathPrefix="/open/"/>
             </intent-filter>
         </activity>
+        <!-- Shows the reminders the app scheduled (ADR 27), and schedules them
+             again after a restart or an update. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+        <!-- The server's notifications wear the reminders' icon. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

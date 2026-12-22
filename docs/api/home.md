@@ -7,7 +7,7 @@ Requirements: student doc §6.1 (home), §6.2 (units), §3.1–§3.2 (tracks), �
 
 ### `GET /api/v1/app/enrollments/{trackId}/map`
 
-The track's level as the learner has it: its units, their lessons, and what is open. Needs a session; a track not joined is `404 enrollment.not_found`. It carries an `ETag`, which the app doesn't use yet.
+The track's level as the learner has it: its units, their lessons, and what is open. Needs a session; a track not joined is `404 enrollment.not_found`. It carries a weak `ETag`, the same in both languages, and `If-None-Match` answers `304` with no body when nothing changed (tried, 2026-12-16): the app asks with the one it kept, and an answer changes it (a sync did). How the app keeps them is in [README.md](README.md#asking-again-with-an-etag).
 
 ```json
 { "trackId": "…", "levelLabel": "level", "unlockMode": "sequential", "kidsMode": false,
@@ -29,7 +29,7 @@ One read of the tracks, then the account, the active track's map, the progress s
 
 | From | In the app's shape |
 |---|---|
-| `GET /app/me`: `displayName`, `emailVerified`, `accountType`, `authMethods` | `learner.name`, `emailVerified`, `signIn`: `guest` for a guest account (its `authMethods` is empty), else `email` with `password` among `authMethods`, then `google`, then `apple` |
+| `GET /app/me`: `displayName`, `emailVerified`, `accountType`, `authMethods` | `learner.name`, `emailVerified`, `signIn`: `guest` for a guest account (its `authMethods` is empty), else `email` with `password` among `authMethods`, then `google`, then `apple`, then `telegram`, then `email_code` |
 | `GET /app/me/profile`: `lessonsDone` | `learner.lessonsDone`: every lesson finished, in every level and track (the backend, 2026-12-04). If that call fails, this level's completed lessons from the map stand in |
 | `GET /app/enrollments` `items[]` | `enrollments[]`: the track's id stands for the enrollment's too, as the server names an enrollment by its track; `track.nameAr`, the level's names, `unitNo`, `unitCount`, `isActive`. The active one's cover is its unit's, the others' their track's |
 | An enrollment's `track.onboardingAudience` | `audience`: `adult`, `child` or `school_student`. An enrollment without it is read from its `child`, its track's `kidsMode` and `levelLabel` |
@@ -59,7 +59,11 @@ The backend's note B-35 (2026-11-28), tried on the dev server (2026-12-01) with 
 
 **When:** with home, so as home opens, when the app comes back, at a new day and back from a page over it. Everything still on the phone is sent first (learning time, the word bank's and the mistake bank's answers, the lessons' answers), so what was just done is counted. Offline, the home last kept shows its review.
 
-`features.aiConversation` marks the level's conversation lessons ✦ ([talk.md](talk.md)). Not used yet: the other `features`, `lessons[].best` and `versionId`, `taglineAr`, and the English names of the level and the lessons (STATUS D-124).
+**A child's stars** (B-36) come from `lessons[].best`, the lesson's best run (`firstTryCorrect` of `questionCount`, the questions this version showed; a spoken one skipped is in neither), counted in halves with whole numbers as the server does: a finished lesson earns `max(2, (20 × firstTryCorrect + questionCount) ~/ (2 × questionCount))`, one to five stars (7 of 10 is three and a half, 1 of 4 one and a half); one not finished earns none. A unit's are its lessons' halves added up over the lessons on its map, the test not among them, whole halves (`KidStars`, `core/progress/kid_stars.dart`). They show on the kids' map and unit screen only, as `starHalves`, a half drawn as the star's start half (STATUS D-164). The map shows the server's best after a sync; the lesson's end shows the run just played, graded on the phone ([lessons.md](lessons.md)). A `completed` lesson always has a `best` of at least one question (question 6); the app's fallbacks, five stars for `questionCount: 0` and one for no `best`, never run.
+
+**A child's map speaks and shows pictures** (N-32): `units[].nameAudioUrl` is the unit's name said by the guide (home's banner, which has no speaker without one, and the unit screen's), `units[].lessons[].pictureUrl` a lesson's picture (its stone, its card on the unit screen, and «درسك التالي», which is `nextLessonId`'s). Both are public addresses or null, read in kids' tracks only (`kidsMode`), though the server sends them for every track; a lesson with none shows its kind's icon (`ASSUMPTION(design)` for its size, STATUS D-165). Lessons' names have no recording, and a unit no picture but its cover. Read from the dev server's kids' track (`app_map_kids.json`).
+
+`features.aiConversation` marks the level's conversation lessons ✦, unless the panel's own switch is off (`system/config`'s `aiEnabled.conversation`, [settings.md](settings.md)) ([talk.md](talk.md)). Not used yet: the other `features`, `lessons[].versionId`, `taglineAr`, and the English names of the level and the lessons (STATUS D-124).
 
 ### A unit's screen
 
@@ -149,7 +153,7 @@ Other frames, as deltas:
 - **Cards:** `cards.levelCheck: { "lessonId": "les_mock" }`; `cards.placement: { "estimatedMinutes": { "min": 12, "max": 15 } }`.
 - **One-time notices:** `events: [{ "id": "ev_frz_20261102", "kind": "freezeUsed", "on": "2026-11-02", "streak": 7, "freezesLeft": 1 }]` or `[{ "id": "ev_brk_20261103", "kind": "streakBroken", "on": "2026-11-03", "streak": 7 }]`.
 - **Emar:** `enrollment { "audience": "schoolStudent", "ordered": false, "levelLabel": "grade" }`, `level { "label": "الصف 7", "name": "الصف السابع", "cefr": null, "next": { "label": "الصف 8", "name": "الصف الثامن" } }`; units after the current one `open` (no `lockedBy`/`preview`), each with `"bookPages": { "from": 30, "to": 41 }`; lessons with `page`.
-- **Kids:** `enrollment { "audience": "child", "kidsMode": true }`, `level { "label": "Starter 2", "name": "المواضيع" }`, `learner.stars: 14`; units with both titles, `stars` (0–5) and `titleAudio`; lessons with an English `title`, `image`, `audio`, `stars`; no `review`, `cards` or `events`.
+- **Kids:** `enrollment { "audience": "child", "kidsMode": true }`, `level { "label": "Starter 2", "name": "المواضيع" }`, `learner.stars: 14`; units with both titles, `starHalves` (0–10) and `titleAudio`; lessons with an English `title`, `image`, `audio`, `starHalves`; no `review`, `cards` or `events`.
 
 ### Fields
 
@@ -158,7 +162,7 @@ Other frames, as deltas:
 | `learner.name` | The greeting uses its first word: «مساء الخير، أحمد» |
 | `learner.lessonsDone` | `0` is the first day; from `1` the email reminder may show |
 | `learner.welcomeBack` | No activity for three days or more, by the learner's day (the server decides) |
-| `learner.emailVerified`, `signIn` | `email`, `google`, `apple` or `guest` (new here). The reminder itself comes from the account's state on the phone |
+| `learner.emailVerified`, `signIn` | `email`, `google`, `apple`, `telegram`, `email_code` or `guest` (new here). The reminder itself comes from the account's state on the phone |
 | `learner.stars` | Kids: the stars earned in all |
 | `learner.greetingAudio` | Kids: what «استمع» in the header plays; null plays nothing |
 | `enrollment.id`, `trackId`, `title` | The active track: the capsule, the switch strip. Before a first home has come, the capsule reads the profile's active track ([me.md](me.md)) |
@@ -176,8 +180,8 @@ Other frames, as deltas:
 | `units[].cover` | The island's medal (a circle cut from the cover) |
 | `units[].status` | `done`, `current`, `open` or `locked`; unknown reads as `locked`. A `current` unit whose lessons can't be read shows as `open` |
 | `units[].bookPages` | `{from, to}`: Emar's sub-line, banner and page search |
-| `units[].stars` | Kids: the unit's stars, 0–5 |
-| `units[].titleAudio` | Kids: the guide says the unit's name |
+| `units[].starHalves` | Kids: the unit's stars in halves, 0–10 (7 is three and a half): its lessons' over all of them |
+| `units[].titleAudio` | Kids: the guide says the unit's name; none, no speaker. Against the server, the map's `nameAudioUrl` |
 | `units[].lockedBy` | `{id, number}`: «تُفتح بعد الوحدة 3» |
 | `units[].preview` | Locked units only: `{goal, lessons[{kind, title, minutes}]}` for the preview sheet, without fetching the unit |
 | `units[].lessons[]` | The **current** unit's lessons only, as in [lessons.md](lessons.md) `GET /units/{id}`; ignored on other units |
@@ -195,7 +199,7 @@ Not in the payload on purpose: the lesson's content (`GET /lessons/{id}`, preloa
 
 ### What the app decides itself
 
-The greeting's hours («صباح الخير» until 12:00) and the streak at risk from 18:00 until midnight are app rules (docs/STATUS.md D-096). The learner's day starts at midnight on their clock, for the streak, the days learned and the opening's once-a-day: the server has no setting for it (the backend's answers of 2026-11-23, §3); a `week.dayStart` the mock sends is still read. The one-card-at-a-time priority (a one-time notice, the level done, the email, the level check, the deferred test) is the design's, applied by `HomeRules.notices`.
+The greeting's hours («صباح الخير» until 12:00) are an app rule (docs/STATUS.md D-096). The streak is at risk from `system/config`'s `notifications.streakRisk.hoursBefore` before the day ends, read once a run with the conversations' switch, as the phone's warning rings then ([notifications.md](notifications.md)); while it can't be read, from 18:00. The learner's day starts at midnight on their clock, for the streak, the days learned and the opening's once-a-day: the server has no setting for it (the backend's answers of 2026-11-23, §3); a `week.dayStart` the mock sends is still read. The one-card-at-a-time priority (a one-time notice, the level done, the email, the level check, the deferred test) is the design's, applied by `HomeRules.notices`.
 
 ### The next level
 
@@ -226,6 +230,7 @@ The common errors (`README.md`). Offline, the phone shows what it kept with «ل
 
 1. Answered (2026-12-04): today, the week, the streak with its freezes and the one-time notices are all in `GET /app/progress/summary` ([progress.md](progress.md)); the day's review in its own call (B-35).
 2. Answered (2026-12-04): `lessonsDone` in `GET /app/me/profile` is every lesson finished, in every level and track.
-3. A lesson `in_progress`: is where it stopped kept, for another phone?
+3. Answered (2026-12-18): yes, `GET /api/v1/app/lessons/{lessonId}/resume` gives `{run, position, watch}` on any phone, which the lessons read ([lessons.md](lessons.md)). Was: a lesson `in_progress`: is where it stopped kept, for another phone?
 4. Answered (B-33b, 2026-11-24): a unit's `test` is its unit test's state ([unit-tests.md](unit-tests.md)).
-5. Answered (2026-12-04), none of it in the map now: `welcomeBack` has no field and is the app's to work out; a conversation is a lesson of `type: conversation` among the unit's ([talk.md](talk.md)); a child's stars for a lesson are its `best` in the map (`firstTryCorrect` of `questionCount`) and their total `points.total`; a unit's spoken name (14.20) and a lesson's picture (14.17) are put off, and will come as optional fields of the unit and the lesson.
+5. Answered (2026-12-04), none of it in the map now: `welcomeBack` has no field and is the app's to work out; a conversation is a lesson of `type: conversation` among the unit's ([talk.md](talk.md)); a child's stars for a lesson are its `best` in the map (`firstTryCorrect` of `questionCount`) and their total `points.total`; a unit's spoken name (14.20) and a lesson's picture (14.17) came later as `nameAudioUrl` and `pictureUrl` (N-32, above).
+6. Answered (2026-12-18): neither comes. The server's database holds a `completed` lesson always with a `best` of at least one question, and no lesson is published with none; a run with every first try missed is 0 of N, one star. The app's five for no question and one for no `best` stay as fallbacks that never run (above). Was: how many stars for `best.questionCount` 0, or a `completed` lesson with `best` null?

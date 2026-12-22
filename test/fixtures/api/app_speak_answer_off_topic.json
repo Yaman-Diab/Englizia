@@ -1,0 +1,63 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [
+      {
+        "clientAttemptId": "f5c16de1-ee2c-4486-bf5c-2a3181bd55a9",
+        "status": "accepted",
+        "attemptId": "01a28308-b499-7220-9539-182bb54154fe",
+        "isCorrect": false,
+        "typo": null,
+        "xp": 0,
+        "error": null,
+        "evaluation": {
+          "state": "graded",
+          "reason": null,
+          "noteAr": "ذكرتَ ما فعلته في الصيف الماضي، لكن السؤال عن عطلة نهاية الأسبوع الماضية. أجب عن نشاط قمت به في نهاية الأسبوع الماضية.",
+          "betterEn": "Last weekend, I visited the beach with my family and we swam every day.",
+          "concepts": [],
+          "gradedAt": "2026-12-17T08:05:17.559Z"
+        }
+      }
+    ],
+    "lessons": [
+      {
+        "lessonId": "01a25fd7-5e29-7c4c-af60-6d23483f30ce",
+        "state": "in_progress",
+        "best": null,
+        "xp": null
+      }
+    ],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [],
+    "concepts": [],
+    "activity": [],
+    "conversations": [],
+    "graded": [],
+    "today": {
+      "localDate": "2026-12-17",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 10
+    },
+    "streak": {
+      "current": 0,
+      "longest": 0,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-19"
+      },
+      "lastEvent": null
+    },
+    "serverTime": "2026-12-17T08:05:15.511Z"
+  },
+  "error": null,
+  "traceId": "ac08a2c6a6aad2ef39c152b601786bf2"
+}

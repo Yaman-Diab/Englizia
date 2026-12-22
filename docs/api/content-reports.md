@@ -37,7 +37,24 @@ Reports wait on the phone in a list of their own (`ContentReports`), apart from 
 
 | Answer | The app |
 |---|---|
-| `429 content_report.daily_limit` (20 a day) | Keeps them all, and tries none before `Retry-After`, the learner's next midnight. No answer waits behind them |
+| `429 content_report.daily_limit` (20 a day) | Tries none before `Retry-After`, the learner's next midnight. One the learner makes then isn't kept (they are told to send it tomorrow); those that waited from before stay. No answer waits behind them |
 | `403 content_report.account_not_allowed`: a trial or a team's account | Drops it, and logs it. A trial account isn't offered the button |
 | `400`, `404`, `409`, `410`, `422` | Drops it, and logs it, so it can't hold back the rest |
 | Any other failure | Keeps it for the next time |
+
+## What the learner sees
+
+Once «إرسال» is tapped, the report goes at once, after any waiting before it, and a line over the feedback sheet says what became of it, for a moment:
+
+| Became | The line |
+|---|---|
+| Taken (`201`, `200`) | «وصلنا بلاغك، شكرًا. سنخبرك حين نصحّحه.» (the design's row 52) |
+| Kept on the phone: no connection, a failure to try again, or a text's question waiting for the rest | «حفظنا بلاغك، وسنرسله حين نستطيع. شكرًا.» (`ASSUMPTION(design)`) |
+| The day's limit | «وصلت إلى حدّ البلاغات اليوم. أرسل غدًا.» The design says «وصلت إلى 20 بلاغًا اليوم», but no answer carries the number (`ASSUMPTION(design)`, question 1) |
+| Refused for good | «تعذّر إرسال هذا البلاغ.» (`ASSUMPTION(design)`) |
+
+The thanks promises word of the fix: the push `report_fixed` (N-28), whose tap opens the lesson's exercises, or the mistake bank ([notifications.md](notifications.md)).
+
+## Questions for the backend team
+
+1. May the `429 content_report.daily_limit` say the day's limit (`details.limit`, say), so the app can say «وصلت إلى 20 بلاغًا اليوم» as the design does?

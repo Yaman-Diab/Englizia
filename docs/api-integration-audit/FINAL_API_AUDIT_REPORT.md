@@ -1,10 +1,10 @@
 # Final API audit report
 
-The app against the dev server's App API document of 2026-12-14, on the branch `feat/api-audit` (from `3f1c0dd`). The counts come from the script that made [API_TRACEABILITY_MATRIX.md](API_TRACEABILITY_MATRIX.md); the issues are in [INTEGRATION_ISSUES.md](INTEGRATION_ISSUES.md), the changes in [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md).
+The app against the dev server's App API document of 2026-12-14, on the branch `feat/api-audit` (from `3f1c0dd`). The counts come from the script that made [API_TRACEABILITY_MATRIX.md](API_TRACEABILITY_MATRIX.md); the issues are in [INTEGRATION_ISSUES.md](INTEGRATION_ISSUES.md), the changes in [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md). Its numbers are the audit's, at its end; the matrix and the issues are kept current.
 
 ## The operations
 
-| | When the audit began | Now |
+| | When the audit began | At its end |
 |---|---|---|
 | Documented | 77 | 77 |
 | Fully integrated | 39 | 64 |
@@ -15,7 +15,7 @@ The app against the dev server's App API document of 2026-12-14, on the branch `
 | Deprecated in the document | 0 | 0 |
 
 - **The partial one:** `GET /app/lessons/{lessonId}`, as a kids' lesson of the server's doesn't open (I-22).
-- **The 12 not integrated:** Apple's three (I-17), joining a track (I-18), a child's details (I-16), adding and removing ways in, three calls (I-15), and four that aren't the app's to call or wait for the backend (I-19).
+- **The 12 not integrated:** Apple's three (I-17), joining a track (I-18, joined since), a child's details (I-16), adding and removing ways in, three calls (I-15), and four that aren't the app's to call or wait for the backend (I-19).
 
 "Fully integrated" means the code and the document agree from the screen to the call. It doesn't say the dev server was seen doing it:
 
@@ -34,7 +34,7 @@ The app against the dev server's App API document of 2026-12-14, on the branch `
 | P0 | 0 | 0 | 0 |
 | P1 | 14 | 12 | 2 |
 | P2 | 9 | 5 | 4 |
-| P3 | 3 | — | 3, of which two need nothing |
+| P3 | 3 | 1 | 2, which need nothing |
 
 **Open:**
 
@@ -42,9 +42,8 @@ The app against the dev server's App API document of 2026-12-14, on the branch `
 |---|---|
 | I-22, kids' lessons of the server's don't open (P1) | The owner's word on the backend's answer (every template in kids' sizes), then the work. STATUS D-133 |
 | I-26, the goal's reminder and the streak at risk aren't scheduled (P1) | A package for the phone's own notifications, the owner's to approve. STATUS D-151 |
-| I-15, the ways into an account; I-16, a child's name and age; I-18, joining another track | A design: 12.04 and 15.21 come with the designer's next batch; what each needs is in [MISSING_APIS.md](MISSING_APIS.md). STATUS D-150, D-090 |
+| I-15, the ways into an account; I-16, a child's name and age | A design: 12.04 and 15.21 come with the designer's next batch; what each needs is in [MISSING_APIS.md](MISSING_APIS.md). STATUS D-150 |
 | I-17, Apple | Before iOS. STATUS D-031 |
-| I-20, `If-None-Match` | Nothing: the answers are right, only whole each time. STATUS D-124, D-139 |
 
 ## Tests and checks
 
@@ -82,7 +81,7 @@ Nothing above P2 was found; what was checked is at the end of [INTEGRATION_ISSUE
 
 ## What blocks the rest
 
-1. **The assistant is off on the dev server** (`aiEnabled`, all four), and a guest has none: conversations, explanations and judging are by the document alone.
+1. **No full test account on the dev server**, where the assistant is on since 2026-12-16, and a guest has none: conversations, explanations and judging are by the document alone.
 2. **No member's account yet:** asking the teacher, a reply, a ban and the calls by email can't be tried with a guest. The backend says to sign one up by email in the app, which works before the email is confirmed; the confirmation and the recovery wait for its email sending (Brevo).
 3. **The five templates of 0.5.0 are read, not judged:** two lessons of the dev server have them (2026-12-15); answering aloud waits for the AI.
 4. **The owner's word on kids' lessons** (I-22), and a package for the phone's reminders (I-26).

@@ -1,8 +1,10 @@
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:equatable/equatable.dart';
 
-/// How the learner signs in: a password to change, or another account's.
-enum SignInMethod { email, google, apple }
+/// A way the learner signs in (`authMethods`): an email and its password,
+/// another account's (Google, Apple, Telegram), or a code to the email
+/// (N-33).
+enum SignInMethod { password, google, apple, telegram, emailCode }
 
 /// What the learner chose for their learning and reminders, kept on the
 /// server so it follows the account (S §19.2).
@@ -258,9 +260,8 @@ final class Profile extends Equatable {
     this.week,
     this.placement,
     this.wordBank,
-    this.stars,
     this.whatsapp,
-    this.signIn = SignInMethod.email,
+    this.signIn = SignInMethod.password,
   });
 
   final String name;
@@ -280,8 +281,9 @@ final class Profile extends Equatable {
   final PlacementResult? placement;
   final WordBankTally? wordBank;
 
-  /// Kids: the stars earned in all.
-  final int? stars;
+  /// Kids: the stars earned in all, which are the account's points (the
+  /// backend, 2026-12-16).
+  int get stars => points?.total ?? 0;
 
   /// Support's WhatsApp number, from the panel.
   final String? whatsapp;
@@ -313,7 +315,6 @@ final class Profile extends Equatable {
     week: week,
     placement: placement,
     wordBank: wordBank,
-    stars: stars,
     whatsapp: whatsapp,
     signIn: signIn,
   );
@@ -334,7 +335,6 @@ final class Profile extends Equatable {
     week,
     placement,
     wordBank,
-    stars,
     whatsapp,
     signIn,
   ];

@@ -8,6 +8,9 @@ class _Keystore extends Fake implements FlutterSecureStorage {
   final values = <String, String>{};
   bool failing = false;
 
+  /// Writes refused before the keystore works again.
+  int writesRefused = 0;
+
   void _check() {
     if (failing) throw StateError('keystore unavailable');
   }
@@ -38,6 +41,10 @@ class _Keystore extends Fake implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     _check();
+    if (writesRefused > 0) {
+      writesRefused--;
+      throw StateError('keystore busy');
+    }
     values[key] = value!;
   }
 
@@ -120,5 +127,43 @@ void main() {
       (await SecureTokenStorage(keystore).read())?.kind,
       AccountKind.trial,
     );
+  });
+
+  test('the tokens are kept as one record, written at once', () async {
+    await SecureTokenStorage(keystore).write(tokens);
+    expect(keystore.values.keys, ['auth.tokens']);
+  });
+
+  test('a write refused once is tried again', () async {
+    keystore.writesRefused = 1;
+    expect(await SecureTokenStorage(keystore).write(tokens), isTrue);
+    expect(await SecureTokenStorage(keystore).read(), tokens);
+  });
+
+  test('tokens kept under the old separate keys are still read', () async {
+    keystore.values.addAll({
+      'auth.access_token': 'a',
+      'auth.refresh_token': 'r',
+      'auth.account_kind': 'guest',
+      'auth.access_expires_at': '2026-11-01T00:00:00.000Z',
+      'auth.refresh_expires_at': '2026-12-01T00:00:00.000Z',
+      'auth.user_id': 'user-1',
+    });
+    expect(await SecureTokenStorage(keystore).read(), tokens);
+  });
+
+  test('the next write replaces the old separate keys', () async {
+    keystore.values.addAll({
+      'auth.access_token': 'old',
+      'auth.refresh_token': 'old',
+    });
+    await SecureTokenStorage(keystore).write(tokens);
+    expect(keystore.values.keys, ['auth.tokens']);
+    expect(await SecureTokenStorage(keystore).read(), tokens);
+  });
+
+  test('a record that cannot be read is no session', () async {
+    keystore.values['auth.tokens'] = '{not json';
+    expect(await SecureTokenStorage(keystore).read(), isNull);
   });
 }

@@ -1,8 +1,11 @@
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/features/account/domain/entities/account_email.dart';
+import 'package:englizia/features/account/domain/entities/account_proof.dart';
+import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
+import 'package:englizia/features/account/domain/entities/telegram_sign_in.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
 
 abstract interface class AccountRepository {
@@ -46,6 +49,59 @@ abstract interface class AccountRepository {
   /// Google's sign-in is missing or its token is refused, and with
   /// `ConflictFailure` when the email's account can't be joined to it.
   Future<Result<SocialSession?>> signInWithGoogle({OnboardingPath? answers});
+
+  /// Sends a six-digit code to [email] to sign in with (N-33). This phone's
+  /// guest account takes the email when it can (its upgrade, keeping its
+  /// progress), unless [forSignIn]; the code signs in otherwise, making the
+  /// account on its first time. Fails with `ValidationFailure`
+  /// (`auth.email_domain_invalid`, `validation.failed` naming `email`, and
+  /// `auth.sign_in_method_off` when the panel turned the way off), and with
+  /// `RateLimitFailure` (`auth.resend_too_soon` with its wait,
+  /// `auth.code_daily_limit`).
+  Future<Result<EmailCodeSent>> sendEmailCode(
+    String email, {
+    bool forSignIn = false,
+  });
+
+  /// Signs in with the code last sent to [email], as [signInWithGoogle] does
+  /// with [answers]; [name] names a new account. A wrong or ended code fails
+  /// with `ValidationFailure` (`auth.email_code_invalid`); a guest's upgrade
+  /// to an email that has an account, with `ConflictFailure`: a code sent
+  /// [forSignIn] signs in to that one.
+  Future<Result<SocialSession>> signInWithEmailCode({
+    required String email,
+    required String code,
+    String? name,
+    OnboardingPath? answers,
+  });
+
+  /// Sends a code to the account's own [email], for a change to the account
+  /// to be confirmed with (`EmailCodeProof`). Fails as [sendEmailCode].
+  Future<Result<EmailCodeSent>> sendConfirmCode(String email);
+
+  /// Begins a request through Telegram's bot for [phone] (`+` and its
+  /// digits): to sign in, the guest's upgrade as [sendEmailCode]'s; or, with
+  /// the session, for the [aim] of linking the number or confirming with it.
+  /// Fails with `ValidationFailure` (`validation.failed` naming `phone`,
+  /// `auth.sign_in_method_off`) and `RateLimitFailure`
+  /// (`auth.telegram_daily_limit`).
+  Future<Result<TelegramRequest>> startTelegram(
+    String phone, {
+    bool forSignIn = false,
+    TelegramAim aim = TelegramAim.account,
+  });
+
+  /// The request begun to link or confirm, once its number is shared: its
+  /// secret, given once. Null before then.
+  TelegramProof? takeTelegramProof();
+
+  /// Asks whether the number was shared for the request begun last; once it
+  /// is, signs in as [signInWithGoogle] does with [answers], or, to link or
+  /// confirm, answers `verified` with no session. An unknown or
+  /// ended request fails with `ValidationFailure`
+  /// (`auth.telegram_secret_invalid`); a guest's upgrade to a number that has
+  /// an account, with `ConflictFailure`, as [signInWithEmailCode].
+  Future<Result<TelegramCheck>> checkTelegram({OnboardingPath? answers});
 
   /// A Google ID token made now, for the account's deletion to confirm
   /// with (the backend's note B-38): Google is signed out of first, so its

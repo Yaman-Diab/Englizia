@@ -89,6 +89,7 @@ final class LessonQuestions extends Equatable {
     required this.maxLength,
     this.block,
     this.bannedUntil,
+    this.leftToday,
     this.unread = 0,
     this.items = const [],
   });
@@ -98,6 +99,9 @@ final class LessonQuestions extends Equatable {
 
   /// When a ban ends; none for one with no end.
   final DateTime? bannedUntil;
+
+  /// The new questions the day still takes; none when not said.
+  final int? leftToday;
 
   /// A message's characters, from the server.
   final int maxLength;
@@ -109,12 +113,20 @@ final class LessonQuestions extends Equatable {
         maxLength: maxLength,
         block: block,
         bannedUntil: bannedUntil,
+        leftToday: leftToday,
         unread: unread ?? this.unread,
         items: items ?? this.items,
       );
 
   @override
-  List<Object?> get props => [block, bannedUntil, maxLength, unread, items];
+  List<Object?> get props => [
+    block,
+    bannedUntil,
+    leftToday,
+    maxLength,
+    unread,
+    items,
+  ];
 }
 
 /// A message written on the phone and not with the server yet.

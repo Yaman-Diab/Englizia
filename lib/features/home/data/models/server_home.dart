@@ -173,6 +173,8 @@ Map<String, Object?> homeFromServer({
   Map<String, Object?>? review,
   Map<String, Object?>? summary,
   Map<String, Object?>? profile,
+  bool? aiOn,
+  int? streakRiskHours,
 }) {
   final trackId = map.readString('trackId');
   final active = enrollments
@@ -262,9 +264,16 @@ Map<String, Object?> homeFromServer({
             _ => 'locked',
           },
           'bookPages': ?unit.readMap('bookPages'),
+          if (kids) 'starHalves': unitHalves(unit),
+          // Said aloud by the guide, in kids' tracks only (N-32).
+          if (kids) 'titleAudio': ?unit.readString('nameAudioUrl'),
           'lockedBy': ?(ordered ? lockedByFromMap(units, i) : null),
           if (i == current)
-            'lessons': lessonsFromMap(unit, ai: aiConversations(map))
+            'lessons': lessonsFromMap(
+              unit,
+              ai: aiConversations(map, on: aiOn),
+              kids: kids,
+            )
           else if (unit.readString('state') == 'locked')
             'preview': {
               'goal': [
@@ -276,7 +285,7 @@ Map<String, Object?> homeFromServer({
               'lessons': lessonsFromMap(
                 unit,
                 test: false,
-                ai: aiConversations(map),
+                ai: aiConversations(map, on: aiOn),
               ),
             },
         },
@@ -286,6 +295,7 @@ Map<String, Object?> homeFromServer({
       today: summary?.readMap('today')?.readString('localDate'),
     ),
     'streak': ?streakFromServer(streak),
+    'streakRiskHours': ?streakRiskHours,
     'events': streakEventsFromServer(streak),
     'review': ?_review(review, kids: kids),
     'cards': {

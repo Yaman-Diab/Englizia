@@ -41,6 +41,19 @@ const _unit2 = '01a1f24f-f52a-7be8-b2e8-eacf638e789f';
 const _lesson1 = '01a1f24f-eec9-7d31-8c4b-624e894c7858';
 const _lesson2 = '01a1f24f-f304-732f-bcc9-59276e455482';
 
+/// The kids' map with the first unit's first two lessons played: 7 of 10
+/// right the first time (3.5 stars), then all 4 (5 stars).
+void _played(Map<String, Object?> map) {
+  final lessons =
+      (map['units']! as List).cast<Map<String, Object?>>()[0]['lessons']!
+          as List;
+  for (final (i, best) in [(7, 10), (4, 4)].indexed) {
+    (lessons[i] as Map<String, Object?>)
+      ..['state'] = 'completed'
+      ..['best'] = {'firstTryCorrect': best.$1, 'questionCount': best.$2};
+  }
+}
+
 HomeSnapshot _home({
   String map = 'app_map_in_progress',
   void Function(Map<String, Object?> map)? change,
@@ -67,6 +80,66 @@ HomeSnapshot _home({
 
 void main() {
   group('home from the server’s map', () {
+    test(
+      'a kids’ map: units say their names, lessons show pictures (N-32)',
+      () {
+        final home = _home(map: 'app_map_kids');
+        final animals = home.currentUnit!;
+
+        expect(
+          animals.titleAudioUrl,
+          endsWith('/01a277bc-98d7-774f-bab3-9f47e6a156d7.mp3'),
+        );
+        expect(
+          home.units[1].titleAudioUrl,
+          endsWith('/01a277bc-9dd6-7f2c-82d5-5d7505e105e2.mp3'),
+        );
+        expect(
+          animals.lessons.map((l) => l.base.imageUrl),
+          everyElement(isNotNull),
+        );
+        // «درسك التالي» is the map's next lesson, with its picture.
+        final next = animals.lessons[animals.currentLesson];
+        expect(next.id, _data('app_map_kids')['nextLessonId']);
+        expect(
+          next.base.imageUrl,
+          endsWith('/01a277bc-9b35-703e-85e8-323bb241e74e.webp'),
+        );
+      },
+    );
+
+    test('a learner’s map shows neither, though the server sends them', () {
+      final home = _home(
+        change: (map) {
+          for (final unit in mapUnits(map)) {
+            unit['nameAudioUrl'] = 'https://example.com/name.mp3';
+            for (final lesson in unit['lessons']! as List) {
+              (lesson as Map<String, Object?>)['pictureUrl'] =
+                  'https://example.com/picture.webp';
+            }
+          }
+        },
+      );
+
+      expect(home.units.map((u) => u.titleAudioUrl), everyElement(isNull));
+      expect(
+        home.currentUnit!.lessons.map((l) => l.base.imageUrl),
+        everyElement(isNull),
+      );
+    });
+
+    test('a kids’ unit’s stars: its lessons’ over all of them (B-36)', () {
+      final home = _home(map: 'app_map_kids', change: _played);
+
+      // (7 + 10 + 0) ~/ 3 = 5 halves: two stars and a half.
+      expect(home.units.map((u) => u.starHalves), [5, 0]);
+      expect(
+        _home().units.map((u) => u.starHalves),
+        everyElement(isNull),
+        reason: 'stars are a child’s only',
+      );
+    });
+
     test('the learner, the track and the level', () {
       final home = _home();
 
@@ -510,6 +583,58 @@ void main() {
     UnitPlan unit(String id, {String map = 'app_map_in_progress'}) =>
         UnitPlanModel(unitFromMap(_data(map), id)!).toEntity();
 
+    test(
+      'a kids’ unit: the dev server’s kids’ track, its lessons in order',
+      () {
+        final animals = unit(
+          '01a1f250-15db-7d0d-a61e-be2b3daf4ac9',
+          map: 'app_map_kids',
+        );
+
+        expect(animals.kids, isTrue);
+        expect(animals.title, 'الحيوانات');
+        expect(animals.ordered, isTrue);
+        expect(animals.lessons.map((l) => (l.kind, l.done)), [
+          (LessonKind.grammarVideo, false),
+          (LessonKind.grammarVideo, false),
+          (LessonKind.grammarVideo, false),
+        ]);
+      },
+    );
+
+    test('a kids’ unit: each lesson’s stars from its best run', () {
+      final map = _data('app_map_kids');
+      _played(map);
+      final animals = UnitPlanModel(
+        unitFromMap(map, '01a1f250-15db-7d0d-a61e-be2b3daf4ac9')!,
+      ).toEntity();
+
+      expect(animals.lessons.map((l) => (l.done, l.starHalves)), [
+        (true, 7),
+        (true, 10),
+        (false, 0),
+      ]);
+    });
+
+    test('a kids’ unit says its name and shows its lessons’ pictures', () {
+      final animals = unit(
+        '01a1f250-15db-7d0d-a61e-be2b3daf4ac9',
+        map: 'app_map_kids',
+      );
+
+      expect(
+        animals.titleAudioUrl,
+        endsWith('/01a277bc-98d7-774f-bab3-9f47e6a156d7.mp3'),
+      );
+      expect(animals.lessons.map((l) => l.imageUrl?.split('/').last), [
+        '01a277bc-9b35-703e-85e8-323bb241e74e.webp',
+        '01a277bc-9d10-7739-b9d4-148e0e2334ae.webp',
+        '01a277bc-9d63-7de7-aa60-23566d26bd94.webp',
+      ]);
+      expect(unit(_unit1).titleAudioUrl, isNull);
+      expect(unit(_unit1).lessons.map((l) => l.imageUrl), everyElement(isNull));
+    });
+
     test('its place, its grammar and its lessons', () {
       final first = unit(_unit1);
 
@@ -577,6 +702,22 @@ void main() {
       }
     });
 
+    test('the panel\'s switch of the assistant\'s conversations off, no '
+        'lesson says it is with the assistant', () {
+      final map = _data('app_map_in_progress');
+      final unit = asJsonMap(map.readList('units')!.first);
+      asJsonMap(unit.readList('lessons')!.last)['type'] = 'conversation';
+      map['features'] = {'aiConversation': true};
+      bool ai({bool? on}) => UnitPlanModel(
+        unitFromMap(map, _unit1, aiOn: on)!,
+      ).toEntity().lessons.last.ai;
+
+      expect(ai(on: false), isFalse);
+      expect(ai(on: true), isTrue);
+      // Not known: the map's word stands.
+      expect(ai(), isTrue);
+    });
+
     test('a locked unit names the one that opens it', () {
       final second = unit(_unit2);
 
@@ -641,6 +782,87 @@ void main() {
 
     List<String> asked() => [for (final r in adapter.requests) r.path];
 
+    /// What was asked but the panel's switches.
+    List<String> learnersOwn() => [
+      for (final path in asked())
+        if (path != '/api/v1/app/system/config') path,
+    ];
+
+    /// The first unit's last lesson a conversation, with the assistant as
+    /// the map has it, and the panel's own switch [on].
+    void conversations({required bool on}) {
+      final map = asJsonMap(_body('app_map_in_progress'));
+      final data = asJsonMap(map['data'])
+        ..['features'] = {'aiConversation': true};
+      for (final unit in data.readList('units')!) {
+        for (final lesson in asJsonMap(unit).readList('lessons')!) {
+          asJsonMap(lesson)['type'] = 'conversation';
+        }
+      }
+      answers
+        ..['/api/v1/app/enrollments/$_track/map'] = FakeResponse(200, body: map)
+        ..['/api/v1/app/system/config'] = FakeResponse(
+          200,
+          body: {
+            'statusCode': 200,
+            'data': {
+              'aiEnabled': {'conversation': on},
+            },
+          },
+        );
+    }
+
+    test('the panel’s hours before the day ends set when the streak is at '
+        'risk, the design’s six with none', () async {
+      answers['/api/v1/app/system/config'] = const FakeResponse(
+        200,
+        body: {
+          'statusCode': 200,
+          'data': {
+            'notifications': {
+              'streakRisk': {'enabled': true, 'hoursBefore': 3},
+            },
+          },
+        },
+      );
+      final home = (await HomeRemoteDataSourceImpl(
+        client,
+      ).getHome()).toEntity();
+      expect(home.streakRiskHours, 3);
+
+      answers['/api/v1/app/system/config'] = const FakeResponse(500);
+      final unknown = (await HomeRemoteDataSourceImpl(
+        client,
+      ).getHome()).toEntity();
+      expect(unknown.streakRiskHours, HomeSnapshot.defaultStreakRiskHours);
+    });
+
+    test('the panel’s switch of the assistant’s conversations is asked once '
+        'a run, and takes it off home’s lessons and a unit’s', () async {
+      for (final on in [true, false]) {
+        conversations(on: on);
+        adapter.requests.clear();
+        final home = HomeRemoteDataSourceImpl(client);
+        final units = UnitRemoteDataSourceImpl(client);
+
+        await home.getHome();
+        final shown = (await home.getHome()).toEntity();
+        await units.getUnit(_unit1);
+        final unit = (await units.getUnit(_unit1)).toEntity();
+
+        expect(
+          shown.units.expand((unit) => unit.lessons).any((lesson) => lesson.ai),
+          on,
+        );
+        expect(unit.lessons.any((lesson) => lesson.ai), on);
+        // Once by home, and once by the units.
+        expect(
+          asked().where((path) => path == '/api/v1/app/system/config'),
+          hasLength(2),
+        );
+      }
+    });
+
     Map<String, Object?> pendingEnrollments() {
       final body = asJsonMap(_body('app_enrollments_one'));
       asJsonMap(
@@ -662,6 +884,7 @@ void main() {
         '/api/v1/app/review/today',
         '/api/v1/app/progress/summary',
         '/api/v1/app/me/profile',
+        '/api/v1/app/system/config',
       });
       expect(home.units, hasLength(2));
       expect(home.review, isNull, reason: 'the call failed: home without it');
@@ -895,7 +1118,7 @@ void main() {
 
         expect(first.id, _unit1);
         expect(second.id, _unit2);
-        expect(asked(), [
+        expect(learnersOwn(), [
           '/api/v1/app/enrollments',
           '/api/v1/app/enrollments/$_track/map',
           '/api/v1/app/enrollments/$_track/map',
@@ -932,7 +1155,7 @@ void main() {
       final unit = (await source.getUnit(_unit2)).toEntity();
 
       expect(unit.id, _unit2);
-      expect(asked(), [
+      expect(learnersOwn(), [
         '/api/v1/app/enrollments/$_track/map',
         '/api/v1/app/enrollments',
         '/api/v1/app/enrollments/$other/map',

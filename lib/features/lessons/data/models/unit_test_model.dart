@@ -1,9 +1,11 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/network/learner_day_interceptor.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/data/models/server_unit.dart';
 import 'package:englizia/features/lessons/data/models/sync_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_test.dart';
 
 /// A unit's test as `GET /api/v1/app/unit-tests/{id}` sends it
@@ -82,10 +84,12 @@ UnitTestStatus unitTestStatusFromJson(Map<String, Object?> json) =>
       retryAt: json.readDateTime('retryAvailableAt'),
     );
 
-/// What `POST …/submissions` answers.
+/// What `POST …/submissions` answers; [steps] are the test's questions, each
+/// with the ids it has on the phone ([lessonSteps]).
 UnitTestResult unitTestResultFromJson(
   Map<String, Object?> json, {
   required int passPercent,
+  Map<String, List<String>> steps = const {},
 }) {
   final questionCount = json.readInt('questionCount');
   final percent = json.readInt('percent');
@@ -93,6 +97,12 @@ UnitTestResult unitTestResultFromJson(
   if (questionCount == null || percent == null || passed == null) {
     throw const FormatException('Unit test result: incomplete');
   }
+  final questions = [
+    for (final mark in json.readList('questions') ?? const <Object?>[])
+      if (mark is Map) mark.cast<String, Object?>(),
+  ];
+  final today = dayFromJson(json.readMap('today'));
+  final streak = json.readMap('streak')?.readInt('current');
   return UnitTestResult(
     correct: json.readInt('correct') ?? 0,
     questionCount: questionCount,
@@ -101,10 +111,27 @@ UnitTestResult unitTestResultFromJson(
     passPercent: passPercent,
     bestPercent: json.readInt('bestPercent'),
     retryAt: json.readDateTime('retryAvailableAt'),
-    marks: [
-      for (final mark in json.readList('questions') ?? const <Object?>[])
-        if (mark is Map) mark['isCorrect'] == true,
+    marks: [for (final mark in questions) mark['isCorrect'] == true],
+    mistakes: [
+      for (final (i, mark) in questions.indexed)
+        if (mark['isCorrect'] != true)
+          if (steps[mark.readString('questionVersionId')] case final ids?)
+            UnitTestMistake(number: i + 1, exerciseIds: ids),
     ],
+    xp: json.readInt('xp'),
+    goal: today == null
+        ? null
+        : DailyGoal(
+            before: today.minutes,
+            now: today.minutes,
+            target: today.goalMinutes,
+          ),
+    streak: streak == null ? null : StreakDays(before: streak, now: streak),
+    nextUnitId: [
+      for (final unit in json.readList('units') ?? const <Object?>[])
+        if (unit is Map && unit['state'] == 'unlocked')
+          unit.cast<String, Object?>().readString('unitId'),
+    ].nonNulls.firstOrNull,
     suggestion: levelSuggestionFromJson(json.readMap('levelCheck')),
   );
 }

@@ -3,6 +3,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/widgets/xp_amount.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/presentation/complete/cubit/lesson_complete_cubit.dart';
 import 'package:flutter/material.dart';
 
@@ -231,7 +232,7 @@ class CompleteExtras extends StatelessWidget {
                       vertical: AppSpacing.sm,
                     ),
                     child: Text(
-                      concept,
+                      contentText(concept),
                       style: texts.captionStrong.copyWith(
                         color: colors.info.text,
                       ),

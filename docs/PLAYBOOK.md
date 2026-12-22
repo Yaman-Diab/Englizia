@@ -157,6 +157,7 @@ untestable — `sl<>()` belongs only in `BlocProvider.create` and the compositio
 | `helpers/fake_http_adapter.dart` | records `RequestOptions`, returns canned `ResponseBody` |
 | `helpers/pump_app.dart` | wraps ScreenUtilInit + theme + localization + viewport (default 375×812, also 320) |
 | `helpers/mocks.dart` | one `Mock` per repository/use-case contract |
+| `helpers/test_clock.dart` | `testOnClock` + `later` + `closeAtEnd`: a cubit with timers tested on the test's clock, never on real time |
 | `fixtures/api/*.json` | sanitized real responses — parsed by model/contract tests |
 | `di/di_test.dart` | calls `configureDependencies()` and resolves every Cubit |
 | `localization/localization_test.dart` | key parity, missing/unused/duplicate/empty, `{args}` parity, hardcoded-text scan |
@@ -377,6 +378,8 @@ Add Android flavors / iOS schemes only when you need side-by-side installs or di
 datasources that read `test/fixtures/api/*.json` instead of the real Dio ones.
 Englizia: the fakes read `assets/mock/<feature>/*.json` (fixtures under `test/` are not bundled),
 and the tests parse those same files; `test/fixtures/api/` holds real responses once they exist.
+Android leaves `assets/mock/` out of every build but mock mode's (`android/app/build.gradle.kts`), so a file
+every build reads lives outside it (`assets/settings/`).
 `env/mock_kids.json` adds `MOCK_AUDIENCE=kids` (`AppConfig.isKidsMock`), where a feature shows a child's data instead. You can then
 develop, demo to a client, and record screenshots without depending on a teammate's server
 or an ngrok tunnel. Same fixtures power the tests.

@@ -8,6 +8,7 @@ import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_test_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/unit_test_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_test.dart';
@@ -75,6 +76,7 @@ final class UnitTestRepositoryImpl implements UnitTestRepository {
       return unitTestResultFromJson(
         answer,
         passPercent: test.status.passPercent,
+        steps: lessonSteps(model.lesson),
       );
     } on ApiException catch (error) {
       // Too soon after a fail: the wait the server gives, as a wait.

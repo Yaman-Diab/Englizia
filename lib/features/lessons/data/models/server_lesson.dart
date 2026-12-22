@@ -1,4 +1,5 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/features/lessons/data/models/server_kid_lesson.dart';
 
 /// The server's lesson (`LessonContentDto`, docs/api/lessons.md) put in the
 /// shape the app's readers take, so one reader serves it and the lesson types
@@ -66,6 +67,27 @@ abstract final class ServerLessonExtras {
   static const aiExplain = 'appAiExplain';
 }
 
+/// `system/config`'s numbers a lesson is marked by and its assistant's
+/// switches, under the keys the lesson is read with; what [config] lacks is
+/// left out. [video]: the lesson has a video to watch.
+Map<String, Object?> lessonMarking(
+  Map<String, Object?>? config, {
+  required bool video,
+}) {
+  final xp = config?.readMap('xpValues');
+  final ai = config?.readMap('aiEnabled');
+  return {
+    if (video)
+      ServerLessonExtras.watchPercent: ?config?.readInt('videoWatchPercent'),
+    ServerLessonExtras.typoMinLetters: ?config?.readInt('typoMinLetters'),
+    ServerLessonExtras.speechPercent: ?config?.readInt('speechAcceptPercent'),
+    ServerLessonExtras.xpFirstTry: ?xp?.readInt('firstTryCorrect'),
+    ServerLessonExtras.xpLater: ?xp?.readInt('laterCorrect'),
+    ServerLessonExtras.aiGrading: ?ai?.readBool('grading'),
+    ServerLessonExtras.aiExplain: ?ai?.readBool('explain'),
+  };
+}
+
 /// The video a lesson of the server's has: a grammar lesson's own, or an
 /// interactive video's. Null with none, or with one not ready yet.
 String? serverVideoId(Map<String, Object?> json) {
@@ -125,6 +147,7 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
     ),
     'reader': ?_reader(json.readMap('content'), url, video, watching),
     'vocabulary': ?_vocabulary(json.readMap('content'), url),
+    'kids': ?kidsFromServer(json, url),
     'exercises': [
       for (final question in json.readList('questions') ?? const <Object?>[])
         if (question is Map) _question(question.cast(), url),
@@ -266,7 +289,7 @@ Map<String, Object?>? _content(
         for (final row in card.readList('forms') ?? const <Object?>[])
           if (row case [final String left, ...final rest])
             {
-              'left': left,
+              'left': _marked(left),
               'right': _marked(rest.whereType<String>().join(' ')),
             },
       ],
@@ -282,8 +305,7 @@ Map<String, Object?>? _content(
 
 /// A vocabulary lesson's cards (the backend's note N-1c), in their order: a
 /// word, its kind, meaning, picture and sound, and an example where it has
-/// one. A kids' `introAudioMediaId` isn't taken: the kids' screens run on the
-/// mock.
+/// one. A child's `introAudioMediaId` is the kids' screens' (`kids`).
 Map<String, Object?>? _vocabulary(
   Map<String, Object?>? content,
   String? Function(String?) url,
@@ -671,8 +693,8 @@ Map<String, Object?> _correction(
   };
 }
 
-// ASSUMPTION(api): the learner's line to fill is the one with no `text`; the
-// spec lets any line have none, and no lesson of the dev server has this kind.
+// The learner's line to fill is the one `learner` line with no `text` (the
+// backend's note N-15).
 Map<String, Object?> _dialogue(
   Map<String, Object?> body,
   Map<String, Object?> key,

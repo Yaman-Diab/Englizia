@@ -39,6 +39,8 @@ dependencies:
   cryptography_flutter: ^2.3.4
   path_provider: ^2.1.6
   flutter_timezone: 5.1.1
+  flutter_local_notifications: 22.3.3
+  timezone: 0.11.2
 
 dev_dependencies:
   flutter_test:
@@ -57,6 +59,8 @@ flutter:
     # came from is in assets/sounds/LICENSES.md.
     - assets/sounds/
     - assets/sounds/kids/
+    # What the panel doesn't send, read in every build (docs/api/settings.md).
+    - assets/settings/
     # Mock mode data (env/mock.json); each file goes when its endpoint is
     # confirmed, see docs/STATUS.md.
     - assets/mock/tracks/
@@ -70,7 +74,6 @@ flutter:
     - assets/mock/unit_tests/
     - assets/mock/me/
     - assets/mock/settings/
-    - assets/mock/downloads/
     - assets/mock/home/
     # The mock's clips, spoken by tool/sounds/mock_clips.py (STATUS D-050).
     - assets/mock/audio/

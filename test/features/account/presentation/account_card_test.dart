@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fake_accounts.dart';
+import '../../../helpers/fake_settings_repository.dart';
 import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
 
@@ -75,7 +76,11 @@ void main() {
 
   group('SignUpCubit', () {
     test('a guest signing up upgrades the guest account', () async {
-      final cubit = SignUpCubit(accounts, upgradesGuest: true);
+      final cubit = SignUpCubit(
+        accounts,
+        FakeSettingsRepository(),
+        upgradesGuest: true,
+      );
       addTearDown(cubit.close);
       cubit
         ..changed(SignUpField.name, 'Learner')

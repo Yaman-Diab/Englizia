@@ -2,11 +2,13 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/localized_text.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
+import 'package:englizia/features/settings/domain/entities/reminder_rules.dart';
+import 'package:englizia/features/settings/domain/entities/sign_in_ways.dart';
 import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
 import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
 
-/// The contract's example (`assets/mock/settings/effective.json`) as entities.
+/// The contract's example (`assets/settings/effective.json`) as entities.
 const testSettings = EffectiveSettings(
   reminder: ReminderSettings(
     presets: [
@@ -73,13 +75,6 @@ const testSettings = EffectiveSettings(
           'you challenge yourself?',
     ),
   ),
-  downloads: DownloadLimits(
-    maxBytes: 1024 * 1024 * 1024,
-    maxLessons: 40,
-    validFor: Duration(days: 30),
-    minFreeBytes: 300 * 1024 * 1024,
-    keepDoneFor: Duration(days: 14),
-  ),
 );
 
 /// Serves queued results in order, repeating the last one.
@@ -115,4 +110,24 @@ class FakeSettingsRepository implements SettingsRepository {
 
   @override
   Future<Result<SupportLinks>> getSupportLinks() async => links;
+
+  Result<ReminderRules> reminders = const Ok(ReminderRules());
+
+  Result<Duration> downloadPeriod = const Ok(Duration(days: 30));
+
+  @override
+  Future<Result<Duration>> getDownloadPeriod() async => downloadPeriod;
+
+  @override
+  Future<Result<ReminderRules>> getReminderRules() async => reminders;
+
+  /// What the ways answer, in turn, and whether each read was fresh.
+  List<Result<SignInWays>> ways = const [Ok(SignInWays.fallback)];
+  final waysReads = <bool>[];
+
+  @override
+  Future<Result<SignInWays>> getSignInWays({bool fresh = false}) async {
+    waysReads.add(fresh);
+    return ways[(waysReads.length - 1).clamp(0, ways.length - 1)];
+  }
 }

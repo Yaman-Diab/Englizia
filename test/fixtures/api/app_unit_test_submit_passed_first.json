@@ -1,0 +1,82 @@
+{
+  "statusCode": 200,
+  "message": "Unit test submitted successfully",
+  "data": {
+    "submissionId": "01a29db7-355b-7a5e-bc4b-4942477a9914",
+    "unitTestId": "01a21630-cb90-7442-b2d2-efca81dc5f2b",
+    "versionId": "01a21630-cfbc-70d6-a3a3-e280bec6318d",
+    "correct": 6,
+    "questionCount": 6,
+    "percent": 100,
+    "passed": true,
+    "retryAvailableAt": null,
+    "bestPercent": 100,
+    "questions": [
+      {
+        "questionVersionId": "01a21630-cfa2-7bc1-8179-d0fcb17772ae",
+        "isCorrect": true
+      },
+      {
+        "questionVersionId": "01a21630-cfb2-7504-8740-085d7dfc43ef",
+        "isCorrect": true
+      },
+      {
+        "questionVersionId": "01a21630-cfb2-7903-9c32-2550923a6b46",
+        "isCorrect": true
+      },
+      {
+        "questionVersionId": "01a21630-cfb2-77c2-8275-3857f8232e50",
+        "isCorrect": true
+      },
+      {
+        "questionVersionId": "01a21630-cfb3-7a7f-b210-875b8f1e63c4",
+        "isCorrect": true
+      },
+      {
+        "questionVersionId": "01a21630-cfb3-7908-baf1-597061b8ec86",
+        "isCorrect": true
+      }
+    ],
+    "lessons": [
+      {
+        "lessonId": "01a1f24f-f54b-7838-a9f7-73cf57f53e9c",
+        "state": "available",
+        "best": null,
+        "xp": null
+      }
+    ],
+    "units": [
+      {
+        "unitId": "01a1f24f-eda5-7458-8d96-85170e60ccd1",
+        "state": "completed"
+      },
+      {
+        "unitId": "01a1f24f-f52a-7be8-b2e8-eacf638e789f",
+        "state": "unlocked"
+      }
+    ],
+    "levels": [],
+    "levelCheck": null,
+    "xp": 12,
+    "today": {
+      "localDate": "2026-12-22",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 99
+    },
+    "streak": {
+      "current": 0,
+      "longest": 0,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-26"
+      },
+      "lastEvent": null
+    },
+    "serverTime": "2026-12-22T12:25:59.366Z"
+  },
+  "error": null,
+  "traceId": "4281c308250d63c64d252857a4cdc289"
+}

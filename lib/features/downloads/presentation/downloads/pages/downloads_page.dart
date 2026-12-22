@@ -4,6 +4,7 @@ import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 import 'package:englizia/features/downloads/presentation/downloads/cubit/downloads_cubit.dart';
 import 'package:englizia/features/downloads/presentation/downloads/widgets/download_parts.dart';
@@ -11,8 +12,8 @@ import 'package:englizia/features/me/presentation/settings/widgets/settings_part
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// «التنزيلات»: the room the kept lessons take against what the panel
-/// allows, Wi-Fi only or not, and each lesson with a way to remove it.
+/// «التنزيلات»: the room the kept lessons take and the phone's own left, Wi-Fi
+/// only or not, and each lesson with a way to remove it.
 // ASSUMPTION(design): no design yet; the settings' own groups and rows
 // (docs/STATUS.md D-119).
 class DownloadsPage extends StatefulWidget {
@@ -95,9 +96,10 @@ class _DownloadsPageState extends State<DownloadsPage> {
                   rows: [
                     for (final lesson in lessons)
                       SettingsRow(
-                        label: lesson.title,
+                        label: contentText(lesson.title),
                         subtitle: [
-                          if (lesson.unitTitle.isNotEmpty) lesson.unitTitle,
+                          if (lesson.unitTitle.isNotEmpty)
+                            contentText(lesson.unitTitle),
                           downloadStatusText(lesson),
                           if (lesson.bytes > 0) downloadSize(lesson.bytes),
                         ].join('downloads_separator'.tr()),
@@ -128,7 +130,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
   }
 }
 
-/// The room taken, as a bar and in words.
+/// The lessons kept, the room they take and the phone's own left.
 class _Usage extends StatelessWidget {
   const _Usage({required this.usage});
 
@@ -138,47 +140,33 @@ class _Usage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final used = 'downloads_used'.tr(
-      namedArgs: {
-        'used': downloadSize(usage.usedBytes),
-        'max': downloadSize(usage.maxBytes),
-      },
-    );
+    final free = usage.freeBytes;
     return Padding(
       padding: const EdgeInsetsDirectional.only(
         top: AppSpacing.md,
         bottom: AppSpacing.sm,
       ),
-      child: Semantics(
-        container: true,
-        label: used,
-        child: ExcludeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                child: LinearProgressIndicator(
-                  value: usage.share,
-                  minHeight: 8,
-                  color: colors.primary.fill,
-                  backgroundColor: colors.border,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(used, style: texts.bodyStrong),
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              [
+                'downloads_lessons'.plural(usage.lessons),
+                if (usage.lessons > 0) downloadSize(usage.usedBytes),
+              ].join('downloads_separator'.tr()),
+              style: texts.bodyStrong,
+            ),
+            if (free != null) ...[
               const SizedBox(height: AppSpacing.xxs),
               Text(
-                'downloads_lessons_of'.tr(
-                  namedArgs: {
-                    'count': '${usage.lessons}',
-                    'max': '${usage.maxLessons}',
-                  },
+                'downloads_confirm_free'.tr(
+                  namedArgs: {'free': downloadSize(free)},
                 ),
                 style: texts.caption.copyWith(color: colors.textSecondary),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );

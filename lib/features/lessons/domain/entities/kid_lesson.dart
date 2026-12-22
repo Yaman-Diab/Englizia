@@ -1,5 +1,9 @@
 import 'package:equatable/equatable.dart';
 
+/// A stretch of a sound: from [from] to [to], or the whole of it when both
+/// are null.
+typedef KidStretch = ({Duration? from, Duration? to});
+
 /// A word with its picture and voice, as a child sees it.
 final class KidWord extends Equatable {
   const KidWord({
@@ -7,6 +11,8 @@ final class KidWord extends Equatable {
     required this.image,
     this.arabic = '',
     this.audioUrl,
+    this.stretch = (from: null, to: null),
+    this.lit = (start: 0, length: 1),
   });
 
   final String word;
@@ -16,8 +22,15 @@ final class KidWord extends Equatable {
   final String arabic;
   final String? audioUrl;
 
+  /// The part of [audioUrl] that says it: a story's word is a stretch of the
+  /// story's one sound.
+  final KidStretch stretch;
+
+  /// On a letter's card, the letters coloured as the letter's.
+  final ({int start, int length}) lit;
+
   @override
-  List<Object?> get props => [word, image, arabic, audioUrl];
+  List<Object?> get props => [word, image, arabic, audioUrl, stretch, lit];
 }
 
 /// A screen of a kids' lesson (requirements v3.0 §13.2, design "Kid Lesson"),
@@ -51,13 +64,19 @@ final class KidLetterStep extends KidStep {
     required this.letter,
     required this.words,
     super.instructionAudioUrl,
+    this.lower,
     this.videoUrl,
     this.videoLength,
     this.audioUrl,
   });
 
+  String get small => lower ?? letter.toLowerCase();
+
   /// The capital; the small one is shown beside it.
   final String letter;
+
+  /// The small one, where it isn't only [letter] in small letters.
+  final String? lower;
   final List<KidWord> words;
   final String? videoUrl;
 
@@ -70,6 +89,7 @@ final class KidLetterStep extends KidStep {
     id,
     instructionAudioUrl,
     letter,
+    lower,
     words,
     videoUrl,
     videoLength,
@@ -115,12 +135,18 @@ final class KidStoryPage extends Equatable {
     required this.image,
     required this.words,
     this.audioUrl,
+    this.stretch = (from: null, to: null),
     this.marked = const [],
   });
 
   final String image;
+
+  /// Its words, timed from the start of its [stretch].
   final List<KidTimedWord> words;
   final String? audioUrl;
+
+  /// The part of [audioUrl] that tells it: one sound may tell a whole story.
+  final KidStretch stretch;
 
   /// The words that open a little card with their picture and voice.
   final List<KidWord> marked;
@@ -129,12 +155,16 @@ final class KidStoryPage extends Equatable {
 
   /// The card [text] opens, if it is marked.
   KidWord? markedFor(String text) {
-    final plain = text.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
+    final plain = plainWord(text);
     return marked.where((word) => word.word == plain).firstOrNull;
   }
 
+  /// A told word as a marked one is named: its letters, small.
+  static String plainWord(String text) =>
+      text.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
+
   @override
-  List<Object?> get props => [image, words, audioUrl, marked];
+  List<Object?> get props => [image, words, audioUrl, stretch, marked];
 }
 
 /// «قصة مصوّرة» (S §13.3): a page for each sentence, 3 to 6 of them.
@@ -161,6 +191,7 @@ final class KidSongStep extends KidStep {
     this.videoUrl,
     this.videoLength,
     this.pictures = const [],
+    this.poster,
   });
 
   /// Each line's words, timed on the video.
@@ -170,6 +201,9 @@ final class KidSongStep extends KidStep {
 
   /// What shows in the video's place before it plays.
   final List<String> pictures;
+
+  /// The video's own still, filling its place behind [pictures].
+  final String? poster;
 
   /// The panel's default (S §13.3), and the normal speed beside it.
   static const slow = .75;
@@ -183,6 +217,7 @@ final class KidSongStep extends KidStep {
     videoUrl,
     videoLength,
     pictures,
+    poster,
   ];
 }
 

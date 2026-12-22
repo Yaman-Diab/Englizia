@@ -7,11 +7,14 @@ import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
 import 'package:englizia/features/account/domain/repositories/account_repository.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
+import 'package:englizia/features/settings/domain/entities/sign_in_ways.dart';
+import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 final class SaveProgressState extends Equatable {
   const SaveProgressState({
+    this.ways = SignInWays.fallback,
     this.online = true,
     this.creatingGuest = false,
     this.guestSession,
@@ -19,6 +22,10 @@ final class SaveProgressState extends Equatable {
     this.googleSession,
     this.failure,
   });
+
+  /// The ways the panel has on (`system/config`'s `signIn`): only those
+  /// are offered.
+  final SignInWays ways;
 
   /// Every way to save needs a connection; without it the buttons wait.
   final bool online;
@@ -46,6 +53,7 @@ final class SaveProgressState extends Equatable {
       googleSession != null;
 
   SaveProgressState copyWith({
+    SignInWays? ways,
     bool? online,
     bool? creatingGuest,
     AuthTokens? guestSession,
@@ -53,6 +61,7 @@ final class SaveProgressState extends Equatable {
     SocialSession? googleSession,
     Failure? Function()? failure,
   }) => SaveProgressState(
+    ways: ways ?? this.ways,
     online: online ?? this.online,
     creatingGuest: creatingGuest ?? this.creatingGuest,
     guestSession: guestSession ?? this.guestSession,
@@ -63,6 +72,7 @@ final class SaveProgressState extends Equatable {
 
   @override
   List<Object?> get props => [
+    ways,
     online,
     creatingGuest,
     guestSession,
@@ -79,23 +89,36 @@ final class SaveProgressState extends Equatable {
 /// makes the account in one step, or signs in to the one it has
 /// (`SaveProgressState.googleSession`).
 class SaveProgressCubit extends Cubit<SaveProgressState> {
-  SaveProgressCubit(this._accounts, this._connectivity)
+  SaveProgressCubit(this._accounts, this._connectivity, this._settings)
     : super(const SaveProgressState());
 
   final AccountRepository _accounts;
   final ConnectivityService _connectivity;
+  final SettingsRepository _settings;
   StreamSubscription<bool>? _connection;
 
   /// The try that failed, to repeat.
   Future<void> Function()? _lastTry;
 
-  /// Starts following the connection.
+  /// Starts following the connection, and reads the ways the panel has
+  /// on: until then, and when they can't be read, the ways the app always
+  /// had.
   Future<void> start() async {
     _connection ??= _connectivity.onlineChanges.listen(
       (online) => emit(state.copyWith(online: online)),
     );
     final online = await _connectivity.isOnline();
     if (!isClosed) emit(state.copyWith(online: online));
+    final ways = await _settings.getSignInWays();
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        ways: switch (ways) {
+          Ok(:final value) => value,
+          Err() => SignInWays.fallback,
+        },
+      ),
+    );
   }
 
   /// The guest account, then the [answers] for it.

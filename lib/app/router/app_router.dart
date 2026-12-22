@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/app/router/app_routes.dart';
+import 'package:englizia/app/router/home_restart.dart';
 import 'package:englizia/app/router/lesson_paths.dart';
 import 'package:englizia/app/router/notification_routes.dart';
 import 'package:englizia/app/router/route_policies.dart';
@@ -23,16 +24,22 @@ import 'package:englizia/core/links/external_link.dart';
 import 'package:englizia/core/links/share_sheet.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/router/app_redirect.dart';
+import 'package:englizia/core/router/stream_refresh.dart';
 import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/account/domain/entities/password_link.dart';
 import 'package:englizia/features/account/domain/entities/social_provider.dart';
+import 'package:englizia/features/account/domain/entities/social_session.dart';
+import 'package:englizia/features/account/domain/entities/telegram_sign_in.dart';
 import 'package:englizia/features/account/domain/repositories/account_repository.dart';
 import 'package:englizia/features/account/presentation/account/cubit/account_cubit.dart';
 import 'package:englizia/features/account/presentation/check_email/cubit/check_email_cubit.dart';
 import 'package:englizia/features/account/presentation/check_email/pages/check_email_page.dart';
+import 'package:englizia/features/account/presentation/email_code/cubit/email_code_cubit.dart';
+import 'package:englizia/features/account/presentation/email_code/email_code_args.dart';
+import 'package:englizia/features/account/presentation/email_code/pages/email_code_page.dart';
 import 'package:englizia/features/account/presentation/forgot_password/cubit/forgot_password_cubit.dart';
 import 'package:englizia/features/account/presentation/forgot_password/pages/forgot_password_page.dart';
 import 'package:englizia/features/account/presentation/new_password/cubit/new_password_cubit.dart';
@@ -45,6 +52,9 @@ import 'package:englizia/features/account/presentation/sign_up/cubit/sign_up_cub
 import 'package:englizia/features/account/presentation/sign_up/pages/sign_up_page.dart';
 import 'package:englizia/features/account/presentation/suspended/cubit/suspended_cubit.dart';
 import 'package:englizia/features/account/presentation/suspended/pages/account_suspended_page.dart';
+import 'package:englizia/features/account/presentation/telegram/cubit/telegram_cubit.dart';
+import 'package:englizia/features/account/presentation/telegram/pages/telegram_page.dart';
+import 'package:englizia/features/account/presentation/telegram/telegram_args.dart';
 import 'package:englizia/features/account/presentation/trial_code/cubit/trial_code_cubit.dart';
 import 'package:englizia/features/account/presentation/trial_code/pages/trial_code_page.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/email_link_cubit.dart';
@@ -65,9 +75,11 @@ import 'package:englizia/features/launch/presentation/splash/pages/splash_page.d
 import 'package:englizia/features/launch/presentation/update_reminder/update_reminder.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_preview.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
+import 'package:englizia/features/lessons/domain/repositories/lesson_preview_repository.dart';
 import 'package:englizia/features/lessons/presentation/complete/cubit/lesson_complete_cubit.dart';
 import 'package:englizia/features/lessons/presentation/complete/pages/lesson_complete_page.dart';
 import 'package:englizia/features/lessons/presentation/concepts/cubit/concept_session_cubit.dart';
@@ -83,6 +95,8 @@ import 'package:englizia/features/lessons/presentation/grammar/cubit/teacher_que
 import 'package:englizia/features/lessons/presentation/grammar/pages/grammar_lesson_page.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/kids/pages/kid_lesson_page.dart';
+import 'package:englizia/features/lessons/presentation/preview/cubit/lesson_preview_cubit.dart';
+import 'package:englizia/features/lessons/presentation/preview/pages/lesson_preview_page.dart';
 import 'package:englizia/features/lessons/presentation/questions/cubit/my_questions_cubit.dart';
 import 'package:englizia/features/lessons/presentation/questions/pages/my_questions_page.dart';
 import 'package:englizia/features/lessons/presentation/questions/widgets/my_questions_row.dart';
@@ -100,10 +114,13 @@ import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_le
 import 'package:englizia/features/lessons/presentation/vocabulary/pages/vocab_lesson_page.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/pages/me_page.dart';
+import 'package:englizia/features/me/presentation/owner_proof/cubit/owner_proof_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/delete_account_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/preferences_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/pages/account_pages.dart';
 import 'package:englizia/features/me/presentation/settings/pages/settings_page.dart';
+import 'package:englizia/features/me/presentation/sign_in_methods/cubit/sign_in_methods_cubit.dart';
+import 'package:englizia/features/me/presentation/sign_in_methods/pages/sign_in_methods_page.dart';
 import 'package:englizia/features/notifications/presentation/off_card/cubit/notifications_card_cubit.dart';
 import 'package:englizia/features/notifications/presentation/off_card/widgets/reminders_card.dart';
 import 'package:englizia/features/notifications/presentation/prompt/cubit/notification_prompt_cubit.dart';
@@ -121,6 +138,8 @@ import 'package:englizia/features/onboarding/presentation/goal/cubit/goal_cubit.
 import 'package:englizia/features/onboarding/presentation/goal/pages/goal_page.dart';
 import 'package:englizia/features/onboarding/presentation/grade/cubit/grade_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/grade/pages/grade_page.dart';
+import 'package:englizia/features/onboarding/presentation/join_track/cubit/join_track_cubit.dart';
+import 'package:englizia/features/onboarding/presentation/join_track/pages/join_track_page.dart';
 import 'package:englizia/features/onboarding/presentation/kid_welcome/cubit/kid_welcome_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/kid_welcome/pages/kid_welcome_page.dart';
 import 'package:englizia/features/onboarding/presentation/language/pages/language_page.dart';
@@ -162,6 +181,7 @@ import 'package:englizia/features/talk/presentation/talk/pages/talk_page.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:englizia/features/tracks/domain/entities/track_level.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show LicensePage;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -171,11 +191,13 @@ GoRouter createAppRouter(
   required SplashCubit launch,
   AccountSuspension? suspension,
 }) {
+  final previews = sl<LessonPreviewRepository>();
   final redirect = AppRedirect(
     status: () => session.status,
     launch: () => launch.state.launch,
     policyFor: policyFor,
-    needsSetup: () => session.needsSetup,
+    needsSetup: () =>
+        heldForSetup(session.needsSetup, previewing: previews.current),
     suspended: () => suspension?.raised ?? false,
     trialEnded: () => session.trialEnded,
     splashLocation: AppRoutes.splash,
@@ -229,7 +251,8 @@ GoRouter createAppRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: Listenable.merge([
       session,
-      _LaunchRefresh(launch),
+      StreamRefresh(launch.stream.map((state) => state.launch).distinct()),
+      StreamRefresh(previews.changes),
       ?suspension,
     ]),
     debugLogDiagnostics: kDebugMode,
@@ -282,45 +305,8 @@ GoRouter createAppRouter(
         ),
       ),
       // Placeholders until the next onboarding steps and sign-in exist.
-      GoRoute(
-        path: AppRoutes.onboardingChildProfile,
-        builder: (context, state) {
-          final path = _pathOf(state);
-          return BlocProvider(
-            create: (_) => sl<ChildProfileCubit>(),
-            child: ChildProfilePage(
-              path: path,
-              onContinue: (child) => _pushNextStep(
-                context,
-                OnboardingStep.childProfile,
-                path.copyWith(
-                  childName: child.name.trim(),
-                  childAge: child.age,
-                ),
-              ),
-              onBack: () => context.pop(),
-            ),
-          );
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.onboardingGrade,
-        builder: (context, state) {
-          final path = _pathOf(state);
-          return BlocProvider(
-            create: (_) => sl<GradeCubit>()..load(),
-            child: GradePage(
-              path: path,
-              onContinue: (grade) => _pushNextStep(
-                context,
-                OnboardingStep.grade,
-                path.copyWith(grade: grade),
-              ),
-              onBack: () => context.pop(),
-            ),
-          );
-        },
-      ),
+      GoRoute(path: AppRoutes.onboardingChildProfile, builder: _childStep),
+      GoRoute(path: AppRoutes.onboardingGrade, builder: _gradeStep),
       GoRoute(
         path: AppRoutes.onboardingReason,
         builder: (context, state) {
@@ -376,31 +362,7 @@ GoRouter createAppRouter(
           );
         },
       ),
-      GoRoute(
-        path: AppRoutes.onboardingLevel,
-        builder: (context, state) {
-          final path = _pathOf(state);
-          void next(TrackLevel? start) => _pushNextStep(
-            context,
-            OnboardingStep.level,
-            path.copyWith(startLevel: start),
-          );
-          return BlocProvider(
-            create: (_) => sl<LevelCubit>()..start(path.trackId),
-            child: LevelPage(
-              path: path,
-              onStartFromBeginning: next,
-              onTakeTest: () => _pushNextStep(
-                context,
-                OnboardingStep.level,
-                path.copyWith(placementTest: true),
-              ),
-              onTestLater: next,
-              onBack: () => context.pop(),
-            ),
-          );
-        },
-      ),
+      GoRoute(path: AppRoutes.onboardingLevel, builder: _levelStep),
       GoRoute(
         path: AppRoutes.onboardingSaveProgress,
         builder: (context, state) {
@@ -409,12 +371,20 @@ GoRouter createAppRouter(
             create: (_) => sl<SaveProgressCubit>()..start(),
             child: SaveProgressPage(
               path: path,
-              onCreateAccount: (provider) => context.push(
-                provider == AccountProvider.email
-                    ? AppRoutes.signUp
-                    : AppRoutes.signUpWithProvider,
-                extra: path,
-              ),
+              onCreateAccount: (provider) => switch (provider) {
+                AccountProvider.email => context.push(
+                  AppRoutes.signUp,
+                  extra: path,
+                ),
+                AccountProvider.telegram => context.push(
+                  AppRoutes.telegram,
+                  extra: TelegramArgs(answers: path),
+                ),
+                AccountProvider.apple => context.push(
+                  AppRoutes.signUpWithProvider,
+                  extra: path,
+                ),
+              },
               onTerms: () => _openLegal(context, privacy: false),
               onPrivacy: () => _openLegal(context, privacy: true),
               onGuestCreated: (session) =>
@@ -466,7 +436,7 @@ GoRouter createAppRouter(
             create: (_) => sl<SignUpCubit>(
               param1: upgrading,
               param2: upgrading ? null : path,
-            ),
+            )..start(),
             child: SignUpPage(
               onCreated: (account, name) async {
                 if (!upgrading) {
@@ -476,6 +446,15 @@ GoRouter createAppRouter(
                 // Pushed over home, which the guard leaves as it is.
                 if (context.mounted) context.go(AppRoutes.home);
               },
+              onCodeSent: (email, name, sent) => context.push(
+                AppRoutes.emailCode,
+                extra: EmailCodeArgs(
+                  email: email,
+                  sent: sent,
+                  name: name,
+                  answers: upgrading ? null : path,
+                ),
+              ),
               onSignIn: (email) => context.push(AppRoutes.signIn, extra: email),
               onBack: () => context.pop(),
             ),
@@ -614,7 +593,9 @@ GoRouter createAppRouter(
                 final PasswordChangedArgs args => args.email,
                 _ => '',
               },
-            ),
+              // A password just set is the way in.
+              param2: state.extra is PasswordChangedArgs,
+            )..start(),
             child: SignInPage(
               lastProvider: SocialProvider.values
                   .asNameMap()[settings.lastSignInMethod],
@@ -628,7 +609,12 @@ GoRouter createAppRouter(
                 // Pushed over home for a guest, which the guard leaves.
                 if (context.mounted) context.go(AppRoutes.home);
               },
+              onCodeSent: (email, sent) => context.push(
+                AppRoutes.emailCode,
+                extra: EmailCodeArgs(email: email, sent: sent),
+              ),
               onApple: () => context.push(AppRoutes.signInWithProvider),
+              onTelegram: () => context.push(AppRoutes.telegram),
               onForgotPassword: (email) =>
                   context.push(AppRoutes.forgotPassword, extra: email),
               // Back to sign-up when it led here; else from the start of
@@ -639,6 +625,51 @@ GoRouter createAppRouter(
               onBack: () => context.pop(),
               onTrialCode: () => context.push(AppRoutes.trialCode),
               onSuspended: () => context.push<void>(AppRoutes.accountSuspended),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.emailCode,
+        // Its code is in memory only: a page restored without it starts
+        // from sign-in.
+        redirect: (_, state) =>
+            state.extra is EmailCodeArgs ? null : AppRoutes.signIn,
+        builder: (context, state) {
+          final args = state.extra! as EmailCodeArgs;
+          return BlocProvider(
+            create: (_) => sl<EmailCodeCubit>(param1: args),
+            child: EmailCodePage(
+              onSignedIn: (account) => _signedInWithoutPassword(
+                context,
+                account,
+                way: _byEmail,
+                path: args.answers,
+                name: args.name ?? '',
+              ),
+              onChangeEmail: () => context.pop(),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.telegram,
+        builder: (context, state) {
+          final args = switch (state.extra) {
+            final TelegramArgs args => args,
+            _ => const TelegramArgs(),
+          };
+          return BlocProvider(
+            create: (_) => sl<TelegramCubit>(param1: args),
+            child: TelegramPage(
+              onSignedIn: (account) => _signedInWithoutPassword(
+                context,
+                account,
+                way: SocialProvider.telegram.name,
+                path: args.answers,
+              ),
+              onOpenBot: (link) => sl<ExternalLink>().open(link),
+              onBack: () => context.pop(),
             ),
           );
         },
@@ -957,8 +988,10 @@ GoRouter createAppRouter(
                 sl<UnitTestCubit>(param1: state.pathParameters['testId']!)
                   ..start(),
             child: UnitTestPage(
-              onDone: () =>
-                  context.canPop() ? context.pop() : context.go(AppRoutes.home),
+              onDone: () => _back(context),
+              onLessons: (unitId) => _toUnit(context, unitId),
+              // Home celebrates the unit done and goes on to the next.
+              onNextUnit: () => context.go(AppRoutes.home),
             ),
           ),
         ),
@@ -987,7 +1020,8 @@ GoRouter createAppRouter(
                     scenarioId: next.scenarioId,
                   ),
                 ),
-                null => context.push(AppRoutes.unitStart),
+                // Home celebrates the unit done and goes on to the next.
+                null => context.go(AppRoutes.home),
               },
             ),
             // Back to the unit it was opened from.
@@ -1023,8 +1057,6 @@ GoRouter createAppRouter(
                 onWords: () => context.push<void>(AppRoutes.savedWords),
                 onConcepts: () =>
                     context.push<void>(AppRoutes.practiceConcepts),
-                // Saving sentences, and shadowing them from here, aren't sent.
-                onSentences: () => context.push(AppRoutes.practiceSentences),
               ),
             ),
           ),
@@ -1199,10 +1231,7 @@ GoRouter createAppRouter(
                   onVerifyEmail: () => showVerifyEmailSheet(context),
                   onRetest: () =>
                       context.push<void>(AppRoutes.onboardingPlacement),
-                  onJoin: (track) => context.push<void>(
-                    AppRoutes.meJoin,
-                    extra: track.title.of(context.locale.languageCode),
-                  ),
+                  onJoin: (track) => _joinTrack(context, track),
                 ),
               );
               return BlocSelector<MeCubit, MeState, bool>(
@@ -1250,6 +1279,8 @@ GoRouter createAppRouter(
             BlocProvider(create: (_) => sl<PreferencesCubit>()..start()),
             BlocProvider(create: (_) => sl<VerifyEmailCubit>()..load()),
             BlocProvider(create: (_) => sl<AccountCubit>()),
+            BlocProvider(create: (_) => sl<SignInMethodsCubit>()..start()),
+            BlocProvider(create: (_) => sl<OwnerProofCubit>()..start()),
           ],
           child: Builder(
             builder: (context) => SettingsPage(
@@ -1271,7 +1302,12 @@ GoRouter createAppRouter(
                 onVerifyEmail: () => showVerifyEmailSheet(context),
                 onPassword: () =>
                     context.push<bool>(AppRoutes.meSettingsPassword),
+                onSignInMethods: () =>
+                    context.push<void>(AppRoutes.meSignInMethods),
+                onTelegram: () => _telegramFor(context, TelegramAim.confirm),
                 onDelete: () => context.push<void>(AppRoutes.meSettingsDelete),
+                onLicenses: () =>
+                    context.push<void>(AppRoutes.meSettingsLicenses),
                 version: sl<AppInfo>().version,
               ),
             ),
@@ -1290,10 +1326,14 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.meSettingsDelete,
-        builder: (context, _) => BlocProvider(
-          create: (_) => sl<DeleteAccountCubit>()..readWays(),
+        builder: (context, _) => MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (_) => sl<DeleteAccountCubit>()..readWays()),
+            BlocProvider(create: (_) => sl<OwnerProofCubit>()..start()),
+          ],
           child: DeleteAccountPage(
             onBack: () => _back(context),
+            onTelegram: () => _telegramFor(context, TelegramAim.confirm),
             // The server has ended the account's sessions: the phone's
             // ends too. The last page first, which the guard leaves open.
             onDeleted: (deletion) async {
@@ -1304,6 +1344,36 @@ GoRouter createAppRouter(
         ),
       ),
       GoRoute(
+        path: AppRoutes.meSignInMethods,
+        builder: (context, _) => MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (_) => sl<SignInMethodsCubit>()..start()),
+            BlocProvider(create: (_) => sl<OwnerProofCubit>()..start()),
+          ],
+          child: SignInMethodsPage(
+            onBack: () => _back(context),
+            onTelegram: (aim) => _telegramFor(context, aim),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.meTelegram,
+        builder: (context, state) {
+          final args = switch (state.extra) {
+            final TelegramArgs args => args,
+            _ => const TelegramArgs(aim: TelegramAim.confirm),
+          };
+          return BlocProvider(
+            create: (_) => sl<TelegramCubit>(param1: args),
+            child: TelegramPage(
+              onProved: () => context.pop(true),
+              onOpenBot: (link) => sl<ExternalLink>().open(link),
+              onBack: () => context.pop(),
+            ),
+          );
+        },
+      ),
+      GoRoute(
         path: AppRoutes.accountDeleted,
         builder: (context, state) => AccountDeletedPage(
           deletesAt: state.extra is DateTime ? state.extra! as DateTime : null,
@@ -1311,10 +1381,38 @@ GoRouter createAppRouter(
         ),
       ),
       GoRoute(
+        path: AppRoutes.meJoinChild,
+        redirect: _withoutJoining,
+        builder: _childStep,
+      ),
+      GoRoute(
+        path: AppRoutes.meJoinGrade,
+        redirect: _withoutJoining,
+        builder: _gradeStep,
+      ),
+      GoRoute(
+        path: AppRoutes.meJoinLevel,
+        redirect: _withoutJoining,
+        builder: _levelStep,
+      ),
+      GoRoute(
         path: AppRoutes.meJoin,
-        builder: (_, state) => PendingPage(
-          title: state.extra is String ? state.extra! as String : '',
-        ),
+        redirect: _withoutJoining,
+        builder: (context, state) {
+          final path = _pathOf(state);
+          return BlocProvider(
+            create: (_) => sl<JoinTrackCubit>()..join(path),
+            child: JoinTrackPage(
+              path: path,
+              // The new track is the active one: its test first when the
+              // learner chose it, else its home, afresh.
+              onJoined: () => path.placementTest
+                  ? context.go(AppRoutes.onboardingPlacement, extra: path)
+                  : context.go(AppRoutes.home, extra: HomeRestart()),
+              onBack: () => _back(context),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.notificationPrompt,
@@ -1325,10 +1423,6 @@ GoRouter createAppRouter(
             onDone: () => _back(context),
           ),
         ),
-      ),
-      GoRoute(
-        path: AppRoutes.unitStart,
-        builder: (_, _) => PendingPage(title: 'lesson_done_next_unit'.tr()),
       ),
       // Opened by home over itself, with the level it found finished.
       GoRoute(
@@ -1341,7 +1435,6 @@ GoRouter createAppRouter(
           onDone: (choice) => context.pop(choice),
         ),
       ),
-      // After `unitStart`, so «/units/next» isn't taken for a unit's id.
       GoRoute(
         path: AppRoutes.unit,
         builder: (context, state) => BlocProvider(
@@ -1357,7 +1450,7 @@ GoRouter createAppRouter(
                 context.pushReplacement(AppRoutes.unitOf(unit.id)),
             // A parent downloads for a child from the settings' page; the
             // kids' grid has no place for it.
-            lessonTrailing: (plan, lesson) => _downloadable(lesson)
+            lessonTrailing: (plan, lesson) => lesson.canDownload
                 ? LessonDownloadButton(request: _downloadOf(plan, lesson))
                 : null,
             aboveLessons: (plan) => plan.kids
@@ -1365,19 +1458,52 @@ GoRouter createAppRouter(
                 : UnitDownloadButton(
                     requests: [
                       for (final lesson in plan.lessons)
-                        if (_downloadable(lesson)) _downloadOf(plan, lesson),
+                        if (lesson.canDownload) _downloadOf(plan, lesson),
                     ],
                   ),
-            onShown: (plan) => sl<DownloadsCubit>().markDone({
-              for (final lesson in plan.lessons)
-                if (lesson.done) lesson.id,
-            }),
           ),
         ),
       ),
       GoRoute(
         path: AppRoutes.meSettingsDownloads,
         builder: (context, _) => DownloadsPage(onBack: () => _back(context)),
+      ),
+      // Flutter's own page: every package's licence, the fonts' with them
+      // (`main.dart`), in the app's theme and language.
+      GoRoute(
+        path: AppRoutes.meSettingsLicenses,
+        builder: (_, _) => LicensePage(
+          applicationName: 'app_name'.tr(),
+          applicationVersion: sl<AppInfo>().version,
+        ),
+      ),
+      // A lesson's preview link (N-8): the lesson's own screens open over it,
+      // as a learner's would, and it holds the preview while they do.
+      GoRoute(
+        path: AppRoutes.lessonPreview,
+        builder: (context, state) {
+          final externalId = state.pathParameters['externalId']!;
+          return BlocProvider(
+            key: ValueKey(externalId),
+            create: (_) => sl<LessonPreviewCubit>(param1: externalId)..open(),
+            child: LessonPreviewPage(
+              // The preview doesn't say whose track the lesson is, so a
+              // child's opens on the learners' screens (STATUS D-163).
+              onOpen: (preview) => context.push(
+                lessonPath(id: preview.lesson.id, kind: preview.kind),
+              ),
+              onSignIn: () => context.push(AppRoutes.signIn),
+              onOtherAccount: () async {
+                // A guest is the phone's own account, and isn't left for it.
+                if (session.status == SessionStatus.member) {
+                  await _leaveAccount();
+                }
+                if (context.mounted) unawaited(context.push(AppRoutes.signIn));
+              },
+              onLeave: () => context.go(AppRoutes.home),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.verifyEmail,
@@ -1451,6 +1577,91 @@ void _accountCreated(
   extra: PreparingArgs(path: path, session: session, name: name),
 );
 
+/// Signed in by a code or Telegram's bot (N-33), [way] remembered for the
+/// badge. As for Google: a new account, or one with no plan, took the
+/// onboarding [path] and goes on to "preparing"; a guest's own account,
+/// upgraded, keeps what the phone holds; any other goes home.
+Future<void> _signedInWithoutPassword(
+  BuildContext context,
+  SocialSession account, {
+  required String way,
+  OnboardingPath? path,
+  String name = '',
+}) async {
+  await sl<SettingsStorageService>().setLastSignInMethod(way);
+  if (!context.mounted) return;
+  final session = sl<AppSessionController>();
+  if (account.keptGuest) {
+    await session.upgrade(account.tokens);
+  } else if (path != null && (account.isNewAccount || account.tookAnswers)) {
+    return _accountCreated(context, path, account.tokens, name: name);
+  } else {
+    await session.signIn(account.tokens);
+  }
+  // Pushed over home for a guest, which the guard leaves.
+  if (context.mounted) context.go(AppRoutes.home);
+}
+
+/// The steps a track of its own kind asks, in onboarding and when another
+/// track is joined.
+Widget _childStep(BuildContext context, GoRouterState state) {
+  final path = _pathOf(state);
+  return BlocProvider(
+    create: (_) => sl<ChildProfileCubit>(),
+    child: ChildProfilePage(
+      path: path,
+      onContinue: (child) => _pushNextStep(
+        context,
+        OnboardingStep.childProfile,
+        path.copyWith(childName: child.name.trim(), childAge: child.age),
+      ),
+      onBack: () => context.pop(),
+    ),
+  );
+}
+
+Widget _gradeStep(BuildContext context, GoRouterState state) {
+  final path = _pathOf(state);
+  return BlocProvider(
+    create: (_) => sl<GradeCubit>(
+      // Onboarding finds the school's track itself.
+      param1: path.joining ? path.trackId : null,
+    )..load(),
+    child: GradePage(
+      path: path,
+      onContinue: (grade) => _pushNextStep(
+        context,
+        OnboardingStep.grade,
+        path.copyWith(grade: grade),
+      ),
+      onBack: () => context.pop(),
+    ),
+  );
+}
+
+Widget _levelStep(BuildContext context, GoRouterState state) {
+  final path = _pathOf(state);
+  void next(TrackLevel? start) => _pushNextStep(
+    context,
+    OnboardingStep.level,
+    path.copyWith(startLevel: start),
+  );
+  return BlocProvider(
+    create: (_) => sl<LevelCubit>()..start(path.trackId),
+    child: LevelPage(
+      path: path,
+      onStartFromBeginning: next,
+      onTakeTest: () => _pushNextStep(
+        context,
+        OnboardingStep.level,
+        path.copyWith(placementTest: true),
+      ),
+      onTestLater: next,
+      onBack: () => context.pop(),
+    ),
+  );
+}
+
 /// Opens the step after [from] on the learner's path, if there is one,
 /// handing the path on.
 void _pushNextStep(
@@ -1459,6 +1670,10 @@ void _pushNextStep(
   OnboardingPath path,
 ) {
   final next = onboardingNextStep(from, path: path);
+  if (path.joining) {
+    unawaited(context.push(_joinRoute(next), extra: path));
+    return;
+  }
   if (next == null) return;
   // An account already signed in has no progress to save: its answers go
   // to it, and it carries on from there.
@@ -1469,6 +1684,23 @@ void _pushNextStep(
   context.push(_onboardingRoute(next), extra: path);
 }
 
+/// «انضم»: the track's own questions, then the joining.
+Future<void> _joinTrack(BuildContext context, LearningTrack track) {
+  final path = OnboardingPath.joining(track);
+  return context.push<void>(
+    _joinRoute(onboardingStepsFor(path).firstOrNull),
+    extra: path,
+  );
+}
+
+/// With no question left, the joining itself.
+String _joinRoute(OnboardingStep? step) => switch (step) {
+  OnboardingStep.childProfile => AppRoutes.meJoinChild,
+  OnboardingStep.grade => AppRoutes.meJoinGrade,
+  OnboardingStep.level => AppRoutes.meJoinLevel,
+  _ => AppRoutes.meJoin,
+};
+
 /// Signs the account out, as «تسجيل الخروج» does.
 Future<void> _leaveAccount() async {
   final session = sl<AppSessionController>();
@@ -1476,6 +1708,13 @@ Future<void> _leaveAccount() async {
   await sl<AccountRepository>().logOut();
   await session.signOut();
 }
+
+/// Joining's pages are opened with the track's path alone.
+String? _withoutJoining(BuildContext context, GoRouterState state) =>
+    switch (state.extra) {
+      OnboardingPath(joining: true) => null,
+      _ => AppRoutes.home,
+    };
 
 /// The learner's path travels between steps as route `extra`; a step opened
 /// without it (deep link, restored route) assumes the common adult path.
@@ -1510,9 +1749,6 @@ Future<void> _openLegal(BuildContext context, {required bool privacy}) async {
     privacy ? AppRoutes.legalPrivacy : AppRoutes.legalTerms,
   );
 }
-
-/// A conversation is live with the server: there is nothing to keep.
-bool _downloadable(UnitLesson lesson) => lesson.scenarioId == null;
 
 DownloadRequest _downloadOf(UnitPlan plan, UnitLesson lesson) =>
     DownloadRequest(
@@ -1551,8 +1787,25 @@ Future<void> _openWhatsApp(String number) async {
 Future<void> _openEmail(String address) =>
     sl<ExternalLink>().open(Uri(scheme: 'mailto', path: address));
 
+/// A unit's page: the one the screen was opened from, else a new one in the
+/// screen's place.
+void _toUnit(BuildContext context, String unitId) {
+  final location = AppRoutes.unitOf(unitId);
+  final open = GoRouter.of(context).routerDelegate.currentConfiguration.matches;
+  if (open.length > 1 && open[open.length - 2].matchedLocation == location) {
+    context.pop();
+  } else {
+    context.pushReplacement(location);
+  }
+}
+
 void _back(BuildContext context) =>
     context.canPop() ? context.pop() : context.go(AppRoutes.home);
+
+/// Telegram's screens to link a number or confirm a change: true once the
+/// number was shared.
+Future<bool?> _telegramFor(BuildContext context, TelegramAim aim) =>
+    context.push<bool>(AppRoutes.meTelegram, extra: TelegramArgs(aim: aim));
 
 /// Where a unit's lesson opens ([lessonPath]).
 String _unitLessonPath(UnitLesson lesson, {required bool kids}) => lessonPath(
@@ -1609,10 +1862,7 @@ Widget _homeTab(
                 AppRoutes.levelComplete,
                 extra: end,
               ),
-              joinTrack: (track) => context.push<void>(
-                AppRoutes.meJoin,
-                extra: track.title.of(context.locale.languageCode),
-              ),
+              joinTrack: (track) => _joinTrack(context, track),
               openDev: AppConfig.isMock
                   ? () => context.push<void>(AppRoutes.foundation)
                   : null,
@@ -1670,20 +1920,8 @@ void _openTab(BuildContext context, AppTab tab) => switch (tab) {
   AppTab.me => context.go(AppRoutes.me),
 };
 
-/// Runs the route guard again when the opening moves on (ADR 19).
-final class _LaunchRefresh extends ChangeNotifier {
-  _LaunchRefresh(SplashCubit launch) {
-    _changes = launch.stream
-        .map((state) => state.launch)
-        .distinct()
-        .listen((_) => notifyListeners());
-  }
-
-  late final StreamSubscription<LaunchStatus> _changes;
-
-  @override
-  void dispose() {
-    unawaited(_changes.cancel());
-    super.dispose();
-  }
-}
+/// Whether an account with no track joined is held in onboarding's steps
+/// (ADR 23): not while it previews a lesson, as a panel account has no track.
+/// The router runs its guard again as a preview opens and closes.
+bool heldForSetup(bool needsSetup, {required LessonPreview? previewing}) =>
+    needsSetup && previewing == null;

@@ -48,16 +48,17 @@ final class AssetSoundPlayer implements SoundPlayer {
   Future<void> preload() => _ready ??= _quietly(() async {
     await _backend.configure();
     for (final spec in _catalog.values.where((spec) => spec.preload)) {
-      await _backend.load(spec.asset);
-      if (spec.kidsAsset case final kids?) await _backend.load(kids);
+      for (final asset in spec.assets) {
+        await _backend.load(asset);
+      }
     }
   });
 
   @override
-  Future<void> play(AppSound sound) async {
+  Future<void> play(AppSound sound, {int step = 0}) async {
     final spec = _catalog[sound];
     if (spec == null || _holds > 0 || !_enabled()) return;
-    final asset = (kidsMode ? spec.kidsAsset : null) ?? spec.asset;
+    final asset = (kidsMode ? spec.kidsAsset : null) ?? spec.assetAt(step);
     final now = _now();
     if (_started[asset] case final last?
         when now.difference(last) < spec.minGap) {

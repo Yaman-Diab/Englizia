@@ -5,6 +5,7 @@ import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
+import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,7 +48,12 @@ void main() {
       MatchingExercise,
       MatchingExercise,
     ]);
-    expect(lesson.kids, isNull);
+    // How the kids' screens would show it, read on a kids' track alone: a
+    // card for each pictured word.
+    expect(
+      lesson.kids!.steps.whereType<KidWordStep>().map((s) => s.word.word),
+      ['barn', 'chicken', 'feed', 'early', 'busy'],
+    );
     expect(lesson.reader, isNull);
   });
 

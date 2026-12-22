@@ -1,0 +1,10 @@
+{
+  "statusCode": 400,
+  "message": "The code is wrong or has expired. Request a new one.",
+  "data": null,
+  "error": {
+    "code": "auth.email_code_invalid",
+    "details": null
+  },
+  "traceId": "00000000000000000000000000000000"
+}

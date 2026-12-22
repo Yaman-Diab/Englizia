@@ -9,6 +9,7 @@ import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/learner_day_interceptor.dart';
 import 'package:englizia/core/network/network_exception.dart';
+import 'package:englizia/core/progress/completed_lessons.dart';
 import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/random/stable_order.dart';
 import 'package:englizia/core/result/result.dart';
@@ -140,6 +141,10 @@ class _Remote implements LessonRemoteDataSource {
   }
 
   @override
+  Future<LessonModel> getPreview(String externalId) =>
+      throw UnimplementedError('not a preview');
+
+  @override
   Future<bool> reviewAnswer(
     String lessonId,
     Map<String, Object?> request,
@@ -227,8 +232,12 @@ class _Remote implements LessonRemoteDataSource {
       [for (final attempt in attempts) ?(says ?? _taken)(attempt)],
       lessonXp: lessonXp,
       lessonBest: lessonBest,
+      completed: leftCompleted,
     );
   }
+
+  /// The lessons a batch left completed.
+  Set<String> leftCompleted = const {};
 
   /// The points of the lessons a batch completed.
   Map<String, int> lessonXp = const {};
@@ -1709,6 +1718,27 @@ void main() {
     });
 
     Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+    test('the lessons a sync left completed are told of', () async {
+      final completed = CompletedLessons();
+      final told = <Set<String>>[];
+      completed.stream.listen(told.add);
+      final here = LessonRepositoryImpl(
+        remote,
+        settings: settings,
+        completed: completed,
+      );
+      addTearDown(here.dispose);
+      await here.getLesson('les');
+
+      remote.leftCompleted = const {'les'};
+      await here.saveAttempt(_attempt);
+      await settle();
+
+      expect(told, [
+        {'les'},
+      ]);
+    });
 
     /// Everything waiting: the answers, every account's, then the rest.
     List<Object?> unsent() => [

@@ -89,6 +89,13 @@ final class PracticeRepositoryImpl implements PracticeRepository {
     }
   }
 
+  /// The whole bank has none of a lesson's words until they are saved.
+  @override
+  Future<void> lessonsCompleted() async {
+    if (keptBank(kids: true) == null) return;
+    await getBank(kids: true);
+  }
+
   WordBank _withPending(WordBank bank) {
     final waiting = _queue.entries;
     if (waiting.isEmpty) return bank;

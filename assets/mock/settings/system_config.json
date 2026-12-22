@@ -273,7 +273,16 @@
           }
         ]
       }
-    ]
+    ],
+    "videoDownloadDays": 30,
+    "signIn": {
+      "password": true,
+      "emailCode": true,
+      "google": true,
+      "apple": true,
+      "telegram": true,
+      "guest": true
+    }
   },
   "error": null,
   "traceId": "00000000000000000000000000000000"

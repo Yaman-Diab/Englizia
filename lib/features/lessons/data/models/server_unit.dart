@@ -1,10 +1,14 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/kid_stars.dart';
 
 /// The level's map as the server sends it (`LevelMapDto`, docs/api/home.md),
 /// put in the shapes the app's readers take: a unit's screen here, and home
 /// from the same pieces.
 
 /// The server's lesson types, by the names the app's reader knows.
+/// One it doesn't know keeps its own.
+String? appLessonKind(String? type) => _kinds[type] ?? type;
+
 const _kinds = {
   'grammar_video': 'grammarVideo',
   'interactive_video': 'interactiveVideo',
@@ -21,18 +25,23 @@ List<Map<String, Object?>> mapUnits(Map<String, Object?> map) => [
 
 /// Whether the learner's conversations are with the assistant in this level;
 /// off, they run on their written dialogue. The map doesn't tell one lesson
-/// from another in this.
-bool aiConversations(Map<String, Object?> map) =>
-    map.readMap('features')?.readBool('aiConversation') ?? false;
+/// from another in this, and doesn't follow the panel's own switch, [on]
+/// (`PanelConfig`), which turns it off too; not known, the map's word
+/// stands.
+bool aiConversations(Map<String, Object?> map, {bool? on}) =>
+    (on ?? true) &&
+    (map.readMap('features')?.readBool('aiConversation') ?? false);
 
 /// One of a unit's `lessons[]`, as a unit's screen and home read it. [ai] is
-/// the level's [aiConversations].
+/// the level's [aiConversations]; [kids], the map's `kidsMode`, shows its
+/// picture, which the server sends for every track (N-32).
 Map<String, Object?> lessonFromMap(
   Map<String, Object?> lesson, {
   bool ai = false,
+  bool kids = false,
 }) => {
   'id': lesson.readString('id'),
-  'kind': _kinds[lesson.readString('type')] ?? lesson.readString('type'),
+  'kind': appLessonKind(lesson.readString('type')),
   // A scenario is its lesson.
   if (lesson.readString('type') == 'conversation') ...{
     'scenarioId': lesson.readString('id'),
@@ -43,7 +52,33 @@ Map<String, Object?> lessonFromMap(
   'minutes': ?lesson.readInt('minutes'),
   'page': ?lesson.readMap('bookPages')?.readInt('from'),
   'done': lesson.readString('state') == 'completed',
+  'starHalves': lessonHalves(lesson),
+  if (kids) 'image': ?lesson.readString('pictureUrl'),
 };
+
+/// A lesson's stars in halves (B-36), from its best run: none until it is
+/// finished. Shown in kids' tracks only.
+int lessonHalves(Map<String, Object?> lesson) {
+  if (lesson.readString('state') != 'completed') return 0;
+  // A finished lesson always has its best run (docs/api/home.md, question
+  // 6); without one, the least a finished lesson earns.
+  final best = lesson.readMap('best');
+  if (best == null) return 2;
+  return KidStars.lesson(
+    firstTry: best.readInt('firstTryCorrect') ?? 0,
+    questions: best.readInt('questionCount') ?? 0,
+  );
+}
+
+/// A unit's stars in halves: its lessons' over the lessons on its map, the
+/// test not among them.
+int unitHalves(Map<String, Object?> unit) {
+  final lessons = [
+    for (final lesson in unit.readList('lessons') ?? const <Object?>[])
+      if (lesson is Map) lesson.cast<String, Object?>(),
+  ];
+  return KidStars.unit(lessons.map(lessonHalves), lessons.length);
+}
 
 /// A unit's lessons in their order, and its test last when it has one
 /// published: the lighthouse, which opens the test (B-33b). With [test]
@@ -52,9 +87,10 @@ List<Map<String, Object?>> lessonsFromMap(
   Map<String, Object?> unit, {
   bool test = true,
   bool ai = false,
+  bool kids = false,
 }) => [
   for (final lesson in unit.readList('lessons') ?? const <Object?>[])
-    if (lesson is Map) lessonFromMap(lesson.cast(), ai: ai),
+    if (lesson is Map) lessonFromMap(lesson.cast(), ai: ai, kids: kids),
   if (test)
     if (unit.readMap('test') case final test?)
       if (test.readString('id') case final id?)
@@ -107,19 +143,27 @@ Map<String, Object?>? lockedByFromMap(
     : null;
 
 /// The unit [unitId] of [map] as a unit's screen reads it, or null when the
-/// level has no such unit.
-Map<String, Object?>? unitFromMap(Map<String, Object?> map, String unitId) {
+/// level has no such unit; [aiOn] is the panel's switch, for
+/// [aiConversations].
+Map<String, Object?>? unitFromMap(
+  Map<String, Object?> map,
+  String unitId, {
+  bool? aiOn,
+}) {
   final units = mapUnits(map);
   final index = units.indexWhere((unit) => unit.readString('id') == unitId);
   if (index < 0) return null;
   final unit = units[index];
+  final kids = map.readBool('kidsMode') ?? false;
   return {
     'id': unitId,
     'number': index + 1,
     'title': unit.readString('titleAr'),
     'levelLabel': levelNames(map.readMap('level')).label,
     'cover': ?unit.readString('coverUrl'),
-    'kidsMode': map.readBool('kidsMode') ?? false,
+    'kidsMode': kids,
+    // The unit's name said aloud, in kids' tracks only (N-32).
+    if (kids) 'titleAudio': ?unit.readString('nameAudioUrl'),
     'ordered': map.readString('unlockMode') != 'all_open',
     'goals': [
       for (final goal in unit.readList('objectives') ?? const <Object?>[])
@@ -133,6 +177,10 @@ Map<String, Object?>? unitFromMap(Map<String, Object?> map, String unitId) {
     'bookPages': ?unit.readMap('bookPages'),
     'lockedBy': ?lockedByFromMap(units, index),
     'next': ?_link(units, index + 1),
-    'lessons': lessonsFromMap(unit, ai: aiConversations(map)),
+    'lessons': lessonsFromMap(
+      unit,
+      ai: aiConversations(map, on: aiOn),
+      kids: kids,
+    ),
   };
 }

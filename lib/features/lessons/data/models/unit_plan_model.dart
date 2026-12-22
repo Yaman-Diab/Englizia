@@ -1,4 +1,5 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/kid_stars.dart';
 import 'package:englizia/features/lessons/data/models/lesson_result_model.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
@@ -71,7 +72,7 @@ final class UnitPlanModel {
       minutes: item.readInt('minutes'),
       page: item.readInt('page'),
       done: item.readBool('done') ?? false,
-      stars: (item.readInt('stars') ?? 0).clamp(0, 5),
+      starHalves: (item.readInt('starHalves') ?? 0).clamp(0, KidStars.halves),
       imageUrl: item.readString('image'),
       audioUrl: item.readString('audio'),
       scenarioId: item.readString('scenarioId'),

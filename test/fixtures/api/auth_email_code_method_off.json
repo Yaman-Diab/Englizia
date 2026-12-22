@@ -1,0 +1,10 @@
+{
+  "statusCode": 422,
+  "message": "This way of signing in is not available now.",
+  "data": null,
+  "error": {
+    "code": "auth.sign_in_method_off",
+    "details": null
+  },
+  "traceId": "00000000000000000000000000000000"
+}

@@ -9,6 +9,7 @@ import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/completed_lessons.dart';
 import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
@@ -43,6 +44,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     Future<void> Function()? onAccountGone,
     String? Function()? userId,
     LearnerDay? day,
+    CompletedLessons? completed,
     ContentReports? reports,
     bool Function()? explains,
     Future<bool> Function()? sendTime,
@@ -53,6 +55,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
        _onAccountGone = onAccountGone,
        _userId = userId ?? (() => null),
        _day = day,
+       _completed = completed,
        _reports = reports,
        _explains = explains ?? (() => true),
        _sendTime = sendTime,
@@ -73,6 +76,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
 
   /// The server's last word of the learner's day and streak.
   final LearnerDay? _day;
+
+  /// Told of the lessons each sync completed.
+  final CompletedLessons? _completed;
 
   /// Where «أبلغ عن مشكلة» goes; with none, it isn't offered.
   final ContentReports? _reports;
@@ -239,18 +245,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       ask(_remote.config, 'its numbers'),
       ask(() => _remote.resume(lessonId), 'its resume'),
     ).wait;
-    final xp = config?.readMap('xpValues');
-    final ai = config?.readMap('aiEnabled');
     return LessonModel({
       ...json,
-      if (video)
-        ServerLessonExtras.watchPercent: ?config?.readInt('videoWatchPercent'),
-      ServerLessonExtras.typoMinLetters: ?config?.readInt('typoMinLetters'),
-      ServerLessonExtras.speechPercent: ?config?.readInt('speechAcceptPercent'),
-      ServerLessonExtras.xpFirstTry: ?xp?.readInt('firstTryCorrect'),
-      ServerLessonExtras.xpLater: ?xp?.readInt('laterCorrect'),
-      ServerLessonExtras.aiGrading: ?ai?.readBool('grading'),
-      ServerLessonExtras.aiExplain: ?ai?.readBool('explain'),
+      ...lessonMarking(config, video: video),
       ServerLessonExtras.resume: ?resume,
     });
   }
@@ -327,6 +324,8 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     VideoQuality quality, {
     bool fresh = false,
   }) async {
+    final own = KeptLesson.videoOf(video.id);
+    if (_vault.has(own)) return own;
     final kept = video.sources
         .where((source) => _vault.has(source.url))
         .firstOrNull
@@ -1076,10 +1075,10 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   }
 
   @override
-  Future<void> saveReport(ExerciseReport report) async {
+  Future<ReportOutcome> saveReport(ExerciseReport report) async {
     final lessonId = report.lessonId;
     final own = (_opened[lessonId] ?? _keptModel(lessonId))?.own;
-    if (own == null) return;
+    if (own == null) return ReportOutcome.refused;
     final text = _textOf(own, report.questionId);
     if (text == null) {
       return _report(
@@ -1096,6 +1095,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     }
     final store = _store()..addReport(lessonId, text.key, report.reason);
     await _keep(store);
+    return ReportOutcome.waiting;
   }
 
   /// [draft] to a question of the lesson [own], in the server's terms.
@@ -1117,16 +1117,22 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     if (lessonId == null) return null;
     final own = (_opened[lessonId] ?? _keptModel(lessonId))?.own;
     if (own == null) return null;
-    final answer = _answerIn(own, request.questionId, request.draft);
+    // A text is explained whole, by the choices of all its questions.
+    final (questionId, draft) = switch (_textOf(own, request.questionId)) {
+      final text? => (text.key, _readAnswers[text.key]),
+      null => (request.questionId, request.draft),
+    };
+    if (draft == null) return null;
+    final answer = _answerIn(own, questionId, draft);
     if (answer == null) return null;
     return explainRequestToJson(
-      questionId: request.questionId,
+      questionId: questionId,
       answer: answer,
       lessonVersionId: own.readString('versionId'),
     );
   }
 
-  Future<void> _report(
+  Future<ReportOutcome> _report(
     String lessonId,
     Map<String, Object?> own,
     String questionId,
@@ -1134,11 +1140,12 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     ExerciseDraft draft,
   ) async {
     final answer = _answerIn(own, questionId, draft);
-    if (answer == null) {
+    final reports = _reports;
+    if (answer == null || reports == null) {
       AppLogger.warning('A report with no answer the server takes');
-      return;
+      return ReportOutcome.refused;
     }
-    await _reports?.add(
+    return reports.add(
       questionId: questionId,
       reason: reason,
       answer: answer,
@@ -1406,6 +1413,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       _answers()..removeWhere((entry) => settled.contains(entry['id'])),
     );
     if (!_verdicts.isClosed) verdicts.forEach(_verdicts.add);
+    _completed?.add(reply.completed);
     return settled.length;
   }
 

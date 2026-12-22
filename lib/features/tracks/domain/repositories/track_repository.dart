@@ -1,5 +1,6 @@
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
+import 'package:englizia/features/tracks/domain/entities/track_join.dart';
 import 'package:englizia/features/tracks/domain/entities/track_level.dart';
 import 'package:englizia/features/tracks/domain/entities/track_unit.dart';
 
@@ -17,4 +18,8 @@ abstract interface class TrackRepository {
 
   /// Published units of [levelId], in display order.
   Future<Result<List<TrackUnit>>> getUnits(String? levelId);
+
+  /// Joins one more track, which becomes the active one; the others keep
+  /// their progress. One joined already is made active.
+  Future<Result<void>> joinTrack(TrackJoin request);
 }

@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/listening_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
 import 'package:flutter/material.dart';
@@ -574,6 +575,15 @@ class KidSongScreen extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
+                          if (step.poster case final poster?)
+                            ExcludeSemantics(
+                              child: Image(
+                                image: KeptMedia.image(poster),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

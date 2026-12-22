@@ -29,6 +29,14 @@ abstract final class AppRoutes {
   static const accountSuspended = '/account-suspended';
   static const signInWithProvider = '/sign-in/provider';
   static const trialCode = '/sign-in/trial-code';
+
+  /// «أدخل الرمز»: the code sent by email (N-33); opened with its
+  /// `EmailCodeArgs`.
+  static const emailCode = '/sign-in/email-code';
+
+  /// Telegram's screens (N-33); opened with `TelegramArgs`, or none from
+  /// sign-in.
+  static const telegram = '/sign-in/telegram';
   static const forgotPassword = '/forgot-password';
   static const forgotPasswordSent = '/forgot-password/sent';
 
@@ -67,11 +75,22 @@ abstract final class AppRoutes {
   static const meSettings = '/me/settings';
   static const meSettingsPassword = '/me/settings/password';
   static const meSettingsDelete = '/me/settings/delete';
+
+  /// «وسائل الدخول» (12.04), and Telegram's screens to link a number or to
+  /// confirm a change, opened with `TelegramArgs`.
+  static const meSignInMethods = '/me/settings/sign-in-methods';
+  static const meTelegram = '/me/settings/telegram';
   static const accountDeleted = '/account-deleted';
   static const meSettingsDownloads = '/me/settings/downloads';
+  static const meSettingsLicenses = '/me/settings/licenses';
+
+  /// Joining another track: its questions, opened with their
+  /// `OnboardingPath`, then the joining itself.
   static const meJoin = '/me/join';
+  static const meJoinChild = '/me/join/child';
+  static const meJoinGrade = '/me/join/grade';
+  static const meJoinLevel = '/me/join/level';
   static const meQuestions = '/me/questions';
-  static const unitStart = '/units/next';
 
   /// «نذكّرك بدرسك؟», once after the first lesson (design "Notifications").
   static const notificationPrompt = '/notifications/prompt';
@@ -107,6 +126,12 @@ abstract final class AppRoutes {
 
   /// The path of the link that confirms an email (docs/api/auth.md).
   static const verifyEmail = '/verify-email';
+
+  /// A lesson's preview link, by the lesson's id in the panel (N-8).
+  static const lessonPreview = '/open/:externalId';
+
+  static String lessonPreviewOf(String externalId) =>
+      '/open/${Uri.encodeComponent(externalId)}';
   static const signUp = '/sign-up';
   static const signUpWithProvider = '/sign-up/provider';
   static const legalTerms = '/legal/terms';

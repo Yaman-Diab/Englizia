@@ -302,10 +302,15 @@ void main() {
       expect(answer(readingId, const ChoiceDraft('r1')), isNull);
     });
 
-    test('is no longer than the server takes', () {
-      final sent = answer(speakId, SpokenDraft('a' * 250))! as Map;
+    test('is no longer than the server takes: 300 letters said, 200 '
+        'typed elsewhere', () {
+      final said = answer(speakId, SpokenDraft('a' * 250))! as Map;
+      final tooLong = answer(speakId, SpokenDraft('a' * 350))! as Map;
 
-      expect('${sent['text']}', hasLength(200));
+      expect('${said['text']}', hasLength(250));
+      expect('${tooLong['text']}', hasLength(300));
+      final typed = answer(translationId, TextDraft('a' * 250))! as Map;
+      expect('${typed['text']}', hasLength(200));
     });
   });
 
@@ -364,6 +369,26 @@ void main() {
   group('a spoken answer’s result', () {
     Evaluation read(Map<String, Object?> json) =>
         SyncResultModel.fromJson(json).spoken;
+
+    test('as the dev server judged three answers', () {
+      Evaluation judged(String name) => SyncReplyModel.fromJson(
+        asJsonMap(ApiClient.unwrap(apiFixture(name))),
+      ).results.single.spoken;
+
+      // On the subject: answered, with its note and no better form.
+      expect(
+        judged('app_speak_answer_right'),
+        const SpokenAnswered(
+          note: 'إجابة ممتازة؛ استخدمت الماضي البسيط بشكل صحيح.',
+        ),
+      );
+      // Off it: not answered, with the note. Its better form isn't shown.
+      expect(judged('app_speak_answer_off_topic'), isA<SpokenOffTopic>());
+      expect(
+        (judged('app_speak_answer_concepts') as SpokenOffTopic).note,
+        startsWith('لم تذكر أين كنت أمس'),
+      );
+    });
 
     test('is what it means to the learner', () {
       expect(
@@ -521,20 +546,45 @@ void main() {
       );
     });
 
-    test(
-      'the speaking templates and a text’s questions can’t be explained',
-      () async {
-        final exercises = (await open()).exercises;
+    test('a text is explained whole, under its last question, by all its '
+        'choices', () async {
+      await open();
+      Map<String, Object?>? asked(String stepId) => repository.explainRequestOf(
+        ExplainRequest(
+          questionId: stepId,
+          draft: const ChoiceDraft('r1'),
+          lessonId: 'les',
+        ),
+      );
+      await repository.saveAttempt(
+        attempt('$readingId#0', const ChoiceDraft('r2')),
+      );
+      expect(asked('$readingId#0'), isNull, reason: 'the text isn’t whole');
 
-        expect(
-          [
-            for (final exercise in exercises)
-              if (!exercise.explainable) exercise.runtimeType,
-          ],
-          [ReadingExercise, ReadingExercise, SpeakAnswerExercise],
-        );
-      },
-    );
+      await repository.saveAttempt(
+        attempt('$readingId#1', const ChoiceDraft('r1')),
+      );
+      expect(asked('$readingId#1'), {
+        'questionVersionId': readingId,
+        'lessonVersionId': specLesson()['versionId'],
+        'answer': {
+          'choices': ['r2', 'r1'],
+        },
+      });
+    });
+
+    test('the speaking templates and a text’s questions but its last can’t '
+        'be explained', () async {
+      final exercises = (await open()).exercises;
+
+      expect(
+        [
+          for (final exercise in exercises)
+            if (!exercise.explainable) exercise.runtimeType,
+        ],
+        [ReadingExercise, SpeakAnswerExercise],
+      );
+    });
 
     test('the judging is on only where the server has it', () async {
       expect(

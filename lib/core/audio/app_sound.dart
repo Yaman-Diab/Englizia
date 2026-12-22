@@ -56,6 +56,12 @@ enum AppSound {
   /// Kids: a star flying to the progress bar.
   kidsStar,
 
+  /// A spelling letter set in its place.
+  letterIn,
+
+  /// A spelling letter taken back from its place.
+  letterOut,
+
   /// Kids: the guide chirping as he celebrates.
   bulbul,
 

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 
 /// Each kind of lesson has one icon across the app (S §8).
@@ -16,7 +17,7 @@ AppIcon lessonKindIcon(LessonKind kind) => switch (kind) {
 /// A lesson's title as shown: its kind's name when it has none, as a unit's
 /// test from the server has none.
 String shownTitle(String title, LessonKind kind) =>
-    title.isEmpty ? lessonKindName(kind) : title;
+    title.isEmpty ? lessonKindName(kind) : contentText(title);
 
 String lessonKindName(LessonKind kind) => switch (kind) {
   LessonKind.vocabulary => 'lesson_kind_vocabulary'.tr(),

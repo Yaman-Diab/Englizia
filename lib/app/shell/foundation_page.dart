@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/app/router/app_routes.dart';
+import 'package:englizia/app/router/home_restart.dart';
 import 'package:englizia/app/shell/launch_preview.dart';
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/design_system/app_semantic_colors.dart';
@@ -29,12 +30,6 @@ import 'package:englizia/features/me/domain/repositories/profile_repository.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-
-/// Route `extra` of home from the dev page: starts it afresh, so a scenario
-/// shows from its first load.
-final class HomeRestart {
-  HomeRestart();
-}
 
 /// The dev page (`/dev`, reached from home's top bar by a long press in mock
 /// mode): theme, language and direction on a device, the email's row and the

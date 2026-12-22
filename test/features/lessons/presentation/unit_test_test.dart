@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/xp_amount.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
@@ -12,10 +14,13 @@ import 'package:englizia/features/lessons/data/datasources/unit_test_remote_data
 import 'package:englizia/features/lessons/data/models/unit_test_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_test.dart';
 import 'package:englizia/features/lessons/domain/repositories/unit_test_repository.dart';
+import 'package:englizia/features/lessons/presentation/complete/widgets/today_card.dart';
 import 'package:englizia/features/lessons/presentation/unit_test/cubit/unit_test_cubit.dart';
 import 'package:englizia/features/lessons/presentation/unit_test/pages/unit_test_page.dart';
+import 'package:englizia/features/lessons/presentation/unit_test/widgets/mistakes_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,8 +114,10 @@ void main() {
   late _Tests tests;
   late FakeLessonRepository lessons;
   late DateTime now;
+  late List<String> went;
 
   setUp(() {
+    went = [];
     tests = _Tests();
     lessons = FakeLessonRepository(exercises: const []);
     now = DateTime.utc(2026, 11, 24, 9);
@@ -236,7 +243,11 @@ void main() {
       await tester.pumpLocalized(
         BlocProvider.value(
           value: subject,
-          child: UnitTestPage(onDone: () {}),
+          child: UnitTestPage(
+            onDone: () => went.add('done'),
+            onLessons: (unitId) => went.add('lessons $unitId'),
+            onNextUnit: () => went.add('next unit'),
+          ),
         ),
         locale: layout?.locale ?? const Locale('ar'),
         size: layout?.size ?? defaultViewport,
@@ -405,6 +416,153 @@ void main() {
       expect(find.text('unit_test_failed'.tr()), findsOneWidget);
       expect(sounds.played, isEmpty);
       await leaveClean(tester, failing);
+    });
+
+    for (final passed in [true, false]) {
+      testLayouts(
+        'a ${passed ? 'pass' : 'fail'} stands in the middle, over the button',
+        (tester, layout) async {
+          tests.results.add(
+            Ok(
+              UnitTestResult(
+                correct: 3,
+                questionCount: 6,
+                percent: 50,
+                passed: passed,
+                passPercent: 70,
+                marks: const [false, true, false, false, true, true],
+              ),
+            ),
+          );
+          final subject = await pump(tester, layout: layout);
+          subject.begin();
+          await answerAll(subject);
+          await tester.settleEntrance(const Duration(seconds: 1));
+
+          final above = tester.getTopLeft(find.byType(Mascot)).dy;
+          final last = passed
+              ? find.byType(Wrap)
+              : find.text('unit_test_need'.tr(namedArgs: {'percent': '70'}));
+          final room = tester.getRect(find.byType(SingleChildScrollView));
+          expect(
+            above - room.top,
+            moreOrLessEquals(
+              room.bottom - tester.getBottomLeft(last).dy,
+              epsilon: 1,
+            ),
+          );
+          expect(tester.takeException(), isNull);
+          await leaveClean(tester, subject);
+        },
+      );
+    }
+
+    UnitTestResult failed({DateTime? retryAt}) => UnitTestResult(
+      correct: 3,
+      questionCount: 5,
+      percent: 60,
+      passed: false,
+      passPercent: 70,
+      retryAt: retryAt,
+      marks: const [false, true, false, true, true],
+      mistakes: const [
+        UnitTestMistake(number: 1, exerciseIds: ['utq_01']),
+        UnitTestMistake(number: 3, exerciseIds: ['utq_03']),
+      ],
+    );
+
+    testLayouts('a fail lists its wrong questions with the answers given', (
+      tester,
+      layout,
+    ) async {
+      tests.results.add(
+        Ok(failed(retryAt: now.add(const Duration(minutes: 10)))),
+      );
+      final subject = await pump(tester, layout: layout);
+      subject.begin();
+      await answerAll(subject);
+      await tester.settleEntrance(const Duration(seconds: 1));
+
+      final card = find.byType(MistakesCard);
+      Finder inCard(String text) =>
+          find.descendant(of: card, matching: find.text(text));
+      expect(inCard('unit_test_review_title'.tr()), findsOneWidget);
+      for (final (n, shown) in [(1, true), (2, false), (3, true)]) {
+        expect(
+          inCard('unit_test_question'.tr(namedArgs: {'n': '$n'})),
+          shown ? findsOneWidget : findsNothing,
+        );
+      }
+      expect(inCard('They ____ football on Fridays.'), findsOneWidget);
+      final first = subject.state.test!.questions.first as ChoiceExercise;
+      expect(inCard(first.options.first.text), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // The wait over, its countdown stops.
+      now = now.add(const Duration(minutes: 10));
+      await tester.pump(UnitTestCubit.tick);
+      await leaveClean(tester, subject);
+    });
+
+    testWidgets('a fail leads to the lessons while it waits, then to another '
+        'try', (tester) async {
+      AppButton button(String key) =>
+          tester.widget<AppButton>(find.widgetWithText(AppButton, key.tr()));
+      tests.results.add(
+        Ok(failed(retryAt: now.add(const Duration(seconds: 2)))),
+      );
+      final subject = await pump(tester);
+      subject.begin();
+      await answerAll(subject);
+      await tester.settleEntrance(const Duration(milliseconds: 500));
+
+      expect(button('unit_test_lessons').variant, AppButtonVariant.primary);
+      expect(find.text('unit_test_again'.tr()), findsNothing);
+      await tester.tap(find.text('unit_test_lessons'.tr()));
+      expect(went, ['lessons unit_gen_a2_03']);
+
+      now = now.add(const Duration(seconds: 2));
+      await tester.pump(UnitTestCubit.tick);
+      await tester.pump();
+      expect(button('unit_test_again').variant, AppButtonVariant.primary);
+      expect(button('unit_test_lessons').variant, AppButtonVariant.secondary);
+      await leaveClean(tester, subject);
+    });
+
+    testLayouts('a pass shows its points, the day, and the next unit', (
+      tester,
+      layout,
+    ) async {
+      tests.results.add(
+        const Ok(
+          UnitTestResult(
+            correct: 5,
+            questionCount: 5,
+            percent: 100,
+            passed: true,
+            passPercent: 70,
+            marks: [true, true, true, true, true],
+            xp: 10,
+            goal: DailyGoal(before: 12, now: 12, target: 10),
+            streak: StreakDays(before: 3, now: 3),
+            nextUnitId: 'u2',
+          ),
+        ),
+      );
+      final subject = await pump(tester, layout: layout);
+      subject.begin();
+      await answerAll(subject);
+      await tester.settleEntrance(const Duration(seconds: 3));
+
+      expect(tester.widget<XpAmount>(find.byType(XpAmount)).xp, 10);
+      expect(find.byType(TodayCard), findsOneWidget);
+      // The day before the test isn't known: nothing is celebrated for it.
+      expect(find.text('lesson_done_goal_reached'.tr()), findsNothing);
+      expect(find.byType(MistakesCard), findsNothing);
+      await tester.tap(find.text('lesson_done_next_unit'.tr()));
+      await tester.tap(find.text('unit_test_done'.tr()));
+      expect(went, ['next unit', 'done']);
+      expect(tester.takeException(), isNull);
+      await leaveClean(tester, subject);
     });
 
     testLayouts('the result, and the level suggested', (tester, layout) async {

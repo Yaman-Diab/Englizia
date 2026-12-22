@@ -1,20 +1,31 @@
 import 'package:equatable/equatable.dart';
 
 /// What a notification is about (S §20). Its data names it as `type`.
+///
+/// `teacher_reply` and `report_fixed` are the server's
+/// (docs/api/notifications.md); the others the phone schedules itself
+/// (`LocalNotifications`), their ids by the order here: a new kind goes last.
 enum PushKind {
   /// A teacher answered one of the learner's questions.
-  teacherReply,
+  teacherReply('teacher_reply'),
 
   /// The daily goal's reminder, at the learner's time.
-  dailyGoal,
+  dailyGoal('daily_goal'),
 
   /// The streak will break today without a lesson.
-  streak,
+  streak('streak'),
+
+  /// A question the learner reported was fixed.
+  reportFixed('report_fixed');
+
+  const PushKind(this.type);
+
+  /// Its name in a notification's data, and its channel's on Android.
+  final String type;
 }
 
-/// A notification from the server, as the app reads it. Its words are the
-/// server's (the panel edits them, S §20): never a question's or a reply's
-/// text.
+/// A notification from the server or the phone's own, as the app reads it.
+/// Its words are the panel's (S §20): never a question's or a reply's text.
 final class PushMessage extends Equatable {
   const PushMessage({
     required this.kind,
@@ -31,17 +42,10 @@ final class PushMessage extends Equatable {
   final String? title;
   final String? body;
 
-  /// A teacher's reply: the question, and the lesson it was asked in.
+  /// A teacher's reply: the question, and the lesson it was asked in. A
+  /// fix: the question's lesson, or none when it was a review's.
   final String? questionId;
   final String? lessonId;
-
-  // ASSUMPTION(api): the data's `type` values and `questionId`/`lessonId`
-  // (docs/api/notifications.md).
-  static const _kinds = {
-    'teacher_reply': PushKind.teacherReply,
-    'daily_goal': PushKind.dailyGoal,
-    'streak': PushKind.streak,
-  };
 
   /// Reads a notification's data, or null for a kind this app doesn't know.
   static PushMessage? fromData(
@@ -49,7 +53,9 @@ final class PushMessage extends Equatable {
     String? title,
     String? body,
   }) {
-    final kind = _kinds[data['type']];
+    final kind = PushKind.values
+        .where((kind) => kind.type == data['type'])
+        .firstOrNull;
     if (kind == null) return null;
     String? text(Object? value) =>
         value is String && value.trim().isNotEmpty ? value : null;

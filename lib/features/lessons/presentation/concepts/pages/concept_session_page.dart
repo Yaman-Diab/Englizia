@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/motion/hop_once.dart';
 import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/domain/services/concept_stations.dart';
@@ -215,7 +216,7 @@ class _Card extends StatelessWidget {
                                 Semantics(
                                   header: true,
                                   child: Text(
-                                    concept.arabic,
+                                    contentText(concept.arabic),
                                     style: texts.title.copyWith(
                                       color: colors.textPrimary,
                                     ),
@@ -238,6 +239,7 @@ class _Card extends StatelessWidget {
                         const SizedBox(height: AppSpacing.md),
                         Text(
                           why,
+                          textDirection: contentDirection(why),
                           style: texts.body.copyWith(color: colors.textPrimary),
                         ),
                       ],
@@ -562,7 +564,7 @@ class _Result extends StatelessWidget {
               child: Column(
                 children: [
                   if (outcome.kind == OutcomeKind.mastered)
-                    _Mastered(name: concept.arabic)
+                    _Mastered(name: contentText(concept.arabic))
                   else
                     _StationsMoving(outcome: outcome),
                   const SizedBox(height: AppSpacing.xl),

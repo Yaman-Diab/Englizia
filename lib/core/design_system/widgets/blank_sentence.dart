@@ -12,6 +12,7 @@ class BlankSentence extends StatelessWidget {
     required this.after,
     this.word,
     this.blankColor,
+    this.style,
     super.key,
   });
 
@@ -21,6 +22,9 @@ class BlankSentence extends StatelessWidget {
 
   /// The line of the empty blank; the outline color by default.
   final Color? blankColor;
+
+  /// The sentence's letters; the reading text's by default.
+  final TextStyle? style;
 
   static const _blankWidth = 64.0;
   static const _blankHeight = 26.0;
@@ -33,14 +37,13 @@ class BlankSentence extends StatelessWidget {
     final texts = context.texts;
     final word = this.word;
     final after = this.after;
+    final style = (this.style ?? texts.reading).copyWith(
+      color: colors.textPrimary,
+    );
     if (after == null) {
       return Directionality(
         textDirection: TextDirection.ltr,
-        child: Text(
-          before,
-          locale: const Locale('en'),
-          style: texts.reading.copyWith(color: colors.textPrimary),
-        ),
+        child: Text(before, locale: const Locale('en'), style: style),
       );
     }
     // Punctuation sits against a chosen word, but leaves the blank room.
@@ -50,7 +53,7 @@ class BlankSentence extends StatelessWidget {
       child: Text.rich(
         locale: const Locale('en'),
         TextSpan(
-          style: texts.reading.copyWith(color: colors.textPrimary),
+          style: style,
           children: [
             TextSpan(text: '$before '),
             if (word == null)
@@ -75,7 +78,7 @@ class BlankSentence extends StatelessWidget {
             else
               TextSpan(
                 text: word,
-                style: texts.reading.copyWith(
+                style: style.copyWith(
                   // The strong weight of the same size: each weight has its
                   // own family (ADR 5).
                   fontFamily: texts.bodyStrong.fontFamily,

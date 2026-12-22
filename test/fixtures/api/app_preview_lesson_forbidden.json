@@ -1,0 +1,10 @@
+{
+  "statusCode": 403,
+  "message": "You do not have permission to perform this action.",
+  "data": null,
+  "error": {
+    "code": "auth.forbidden",
+    "details": null
+  },
+  "traceId": "616481584b514a1e3cdeb338e66349df"
+}

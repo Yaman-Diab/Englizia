@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -23,6 +24,8 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications schedules with java.time on older Androids.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -52,8 +55,8 @@ android {
 
     buildTypes {
         release {
-            // Without key.properties, release builds fall back to debug keys so
-            // `flutter run --release` works locally; such builds are not uploadable.
+            // Without key.properties, a release APK falls back to the debug key so
+            // `flutter run --release` works locally; the app bundle stops (below).
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {
@@ -63,6 +66,33 @@ android {
     }
 }
 
+// The store's bundle is never signed with the debug key: it would only be refused at upload.
+gradle.taskGraph.whenReady {
+    if (!hasReleaseKeystore && allTasks.any { it.name == "bundleRelease" }) {
+        throw GradleException(
+            "A release app bundle needs android/key.properties with the upload key (RELEASE.md).",
+        )
+    }
+}
+
 flutter {
     source = "../.."
+}
+
+// Mock mode's files (assets/mock/: its fake answers, pictures and clips) are only for mock
+// mode (env/mock.json, APP_ENV=mock): every other build leaves them out of the app.
+val dartDefines: List<String> =
+    (findProperty("dart-defines") as String?)
+        ?.split(",")
+        ?.filter { it.isNotEmpty() }
+        ?.map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
+        .orEmpty()
+if ("APP_ENV=mock" !in dartDefines) {
+    tasks.withType<Copy>()
+        .matching { it.name.startsWith("copyFlutterAssets") }
+        .configureEach { exclude("flutter_assets/assets/mock/**") }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

@@ -8,9 +8,13 @@ import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/settings/data/datasources/settings_remote_data_source.dart';
 import 'package:englizia/features/settings/data/models/effective_settings_model.dart';
+import 'package:englizia/features/settings/data/models/reminder_rules_model.dart';
+import 'package:englizia/features/settings/data/models/sign_in_ways_model.dart';
 import 'package:englizia/features/settings/data/models/support_links_model.dart';
 import 'package:englizia/features/settings/data/models/version_policy_model.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
+import 'package:englizia/features/settings/domain/entities/reminder_rules.dart';
+import 'package:englizia/features/settings/domain/entities/sign_in_ways.dart';
 import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
 import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
@@ -71,6 +75,25 @@ final class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<Result<SupportLinks>> getSupportLinks() =>
       guard(() async => SupportLinksModel.fromJson(await _systemConfig()));
+
+  @override
+  Future<Result<ReminderRules>> getReminderRules() =>
+      guard(() async => ReminderRulesModel.fromJson(await _systemConfig()));
+
+  @override
+  Future<Result<Duration>> getDownloadPeriod() => guard(() async {
+    final days = (await _systemConfig()).readInt('videoDownloadDays');
+    if (days == null || days <= 0) {
+      throw const FormatException('No videoDownloadDays');
+    }
+    return Duration(days: days);
+  });
+
+  @override
+  Future<Result<SignInWays>> getSignInWays({bool fresh = false}) {
+    if (fresh) _config = null;
+    return guard(() async => SignInWaysModel.fromJson(await _systemConfig()));
+  }
 
   Future<void> _keep(VersionPolicy policy) async {
     try {

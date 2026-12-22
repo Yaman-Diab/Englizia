@@ -858,6 +858,33 @@ void main() {
       expect(find.byType(StoneCard), findsNothing);
     });
 
+    testWidgets('Back closes an open card, and only then leaves', (
+      tester,
+    ) async {
+      await pumpHome(tester, _home(), size: _design);
+      bool leaves() => tester
+          .widgetList<PopScope<Object?>>(
+            find.ancestor(
+              of: find.byType(HomeMap),
+              matching: find.byWidgetPredicate((w) => w is PopScope),
+            ),
+          )
+          .every((scope) => scope.canPop);
+      expect(leaves(), isTrue);
+
+      final done = find.byWidgetPredicate(
+        (w) => w is Stone && w.state == StoneState.done,
+      );
+      await tester.tap(done.at(1));
+      await _steps(tester, const Duration(milliseconds: 300));
+      expect(leaves(), isFalse);
+      await tester.binding.handlePopRoute();
+      await _steps(tester, const Duration(milliseconds: 300));
+
+      expect(find.byType(StoneCard), findsNothing);
+      expect(leaves(), isTrue);
+    });
+
     testWidgets('«تابع» opens today\'s lesson', (tester) async {
       final actions = RecordedActions();
       final home = _home();

@@ -36,7 +36,6 @@ final class BankWord extends Equatable {
     required this.dueAt,
     this.sentence = '',
     this.sentenceArabic = '',
-    this.unitId,
     this.kind,
     this.note,
     this.highlighted = const {},
@@ -64,9 +63,6 @@ final class BankWord extends Equatable {
   /// The lesson's sentence with it; a kids' word has none.
   final String sentence;
   final String sentenceArabic;
-
-  /// The unit it came from, which kids filter by.
-  final String? unitId;
 
   /// The places in [sentence], split by spaces, that are the word.
   final Set<int> highlighted;
@@ -102,7 +98,6 @@ final class BankWord extends Equatable {
     note: note,
     sentence: sentence,
     sentenceArabic: sentenceArabic,
-    unitId: unitId,
     highlighted: highlighted,
     imageUrl: imageUrl,
     audioUrl: audioUrl,
@@ -138,13 +133,13 @@ final class BankWord extends Equatable {
     moment,
     box,
     dueAt,
-    unitId,
   ];
 }
 
-/// A unit the words came from, shown to kids by its picture.
-final class BankUnit extends Equatable {
-  const BankUnit({required this.id, required this.title, this.imageUrl});
+/// A lesson the words came from, which a child filters them by (N-27): its
+/// name, and its first word's picture.
+final class BankLesson extends Equatable {
+  const BankLesson({required this.id, required this.title, this.imageUrl});
 
   final String id;
   final String title;
@@ -176,7 +171,6 @@ final class WordBank extends Equatable {
     this.sessionSize,
     this.conceptsDue,
     this.savedSentences = 0,
-    this.units = const [],
     this.kidsVoice = const KidWordsVoice(),
     this.kids = false,
   });
@@ -186,9 +180,35 @@ final class WordBank extends Equatable {
   /// A child's bank: the words of the kids' tracks alone.
   final bool kids;
 
-  /// Kids mode: the units to filter by.
-  final List<BankUnit> units;
   final KidWordsVoice kidsVoice;
+
+  /// Kids mode: the lessons its words came from, to filter by, in the order
+  /// they were done. The bank lists the newest first, so it is read from its
+  /// end; each shows its first word's picture, as the bank lists them.
+  List<BankLesson> get lessons {
+    final firsts = <String, BankWord>{};
+    for (final word in words) {
+      final id = word.sourceLessonId;
+      if (id == null) continue;
+      final first = firsts[id];
+      if (first == null || (first.imageUrl == null && word.imageUrl != null)) {
+        firsts[id] = word;
+      }
+    }
+    final ids = <String>[];
+    for (final word in words.reversed) {
+      final id = word.sourceLessonId;
+      if (id != null && !ids.contains(id)) ids.add(id);
+    }
+    return [
+      for (final id in ids)
+        BankLesson(
+          id: id,
+          title: firsts[id]!.lessonTitle ?? '',
+          imageUrl: firsts[id]!.imageUrl,
+        ),
+    ];
+  }
 
   /// The most cards a review takes; none when it takes every card due, as
   /// the server's bank has it.
@@ -209,7 +229,6 @@ final class WordBank extends Equatable {
     sessionSize: sessionSize,
     conceptsDue: conceptsDue != null ? conceptsDue() : this.conceptsDue,
     savedSentences: savedSentences,
-    units: units,
     kidsVoice: kidsVoice,
     kids: kids ?? this.kids,
   );
@@ -220,7 +239,6 @@ final class WordBank extends Equatable {
     sessionSize,
     conceptsDue,
     savedSentences,
-    units,
     kidsVoice,
     kids,
   ];

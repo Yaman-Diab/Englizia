@@ -8,9 +8,9 @@ import 'package:flutter/widgets.dart';
 /// Plays [sound] from a widget, at the place it belongs (ADR 9): one line,
 /// never waited on, and nothing where no player is registered (a widget's
 /// own test). Cubits take a [SoundPlayer] instead.
-void playSound(AppSound sound) {
+void playSound(AppSound sound, {int step = 0}) {
   if (!sl.isRegistered<SoundPlayer>()) return;
-  unawaited(sl<SoundPlayer>().play(sound));
+  unawaited(sl<SoundPlayer>().play(sound, step: step));
 }
 
 /// Plays [sound] once, as [child] first shows: a card that the next open

@@ -1,6 +1,8 @@
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
+import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
+import 'package:englizia/features/account/presentation/email_code/email_code_sender.dart';
 import 'package:equatable/equatable.dart';
 
 /// The form's fields, in focus order.
@@ -8,6 +10,7 @@ enum SignUpField { name, email, password }
 
 final class SignUpState extends Equatable {
   const SignUpState({
+    this.byCode = false,
     this.name = '',
     this.email = '',
     this.password = '',
@@ -18,7 +21,14 @@ final class SignUpState extends Equatable {
     this.session,
     this.emailTaken = false,
     this.failure,
+    this.codeSent,
+    this.codeOpens = 0,
+    this.emailRefusal,
   });
+
+  /// The account is made with a code sent to the email, with no password
+  /// (N-33): the panel has the code by email on.
+  final bool byCode;
 
   final String name;
   final String email;
@@ -48,8 +58,22 @@ final class SignUpState extends Equatable {
   /// Why the last send failed (connection, server), shown with a retry.
   final Failure? failure;
 
+  /// The code just sent to [email], for «أدخل الرمز», opened each time
+  /// [codeOpens] grows.
+  final EmailCodeSent? codeSent;
+  final int codeOpens;
+
+  /// Why the email can't take a code; null once edited.
+  final EmailRefusal? emailRefusal;
+
+  /// The form's fields: no password for a code.
+  List<SignUpField> get fields =>
+      byCode ? const [SignUpField.name, SignUpField.email] : SignUpField.values;
+
   bool get filled =>
-      name.trim().isNotEmpty && email.trim().isNotEmpty && password.isNotEmpty;
+      name.trim().isNotEmpty &&
+      email.trim().isNotEmpty &&
+      (byCode || password.isNotEmpty);
 
   bool get canSubmit => filled && !sending;
 
@@ -59,13 +83,15 @@ final class SignUpState extends Equatable {
       SignUpField.name,
     if (!AccountRules.isEmail(email) || refused.contains(SignUpField.email))
       SignUpField.email,
-    if (!AccountRules.isPassword(password) ||
-        refused.contains(SignUpField.password))
+    if (!byCode &&
+        (!AccountRules.isPassword(password) ||
+            refused.contains(SignUpField.password)))
       SignUpField.password,
   ];
 
   /// Whether [field] shows its error now.
   bool showsError(SignUpField field) =>
+      field == SignUpField.email && emailRefusal != null ||
       refused.contains(field) ||
       checked.contains(field) &&
           valueOf(field).isNotEmpty &&
@@ -81,6 +107,7 @@ final class SignUpState extends Equatable {
       NewAccount(name: name, email: email, password: password);
 
   SignUpState copyWith({
+    bool? byCode,
     String? name,
     String? email,
     String? password,
@@ -91,7 +118,11 @@ final class SignUpState extends Equatable {
     AuthTokens? session,
     bool? emailTaken,
     Failure? Function()? failure,
+    EmailCodeSent? codeSent,
+    int? codeOpens,
+    EmailRefusal? Function()? emailRefusal,
   }) => SignUpState(
+    byCode: byCode ?? this.byCode,
     name: name ?? this.name,
     email: email ?? this.email,
     password: password ?? this.password,
@@ -102,10 +133,14 @@ final class SignUpState extends Equatable {
     session: session ?? this.session,
     emailTaken: emailTaken ?? this.emailTaken,
     failure: failure != null ? failure() : this.failure,
+    codeSent: codeSent ?? this.codeSent,
+    codeOpens: codeOpens ?? this.codeOpens,
+    emailRefusal: emailRefusal != null ? emailRefusal() : this.emailRefusal,
   );
 
   @override
   List<Object?> get props => [
+    byCode,
     name,
     email,
     password,
@@ -116,5 +151,8 @@ final class SignUpState extends Equatable {
     session,
     emailTaken,
     failure,
+    codeSent,
+    codeOpens,
+    emailRefusal,
   ];
 }

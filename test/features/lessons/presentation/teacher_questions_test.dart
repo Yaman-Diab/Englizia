@@ -17,12 +17,14 @@ LessonQuestions _lesson({
   AskBlock? block,
   DateTime? bannedUntil,
   int maxLength = 500,
+  int? leftToday,
   int unread = 0,
   List<TeacherQuestion> items = const [],
 }) => LessonQuestions(
   maxLength: maxLength,
   block: block,
   bannedUntil: bannedUntil,
+  leftToday: leftToday,
   unread: unread,
   items: items,
 );
@@ -246,19 +248,71 @@ void main() {
       expect(find.text('lesson_q_role_teacher'.tr()), findsOneWidget);
     });
 
-    testWidgets('not answered yet says so, and a hidden one says that', (
-      tester,
-    ) async {
+    testWidgets('each says how it stands in words, and a hidden one why it '
+        'takes no more', (tester) async {
       questions.lesson = _lesson(
         items: [
           askedQuestion(),
-          askedQuestion(id: 'q2', status: QuestionStatus.hidden),
+          askedQuestion(id: 'q2', replies: [teacherReply()]),
+          askedQuestion(id: 'q3', status: QuestionStatus.hidden),
+        ],
+      );
+      await pump(tester);
+      await openAll(tester, 'lesson_q_ask'.tr());
+
+      Finder inSheet(String text) => find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text(text),
+      );
+      expect(inSheet('lesson_q_waiting'.tr()), findsOneWidget);
+      expect(inSheet('my_questions_answered'.tr()), findsOneWidget);
+      expect(inSheet('my_questions_hidden'.tr()), findsOneWidget);
+      expect(inSheet('lesson_q_hidden'.tr()), findsOneWidget);
+    });
+
+    testWidgets('«اسأل المدرس» counts the new replies', (tester) async {
+      final handle = tester.ensureSemantics();
+      // The server's count of new replies, apart from the questions'.
+      questions.lesson = _lesson(
+        unread: 3,
+        items: [
+          askedQuestion(replies: [teacherReply()], unread: true),
+          askedQuestion(id: 'q2', replies: [teacherReply()], unread: true),
         ],
       );
       await pump(tester);
 
-      expect(find.text('lesson_q_waiting'.tr()), findsOneWidget);
-      expect(find.text('lesson_q_hidden'.tr()), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('lesson_q_ask_unread'.plural(3)),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the field says how many questions the day still takes', (
+      tester,
+    ) async {
+      questions.lesson = const LessonQuestions(maxLength: 500, leftToday: 9);
+      await pump(tester);
+      await openAll(tester, 'lesson_q_ask'.tr());
+
+      expect(find.text('بقي لك 9 أسئلة اليوم'), findsOneWidget);
+    });
+
+    testWidgets('a follow-up is offered under an answered question alone', (
+      tester,
+    ) async {
+      questions.lesson = _lesson(
+        items: [
+          askedQuestion(canFollowUp: true),
+          askedQuestion(id: 'q2', replies: [teacherReply()], canFollowUp: true),
+        ],
+      );
+      await pump(tester);
+      await openAll(tester, 'lesson_q_ask'.tr());
+
+      expect(find.text('lesson_q_follow_up'.tr()), findsOneWidget);
     });
 
     testWidgets('only the latest of a long thread shows here', (tester) async {
@@ -279,7 +333,7 @@ void main() {
       expect(find.text('the second answer'), findsOneWidget);
       expect(find.text('lesson_q_new_reply'.tr()), findsOneWidget);
 
-      await openAll(tester, 'lesson_q_all'.tr());
+      await openAll(tester, 'lesson_q_ask'.tr());
       expect(find.text('the first answer'), findsOneWidget);
     });
 
@@ -324,7 +378,7 @@ void main() {
     ) async {
       questions.lesson = _lesson(items: [answered]);
       await pump(tester);
-      await openAll(tester, 'lesson_q_all'.tr());
+      await openAll(tester, 'lesson_q_ask'.tr());
 
       await tester.tap(find.text('lesson_q_follow_up'.tr()));
       await tester.pump();
@@ -340,7 +394,7 @@ void main() {
     testWidgets('a follow-up can be let go for a new question', (tester) async {
       questions.lesson = _lesson(items: [answered]);
       await pump(tester);
-      await openAll(tester, 'lesson_q_all'.tr());
+      await openAll(tester, 'lesson_q_ask'.tr());
 
       await tester.tap(find.text('lesson_q_follow_up'.tr()));
       await tester.pump();
@@ -355,7 +409,7 @@ void main() {
     ) async {
       questions.lesson = _lesson(block: AskBlock.dailyLimit, items: [answered]);
       await pump(tester);
-      await openAll(tester, 'lesson_q_all'.tr());
+      await openAll(tester, 'lesson_q_ask'.tr());
 
       expect(find.text('lesson_q_daily_limit'.tr()), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
@@ -373,7 +427,7 @@ void main() {
         items: [answered],
       );
       await pump(tester);
-      await openAll(tester, 'lesson_q_all'.tr());
+      await openAll(tester, 'lesson_q_ask'.tr());
 
       expect(
         find.text(
@@ -392,9 +446,8 @@ void main() {
       questions.lesson = _lesson(block: AskBlock.account);
       await pump(tester, onCreateAccount: () => pressed++);
 
-      expect(find.text('lesson_q_account'.tr()), findsOneWidget);
       expect(find.text('lesson_q_ask'.tr()), findsNothing);
-      await tester.tap(find.text('me_create_account'.tr()));
+      await tester.tap(find.text('lesson_q_account'.tr()));
 
       expect(pressed, 1);
     });
@@ -411,9 +464,8 @@ void main() {
       }
     });
 
-    testWidgets('turned off since, what was asked stays to read', (
-      tester,
-    ) async {
+    testWidgets('turned off since, the section goes, questions asked or not '
+        '(they stay in «أسئلتي للمدرس»)', (tester) async {
       questions.lesson = _lesson(
         block: AskBlock.unavailable,
         items: [
@@ -421,10 +473,9 @@ void main() {
         ],
       );
       await pump(tester);
-      expect(find.text('the answer'), findsOneWidget);
 
-      await openAll(tester, 'lesson_q_all'.tr());
-      expect(find.text('lesson_q_unavailable'.tr()), findsOneWidget);
+      expect(find.text('lesson_q_title'.tr()), findsNothing);
+      expect(find.text('the answer'), findsNothing);
     });
 
     testWidgets('they couldn’t be read: it says so, and tries again', (
@@ -470,13 +521,14 @@ void main() {
         themeMode: layout.themeMode,
       );
       expect(tester.takeException(), isNull);
-      await openAll(tester, 'lesson_q_all'.tr());
+      await openAll(tester, 'lesson_q_ask'.tr());
       expect(tester.takeException(), isNull);
     });
 
     testLayouts('a follow-up with a full field fits', (tester, layout) async {
       questions.lesson = _lesson(
         maxLength: 20,
+        leftToday: 9,
         items: [
           askedQuestion(
             text: 'a question long enough to be cut on one line here',
@@ -491,7 +543,9 @@ void main() {
         size: layout.size,
         themeMode: layout.themeMode,
       );
-      await openAll(tester, 'lesson_q_all'.tr());
+      await openAll(tester, 'lesson_q_ask'.tr());
+      expect(find.text('lesson_q_left_today'.plural(9)), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await tester.tap(find.text('lesson_q_follow_up'.tr()));
       await tester.pump();
       await tester.enterText(find.byType(TextField), 'word ' * 12);

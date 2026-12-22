@@ -27,6 +27,8 @@ ValueChanged<OutgoingMessage>? _resend(
 /// The learner's own questions on the lesson, under the video. The design had the
 /// class's questions here; the owner made them private (ADR 14), so the title and
 /// the words say whose they are, and there are no other learners to report or block.
+/// None where the track's questions are off, whatever was asked before: it
+/// stays in «أسئلتي للمدرس».
 class TeacherQuestionsSection extends StatelessWidget {
   const TeacherQuestionsSection({
     required this.videoPosition,
@@ -46,12 +48,10 @@ class TeacherQuestionsSection extends StatelessWidget {
 
   bool _hidden(TeacherQuestionsState state) {
     if (state.questions == null) return state.load != LoadStatus.failure;
-    if (state.count > 0) return false;
-    return switch (state.block) {
-      AskBlock.unavailable => true,
-      AskBlock.account => onCreateAccount == null,
-      _ => false,
-    };
+    if (state.block == AskBlock.unavailable) return true;
+    return state.count == 0 &&
+        state.block == AskBlock.account &&
+        onCreateAccount == null;
   }
 
   @override
@@ -124,28 +124,83 @@ class TeacherQuestionsSection extends StatelessWidget {
                 action: 'common_retry'.tr(),
                 onPressed: context.read<TeacherQuestionsCubit>().load,
               )
-            else if (count == 0 && block != null)
-              _Line(
-                text: askBlockText(context, block, questions.bannedUntil),
-                action: 'me_create_account'.tr(),
-                onPressed: block == AskBlock.account ? onCreateAccount : null,
-              )
-            else
+            else if (count == 0 && block == AskBlock.account)
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
+                  onPressed: onCreateAccount,
+                  child: Text('lesson_q_account'.tr()),
+                ),
+              )
+            else if (count == 0 && block != null)
+              _Line(text: askBlockText(context, block, questions.bannedUntil))
+            else
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _AskButton(
+                  unread: questions.unread,
                   onPressed: () => showTeacherQuestions(
                     context,
                     videoPosition: videoPosition,
-                  ),
-                  child: Text(
-                    count == 0 ? 'lesson_q_ask'.tr() : 'lesson_q_all'.tr(),
                   ),
                 ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+/// «اسأل المدرس», which opens every question and the field, with how many
+/// replies are new.
+class _AskButton extends StatelessWidget {
+  const _AskButton({required this.unread, required this.onPressed});
+
+  final int unread;
+  final VoidCallback onPressed;
+
+  static const _badge = 20.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      label: unread > 0
+          ? 'lesson_q_ask_unread'.plural(unread)
+          : 'lesson_q_ask'.tr(),
+      excludeSemantics: true,
+      child: TextButton(
+        onPressed: onPressed,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('lesson_q_ask'.tr()),
+            if (unread > 0) ...[
+              const SizedBox(width: AppSpacing.xs),
+              Container(
+                height: _badge,
+                constraints: const BoxConstraints(minWidth: _badge),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.xxs,
+                ),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.info.surface,
+                  borderRadius: BorderRadius.circular(_badge / 2),
+                ),
+                child: Text(
+                  '$unread',
+                  style: context.texts.captionStrong.copyWith(
+                    color: colors.info.text,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -260,8 +315,10 @@ class _QuestionsSheetState extends State<_QuestionsSheet> {
     );
   }
 
-  /// The server takes one more message on [question] now.
+  /// The server takes one more message on [question] now: «اكتب متابعة»
+  /// is under an answered question alone.
   bool _open(TeacherQuestionsState state, TeacherQuestion question) =>
+      question.status == QuestionStatus.answered &&
       question.canFollowUp &&
       (state.block == null || state.block == AskBlock.dailyLimit) &&
       state.followUpsOf(question.id).isEmpty;
@@ -431,6 +488,20 @@ class _QuestionsSheetState extends State<_QuestionsSheet> {
                       _Following(
                         question: followed,
                         onCancel: () => _follow(null),
+                      )
+                    // A follow-up doesn't count against the day.
+                    else if (questions.leftToday case final left?)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: AppSpacing.lg,
+                          bottom: AppSpacing.xs,
+                        ),
+                        child: Text(
+                          'lesson_q_left_today'.plural(left),
+                          style: context.texts.caption.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
                       ),
                     _Field(
                       controller: _draft,

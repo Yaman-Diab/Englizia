@@ -1,0 +1,55 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "status": "ready",
+    "explanation": {
+      "id": "01a28308-3105-77bc-9411-1ffc85b4cc88",
+      "yours": [
+        {
+          "text": "I",
+          "wrong": false
+        },
+        {
+          "text": "is",
+          "wrong": true
+        },
+        {
+          "text": "from",
+          "wrong": false
+        },
+        {
+          "text": "Syria",
+          "wrong": false
+        }
+      ],
+      "right": [
+        {
+          "text": "I",
+          "fixed": false
+        },
+        {
+          "text": "am",
+          "fixed": true
+        },
+        {
+          "text": "from",
+          "fixed": false
+        },
+        {
+          "text": "Syria",
+          "fixed": false
+        }
+      ],
+      "whyAr": "مع I نستخدم am وليس is. لذلك نقول: I am from Syria.",
+      "example": {
+        "en": "I am happy.",
+        "ar": "أنا سعيد."
+      },
+      "helpful": null
+    },
+    "left": 8
+  },
+  "error": null,
+  "traceId": "503941821b27ba8706e165266a65f0a2"
+}

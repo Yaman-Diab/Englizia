@@ -63,7 +63,7 @@ void main() {
       final home = mockHome(now: _now);
       expect(home.learner.name, 'أحمد');
       expect(home.learner.lessonsDone, 14);
-      expect(home.learner.signIn, SignInMethod.email);
+      expect(home.learner.signIn, SignInMethod.password);
       expect(home.enrollment.id, 'enr_general');
       expect(home.enrollment.audience, TrackAudience.self);
       expect(home.enrollment.levelLabel, HomeLevelLabel.level);
@@ -139,7 +139,7 @@ void main() {
       expect(home.kids, isTrue);
       expect(home.learner.stars, 14);
       expect(home.learner.firstName, 'ليان');
-      expect(home.units.map((u) => u.stars), [5, 4, 2, 0, 0, 0, 0, 0]);
+      expect(home.units.map((u) => u.starHalves), [10, 7, 4, 0, 0, 0, 0, 0]);
       expect(home.units[2].titleEn, 'Colors');
       expect(home.units[2].titleAudioUrl, isNotNull);
       final lessons = home.currentUnit!.lessons;

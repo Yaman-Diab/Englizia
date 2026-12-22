@@ -29,7 +29,9 @@ import '../../../helpers/fake_settings_repository.dart';
 
 /// The contract's example response: the same file mock mode serves.
 final exampleBody =
-    jsonDecode(File(SettingsFakeDataSource.asset).readAsStringSync())
+    jsonDecode(
+          File(SettingsRemoteDataSourceImpl.bundledAsset).readAsStringSync(),
+        )
         as Map<String, Object?>;
 
 class _DiskBundle extends CachingAssetBundle {
@@ -155,42 +157,6 @@ void main() {
     );
   });
 
-  test('the limits for downloads, every one from the panel', () {
-    expect(
-      EffectiveSettingsModel.fromJson(example()).entity.downloads,
-      const DownloadLimits(
-        maxBytes: 1024 * 1024 * 1024,
-        maxLessons: 40,
-        validFor: Duration(days: 30),
-        minFreeBytes: 300 * 1024 * 1024,
-        keepDoneFor: Duration(days: 14),
-      ),
-    );
-  });
-
-  test('downloads are off unless the panel gives every limit', () {
-    DownloadLimits? limits(Map<String, Object?>? downloads) =>
-        EffectiveSettingsModel.fromJson({
-          ...example(),
-          'downloads': downloads,
-        }).entity.downloads;
-    const whole = {
-      'enabled': true,
-      'maxMegabytes': 10,
-      'maxLessons': 2,
-      'validDays': 7,
-      'minFreeMegabytes': 0,
-    };
-
-    expect(limits(null), isNull);
-    expect(limits({...whole, 'enabled': false}), isNull);
-    expect(limits({...whole}..remove('validDays')), isNull);
-    expect(limits({...whole, 'maxLessons': 0}), isNull);
-    // No while for completed lessons: they are kept.
-    expect(limits(whole)?.keepDoneFor, isNull);
-    expect(limits(whole)?.minFreeBytes, 0);
-  });
-
   test('incomplete settings are rejected', () {
     expect(
       () => EffectiveSettingsModel.fromJson(
@@ -248,13 +214,6 @@ void main() {
       expect(settings.entity.challenge, testSettings.challenge);
       expect(settings.entity.reminder, testSettings.reminder);
       expect(settings.entity.dailyGoal.defaultMinutes, 10);
-    });
-
-    test('and no downloads: the bundled file turns them on for the mock, '
-        'and the server has no call for a lesson\u2019s files', () async {
-      final settings = await source().getSettings();
-
-      expect(settings.entity.downloads, isNull);
     });
 
     test('their goals are those system/config offers', () async {

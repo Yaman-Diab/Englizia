@@ -34,8 +34,6 @@ String downloadSize(int bytes) {
 String downloadProblemText(DownloadProblem problem) => switch (problem) {
   DownloadProblem.network => 'downloads_problem_network'.tr(),
   DownloadProblem.waitingForWifi => 'downloads_problem_wifi'.tr(),
-  DownloadProblem.overLimit => 'downloads_problem_over_limit'.tr(),
-  DownloadProblem.tooManyLessons => 'downloads_problem_too_many'.tr(),
   DownloadProblem.noRoom => 'downloads_problem_no_room'.tr(),
   DownloadProblem.refused => 'downloads_problem_refused'.tr(),
   DownloadProblem.unsupported => 'downloads_problem_unsupported'.tr(),

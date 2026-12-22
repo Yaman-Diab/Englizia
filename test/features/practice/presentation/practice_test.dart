@@ -132,7 +132,6 @@ void main() {
                 onReview: () async => onReview?.call(),
                 onWords: () async => onWords?.call(),
                 onConcepts: () async {},
-                onSentences: () {},
               ),
             ),
           ),
@@ -155,7 +154,8 @@ void main() {
       expect(said('practice_due'.plural(9)), findsOneWidget);
       expect(find.byType(StrengthChart), findsOneWidget);
       expect(said('practice_concepts'.plural(3)), findsOneWidget);
-      expect(said('practice_sentences'.plural(9)), findsOneWidget);
+      // No server keeps sentences yet: nothing leads to them.
+      expect(said('practice_sentences_title'.tr()), findsNothing);
       expect(
         find.bySemanticsLabel(
           'tab_with_badge'.tr(

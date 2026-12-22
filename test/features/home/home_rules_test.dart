@@ -238,6 +238,28 @@ void main() {
       expect(HomeRules.atRisk(risk, DateTime(2026, 11, 5, 23, 30)), isTrue);
       expect(HomeRules.atRisk(risk, DateTime(2026, 11, 6, 0, 30)), isFalse);
     });
+
+    test('the panel\'s hours before the day ends decide when it starts', () {
+      final risk = _home(HomeMockScenario.atRisk);
+      final two = risk.copyWith(streakRiskHours: 2);
+      expect(HomeRules.atRisk(two, DateTime(2026, 11, 5, 21, 59)), isFalse);
+      expect(HomeRules.atRisk(two, DateTime(2026, 11, 5, 22)), isTrue);
+      expect(
+        HomeRules.atRisk(
+          risk.copyWith(streakRiskHours: 0),
+          DateTime(2026, 11, 5, 23, 59),
+        ),
+        isFalse,
+        reason: 'none before midnight',
+      );
+      expect(
+        HomeRules.atRisk(
+          risk.copyWith(streakRiskHours: 24),
+          DateTime(2026, 11, 5, 9),
+        ),
+        isTrue,
+      );
+    });
   });
 
   group('the islands', () {

@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
@@ -29,7 +30,6 @@ class UnitPage extends StatefulWidget {
     this.onGone,
     this.lessonTrailing,
     this.aboveLessons,
-    this.onShown,
     super.key,
   });
 
@@ -50,9 +50,6 @@ class UnitPage extends StatefulWidget {
   final Widget? Function(UnitPlan plan, UnitLesson lesson)? lessonTrailing;
   final Widget? Function(UnitPlan plan)? aboveLessons;
 
-  /// Each time the unit comes from the server.
-  final ValueChanged<UnitPlan>? onShown;
-
   @override
   State<UnitPage> createState() => _UnitPageState();
 }
@@ -69,20 +66,12 @@ class _UnitPageState extends State<UnitPage> {
   String? _arrived;
 
   /// What the listener last acted on, as it hears of two things.
-  UnitPlan? _shown;
   String? _settling;
 
   @override
   void initState() {
     super.initState();
     _settling = _cubit.state.settling;
-    // A unit kept from before is there before anything listens.
-    if (_cubit.state.plan case final plan?) {
-      _shown = plan;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.onShown?.call(plan);
-      });
-    }
   }
 
   /// Where the current lesson stays once scrolled to: under the cover's edge.
@@ -188,14 +177,9 @@ class _UnitPageState extends State<UnitPage> {
       child: BlocConsumer<UnitCubit, UnitState>(
         listenWhen: (previous, current) =>
             previous.settling != current.settling ||
-            previous.plan != current.plan ||
             previous.gone != current.gone,
         listener: (context, state) {
           if (state.gone) return _leave();
-          if (state.plan case final plan? when plan != _shown) {
-            _shown = plan;
-            widget.onShown?.call(plan);
-          }
           if (state.settling != _settling) {
             _settling = state.settling;
             _onSettling(context, state);
@@ -311,7 +295,7 @@ class _UnitPageState extends State<UnitPage> {
                 ),
               ),
               UnitTopBar(
-                title: plan.title,
+                title: contentText(plan.title),
                 scroll: _scroll,
                 onBack: widget.onBack,
               ),
@@ -347,7 +331,9 @@ class _UnitPageState extends State<UnitPage> {
     final next = plan.next;
     return UnitBanner.done(
       message: 'unit_done'.tr(args: ['${plan.number}']),
-      action: next == null ? null : 'unit_next'.tr(args: [next.title]),
+      action: next == null
+          ? null
+          : 'unit_next'.tr(args: [contentText(next.title)]),
       onAction: next == null ? null : () => widget.onUnit(next),
     );
   }

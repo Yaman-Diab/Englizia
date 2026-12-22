@@ -34,27 +34,55 @@ final class ContentReports {
   /// The day's limit reached: none is tried before it ends.
   ({DateTime until, ApiException error})? _limit;
 
+  /// The reports the learner waits on, by id, with what became of each.
+  final _awaited = <String, ReportOutcome?>{};
+
+  bool get _limited => switch (_limit) {
+    (:final until, error: _)? => _now().isBefore(until),
+    null => false,
+  };
+
   /// The server takes no report from a trial account, so it is offered none.
   bool get allowed => !_isTrial();
 
-  /// [questionId] is its version's id, and [answer] the learner's in the
-  /// server's terms (`serverAnswerOf`).
-  Future<void> add({
+  /// Keeps the report and sends it at once, after any waiting before it.
+  /// One made at the day's limit isn't kept: the learner is told to send it
+  /// tomorrow. [questionId] is its version's id, and [answer] the learner's
+  /// in the server's terms (`serverAnswerOf`).
+  Future<ReportOutcome> add({
     required String questionId,
     required ProblemReason reason,
     required Map<String, Object?> answer,
     String? lessonVersionId,
     String? conceptId,
-  }) => _queue.add(
-    contentReportToJson(
-      reportId: SettingsStorageService.randomId(),
-      questionId: questionId,
-      reason: reason,
-      answer: answer,
-      lessonVersionId: lessonVersionId,
-      conceptId: conceptId,
-    ),
-  );
+  }) async {
+    if (_limited) return ReportOutcome.limited;
+    final id = SettingsStorageService.randomId();
+    _awaited[id] = null;
+    try {
+      await _queue.add(
+        contentReportToJson(
+          reportId: id,
+          questionId: questionId,
+          reason: reason,
+          answer: answer,
+          lessonVersionId: lessonVersionId,
+          conceptId: conceptId,
+        ),
+      );
+      await _queue.flush();
+      if (_awaited[id] case final outcome?) return outcome;
+      if (_limited) {
+        await _queue.remove((entry) => entry[_idKey] == id);
+        return ReportOutcome.limited;
+      }
+      return ReportOutcome.waiting;
+    } finally {
+      _awaited.remove(id);
+    }
+  }
+
+  static const _idKey = 'clientReportId';
 
   /// Sends what is waiting. Never fails.
   Future<void> sendPending() => _queue.flush();
@@ -67,12 +95,22 @@ final class ContentReports {
       if (_now().isBefore(until)) throw error;
       _limit = null;
     }
+    final id = request[_idKey];
+    void settle(ReportOutcome outcome) {
+      if (_awaited.containsKey(id)) _awaited[id as String] = outcome;
+    }
+
     try {
       await _remote.send(request);
+      settle(ReportOutcome.sent);
     } on ApiException catch (error, stackTrace) {
       if (error.code == ApiErrorCodes.contentReportNotAllowed) {
         AppLogger.error(error, stackTrace, 'A report not taken, and dropped');
+        settle(ReportOutcome.refused);
         return;
+      }
+      if (SendQueue.refused.contains(error.statusCode)) {
+        settle(ReportOutcome.refused);
       }
       final wait = error.retryAfter;
       if (error.statusCode == ApiStatusCodes.tooManyRequests && wait != null) {

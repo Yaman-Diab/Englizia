@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
@@ -204,7 +205,10 @@ class _Unit extends StatelessWidget {
             header: true,
             child: Text(
               'lesson_done_unit_title'.tr(
-                namedArgs: {'unit': '${unit.number}', 'title': unit.title},
+                namedArgs: {
+                  'unit': '${unit.number}',
+                  'title': contentText(unit.title),
+                },
               ),
               style: texts.captionStrong.copyWith(
                 color: context.colors.textSecondary,
@@ -265,7 +269,10 @@ class _ScenarioRow extends StatelessWidget {
         enabled: enabled,
         label: unlock != null
             ? 'talk_locked'.tr(
-                namedArgs: {'title': scenario.title, 'unit': '$unlock'},
+                namedArgs: {
+                  'title': contentText(scenario.title),
+                  'unit': '$unlock',
+                },
               )
             : null,
         child: PressScale(
@@ -322,7 +329,7 @@ class _ScenarioRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            scenario.title,
+                            contentText(scenario.title),
                             style: texts.bodyStrong.copyWith(
                               color: colors.textPrimary,
                               fontSize: texts.body.fontSize! * .94,

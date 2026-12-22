@@ -36,26 +36,58 @@ void main() {
   }
 
   group('the bank', () {
-    test('a child\'s words: pictures by unit, with no sentence', () {
+    test('a child\'s words: pictures by lesson, with no sentence', () {
       final bank = mockKidBank(today);
 
       expect(bank.words, hasLength(24));
-      expect(bank.units.map((u) => u.id), ['colors', 'animals', 'food']);
+      // The newest lesson's words come first; its chips, the oldest first.
+      expect(bank.lessons.map((l) => (l.title, l.imageUrl?.split('/').last)), [
+        ('الألوان', 'red.svg'),
+        ('الحيوانات', 'cat.svg'),
+        ('الطعام', 'apple.svg'),
+      ]);
       final cat = bank.words.firstWhere((w) => w.word == 'cat');
-      expect(cat.unitId, 'animals');
+      expect(cat.sourceLessonId, 'les_kid_animals');
       expect(cat.sentence, isEmpty);
       expect(cat.imageUrl, isNotNull);
       expect(bank.kidsVoice.empty, isNotNull);
     });
 
-    test('kept on the phone with its units and voice', () {
+    test('kept on the phone with its lessons and voice', () {
       final bank = mockKidBank(today);
 
       final again = WordBankModel(WordBankModel.fromEntity(bank)).toEntity();
 
-      expect(again.units, bank.units);
+      expect(again.lessons, bank.lessons);
       expect(again.kidsVoice, bank.kidsVoice);
-      expect(again.words.first.unitId, bank.words.first.unitId);
+    });
+
+    test('a lesson\'s chip shows its first word that has a picture', () {
+      final day = DateTime(2026, 11, 3);
+      BankWord word(String id, String lesson, {String? image}) => BankWord(
+        id: id,
+        word: id,
+        arabic: '',
+        box: 1,
+        dueAt: day,
+        imageUrl: image,
+        sourceLessonId: lesson,
+        lessonTitle: 'lesson $lesson',
+      );
+      final bank = WordBank(
+        kids: true,
+        words: [
+          word('b1', 'b', image: 'b1.png'),
+          word('a1', 'a'),
+          word('a2', 'a', image: 'a2.png'),
+          word('a3', 'a', image: 'a3.png'),
+        ],
+      );
+
+      expect(bank.lessons, const [
+        BankLesson(id: 'a', title: 'lesson a', imageUrl: 'a2.png'),
+        BankLesson(id: 'b', title: 'lesson b', imageUrl: 'b1.png'),
+      ]);
     });
   });
 
@@ -66,15 +98,18 @@ void main() {
       return subject;
     }
 
-    test('says what the screen is, and filters by unit', () async {
+    test('says what the screen is, and filters by lesson', () async {
       final subject = cubit();
       await subject.start();
 
       expect(subject.state.load, LoadStatus.ready);
       expect(player.loaded.first, practice.bank!.kidsVoice.words);
-      subject.filter('food');
+      subject.filter('les_kid_food');
       expect(subject.state.shown, hasLength(8));
-      expect(subject.state.shown.every((w) => w.unitId == 'food'), isTrue);
+      expect(
+        subject.state.shown.every((w) => w.sourceLessonId == 'les_kid_food'),
+        isTrue,
+      );
       subject.filter(null);
       expect(subject.state.shown, hasLength(24));
     });
@@ -128,19 +163,38 @@ void main() {
       return subject;
     }
 
-    testWidgets('the count, the game, the units and the grid', (tester) async {
+    testWidgets('the count, the game, the lessons and the grid', (
+      tester,
+    ) async {
       final subject = await words(tester);
 
       expect(find.text('kid_words_count'.plural(24)), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('الحيوانات'));
       await tester.pump();
-      expect(subject.state.unit, 'animals');
+      expect(subject.state.lesson, 'les_kid_animals');
       expect(find.text('red'), findsNothing);
       expect(find.text('cat'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('kid_play_words'.tr()));
       await settle(tester);
       expect(played, 1);
+    });
+
+    testWidgets('«الكل» shows beside a single lesson, as the server\'s', (
+      tester,
+    ) async {
+      final bank = mockKidBank(today);
+      practice.bank = bank.copyWith(
+        words: [
+          for (final word in bank.words)
+            if (word.sourceLessonId == 'les_kid_food') word,
+        ],
+      );
+      await words(tester);
+
+      expect(find.bySemanticsLabel('kid_words_all'.tr()), findsOneWidget);
+      expect(find.bySemanticsLabel('الطعام'), findsOneWidget);
+      expect(find.bySemanticsLabel('الحيوانات'), findsNothing);
     });
 
     testWidgets('none yet: the guide and an empty box', (tester) async {

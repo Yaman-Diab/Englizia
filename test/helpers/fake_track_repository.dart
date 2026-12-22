@@ -1,6 +1,7 @@
 import 'package:englizia/core/l10n/localized_text.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
+import 'package:englizia/features/tracks/domain/entities/track_join.dart';
 import 'package:englizia/features/tracks/domain/entities/track_level.dart';
 import 'package:englizia/features/tracks/domain/entities/track_unit.dart';
 import 'package:englizia/features/tracks/domain/repositories/track_repository.dart';
@@ -60,5 +61,16 @@ class FakeTrackRepository implements TrackRepository {
   Future<Result<List<TrackUnit>>> getUnits(String? levelId) async {
     unitRequests.add(levelId);
     return units[(unitRequests.length - 1).clamp(0, units.length - 1)];
+  }
+
+  final joined = <TrackJoin>[];
+
+  /// What each join answers, in turn; the last repeats.
+  List<Result<void>> joinResults = const [Ok(null)];
+
+  @override
+  Future<Result<void>> joinTrack(TrackJoin request) async {
+    joined.add(request);
+    return joinResults[(joined.length - 1).clamp(0, joinResults.length - 1)];
   }
 }

@@ -69,6 +69,23 @@ class _Remote implements ProfileRemoteDataSource {
   Future<Map<String, Object?>> deleteAccount(
     Map<String, Object?> proof,
   ) async => const {};
+
+  @override
+  Future<Map<String, Object?>> linkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  ) async => const {};
+
+  @override
+  Future<Map<String, Object?>> unlinkSignInMethod(
+    String provider,
+    Map<String, Object?> request,
+  ) async => const {};
+
+  @override
+  Future<Map<String, Object?>> addPassword(
+    Map<String, Object?> request,
+  ) async => const {};
 }
 
 void main() {
@@ -95,7 +112,9 @@ void main() {
 
       final kid = mockProfile(kids: true, now: today);
       expect(kid.active?.audience, TrackAudience.child);
+      // A child's stars are its points; the server sends no `stars`.
       expect(kid.stars, 86);
+      expect(kid.stars, kid.points?.total);
     });
 
     test('a v0.1 profile: what the server leaves out isn\'t there', () {

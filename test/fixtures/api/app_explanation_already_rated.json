@@ -1,0 +1,10 @@
+{
+  "statusCode": 409,
+  "message": "This explanation was rated already.",
+  "data": null,
+  "error": {
+    "code": "explanation.already_rated",
+    "details": null
+  },
+  "traceId": "cd92c4411a5cc75be74bd5370c86b302"
+}

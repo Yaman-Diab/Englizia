@@ -10,6 +10,7 @@ import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_text_field.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
+import 'package:englizia/features/account/domain/entities/email_code.dart';
 import 'package:englizia/features/account/domain/entities/new_account.dart';
 import 'package:englizia/features/account/presentation/sign_up/cubit/sign_up_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_up/widgets/email_suggestions.dart';
@@ -25,9 +26,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// the form is sent, never while typing; a refused send shakes the wrong
 /// fields and focuses the first. An email with an account offers sign-in
 /// instead, and a failed connection keeps what was typed with a retry.
+/// Where the panel has the code by email on, there is no password: the
+/// name and email send a code (N-33, design batch 6).
 class SignUpPage extends StatefulWidget {
   const SignUpPage({
     required this.onCreated,
+    required this.onCodeSent,
     required this.onSignIn,
     required this.onBack,
     super.key,
@@ -35,6 +39,9 @@ class SignUpPage extends StatefulWidget {
 
   /// The account exists: its session (not started yet) and the name given.
   final void Function(AuthTokens session, String name) onCreated;
+
+  /// A code was sent to the email: opens «أدخل الرمز» with the name given.
+  final void Function(String email, String name, EmailCodeSent sent) onCodeSent;
 
   /// Opens sign-in with the email typed so far (may be empty).
   final ValueChanged<String> onSignIn;
@@ -73,9 +80,10 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   void _next(SignUpField field) {
-    final next = field.index + 1;
-    if (next < SignUpField.values.length) {
-      _focus[SignUpField.values[next]]!.requestFocus();
+    final fields = context.read<SignUpCubit>().state.fields;
+    final next = fields.indexOf(field) + 1;
+    if (next < fields.length) {
+      _focus[fields[next]]!.requestFocus();
     } else {
       FocusScope.of(context).unfocus();
     }
@@ -105,11 +113,28 @@ class _SignUpPageState extends State<SignUpPage> {
             widget.onCreated(state.session!, state.name.trim());
           },
         ),
+        BlocListener<SignUpCubit, SignUpState>(
+          listenWhen: (before, now) => now.codeOpens != before.codeOpens,
+          listener: (_, state) {
+            TextInput.finishAutofillContext();
+            widget.onCodeSent(
+              state.email.trim(),
+              state.name.trim(),
+              state.codeSent!,
+            );
+          },
+        ),
         // A refused send: the first wrong field takes the focus.
         BlocListener<SignUpCubit, SignUpState>(
           listenWhen: (before, now) =>
-              now.shakes != before.shakes && now.invalid.isNotEmpty,
-          listener: (_, state) => _focus[state.invalid.first]!.requestFocus(),
+              now.shakes != before.shakes &&
+              (now.invalid.isNotEmpty || now.emailRefusal != null),
+          listener: (_, state) =>
+              _focus[switch (state.emailRefusal) {
+                    _? => SignUpField.email,
+                    null => state.invalid.first,
+                  }]!
+                  .requestFocus(),
         ),
         BlocListener<SignUpCubit, SignUpState>(
           listenWhen: (before, now) =>
@@ -138,7 +163,9 @@ class _SignUpPageState extends State<SignUpPage> {
               ? EmailSuggestions(email: state.email, onPick: _pickEmail)
               : null,
           submit: AppButton(
-            label: 'account_create_submit'.tr(),
+            label: state.byCode
+                ? 'sign_in_send_code'.tr()
+                : 'account_create_submit'.tr(),
             size: AppButtonSize.large,
             isLoading: state.sending,
             onPressed: state.canSubmit ? _submit : null,
@@ -181,7 +208,7 @@ class _SignUpPageState extends State<SignUpPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final field in SignUpField.values) ...[
+                  for (final field in state.fields) ...[
                     if (field.index > 0) const SizedBox(height: _fieldGap),
                     Entrance(
                       motion: EntranceMotion.up,
@@ -211,7 +238,7 @@ class _SignUpPageState extends State<SignUpPage> {
         FieldMessageTone.error,
       ),
       SignUpField.email when error => FieldMessage(
-        'account_email_invalid'.tr(),
+        state.emailRefusal?.message ?? 'account_email_invalid'.tr(),
         FieldMessageTone.error,
       ),
       SignUpField.password => FieldMessage(
@@ -224,7 +251,8 @@ class _SignUpPageState extends State<SignUpPage> {
       ),
       _ => null,
     };
-    final last = field == SignUpField.password;
+    final last = field == state.fields.last;
+    final password = field == SignUpField.password;
     return AppTextField(
       label: label,
       icon: icon,
@@ -232,7 +260,7 @@ class _SignUpPageState extends State<SignUpPage> {
       focusNode: _focus[field],
       message: message,
       readOnly: state.sending,
-      obscurable: last,
+      obscurable: password,
       shakeTrigger: state.shakes[field],
       onChanged: (value) => cubit.changed(field, value),
       onSubmitted: (_) => _next(field),

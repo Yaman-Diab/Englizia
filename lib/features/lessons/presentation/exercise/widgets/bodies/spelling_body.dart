@@ -15,13 +15,15 @@ import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
-import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/chip_stage.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/lesson_picture.dart';
 import 'package:flutter/material.dart';
 
 /// The word's picture and sound, a place for each letter, and letters with two
 /// extra among them. A tap sends a letter to the first empty place; a tap on a
-/// placed one sends it back.
+/// placed one sends it back to where it was. Nothing travels: the letter fades
+/// into its place as its key fades out, and a letter taken back leaves its
+/// place at once while its key fades back in (the owner's reference,
+/// 2026-12-18).
 class SpellingBody extends StatefulWidget {
   const SpellingBody({
     required this.exercise,
@@ -44,8 +46,6 @@ class _SpellingBodyState extends State<SpellingBody> {
   static const _iconSize = 20.0;
   static const _ring = 4.0;
 
-  final _stage = GlobalKey<ChipStageState>();
-
   List<WordChip?> get _slots => switch (widget.answer.draft) {
     SlotsDraft(:final chips) => chips,
     _ => List.filled(widget.exercise.word.length, null),
@@ -59,28 +59,16 @@ class _SpellingBodyState extends State<SpellingBody> {
     if (at < 0) return;
     slots[at] = chip;
     AppHaptics.selectionClick();
-    playSound(AppSound.tap);
-    _stage.currentState!.move([
-      ChipMove(
-        from: ChipStageState.bank(chip.id),
-        to: ChipStageState.placed(chip.id),
-        face: _LetterFace(letter: chip.text),
-      ),
-    ], () => widget.answer.onDraft(SlotsDraft(slots)));
+    playSound(AppSound.letterIn, step: at);
+    widget.answer.onDraft(SlotsDraft(slots));
   }
 
-  void _takeBack(int index, WordChip chip) {
+  void _takeBack(int index) {
     final slots = [..._slots];
     slots[index] = null;
     AppHaptics.selectionClick();
-    playSound(AppSound.tap);
-    _stage.currentState!.move([
-      ChipMove(
-        from: ChipStageState.placed(chip.id),
-        to: ChipStageState.bank(chip.id),
-        face: _LetterFace(letter: chip.text),
-      ),
-    ], () => widget.answer.onDraft(SlotsDraft(slots)));
+    playSound(AppSound.letterOut);
+    widget.answer.onDraft(SlotsDraft(slots));
   }
 
   ChoiceMark? _markOf(int index) => switch (widget.answer.evaluation) {
@@ -100,142 +88,94 @@ class _SpellingBodyState extends State<SpellingBody> {
       for (final chip in slots)
         if (chip != null) chip.id,
     };
-    return ChipStage(
-      key: _stage,
-      builder: (context, stage) => Column(
-        children: [
-          // A word with no picture is spelled from its sound alone.
-          if (exercise.image.isNotEmpty) ...[
-            Semantics(
-              image: true,
-              label: exercise.alt,
-              child: SizedBox.square(
-                dimension: _picture,
-                child: LessonPicture(url: exercise.image),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-          ],
-          IconButton(
-            onPressed: clip.onToggle,
-            tooltip: 'lesson_listen_word'.tr(),
-            style: IconButton.styleFrom(
-              padding: EdgeInsetsDirectional.zero,
-              fixedSize: const Size.square(AppSizes.minTapTarget),
-            ),
-            icon: AnimatedContainer(
-              duration: AppMotion.resolve(context, AppMotion.quick),
-              width: _circle,
-              height: _circle,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.info.fill,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: clip.status == ClipStatus.playing
-                        ? colors.info.surface
-                        : Colors.transparent,
-                    spreadRadius: _ring,
-                  ),
-                ],
-              ),
-              child: AppIconView(
-                AppIcon.volume,
-                size: _iconSize,
-                color: colors.surface,
-              ),
+    return Column(
+      children: [
+        // A word with no picture is spelled from its sound alone.
+        if (exercise.image.isNotEmpty) ...[
+          Semantics(
+            image: true,
+            label: exercise.alt,
+            child: SizedBox.square(
+              dimension: _picture,
+              child: LessonPicture(url: exercise.image),
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final (i, chip) in slots.indexed)
-                  _slotAt(stage, i, chip, firstEmpty),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final chip in exercise.bank)
-                  stage.slot(
-                    ChipStageState.bank(chip.id),
-                    _LetterKey(
-                      letter: chip.text,
-                      used:
-                          used.contains(chip.id) ||
-                          stage.isHidden(ChipStageState.bank(chip.id)),
-                      onTap: _locked ? null : () => _place(chip),
-                    ),
-                    hideContent: false,
-                  ),
-              ],
-            ),
-          ),
+          const SizedBox(height: AppSpacing.xs),
         ],
-      ),
-    );
-  }
-
-  Widget _slotAt(
-    ChipStageState stage,
-    int index,
-    WordChip? chip,
-    int firstEmpty,
-  ) {
-    final hidden =
-        chip != null && stage.isHidden(ChipStageState.placed(chip.id));
-    final slot = _LetterPlace(
-      number: index + 1,
-      letter: chip == null || hidden ? null : chip.text,
-      active: !_locked && (index == firstEmpty || hidden),
-      mark: _markOf(index),
-      onTap: chip == null || _locked ? null : () => _takeBack(index, chip),
-    );
-    return chip == null
-        ? slot
-        : stage.slot(ChipStageState.placed(chip.id), slot, hideContent: false);
-  }
-}
-
-/// A letter in the air.
-class _LetterFace extends StatelessWidget {
-  const _LetterFace({required this.letter});
-
-  final String letter;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: context.scheme.outline),
-      ),
-      child: Center(
-        child: Text(
-          letter,
-          locale: const Locale('en'),
-          style: context.texts.title.copyWith(color: colors.textPrimary),
+        IconButton(
+          onPressed: clip.onToggle,
+          tooltip: 'lesson_listen_word'.tr(),
+          style: IconButton.styleFrom(
+            padding: EdgeInsetsDirectional.zero,
+            fixedSize: const Size.square(AppSizes.minTapTarget),
+          ),
+          icon: AnimatedContainer(
+            duration: AppMotion.resolve(context, AppMotion.quick),
+            width: _circle,
+            height: _circle,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.info.fill,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: clip.status == ClipStatus.playing
+                      ? colors.info.surface
+                      : Colors.transparent,
+                  spreadRadius: _ring,
+                ),
+              ],
+            ),
+            child: AppIconView(
+              AppIcon.volume,
+              size: _iconSize,
+              color: colors.surface,
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.xl),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final (i, chip) in slots.indexed)
+                _LetterPlace(
+                  number: i + 1,
+                  letter: chip?.text,
+                  active: !_locked && i == firstEmpty,
+                  mark: _markOf(i),
+                  onTap: chip == null || _locked ? null : () => _takeBack(i),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xxl),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final chip in exercise.bank)
+                _LetterKey(
+                  letter: chip.text,
+                  used: used.contains(chip.id),
+                  onTap: _locked ? null : () => _place(chip),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
 /// A place for a letter, with a line under it, in the primary color when next.
+/// A letter fades in with its card; taken back, it leaves at once.
 class _LetterPlace extends StatelessWidget {
   const _LetterPlace({
     required this.number,
@@ -256,6 +196,9 @@ class _LetterPlace extends StatelessWidget {
   static const _iconSize = 12.0;
   static const _iconInset = 3.0;
   static const _pop = .06;
+  static const _corners = BorderRadiusDirectional.vertical(
+    top: Radius.circular(AppRadius.sm),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -288,12 +231,7 @@ class _LetterPlace extends StatelessWidget {
                 height: _height,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color:
-                      tone?.surface ??
-                      (letter == null ? Colors.transparent : colors.surface),
-                  borderRadius: const BorderRadiusDirectional.vertical(
-                    top: Radius.circular(AppRadius.sm),
-                  ),
+                  borderRadius: _corners,
                   border: Border(
                     bottom: BorderSide(
                       color:
@@ -308,14 +246,30 @@ class _LetterPlace extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    if (letter != null)
-                      Text(
-                        letter,
-                        locale: const Locale('en'),
-                        style: context.texts.title.copyWith(
-                          color: tone?.text ?? colors.textPrimary,
+                    Positioned.fill(
+                      child: AnimatedOpacity(
+                        opacity: letter == null ? 0 : 1,
+                        duration: letter == null
+                            ? Duration.zero
+                            : AppMotion.resolve(context, AppMotion.letterIn),
+                        curve: AppMotion.linear,
+                        child: AnimatedContainer(
+                          duration: AppMotion.resolve(context, AppMotion.quick),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: tone?.surface ?? colors.surface,
+                            borderRadius: _corners,
+                          ),
+                          child: Text(
+                            letter ?? '',
+                            locale: const Locale('en'),
+                            style: context.texts.title.copyWith(
+                              color: tone?.text ?? colors.textPrimary,
+                            ),
+                          ),
                         ),
                       ),
+                    ),
                     if (mark case final mark?)
                       Positioned.directional(
                         textDirection: TextDirection.ltr,
@@ -340,7 +294,8 @@ class _LetterPlace extends StatelessWidget {
   }
 }
 
-/// A letter to tap; its dashed shadow keeps its place once in use.
+/// A letter to tap over its dashed shadow, which keeps its place once in use:
+/// the letter fades out where it stands, and fades back in when taken back.
 class _LetterKey extends StatelessWidget {
   const _LetterKey({
     required this.letter,
@@ -358,38 +313,54 @@ class _LetterKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final outline = context.scheme.outline;
-    if (used) {
-      return ExcludeSemantics(
-        child: DashedBorder(
-          color: outline,
-          radius: AppRadius.md,
-          child: const SizedBox.square(dimension: _size),
+    return Stack(
+      children: [
+        ExcludeSemantics(
+          child: DashedBorder(
+            color: outline,
+            radius: AppRadius.md,
+            child: const SizedBox.square(dimension: _size),
+          ),
         ),
-      );
-    }
-    return PressScale(
-      enabled: onTap != null,
-      child: Semantics(
-        button: true,
-        label: 'lesson_chip_add'.tr(namedArgs: {'word': letter}),
-        child: ExcludeSemantics(
-          child: Material(
-            color: colors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              side: BorderSide(color: outline),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: SizedBox.square(
-                dimension: _size,
-                child: Center(
-                  child: Text(
-                    letter,
-                    locale: const Locale('en'),
-                    style: context.texts.title.copyWith(
-                      color: colors.textPrimary,
+        AnimatedOpacity(
+          opacity: used ? 0 : 1,
+          duration: AppMotion.resolve(
+            context,
+            used ? AppMotion.letterIn : AppMotion.letterBack,
+          ),
+          curve: AppMotion.linear,
+          child: IgnorePointer(
+            ignoring: used,
+            child: ExcludeSemantics(
+              excluding: used,
+              child: PressScale(
+                enabled: onTap != null && !used,
+                child: Semantics(
+                  button: true,
+                  label: 'lesson_chip_add'.tr(namedArgs: {'word': letter}),
+                  child: ExcludeSemantics(
+                    child: Material(
+                      color: colors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        side: BorderSide(color: outline),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: onTap,
+                        child: SizedBox.square(
+                          dimension: _size,
+                          child: Center(
+                            child: Text(
+                              letter,
+                              locale: const Locale('en'),
+                              style: context.texts.title.copyWith(
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -397,7 +368,7 @@ class _LetterKey extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -21,12 +21,6 @@ enum DownloadProblem {
   /// «عبر Wi-Fi فقط» is on and the phone is on mobile data.
   waitingForWifi,
 
-  /// The panel's room for downloads is used up.
-  overLimit,
-
-  /// As many lessons as the panel allows are already kept.
-  tooManyLessons,
-
   /// The phone itself has too little room left.
   noRoom,
 
@@ -133,34 +127,20 @@ final class DownloadEstimate extends Equatable {
   List<Object?> get props => [lessons, bytes, usage, problem];
 }
 
-/// The room downloads take against what the panel and the phone allow.
+/// The room downloads take, and the phone's own left.
 final class DownloadUsage extends Equatable {
   const DownloadUsage({
     required this.usedBytes,
-    required this.maxBytes,
     required this.lessons,
-    required this.maxLessons,
     this.freeBytes,
   });
 
   final int usedBytes;
-  final int maxBytes;
   final int lessons;
-  final int maxLessons;
 
   /// The phone's own room left; null when it doesn't say.
   final int? freeBytes;
 
-  /// 0 to 1 of the panel's room.
-  double get share =>
-      maxBytes <= 0 ? 0 : (usedBytes / maxBytes).clamp(0, 1).toDouble();
-
   @override
-  List<Object?> get props => [
-    usedBytes,
-    maxBytes,
-    lessons,
-    maxLessons,
-    freeBytes,
-  ];
+  List<Object?> get props => [usedBytes, lessons, freeBytes];
 }

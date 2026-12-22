@@ -25,6 +25,9 @@ enum OnboardingStep {
 /// Ages offered for a child learner (requirements v3.0 §4.2).
 const childAges = [5, 6, 7, 8, 9];
 
+/// The longest child's name the server takes (the backend's note N-26).
+const childNameMaxLength = 40;
+
 /// The branch of onboarding the learner is on, and the answers given so far.
 /// The track's entry method decides the branch (requirements §3.1), so a
 /// track changed in the control panel changes the steps without a release.
@@ -45,6 +48,7 @@ final class OnboardingPath extends Equatable {
     this.startLevel,
     this.placementTest = false,
     this.reminder,
+    this.joining = false,
   });
 
   OnboardingPath.forTrack(LearningTrack track)
@@ -53,6 +57,18 @@ final class OnboardingPath extends Equatable {
         trackId: track.id,
         trackTitle: track.title,
         entryMethod: track.entryMethod,
+      );
+
+  /// Another [track] for an account that has its plan (S §19.1): only the
+  /// track's own questions. A kids' one is a child's whomever it is
+  /// suggested for.
+  OnboardingPath.joining(LearningTrack track)
+    : this(
+        audience: track.kidsMode ? TrackAudience.child : track.audience,
+        trackId: track.id,
+        trackTitle: track.title,
+        entryMethod: track.entryMethod,
+        joining: true,
       );
 
   /// Before the learner says who will learn: an adult entering by the
@@ -91,6 +107,9 @@ final class OnboardingPath extends Equatable {
   /// The daily reminder's time; null for none (or not asked yet).
   final ReminderTime? reminder;
 
+  /// An account with its plan is joining one more track.
+  final bool joining;
+
   /// This path with the given answers set; the others stay.
   OnboardingPath copyWith({
     String? childName,
@@ -116,6 +135,7 @@ final class OnboardingPath extends Equatable {
     startLevel: startLevel ?? this.startLevel,
     placementTest: placementTest ?? this.placementTest,
     reminder: reminder ?? this.reminder,
+    joining: joining,
   );
 
   @override
@@ -133,23 +153,22 @@ final class OnboardingPath extends Equatable {
     startLevel,
     placementTest,
     reminder,
+    joining,
   ];
 }
 
 /// The steps of [path], in order.
 List<OnboardingStep> onboardingStepsFor(OnboardingPath path) => [
-  OnboardingStep.language,
-  OnboardingStep.audience,
+  if (!path.joining) ...[OnboardingStep.language, OnboardingStep.audience],
   if (path.audience == TrackAudience.child) OnboardingStep.childProfile,
   if (path.entryMethod == TrackEntryMethod.gradeSelection) OnboardingStep.grade,
-  if (path.audience != TrackAudience.child) ...[
+  if (!path.joining && path.audience != TrackAudience.child) ...[
     OnboardingStep.reason,
     OnboardingStep.goal,
     OnboardingStep.challenge,
   ],
   if (path.entryMethod == TrackEntryMethod.placementTest) OnboardingStep.level,
-  OnboardingStep.reminder,
-  OnboardingStep.saveProgress,
+  if (!path.joining) ...[OnboardingStep.reminder, OnboardingStep.saveProgress],
 ];
 
 /// Position of [step] on [path], for the progress bar (1-based).

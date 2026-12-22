@@ -14,21 +14,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// «تدرّب» (requirements v3.0 §10.1, design "Practice"): the word bank as the
-/// biggest part, then concepts to strengthen and saved sentences to say. A
-/// review or the list changes the bank, so the page reads it again on return.
+/// biggest part, then concepts to strengthen. A review or the list changes the
+/// bank, so the page reads it again on return.
 class PracticePage extends StatelessWidget {
   const PracticePage({
     required this.onReview,
     required this.onWords,
     required this.onConcepts,
-    required this.onSentences,
     super.key,
   });
 
   final Future<void> Function() onReview;
   final Future<void> Function() onWords;
   final Future<void> Function() onConcepts;
-  final VoidCallback onSentences;
 
   @override
   Widget build(BuildContext context) {
@@ -63,12 +61,14 @@ class PracticePage extends StatelessWidget {
                 onReview: () => thenRefresh(onReview),
                 onWords: () => thenRefresh(onWords),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              _MoreCard(
-                bank: state.bank!,
-                onConcepts: () => thenRefresh(onConcepts),
-                onSentences: onSentences,
-              ),
+              // While the panel has them on.
+              if (state.bank!.conceptsDue case final due?) ...[
+                const SizedBox(height: AppSpacing.lg),
+                _ConceptsCard(
+                  due: due,
+                  onConcepts: () => thenRefresh(onConcepts),
+                ),
+              ],
             ],
           ),
         },
@@ -480,22 +480,16 @@ class _NewLearner extends StatelessWidget {
   }
 }
 
-/// Concepts to strengthen, while the panel has them on, and saved sentences.
-class _MoreCard extends StatelessWidget {
-  const _MoreCard({
-    required this.bank,
-    required this.onConcepts,
-    required this.onSentences,
-  });
+/// Concepts to strengthen.
+class _ConceptsCard extends StatelessWidget {
+  const _ConceptsCard({required this.due, required this.onConcepts});
 
-  final WordBank bank;
+  final int due;
   final VoidCallback onConcepts;
-  final VoidCallback onSentences;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final concepts = bank.conceptsDue;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -503,27 +497,12 @@ class _MoreCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: colors.border),
       ),
-      child: Column(
-        children: [
-          if (concepts != null) ...[
-            _Row(
-              icon: Icons.psychology_alt_outlined,
-              tint: colors.background,
-              ink: colors.textSecondary,
-              title: 'practice_concepts'.plural(concepts),
-              onTap: onConcepts,
-            ),
-            Divider(height: 1, color: context.scheme.outlineVariant),
-          ],
-          _Row(
-            icon: Icons.record_voice_over_outlined,
-            tint: colors.primary.surface,
-            ink: colors.primary.fill,
-            title: 'practice_sentences_title'.tr(),
-            detail: 'practice_sentences'.plural(bank.savedSentences),
-            onTap: onSentences,
-          ),
-        ],
+      child: _Row(
+        icon: Icons.psychology_alt_outlined,
+        tint: colors.background,
+        ink: colors.textSecondary,
+        title: 'practice_concepts'.plural(due),
+        onTap: onConcepts,
       ),
     );
   }
@@ -536,14 +515,12 @@ class _Row extends StatelessWidget {
     required this.ink,
     required this.title,
     required this.onTap,
-    this.detail,
   });
 
   final IconData icon;
   final Color tint;
   final Color ink;
   final String title;
-  final String? detail;
   final VoidCallback onTap;
 
   static const _height = 68.0;
@@ -553,7 +530,6 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final detail = this.detail;
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -576,23 +552,9 @@ class _Row extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: texts.bodyStrong.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    if (detail != null)
-                      Text(
-                        detail,
-                        style: texts.caption.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                  ],
+                child: Text(
+                  title,
+                  style: texts.bodyStrong.copyWith(color: colors.textPrimary),
                 ),
               ),
               _Chevron(color: colors.textSecondary),

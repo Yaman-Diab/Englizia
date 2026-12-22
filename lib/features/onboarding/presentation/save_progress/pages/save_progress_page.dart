@@ -22,14 +22,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The ways to create the account that open their own screen.
-enum AccountProvider { apple, email }
+enum AccountProvider { apple, email, telegram }
 
 /// Onboarding's last step, "save your progress" (requirements v3.0 §4.2–
 /// 4.3, design "Save Progress"): the plan built from the answers, then an
-/// account with Google, Apple (iOS) or email, or «لاحقًا» to carry on as a
-/// guest of this phone (ADR 10) after a sheet says what that means. Google
-/// makes the account from here, its button waiting meanwhile. Every way
-/// needs a connection.
+/// account with Google, Apple (iOS), Telegram or email (each while the panel
+/// has it on), or «لاحقًا» to carry on as a guest of this phone (ADR 10)
+/// after a sheet says what that means. Google makes the account from here,
+/// its button waiting meanwhile. Every way needs a connection.
 class SaveProgressPage extends StatelessWidget {
   const SaveProgressPage({
     required this.path,
@@ -121,7 +121,8 @@ class SaveProgressPage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              if (Theme.of(context).platform == TargetPlatform.iOS) ...[
+              if (Theme.of(context).platform == TargetPlatform.iOS &&
+                  state.ways.apple) ...[
                 AccountButton(
                   label: 'onboarding_save_apple'.tr(),
                   mark: const BrandMarkView(BrandMark.apple),
@@ -129,34 +130,46 @@ class SaveProgressPage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              AccountButton(
-                label: google
-                    ? 'sign_in_signing_in'.tr()
-                    : 'onboarding_save_google'.tr(),
-                mark: const BrandMarkView(BrandMark.google),
-                isLoading: google,
-                onPressed: enabled
-                    ? () => context
-                          .read<SaveProgressCubit>()
-                          .continueWithGoogle(answers: path)
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AccountButton(
-                label: 'onboarding_save_email'.tr(),
-                mark: AppIconView(
-                  AppIcon.mail,
-                  color: context.colors.textSecondary,
+              if (state.ways.google) ...[
+                AccountButton(
+                  label: google
+                      ? 'sign_in_signing_in'.tr()
+                      : 'onboarding_save_google'.tr(),
+                  mark: const BrandMarkView(BrandMark.google),
+                  isLoading: google,
+                  onPressed: enabled
+                      ? () => context
+                            .read<SaveProgressCubit>()
+                            .continueWithGoogle(answers: path)
+                      : null,
                 ),
-                onPressed: create(AccountProvider.email),
-              ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (state.ways.telegram) ...[
+                AccountButton(
+                  label: 'onboarding_save_telegram'.tr(),
+                  mark: const BrandMarkView(BrandMark.telegram),
+                  onPressed: create(AccountProvider.telegram),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (state.ways.email)
+                AccountButton(
+                  label: 'onboarding_save_email'.tr(),
+                  mark: AppIconView(
+                    AppIcon.mail,
+                    color: context.colors.textSecondary,
+                  ),
+                  onPressed: create(AccountProvider.email),
+                ),
               const SizedBox(height: AppSpacing.xs),
-              AppButton(
-                label: 'onboarding_save_later'.tr(),
-                variant: AppButtonVariant.text,
-                isLoading: state.creatingGuest,
-                onPressed: enabled ? () => _later(context) : null,
-              ),
+              if (state.ways.guest)
+                AppButton(
+                  label: 'onboarding_save_later'.tr(),
+                  variant: AppButtonVariant.text,
+                  isLoading: state.creatingGuest,
+                  onPressed: enabled ? () => _later(context) : null,
+                ),
               LegalLine(onTerms: onTerms, onPrivacy: onPrivacy),
             ],
           ),

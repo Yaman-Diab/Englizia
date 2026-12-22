@@ -20,7 +20,7 @@ Onboarding's answers for a new account, sent right after it is made, whichever w
 | `learnerKind` | `adult`, `child` or `school_student`, from "who will learn" |
 | `trackId` | The track the audience leads to |
 | `start`, `levelId` | By the track's `entryMode`, as the server refuses any other (`422 enrollment.start_invalid`, `details[].code` `not_allowed` or `required`; the backend's answers of 2026-11-23, §2.1). `placement`: `start` is `placement` for the test or `beginner` for «ابدأ من البداية دون اختبار», and no `levelId`: the server starts at the first published level. `grade_choice`: no `start`, and the grade's `levelId`. `direct`: neither. Fields a track doesn't take are left out, not sent as `null`; so is `child` without a child. The same rules hold for `POST /api/v1/app/enrollments` |
-| `child` | `{name, age}` on the child path, else null |
+| `child` | `{name, age}` on the child path, else null; the name up to 40 characters (the backend's note N-26) |
 | `learningReasons` | The reasons chosen, as the server names them |
 | `dailyGoalMinutes`, `streakGoalDays` | The goal and the streak challenge |
 | `reminderTime` | `"HH:mm:ss"`, phone time, or null for none |
@@ -46,7 +46,7 @@ Status: **live**, used (the mock always sends).
 
 ## The link in the recovery email
 
-`https://engleazia.com/reset-password?token=<token>&email=<email>` opens the app's "set a new password" screen (S §5.2), which shows the email while the token is checked, and hands it to "forgot your password" when the link has expired. A link without a token counts as expired; without an email the screen only leaves that line out. Host and path are **proposed** (`android/app/src/main/AndroidManifest.xml`, STATUS D-024): the server needs `/.well-known/assetlinks.json` on that host for Android and an apple-app-site-association file for iOS. A browser that opens the link without the app needs a page of its own, the backend's to decide.
+`https://engleazia.com/reset-password?token=<token>&email=<email>` opens the app's "set a new password" screen (S §5.2), which shows the email while the token is checked, and hands it to "forgot your password" when the link has expired. A link without a token counts as expired; without an email the screen only leaves that line out. Host and path are the backend's (2026-12-17; `android/app/src/main/AndroidManifest.xml`, STATUS D-024): `engleazia.com` is served by it, with `/.well-known/assetlinks.json` for `com.engleazia.app` and the debug key, and a simple page for a phone without the app, or a computer. The release key's fingerprint is still to be added; iOS's apple-app-site-association waits for the Apple Team ID, and answers 404 until then.
 
 ## `POST /api/v1/auth/password/reset/check`
 
@@ -62,7 +62,7 @@ Status: **live**, used (the mock answers like register; the token `offline` fail
 
 ## Confirming the email
 
-The first link goes out by itself when an account is made with an email (S §5.3). The app reads the state from `GET /api/v1/app/me` (live: `email`, `emailVerified`), when home opens and on coming back to the app, so confirming on another device is noticed. It shows nothing with no `email` or with `emailVerified: true`, so **accounts from Google and Apple must arrive with `emailVerified: true`**. `UserDto.authMethods` now says how an account signs in; the app doesn't read it yet.
+The first link goes out by itself when an account is made with an email (S §5.3). The app reads the state from `GET /api/v1/app/me` (live: `email`, `emailVerified`), when home opens and on coming back to the app, so confirming on another device is noticed. It shows nothing with no `email` or with `emailVerified: true`, so **accounts from Google and Apple must arrive with `emailVerified: true`**. `UserDto.authMethods` says how an account signs in; «وسائل الدخول» and «أكّد أنك صاحب الحساب» read it ([me.md](me.md)).
 
 The link is `https://engleazia.com/verify-email?token=<token>`, valid and opening the app like the recovery link (STATUS D-024). All three below are **live**, used:
 
@@ -91,6 +91,35 @@ Both are live; the app uses Google's (ADR 20), Apple's isn't built. Both answer 
 The `403` and `409` answers are from the document, not yet seen on the dev server. No real Google token has reached the dev server from the app yet (STATUS D-110).
 
 **Apple.** `AppleSignInRequest { identityToken, authorizationCode, nonce, givenName, familyName, deviceId, platform }`, with `POST /api/v1/auth/apple/callback` for the web flow Android needs. A refused token is `401 auth.apple_token_invalid`.
+
+## Without a password: a code by email, and Telegram (N-33)
+
+Two ways that, like Google, sign in or make the account in one step; their `TokenResponse` is read as Google's (`isNewUser`, `user.onboardedAt`), and "save progress"'s answers follow a new account the same way. Each is offered only while `system/config`'s `signIn` (`SignInMethodsValue { password, emailCode, google, apple, telegram, guest }`) has it on; a way left out of an answer keeps what the app offered before (`SignInWays.fallback`: all but the two new ones). A way turned off since is refused with `422 auth.sign_in_method_off` (real answer: `test/fixtures/api/auth_email_code_method_off.json`); the app reads the ways again. The dev server has both **off** (`test/fixtures/api/app_system_config_sign_in.json`), so their successes were never seen: the app follows the document's shapes (`EmailCodeSentDto`, `TelegramStartDto`, `TelegramCheckDto`).
+
+**A code by email.** `POST /api/v1/auth/email-code/send` `{ email, purpose: "sign_in" }` without a session → `202 { resendAfterSeconds, expiresAt }`; then `POST /api/v1/auth/email-code/verify` `{ email, code, displayName, deviceId, platform }` → `200 TokenResponse`. The code lasts 15 minutes; asking again within 5 sends the same code.
+
+| Answer | Meaning | The app |
+|---|---|---|
+| `400 validation.failed` | Not an address (`details`: `email`). Real answer: `test/fixtures/api/auth_email_code_validation_failed.json` | Under the email field |
+| `400 auth.email_domain_invalid` | The address's domain takes no mail | Under the email field |
+| `400 auth.email_code_invalid` | The code is wrong, or ended (its time, or the fifth wrong try). Real answer: `test/fixtures/api/auth_email_code_invalid.json` | «الرمز غير صحيح» under the boxes; after the fifth, or once `expiresAt` passed, «انتهى الرمز، اطلب رمزًا جديدًا» (the app counts the five itself, as the answer doesn't tell the two apart: question 3) |
+| `429 auth.resend_too_soon` | Asked again before `resendAfterSeconds`, with `Retry-After` | The resend waits the server's time |
+| `429 auth.code_daily_limit` | Today's codes for the address are used | «طلبت رموزًا كثيرة اليوم، جرّب غدًا» |
+
+**Telegram.** `POST /api/v1/auth/telegram/start` `{ phone, purpose: "sign_in" }` without a session, the number as `+` and 8 to 15 digits → `201 { code, link, secret, expiresAt, checkAfterSeconds }`. The app opens `link` (the bot), where the learner taps «📱 شارك رقمي», and asks every `checkAfterSeconds`, and again when it comes back to the front: `POST /api/v1/auth/telegram/check` `{ secret, displayName, deviceId, platform }` → `{ status, session }`, `status` one of `waiting` (ask again until `expiresAt`), `verified` (`session` is the `TokenResponse`), `mismatch` (the number shared isn't the one typed), `expired`, and `used` (the document's, not the note's: taken as ended, as is a status the app doesn't know). The `secret` lives in the repository's memory only, never in a screen's state, storage or a log. `400 validation.failed` with the code `phone_format` names the number (`test/fixtures/api/auth_telegram_validation_failed.json`); `400 auth.telegram_secret_invalid` is an unknown or ended request (`test/fixtures/api/auth_telegram_secret_invalid.json`), shown as ended; `429 auth.telegram_daily_limit` is the number's five tries of the day.
+
+**A guest.** With the guest's own session, the code is asked for with `purpose: "guest_upgrade"` and checked by `POST /api/v1/auth/guest/upgrade/email-code` `{ email, code, displayName }`; Telegram's request begins with `purpose: "guest_upgrade"`, and once shared `POST /api/v1/auth/guest/upgrade/telegram` `{ secret }` makes the guest a member. Both answer `UserDto`, the guest's session carrying on. As for Google, an email or a number that has an account is signed in to instead, leaving the guest behind (no merge, below): an email is refused as soon as the code is asked for (`email-code/send` answers `409 auth.email_taken`), and the app asks again to sign in; a number only at the upgrade (`POST /auth/guest/upgrade/telegram` answers `409 auth.external_login_conflict`, after the number was shared), where the app says so and offers a new request to sign in (question 2). A guest's request, once shared, is `verified` with no session, and the upgrade takes its secret (question 4). A guest's `purpose: "link"` is refused `403 account.not_allowed` (`test/fixtures/api/auth_telegram_link_not_allowed.json`).
+
+**To link or confirm.** With a member's session: a code to the account's own email with `purpose: "confirm"` (a guest's is refused `403 account.not_allowed`, `test/fixtures/api/auth_email_code_confirm_not_allowed.json`), sent as `confirm.emailCode`; a Telegram request with `purpose: "link"` or `"confirm"`, asked as above until `verified`, which brings no session; its `secret` is then handed once to the change it goes with (`{secret}` to link, `confirm.telegramSecret` to confirm) and forgotten ([me.md](me.md)).
+
+## `POST /api/v1/auth/login`: too many tries
+
+Two `429` answers, each with `Retry-After` in seconds (the backend, 2026-12-16). The button counts the wait down, and the screen never tries again by itself.
+
+| Answer | Meaning | The app |
+|---|---|---|
+| `429 auth.locked_out` | Five wrong passwords for the account: locked five minutes | «أُقفل الدخول مؤقتًا. حاول بعد 5 دقائق، أو استعد كلمة المرور.» |
+| `429 rate_limit.exceeded` | Over 30 sign-in requests a minute from one address, at times under a minute | «محاولات كثيرة. حاول بعد 40 ثانية.», the wait in seconds under a minute |
 
 ## `POST /api/v1/auth/logout`
 
@@ -125,7 +154,7 @@ From the backend's answers of 2026-11-26 and the designer's batch 3 (2026-11-29,
 The app's side:
 
 - **The way in:** «عندي رمز تجربة» under «ليس لديك حساب؟ أنشئ حسابًا» on sign-in opens «رمز التجربة» (`/sign-in/trial-code`, open without a full account, as sign-in is): the code, «اسمك (اختياري)» and «ادخل».
-- **The code** is sent without spaces and in capitals, so `pt-uyrk` and `PT UYRK` are `PT-UYRK` (`ASSUMPTION(api)`: the codes are printed so; the dev server refuses an unknown code the same in small letters, so whether it would fold them itself isn't known).
+- **The code** is sent without spaces and in capitals, so `pt-uyrk` and `PT UYRK` are `PT-UYRK`, as printed. The server folds them itself too: case, spaces, dashes, a left-out `PT` and Arabic-Indic digits (the backend's code, 2026-12-18).
 - **The name:** the one typed, else «متعلّم» (`Learner` in the English app), as the design says, sent as `displayName` (`ASSUMPTION(api)`: the server keeps it as given; it isn't known whether it names one sent empty).
 - **Refusals,** under the code's field: `400 auth.trial_code_invalid` or `validation.failed` «الرمز غير صحيح. تأكد من الورقة المطبوعة»; `409` «هذا الرمز مستعمل على هاتف آخر. اطلب من مدرسك»; `422 auth.trial_code_expired` «انتهت مدة هذا الرمز». `403 auth.account_disabled` opens the suspended screen, as sign-in does; anything else is the usual band with a retry.
 - **After it:** the tokens are kept as a trial's (`AccountKind.trial`); to the routes it is a member, so it sees no offer of an account, and «أنا» and the settings say «حساب تجربة» in place of the email, with no «أنشئ حسابًا». The account has joined no track, so home sends it through onboarding's steps, then the placement test (ADR 23).
@@ -140,4 +169,8 @@ The app's side:
 
 ## Questions for the backend team
 
-None open. The backend asks the app's side for: the signing certificate's SHA-256 of each Android app, the Apple Team ID, and whether the beta is a separate app (`com.engleazia.app.beta`) or the same one, for the `engleazia.com/open/…` links (its note N-8, §6). The owner's to answer (RELEASE.md).
+1. Answered (2026-12-17): Telegram is on on the dev server, with a bot of its own for it (another for production); the app opens the `link` of `POST /auth/telegram/start` and names no bot. The email's code stays off there (`signIn.emailCode: false`) until the mailbox that sends the codes is ready. Was: turn `emailCode` and `telegram` on there, with a test bot.
+2. Answered (2026-12-18): an email that has an account is refused at the send (`email-code/send` with `guest_upgrade` answers `409 auth.email_taken`, confirmed or not); a number isn't refused at `telegram/start`, only at `POST /auth/guest/upgrade/telegram` with `409 auth.external_login_conflict`, after the number was shared (above). Was: refused when the code is asked for, or only at the upgrade?
+3. Answered (2026-12-18): no code of its own. A wrong, ended, used or revoked code is `400 auth.email_code_invalid`; the fifth wrong try ends it; a code lasts 15 minutes, a send within 5 sends the same one, sends are 60 seconds apart and 8 a day for an address. So the app counts the five itself (above).
+4. Answered (2026-12-18): for any purpose but `sign_in`, `check` is `{status: verified, session: null}` once shared, and the upgrade takes the secret; a request used before it ends is `400 auth.telegram_secret_invalid`, and after its end its status is `expired` (above).
+ The backend asks the app's side for: the release key's SHA-256 (and Play App Signing's, if used), beside the debug key's it has; the Apple Team ID; and whether the beta is a separate app (`com.engleazia.app.beta`) or the same one (its note N-8, §6, and 2026-12-17). The owner's to answer (RELEASE.md).

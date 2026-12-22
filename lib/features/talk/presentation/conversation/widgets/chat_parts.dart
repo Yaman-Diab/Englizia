@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/widgets/ai_dots.dart';
 import 'package:englizia/core/design_system/widgets/dashed_border.dart';
 import 'package:englizia/core/design_system/widgets/said_word.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
+import 'package:englizia/features/talk/presentation/conversation/cubit/conversation_cubit.dart';
 import 'package:englizia/features/talk/presentation/widgets/talk_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -318,7 +319,19 @@ class ThinkingBubble extends StatelessWidget {
   );
 }
 
-/// «تعذّر الرد»: the conversation goes on, and the turn didn't count.
+/// What a message says on screen, in the chat and in the whole conversation:
+/// the character's leave is the app's own line.
+extension TalkMessageShown on TalkMessage {
+  TalkLine get shown => closing
+      ? TalkLine(
+          english: 'talk_closing_en'.tr(),
+          arabic: 'talk_closing_ar'.tr(),
+        )
+      : line;
+}
+
+/// «لم يصل الرد», under the learner's line: the conversation goes on, and
+/// the turn didn't count.
 class ReplyFailed extends StatelessWidget {
   const ReplyFailed({required this.onRetry, super.key});
 
@@ -330,7 +343,7 @@ class ReplyFailed extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Align(
-        alignment: AlignmentDirectional.centerStart,
+        alignment: AlignmentDirectional.centerEnd,
         child: Container(
           padding: const EdgeInsetsDirectional.fromSTEB(
             AppSpacing.md,
@@ -361,7 +374,7 @@ class ReplyFailed extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               ChatPillButton(
-                label: 'common_retry'.tr(),
+                label: 'talk_resend'.tr(),
                 onPressed: onRetry,
                 height: 32,
               ),

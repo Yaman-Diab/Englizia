@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/ai_dots.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
 import 'package:englizia/features/talk/presentation/conversation/cubit/conversation_cubit.dart';
 import 'package:englizia/features/talk/presentation/conversation/widgets/chat_parts.dart';
@@ -642,7 +643,7 @@ class ConceptTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.md + AppSpacing.xxs),
       ),
       child: Text(
-        name,
+        contentText(name),
         style: texts.captionStrong.copyWith(
           color: colors.info.text,
           fontSize: texts.caption.fontSize! * .92,
@@ -945,7 +946,7 @@ class _TranscriptViewState extends State<TranscriptView> {
                   border: ai ? null : Border.all(color: colors.border),
                   borderRadius: characterCorners,
                 ),
-                child: _english(context, message.line.english),
+                child: _english(context, message.shown.english),
               ),
             ),
           ],

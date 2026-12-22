@@ -62,7 +62,9 @@ final class TalkRemoteDataSourceImpl implements TalkRemoteDataSource {
 
   @override
   Future<ScenarioModel> getScenario(String lessonId) async {
-    final lesson = asJsonMap(await _client.get(ApiEndpoints.lesson(lessonId)));
+    final lesson = asJsonMap(
+      await _client.get(ApiEndpoints.lesson(lessonId), conditional: true),
+    );
     final trackId = lesson.readString('trackId');
     return ScenarioModel(
       scenarioFromServer(
@@ -144,7 +146,7 @@ final class TalkRemoteDataSourceImpl implements TalkRemoteDataSource {
 
 /// Mock mode (`env/mock.json`): the design's scenarios from the bundled assets
 /// the tests also use, with each one's replies in order. The second turn fails
-/// once, so «تعذّر الرد» can be seen.
+/// once, so «لم يصل الرد» can be seen.
 final class TalkFakeDataSource implements TalkRemoteDataSource {
   TalkFakeDataSource(
     this._bundle, {

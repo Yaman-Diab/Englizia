@@ -1,4 +1,5 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/kid_stars.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/lessons/data/models/lesson_result_model.dart';
 import 'package:englizia/features/lessons/data/models/unit_plan_model.dart';
@@ -55,7 +56,9 @@ final class HomeModel {
           'guest' => null,
           'google' => SignInMethod.google,
           'apple' => SignInMethod.apple,
-          _ => SignInMethod.email,
+          'telegram' => SignInMethod.telegram,
+          'email_code' => SignInMethod.emailCode,
+          _ => SignInMethod.password,
         },
         stars: learner.readInt('stars'),
         // ASSUMPTION(api): `learner.greetingAudio` — docs/api/home.md.
@@ -91,6 +94,10 @@ final class HomeModel {
       streak: ProfileModel.streakOf(streak),
       // ASSUMPTION(api): `streak.freezesPerWeek` — docs/api/home.md.
       freezesPerWeek: (streak?.readInt('freezesPerWeek') ?? 1).clamp(0, 3),
+      streakRiskHours:
+          (json.readInt('streakRiskHours') ??
+                  HomeSnapshot.defaultStreakRiskHours)
+              .clamp(0, 24),
       review: _review(json.readMap('review')),
       cards: _cards(json.readMap('cards')),
       events: [
@@ -174,8 +181,7 @@ final class HomeModel {
       coverUrl: item.readString('cover'),
       status: status,
       bookPages: from != null && to != null ? (from: from, to: to) : null,
-      // ASSUMPTION(api): kids' `stars` per unit — docs/api/home.md.
-      stars: item.readInt('stars')?.clamp(0, 5),
+      starHalves: item.readInt('starHalves')?.clamp(0, KidStars.halves),
       titleAudioUrl: item.readString('titleAudio'),
       lockedBy: lockedById != null && lockedByNumber != null
           ? UnitLink(id: lockedById, number: lockedByNumber)

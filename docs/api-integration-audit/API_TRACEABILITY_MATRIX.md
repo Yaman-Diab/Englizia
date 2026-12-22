@@ -4,17 +4,17 @@ Every operation of the App API traced from the screen to the call, by reading th
 
 | Status | When the audit began | Now |
 |---|---|---|
-| FULLY INTEGRATED | 39 | 64 |
+| FULLY INTEGRATED | 39 | 68 |
 | PARTIALLY INTEGRATED | 11 | 1 |
 | OUTDATED CONTRACT | 1 | 0 |
 | INCORRECTLY INTEGRATED | 9 | 0 |
-| NOT INTEGRATED | 17 | 12 |
+| NOT INTEGRATED | 17 | 8 |
 | DUPLICATED | 0 | 0 |
 | DEPRECATED | 0 | 0 |
 | UNVERIFIABLE | 0 | 0 |
 | **Total** | **77** | **77** |
 
-The one that stays partial is a lesson: a kids' lesson of the server's doesn't open yet (I-22), which waits for the owner. «Answered» says what the dev server was seen to do, by the fixtures of `test/fixtures/api/`, the calls of this audit and, for Google, a sign-in on the owner's phone (STATUS D-110). Of the 65 operations the app calls: 43 were seen answering, 13 only refusing (the success is read by the document), and 9 have no recorded answer.
+The one that stays partial is a lesson: a kids' lesson of the server's doesn't open yet (I-22), which waits for the owner. «Answered» says what the dev server was seen to do, by the fixtures of `test/fixtures/api/`, the calls of this audit and, for Google, a sign-in on the owner's phone (STATUS D-110). Of the 69 operations the app calls: 50 were seen answering, 12 only refusing (the success is read by the document), and 7 have no recorded answer.
 
 What the statuses mean here:
 
@@ -22,7 +22,7 @@ What the statuses mean here:
 - **PARTIALLY INTEGRATED**: it works, and a part of its contract that the app needs isn't read or sent.
 - **OUTDATED CONTRACT**: the right path with fields the server no longer (or never) has.
 - **INCORRECTLY INTEGRATED**: the app has the feature, and calls a path the server doesn't have.
-- **NOT INTEGRATED**: no code calls it; three of these are never the app's to call (issue I-19).
+- **NOT INTEGRATED**: no code calls it; two of these are never the app's to call (issue I-19).
 
 | Operation | Feature | Datasource | Repository | Cubit | Screen | Status at the start | Now | Answered | Issues |
 |---|---|---|---|---|---|---|---|---|---|
@@ -47,25 +47,25 @@ What the statuses mean here:
 | `POST /auth/password/reset` | account | `AccountRemoteDataSource.resetPassword` | AccountRepository | NewPasswordCubit | New password | FULLY INTEGRATED | FULLY INTEGRATED | Refusals only | — |
 | `POST /auth/password/change` | me | `ProfileRemoteDataSource.changePassword` | ProfileRepository | PreferencesCubit | Settings: password | FULLY INTEGRATED | FULLY INTEGRATED | No record | — |
 | `POST /app/content-reports` | lessons | `ContentReportRemoteDataSource.send` | LessonRepository, ConceptRepository | ExerciseCubit, ConceptSessionCubit | «أبلغ عن مشكلة» | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-05 |
-| `POST /app/conversations` | talk | `TalkRemoteDataSource.start` | TalkRepository | ConversationCubit | «تحدّث», a conversation lesson | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Refusals only | I-01, I-02 |
-| `GET /app/conversations/{sessionId}` | talk | `TalkRemoteDataSource.notes` | TalkRepository | ConversationCubit | The summary, when the server ended it | NOT INTEGRATED | FULLY INTEGRATED | Refusals only | I-01 |
-| `POST /app/conversations/{sessionId}/turns` | talk | `TalkRemoteDataSource.say` | TalkRepository | ConversationCubit | The conversation | INCORRECTLY INTEGRATED | FULLY INTEGRATED | No record | I-01 |
-| `POST /app/conversations/{sessionId}/finish` | talk | `TalkRemoteDataSource.finish` | TalkRepository | ConversationCubit | The summary | INCORRECTLY INTEGRATED | FULLY INTEGRATED | No record | I-01 |
+| `POST /app/conversations` | talk | `TalkRemoteDataSource.start` | TalkRepository | ConversationCubit | «تحدّث», a conversation lesson | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-01, I-02 |
+| `GET /app/conversations/{sessionId}` | talk | `TalkRemoteDataSource.notes` | TalkRepository | ConversationCubit | The summary, when the server ended it | NOT INTEGRATED | FULLY INTEGRATED | Yes | I-01 |
+| `POST /app/conversations/{sessionId}/turns` | talk | `TalkRemoteDataSource.say` | TalkRepository | ConversationCubit | The conversation | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-01 |
+| `POST /app/conversations/{sessionId}/finish` | talk | `TalkRemoteDataSource.finish` | TalkRepository | ConversationCubit | The summary | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-01 |
 | `PUT /app/devices/{deviceId}/push-token` | notifications | `PushTokenRemoteDataSource.register` | PushTokenRepository | PushTokenSync (service) | None: on its own once allowed | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-08 |
 | `DELETE /app/devices/{deviceId}/push-token` | notifications | `PushTokenRemoteDataSource.remove` | PushTokenRepository | PushTokenSync (service) | None: when the phone stops allowing them | NOT INTEGRATED | FULLY INTEGRATED | Yes | I-08 |
 | `GET /app/enrollments` | tracks | `EnrollmentsReader.all` | TrackRepository, HomeRepository, UnitRepository, PlacementRepository | HomeCubit, UnitCubit, LevelCubit | Home, unit, placement | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
-| `POST /app/enrollments` | tracks | — | — | — | «أنا»: «انضم», a placeholder page | NOT INTEGRATED | NOT INTEGRATED | Yes | I-18 |
+| `POST /app/enrollments` | tracks | `TrackRemoteDataSource.join` | TrackRepository | JoinTrackCubit | «أنا»: «انضم» | NOT INTEGRATED | FULLY INTEGRATED | Yes | I-18 |
 | `PUT /app/enrollments/{trackId}/active` | me | `ProfileRemoteDataSource.switchTrack` | ProfileRepository | MeCubit | «أنا»: switch track | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `PUT /app/enrollments/{trackId}/level` | me | `ProfileRemoteDataSource.changeLevel` | ProfileRepository | MeCubit | «أنا»: change grade | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `PUT /app/enrollments/{trackId}/child` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | Yes | I-16 |
-| `GET /app/enrollments/{trackId}/map` | home, lessons | `HomeRemoteDataSource.getHome`, `UnitRemoteDataSource.getUnit`, `TrackRemoteDataSource.getUnits` | HomeRepository, UnitRepository, TrackRepository | HomeCubit, UnitCubit, GradeCubit | Home, unit | FULLY INTEGRATED | FULLY INTEGRATED | Yes | I-20 |
+| `GET /app/enrollments/{trackId}/map` | home, lessons | `HomeRemoteDataSource.getHome`, `UnitRemoteDataSource.getUnit`, `TrackRemoteDataSource.getUnits` | HomeRepository, UnitRepository, TrackRepository | HomeCubit, UnitCubit, GradeCubit | Home, unit | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `GET /app/enrollments/{trackId}/conversations` | talk | `TalkRemoteDataSource.getHome` | TalkRepository | TalkCubit | «تحدّث» | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-01 |
-| `POST /app/explanations` | lessons | `ExplainRemoteDataSource.explain` | ExplainRepository | ExplainCubit | «اشرح لي» | OUTDATED CONTRACT | FULLY INTEGRATED | Refusals only | I-07 |
-| `POST /app/explanations/{explanationId}/rating` | lessons | `ExplainRemoteDataSource.rate` | ExplainRepository | ExplainCubit | «اشرح لي»: helpful or not | PARTIALLY INTEGRATED | FULLY INTEGRATED | Refusals only | I-07 |
+| `POST /app/explanations` | lessons | `ExplainRemoteDataSource.explain` | ExplainRepository | ExplainCubit | «اشرح لي» | OUTDATED CONTRACT | FULLY INTEGRATED | Yes | I-07 |
+| `POST /app/explanations/{explanationId}/rating` | lessons | `ExplainRemoteDataSource.rate` | ExplainRepository | ExplainCubit | «اشرح لي»: helpful or not | PARTIALLY INTEGRATED | FULLY INTEGRATED | Yes | I-07 |
 | `GET /app/lessons/{lessonId}` | lessons | `LessonRemoteDataSource.getLesson`, `TalkRemoteDataSource.getScenario` | LessonRepository, TalkRepository | every lesson cubit | Every lesson, but a child's | PARTIALLY INTEGRATED | PARTIALLY INTEGRATED | Yes | I-02, I-03, I-22, I-23 |
 | `GET /app/lessons/{lessonId}/resume` | lessons | `LessonRemoteDataSource.resume` | LessonRepository | every lesson cubit | Every lesson | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `GET /app/lessons/{lessonId}/video` | lessons | `LessonRemoteDataSource.videoLink` | LessonRepository | GrammarLessonCubit, InteractiveVideoCubit, KidLessonCubit | Video lessons | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
-| `GET /app/preview/lessons/{externalId}` | — | — | — | — | Content authors, not learners | NOT INTEGRATED | NOT INTEGRATED | No record | I-19 |
+| `GET /app/preview/lessons/{externalId}` | lessons | `LessonRemoteDataSource.getPreview` | LessonPreviewRepository | LessonPreviewCubit | A lesson's preview link, for a panel account | NOT INTEGRATED | FULLY INTEGRATED | Refusals only | I-19 |
 | `POST /app/level-checks/{checkId}/choose` | lessons | `UnitTestRemoteDataSource.chooseLevel` | UnitTestRepository | UnitTestCubit | Unit test result | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `GET /app/me` | account, me | `ProfileRemoteDataSource.getPreferences` | ProfileRepository, AccountRepository | PreferencesCubit, VerifyEmailCubit | Settings, home | PARTIALLY INTEGRATED | FULLY INTEGRATED | Yes | I-09 |
 | `PUT /app/me` | me | `ProfileRemoteDataSource.rename` | ProfileRepository | PreferencesCubit | Settings: name | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
@@ -82,11 +82,11 @@ What the statuses mean here:
 | `GET /app/progress/summary` | home | `HomeRemoteDataSource.getHome` | HomeRepository | HomeCubit | Home | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `GET /app/review/today` | home | `HomeRemoteDataSource.getHome` | HomeRepository | HomeCubit | Home, «تدرّب» badge | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
 | `GET /app/shadowing` | lessons | `LessonRemoteDataSource.shadowingBests` | LessonRepository | ShadowingCubit | Shadowing | FULLY INTEGRATED | FULLY INTEGRATED | Yes | — |
-| `POST /app/me/sign-in-methods/google` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | Refusals only | I-15 |
+| `POST /app/me/sign-in-methods/google` | me | `ProfileRemoteDataSource.linkSignInMethod` | ProfileRepository | SignInMethodsCubit | «وسائل الدخول» | NOT INTEGRATED | FULLY INTEGRATED | Refusals only | — |
 | `POST /app/me/sign-in-methods/apple` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | No record | I-17 |
-| `POST /app/me/sign-in-methods/{provider}/unlink` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | Refusals only | I-15 |
-| `POST /app/me/password` | me | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | Refusals only | I-15 |
-| `POST /app/speak-answers` | lessons | `LessonRemoteDataSource.speakAnswer` | LessonRepository | ExerciseCubit | A spoken answer | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Refusals only | I-04 |
+| `POST /app/me/sign-in-methods/{provider}/unlink` | me | `ProfileRemoteDataSource.unlinkSignInMethod` | ProfileRepository | SignInMethodsCubit | «وسائل الدخول» | NOT INTEGRATED | FULLY INTEGRATED | Refusals only | — |
+| `POST /app/me/password` | me | `ProfileRemoteDataSource.addPassword` | ProfileRepository | SignInMethodsCubit | «وسائل الدخول», the settings | NOT INTEGRATED | FULLY INTEGRATED | Refusals only | — |
+| `POST /app/speak-answers` | lessons | `LessonRemoteDataSource.speakAnswer` | LessonRepository | ExerciseCubit | A spoken answer | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-04 |
 | `POST /app/speech/transcriptions` | core/speech | — | — | — | — | NOT INTEGRATED | NOT INTEGRATED | No record | I-19 |
 | `GET /app/lessons/{lessonId}/student-questions` | lessons | `TeacherQuestionRemoteDataSource.list` | TeacherQuestionRepository | TeacherQuestionsCubit | Grammar lesson: «اسأل المعلّم» | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Yes | I-06 |
 | `POST /app/lessons/{lessonId}/student-questions` | lessons | `TeacherQuestionRemoteDataSource.ask` | TeacherQuestionRepository | TeacherQuestionsCubit | Grammar lesson: «اسأل المعلّم» | INCORRECTLY INTEGRATED | FULLY INTEGRATED | Refusals only | I-06 |

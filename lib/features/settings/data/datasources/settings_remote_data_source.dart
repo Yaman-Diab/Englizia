@@ -19,6 +19,10 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
     required AssetBundle bundled,
   }) : _bundled = bundled;
 
+  /// The settings the app keeps for what the panel doesn't send; in every
+  /// build, unlike `assets/mock/`.
+  static const bundledAsset = 'assets/settings/effective.json';
+
   final ApiClient _client;
 
   /// Where the bundled settings are read from.
@@ -32,14 +36,8 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
   @override
   Future<EffectiveSettingsModel> getSettings() async {
     final json = asJsonMap(
-      ApiClient.unwrap(
-        jsonDecode(await _bundled.loadString(SettingsFakeDataSource.asset)),
-      ),
+      ApiClient.unwrap(jsonDecode(await _bundled.loadString(bundledAsset))),
     );
-    // The bundled file turns downloads on for the mock's own lessons. The
-    // server has no call for a lesson's files yet (docs/api/downloads.md), so
-    // against it nothing about downloads shows.
-    json.remove('downloads');
     final config = await getSystemConfig();
     final motivation = json.readMap('motivation');
     if (motivation != null) {
@@ -148,7 +146,7 @@ final class SettingsFakeDataSource implements SettingsRemoteDataSource {
     this.latency = const Duration(milliseconds: 400),
   });
 
-  static const asset = 'assets/mock/settings/effective.json';
+  static const asset = SettingsRemoteDataSourceImpl.bundledAsset;
   static const configAsset = 'assets/mock/settings/system_config.json';
 
   final AssetBundle _bundle;

@@ -33,8 +33,6 @@ class ChildProfilePage extends StatefulWidget {
 class _ChildProfilePageState extends State<ChildProfilePage> {
   final _name = TextEditingController();
 
-  static const _nameMaxLength = 20;
-
   @override
   void dispose() {
     _name.dispose();
@@ -79,7 +77,7 @@ class _ChildProfilePageState extends State<ChildProfilePage> {
                 TextField(
                   controller: _name,
                   onChanged: cubit.setName,
-                  maxLength: _nameMaxLength,
+                  maxLength: childNameMaxLength,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.done,
                   autocorrect: false,

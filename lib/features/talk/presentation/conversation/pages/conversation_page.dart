@@ -14,6 +14,7 @@ import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -62,9 +63,14 @@ class ConversationPage extends StatelessWidget {
             (previous.scenario == null && current.scenario?.canStart == false),
         listener: (context, state) {
           if (state.startFailure case final failure?) {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(_startText(failure))));
+            showNoticeSnackBar(
+              context,
+              icon: failure is NetworkFailure
+                  ? AppIcon.wifiOff
+                  : AppIcon.errorCircle,
+              text: _startText(failure),
+              tone: context.colors.error,
+            );
           } else {
             onDone();
           }
@@ -415,6 +421,7 @@ class _ChatState extends State<_Chat> {
   static const _bubbleShare = .84;
 
   final _scroll = ScrollController();
+  final _messagesKey = GlobalKey();
   final _typed = TextEditingController();
   final _typeFocus = FocusNode();
   late final _cubit = context.read<ConversationCubit>();
@@ -422,6 +429,13 @@ class _ChatState extends State<_Chat> {
 
   var _typing = false;
   var _panelOpen = false;
+
+  /// Tries the microphone heard nothing in the turn: a phone that can't
+  /// hear speech hears nothing each time.
+  var _misses = 0;
+
+  /// A sentence to repeat may be let go after this many (B-42a).
+  static const _missesToSkip = 3;
 
   /// The tasks done by the last reply, which pop in the panel.
   var _justDone = <String>{};
@@ -486,33 +500,39 @@ class _ChatState extends State<_Chat> {
   }
 
   void _onMic(BuildContext context, MicState state) {
-    final messenger = ScaffoldMessenger.of(context);
     switch (state.phase) {
       case MicPhase.heard:
         _cubit.heard(state.transcript);
         _mic.reset();
       case MicPhase.notHeard:
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('lesson_mic_not_heard'.tr())));
+        setState(() => _misses++);
+        _notice(AppIcon.infoCircle, 'lesson_mic_not_heard'.tr());
         _mic.reset();
       case MicPhase.denied:
         setState(() => _typing = true);
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('lesson_mic_denied'.tr()),
-              action: SnackBarAction(
-                label: 'lesson_mic_open_settings'.tr(),
-                onPressed: _mic.openSettings,
-              ),
-            ),
-          );
+        _notice(
+          AppIcon.infoCircle,
+          'lesson_mic_denied'.tr(),
+          action: ('lesson_mic_open_settings'.tr(), _mic.openSettings),
+        );
         _mic.reset();
       case MicPhase.idle || MicPhase.listening || MicPhase.thinking:
         break;
     }
+  }
+
+  /// Over the messages: a word on the microphone never covers the panel it is
+  /// about, nor the way past it.
+  void _notice(AppIcon icon, String text, {(String, VoidCallback)? action}) {
+    final messages = _messagesKey.currentContext;
+    if (messages == null) return;
+    showNoticeSnackBar(
+      messages,
+      icon: icon,
+      text: text,
+      tone: context.colors.info,
+      action: action,
+    );
   }
 
   void _sendTyped() {
@@ -547,6 +567,12 @@ class _ChatState extends State<_Chat> {
     _cubit.finish();
   }
 
+  /// A sentence let go grows in where it is, not from an earlier card.
+  void _skipRepeat() {
+    setState(() => _flyFrom = null);
+    _cubit.skipRepeat();
+  }
+
   void _choose(int index, Rect from) {
     if (_cubit.state.phase != TalkPhase.turn) return;
     setState(() => _flyFrom = from);
@@ -569,6 +595,10 @@ class _ChatState extends State<_Chat> {
               current.tasksDone.length > previous.tasksDone.length,
           listener: (_, state) => _onTasks(state.tasksDone),
         ),
+        BlocListener<ConversationCubit, ConversationState>(
+          listenWhen: (previous, current) => previous.turn != current.turn,
+          listener: (_, _) => setState(() => _misses = 0),
+        ),
         BlocListener<MicCubit, MicState>(listener: _onMic),
       ],
       child: PopScope(
@@ -590,7 +620,15 @@ class _ChatState extends State<_Chat> {
                   Column(
                     children: [
                       _header(context, state),
-                      Expanded(child: _messages(context, state)),
+                      Expanded(
+                        child: ScaffoldMessenger(
+                          child: Scaffold(
+                            key: _messagesKey,
+                            backgroundColor: Colors.transparent,
+                            body: _messages(context, state),
+                          ),
+                        ),
+                      ),
                       _bottom(context, state),
                     ],
                   ),
@@ -801,7 +839,7 @@ class _ChatState extends State<_Chat> {
                               maxWidth: width,
                             )
                           : CharacterBubble(
-                              line: message.line,
+                              line: message.shown,
                               character: scenario.character,
                               kind: scenario.kind,
                               showAvatar:
@@ -943,6 +981,15 @@ class _ChatState extends State<_Chat> {
                 onMic: _tapMic,
                 label: 'talk_say_sentence'.tr(),
               ),
+              // ASSUMPTION(design): no drawn way on for one who can't be
+              // heard; the note B-42a moves on after the third try.
+              if (_typing || _misses >= _missesToSkip)
+                Center(
+                  child: TextButton(
+                    onPressed: _skipRepeat,
+                    child: Text('talk_skip_sentence'.tr()),
+                  ),
+                ),
             ],
           ),
           ChooseTurn(:final options) => ChooseCards(

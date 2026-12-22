@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/streak_flame.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/presentation/home/scene/home_scene.dart';
 import 'package:englizia/features/home/presentation/home/scene/stage_metrics.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/header_styles.dart';
@@ -101,7 +102,10 @@ class TopBar extends StatelessWidget {
                 child: !kids && title != null
                     ? Semantics(
                         sortKey: HomeReadOrder.capsule,
-                        child: _Capsule(title: title, onPressed: onTracks),
+                        child: _Capsule(
+                          title: contentText(title),
+                          onPressed: onTracks,
+                        ),
                       )
                     : null,
               ),

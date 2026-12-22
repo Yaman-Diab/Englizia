@@ -5,7 +5,32 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Changed
+- A unit test's result stands in the middle of the screen, over its buttons. A fail lists the wrong questions with your answers and leads to the unit's lessons while you wait; a pass shows its points, your day and streak, and «الوحدة التالية».
+- «جملي المحفوظة» is left out of «تدرّب» until sentences can be saved.
+- «أكّد أنك صاحب الحساب» offers a code to your email whenever the account has one, as the server sends it whatever the sign-in switch; it goes once the server says it can't send mail.
+- Home shows the streak at risk from the hour the team sets before the day ends, the same as the phone's warning, instead of always from 18:00.
+- The Android app leaves mock mode's files (about 9.5 MB) out of every build but mock mode's.
+- Spelling: a letter fades into its place as its key fades out where it stands, with a short ping that rises a note with each place until the word is full; a letter taken back leaves its place at once, its own key fading back in, with a soft knock.
+- A release app bundle without the upload key stops with an error instead of being signed with the debug key; a local release APK still uses it.
+- `flutter_svg` 2.3.4 (from 2.3.0, bug fixes only): a server's error page is no longer read as a picture.
+- iOS 15 is now the minimum, as Firebase needs; the iOS project has its `Podfile`, and notifications can reach the app in the background.
+
 ### Added
+- «تراخيص البرامج مفتوحة المصدر» in the settings lists the licences of the packages and fonts the app is built with, as the stores ask.
+- Downloads work with the server: a lesson or a whole unit, video included, opens with no connection for the days the team sets, then asks the server once and goes on. A download cut on the way carries on from where it stopped.
+- «انضم» in «أضف مسارًا» joins another track: it asks only what that track needs (the child's name and age, the grade, or a start from the beginning or the test), then opens on it.
+- «الوحدة التالية» at a lesson's end goes home, where the finished unit is celebrated and the next one opens.
+- The daily goal's reminder rings at the time you chose, and a warning comes before your streak breaks; neither once the day's goal is reached.
+- A notification that a question you reported was fixed opens its lesson, or the mistake bank.
+- A kids' song of the server's plays on the kids' song screen: its video asked for as the child presses play, at 0.75 first, its still in the video's place, and each line lit word by word.
+- A child's map shows each lesson's picture and the guide says each unit's name, as the team puts them in the panel; a lesson with no picture shows its kind, and a unit with no recording has no speaker.
+- A kids' lesson of the server's opens on the kids' screens: the letter's card, the word cards, the story told from its one sound, and its choosing and matching questions; a written question shows its words.
+- «اشرح لي» under a reading text: a wrong answer to its last question explains the whole text, with the reason and another example.
+- A lesson's preview for the team: the panel's «معاينة على الهاتف» link (`engleazia.com/open/…`) opens the lesson as last saved on its own screens, under a bar that says it is a draft, when it was saved and which questions aren't finished. Nothing of it is saved or sent. A learner's account is told it can't preview, with a way to sign in with another.
+- «وسائل الدخول» in the settings: link Google or Telegram to your account, unlink one you have (never the last), and add a password to an account made with Google. Each change asks you first to confirm it is your account, and the team's server emails you an alert after it. You can now confirm with a code sent to your email or with Telegram too, deleting your account included.
+- Sign in or create your account with Telegram, where the team has it on: write your number, open the bot and tap «📱 شارك رقمي»; the app goes on by itself once the number is shared. Another number shared or a request that ended takes you back to try again.
+- Sign in or create your account with a code sent to your email, where the team has it on: type your email, then the six digits from the message. A wrong code, one that ended or too many codes today is said under the boxes, and a new code is a tap away once the wait is over. Sign-in, create an account and «احفظ تقدّمك» offer only the ways the team has on.
 - «تحدّث» comes from the server: your track's conversations by unit, with what you did in each. A written one runs with no connection once open, and counts when the connection is back; a conversation among a unit's lessons opens it, then goes on to its questions.
 - «أسئلتك للمدرس» under a grammar lesson's video comes from the server: your question goes with where the video was, an answered one takes a follow-up, and a new reply is marked. «أسئلتي للمدرس» in «أنا» lists them all, whatever the lesson. At the day's limit, or while asking is stopped for you, a line says so and until when; a guest is led to an account.
 - «أبلغ عن مشكلة» works with the server, on a lesson's question and on a concept's: your report goes with your answer, and waits on the phone with no connection. An answer marked right isn't asked whether it is right too.
@@ -95,6 +120,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- In a conversation, a word about the microphone stands over the messages and goes by itself; it no longer covers «تخطَّ الجملة».
+- «تنزيل الوحدة» completes: a unit's test, which only opens online, is no longer counted among the lessons to download.
+- A rule card marks the letters a rule is about in a row's first cell too, instead of showing their brackets.
+- Titles that mix Arabic and English keep their word order in the English interface, and an Arabic explanation reads from the right.
+- Back closes a lesson's open card on the map before leaving the app.
+- «كل شيء جاهز» writes the first unit's name once, in the interface's language.
+- A conversation lesson on home or in a unit no longer says it is with the assistant once the team has turned the assistant's conversations off.
+- A refresh's tokens are saved in one go, so a save cut short can no longer leave the next start with a used refresh token and sign the learner out, a guest's progress with it.
+- A video asked for again while it still loads (another quality, «جودة أقل», a retry) no longer leaves the first one playing behind it.
+- A spoken answer is sent whole up to 300 letters, as the server takes it, not cut at 200 like a typed one.
+- In a conversation's summary, «لتقول أفضل» underlines only the words put right, not a word whose full stop the corrected line added.
+- «أبلغ عن مشكلة» thanks you only once the team has your report. A report kept on the phone with no connection says it will be sent, and at the day's limit you are told to send it tomorrow.
+- Sign-in tells a locked account apart from too many tries: five wrong passwords say the account is locked for now, with the way to a new password; too many tries from your connection say how long to wait, in seconds under a minute.
+- A child's name can be up to 40 letters long, as the server takes, not 20.
+- A child's «أنا» shows the stars earned; it showed none with the server.
 - A lesson with a question to answer aloud can be finished while the assistant that judges it is off: the question isn't shown, and counts neither way.
 - A matching with a mistake on the way earns the points of a right answer after a mistake, shown at its end.
 - A question to choose an answer for, with no blank in it («Which one is an animal?»), is asked as any other. It was left out, so its lesson could never be finished; in the placement test a blank was drawn after it.
@@ -127,6 +167,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The line of a unit's chain on the lesson's end was never drawn: it had no height.
 
 ### Changed
+- A child's «كلماتي» is filtered by the lessons its words came from, in the order they were done, each by its first word's picture, with «الكل» always there; «العب بكلماتي» takes ten words at most, those waiting longest first.
+- A child's stars follow how they did: a kids' lesson's end fills the stars this go earned, by the answers right the first time, from one to five with half stars; the map and the unit screen show each lesson's best and each unit's, as the server has them.
+- In a written conversation, a sentence to repeat can be let go with «تخطَّ الجملة» when the microphone is refused or hears nothing three times, so the conversation never sticks there. Its task isn't done.
+- In a conversation with the assistant, a reply that didn't arrive says so under your line, with «أعد الإرسال». When the assistant can't go on, or fails your line twice, the character says goodbye in its own line, and you go on to the summary with what you did.
+- «أسئلتك» under a grammar lesson's video: «اسأل المدرس» shows how many replies are new, each question says how it stands, the field says how many questions are left today, and «اكتب متابعة» is under answered questions alone. Where the team turns the questions off, the section goes; your questions stay in «أسئلتي للمدرس».
+- A text with its questions plays its sound with «استمع» and stops it with «إيقاف», and no longer marks a sentence as it plays.
+- Home, a unit, a lesson, «تدرّب» and «مفاهيم للتقوية» open with less to download: the app asks the server whether what it has is still current, and only a change comes whole.
+- A child's «كلماتي» has a finished lesson's words as soon as the lesson's answers are sent, with no connection too.
 - The daily reminder's text, as its preview shows it, is the team's own, in both languages.
 - Setting a new password from the email's link asks for the length the server says.
 - The streak challenge says the count starts on the first day you reach your goal, not with your first lesson.

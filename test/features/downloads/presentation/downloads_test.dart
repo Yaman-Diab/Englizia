@@ -63,7 +63,7 @@ void main() {
       expect(cubit.state.anyActive(['l2']), isTrue);
     });
 
-    test('Wi-Fi only, the usage and completed lessons', () async {
+    test('Wi-Fi only, and the usage', () async {
       await cubit.start();
       await cubit.setWifiOnly(on: false);
       expect((cubit.state.wifiOnly, downloads.wifi), (false, false));
@@ -72,9 +72,6 @@ void main() {
       expect(cubit.state.usage?.lessons, 3);
       downloads.used = const Err(networkDown);
       expect(await cubit.loadUsage(), networkDown);
-
-      await cubit.markDone({'l1'});
-      expect(downloads.done, {'l1'});
     });
   });
 
@@ -225,14 +222,14 @@ void main() {
           lessons: 2,
           bytes: 9,
           usage: (downloads.used as Ok<DownloadUsage>).value,
-          problem: DownloadProblem.overLimit,
+          problem: DownloadProblem.noRoom,
         ),
       );
       await pump(tester, unit);
       await tester.tap(find.text('downloads_unit_action'.tr()));
       await tester.pumpAndSettle();
 
-      expect(find.text('downloads_problem_over_limit'.tr()), findsOneWidget);
+      expect(find.text('downloads_problem_no_room'.tr()), findsOneWidget);
       expect(find.text('downloads_confirm_title'.tr()), findsNothing);
     });
 
@@ -310,12 +307,10 @@ void main() {
 
       expect(
         find.text(
-          'downloads_used'.tr(
-            namedArgs: {
-              'used': 'downloads_size'.tr(namedArgs: {'size': '120'}),
-              'max': 'downloads_size'.tr(namedArgs: {'size': '1024'}),
-            },
-          ),
+          [
+            'downloads_lessons'.plural(3),
+            'downloads_size'.tr(namedArgs: {'size': '120'}),
+          ].join('downloads_separator'.tr()),
         ),
         findsOneWidget,
       );
@@ -367,7 +362,7 @@ void main() {
           'l2',
           DownloadStatus.failed,
           title: 'Colors',
-          problem: DownloadProblem.overLimit,
+          problem: DownloadProblem.noRoom,
         )
         ..set('l3', DownloadStatus.downloading, received: 400);
       await shown(tester);

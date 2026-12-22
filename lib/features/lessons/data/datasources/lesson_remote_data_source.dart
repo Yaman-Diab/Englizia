@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
+import 'package:englizia/core/network/api_exception.dart';
+import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
@@ -13,6 +15,11 @@ import 'package:flutter/services.dart';
 
 abstract interface class LessonRemoteDataSource {
   Future<LessonModel> getLesson(String lessonId);
+
+  /// The lesson [externalId] names, as an author last saved it: the lesson's
+  /// shape, with `preview {savedAt, skippedQuestions}`. A panel account's
+  /// alone: anyone else is refused (403).
+  Future<LessonModel> getPreview(String externalId);
 
   /// The answers kept on the phone, 200 at most, the oldest first: each
   /// comes from `syncAttemptToJson`. One result for each, in their order.
@@ -94,8 +101,16 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   final ApiClient _client;
 
   @override
-  Future<LessonModel> getLesson(String lessonId) async =>
-      LessonModel(asJsonMap(await _client.get(ApiEndpoints.lesson(lessonId))));
+  Future<LessonModel> getLesson(String lessonId) async => LessonModel(
+    asJsonMap(
+      await _client.get(ApiEndpoints.lesson(lessonId), conditional: true),
+    ),
+  );
+
+  @override
+  Future<LessonModel> getPreview(String externalId) async => LessonModel(
+    asJsonMap(await _client.get(ApiEndpoints.lessonPreview(externalId))),
+  );
 
   @override
   Future<SyncReplyModel> sync(
@@ -305,6 +320,38 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
       }),
     );
     return LessonModel(asJsonMap(ApiClient.unwrap(body)));
+  }
+
+  /// The mock's lessons by their own ids, saved a few minutes ago, their
+  /// third question left out as unfinished; any other id is no lesson.
+  @override
+  Future<LessonModel> getPreview(String externalId) async {
+    final type = switch (externalId) {
+      'les_gv' || 'les_book' => 'grammar_video',
+      'les_it' => 'interactive_text',
+      'les_iv' => 'interactive_video',
+      'les_voc' => 'vocabulary',
+      'les_ex' => 'exercises',
+      _ => null,
+    };
+    if (type == null) {
+      await Future<void>.delayed(latency);
+      throw const ApiException(statusCode: ApiStatusCodes.notFound);
+    }
+    final lesson = await getLesson(externalId);
+    return LessonModel({
+      ...lesson.json,
+      'type': type,
+      'preview': {
+        'savedAt': DateTime.now()
+            .subtract(const Duration(minutes: 4))
+            .toUtc()
+            .toIso8601String(),
+        'skippedQuestions': [
+          {'position': 3, 'code': 'no_correct_answer'},
+        ],
+      },
+    });
   }
 
   /// Takes every answer, and marks none: the phone's marking stands.

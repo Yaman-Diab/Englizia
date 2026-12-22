@@ -109,7 +109,10 @@ RuleSummary _summary(Map<String, Object?> json) => RuleSummary(
   rows: [
     for (final row in json.readList('table') ?? const <Object?>[])
       RuleRow(
-        left: _required(asJsonMap(row).readString('left')),
+        left: switch (asJsonMap(row)['left']) {
+          final List<Object?> parts => _parts(parts),
+          final cell => [RulePart(_required(cell as String?))],
+        },
         right: _parts(asJsonMap(row).readList('right')),
       ),
   ],

@@ -43,6 +43,7 @@ class AppTextField extends StatefulWidget {
     this.textDirection,
     this.autofillHints,
     this.maxLength,
+    this.inputFormatters,
     this.onChanged,
     this.onSubmitted,
     this.shakeTrigger,
@@ -68,6 +69,9 @@ class AppTextField extends StatefulWidget {
   final TextDirection? textDirection;
   final Iterable<String>? autofillHints;
   final int? maxLength;
+
+  /// What may be typed (digits for a phone number), before [maxLength].
+  final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final Object? shakeTrigger;
@@ -166,6 +170,7 @@ class _AppTextFieldState extends State<AppTextField> {
           autofillHints: widget.readOnly ? null : widget.autofillHints,
           maxLength: widget.maxLength,
           maxLengthEnforcement: MaxLengthEnforcement.enforced,
+          inputFormatters: widget.inputFormatters,
           onChanged: widget.onChanged,
           onSubmitted: widget.onSubmitted,
           style: texts.body.copyWith(color: colors.textPrimary),
@@ -245,15 +250,21 @@ class _AppTextFieldState extends State<AppTextField> {
         ),
         if (widget.message case final message?) ...[
           const SizedBox(height: AppSpacing.sm),
-          _Message(message: message, duration: duration),
+          FieldMessageLine(message: message, duration: duration),
         ],
       ],
     );
   }
 }
 
-class _Message extends StatelessWidget {
-  const _Message({required this.message, required this.duration});
+/// [message] as a field shows it under itself: its tone's mark, then the
+/// text, announced unless a hint. For inputs drawn otherwise (code boxes).
+class FieldMessageLine extends StatelessWidget {
+  const FieldMessageLine({
+    required this.message,
+    required this.duration,
+    super.key,
+  });
 
   final FieldMessage message;
   final Duration duration;

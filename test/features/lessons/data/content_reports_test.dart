@@ -34,17 +34,18 @@ void main() {
   ContentReports reports() =>
       ContentReports(remote, settings, isTrial: () => trial, now: () => now);
 
-  Future<void> report(
+  Future<ReportOutcome> report(
     ContentReports subject, [
     String questionId = 'qv1',
   ]) async {
-    await subject.add(
+    final outcome = await subject.add(
       questionId: questionId,
       reason: ProblemReason.audio,
       answer: const {'optionId': 'a'},
       lessonVersionId: 'lv',
     );
     await pumpEventQueue();
+    return outcome;
   }
 
   List<Object?> waiting() =>
@@ -96,10 +97,15 @@ void main() {
     });
   });
 
+  test('one the server takes says so', () async {
+    expect(await report(reports()), ReportOutcome.sent);
+    expect(waiting(), isEmpty);
+  });
+
   test('offline it waits, and goes under the same id', () async {
     final subject = reports();
     remote.refuses = const NetworkException('connectionError');
-    await report(subject);
+    expect(await report(subject), ReportOutcome.waiting);
     final kept = waiting().single! as Map;
 
     remote.refuses = null;
@@ -109,30 +115,44 @@ void main() {
     expect(waiting(), isEmpty);
   });
 
-  test(
-    'the day’s limit keeps them, and none is tried before it ends',
-    () async {
-      final subject = reports();
-      remote.refuses = const ApiException(
-        statusCode: 429,
-        code: 'content_report.daily_limit',
-        retryAfter: Duration(hours: 4),
-      );
-      await report(subject);
-      await report(subject, 'qv2');
-      await subject.sendPending();
-
-      expect(remote.tries, 1);
-      expect(waiting(), hasLength(2));
-
-      remote.refuses = null;
-      now = now.add(const Duration(hours: 4));
-      await subject.sendPending();
-
-      expect(remote.sent.map((r) => r['questionVersionId']), ['qv1', 'qv2']);
-      expect(waiting(), isEmpty);
-    },
+  const limit = ApiException(
+    statusCode: 429,
+    code: 'content_report.daily_limit',
+    retryAfter: Duration(hours: 4),
   );
+
+  test('one made at the day’s limit isn’t kept, and none is tried before '
+      'it ends', () async {
+    final subject = reports();
+    remote.refuses = limit;
+    expect(await report(subject), ReportOutcome.limited);
+    expect(await report(subject, 'qv2'), ReportOutcome.limited);
+    await subject.sendPending();
+
+    expect(remote.tries, 1);
+    expect(waiting(), isEmpty);
+
+    remote.refuses = null;
+    now = now.add(const Duration(hours: 4));
+    expect(await report(subject, 'qv3'), ReportOutcome.sent);
+    expect(remote.sent.map((r) => r['questionVersionId']), ['qv3']);
+  });
+
+  test('one kept offline stays through the limit, and goes after', () async {
+    final subject = reports();
+    remote.refuses = const NetworkException('connectionError');
+    await report(subject);
+
+    remote.refuses = limit;
+    expect(await report(subject, 'qv2'), ReportOutcome.limited);
+    expect(waiting().map((r) => (r! as Map)['questionVersionId']), ['qv1']);
+
+    remote.refuses = null;
+    now = now.add(const Duration(hours: 4));
+    await subject.sendPending();
+    expect(remote.sent.map((r) => r['questionVersionId']), ['qv1']);
+    expect(waiting(), isEmpty);
+  });
 
   test('another account has its own day', () async {
     final subject = reports();
@@ -160,7 +180,7 @@ void main() {
       ),
     ]) {
       remote.refuses = refusal;
-      await report(subject);
+      expect(await report(subject), ReportOutcome.refused);
       expect(waiting(), isEmpty, reason: refusal.code);
     }
 

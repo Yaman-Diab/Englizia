@@ -16,7 +16,8 @@ final class TrackUnit extends Equatable {
   /// Display order within the level; the first unit is where a level starts.
   final int order;
 
-  /// As the course writes it, usually English ("Unit 1: Back to School").
+  /// As the course's book writes it ("Unit 1: Back to School"); empty for a
+  /// server's unit, whose one name is [topic].
   final String title;
 
   /// What the unit is about, in the learner's language ("التحيات والتعارف").

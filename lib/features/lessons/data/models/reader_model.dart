@@ -5,9 +5,8 @@ import 'package:englizia/features/lessons/domain/entities/grammar_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 
 // The app's own shape of a reader (docs/api/lessons.md): the mock's lessons
-// come in it, and the server's interactive text is put in it
-// (`server_lesson.dart`). ASSUMPTION(api): an interactive video's part is
-// proposed, as the server has none yet.
+// come in it, and the server's interactive text and video are put in it
+// (`server_lesson.dart`), a video's being a text's with its video for sound.
 
 const _kinds = {
   'word': SpanKind.word,

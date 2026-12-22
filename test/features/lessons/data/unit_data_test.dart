@@ -66,7 +66,7 @@ void main() {
       final kids = mockUnit(UnitFakeDataSource.kids);
       expect(kids.kids, isTrue);
       expect(kids.titleAudioUrl, isNotNull);
-      expect(kids.lessons.map((l) => l.stars), [5, 4, 3, 0, 0, 0]);
+      expect(kids.lessons.map((l) => l.starHalves), [10, 7, 6, 0, 0, 0]);
       expect(kids.lessons.first.imageUrl, endsWith('cow.svg'));
     });
 
@@ -76,12 +76,12 @@ void main() {
         'lessons': [
           {'id': 'a', 'kind': 'vocabulary', 'title': 'A'},
           {'kind': 'vocabulary'},
-          {'id': 'c', 'kind': 'tomorrow', 'title': 'C', 'stars': 9},
+          {'id': 'c', 'kind': 'tomorrow', 'title': 'C', 'starHalves': 19},
         ],
       }).toEntity();
       expect(unit.lessons.map((l) => l.id), ['a', 'c']);
       expect(unit.lessons.last.kind, LessonKind.other);
-      expect(unit.lessons.last.stars, 5);
+      expect(unit.lessons.last.starHalves, 10);
 
       expect(
         () => const UnitPlanModel({'id': 'u', 'lessons': []}).toEntity(),

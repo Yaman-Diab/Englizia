@@ -93,7 +93,11 @@ void main() {
       );
       expect(
         (result as Ok<LessonQuestions>).value,
-        const LessonQuestions(maxLength: 500, block: AskBlock.account),
+        const LessonQuestions(
+          maxLength: 500,
+          block: AskBlock.account,
+          leftToday: 10,
+        ),
       );
     });
 

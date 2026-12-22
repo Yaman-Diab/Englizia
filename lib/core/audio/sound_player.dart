@@ -11,8 +11,9 @@ abstract interface class SoundPlayer {
   /// Plays [sound]. Does nothing when sounds are off, the phone is silent or
   /// the file is missing; a sound never blocks or fails a user action. Done
   /// once the sound has played, for the one caller that must wait for it
-  /// (the microphone's start).
-  Future<void> play(AppSound sound);
+  /// (the microphone's start). A sound with steps plays its [step]th file
+  /// (the last one past them): a spelling letter rises with its place.
+  Future<void> play(AppSound sound, {int step = 0});
 
   /// Kids mode plays a kid's file where the catalog has one. Home sets it, as
   /// it is the one that knows the learner's audience.
@@ -49,7 +50,7 @@ final class SilentSoundPlayer implements SoundPlayer {
   Future<void> preload() async {}
 
   @override
-  Future<void> play(AppSound sound) async {}
+  Future<void> play(AppSound sound, {int step = 0}) async {}
 
   @override
   set kidsMode(bool value) {}

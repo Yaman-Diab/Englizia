@@ -13,6 +13,7 @@ import 'package:englizia/features/tracks/data/models/track_model.dart';
 import 'package:englizia/features/tracks/data/models/track_unit_model.dart';
 import 'package:englizia/features/tracks/data/repositories/track_repository_impl.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
+import 'package:englizia/features/tracks/domain/entities/track_join.dart';
 import 'package:englizia/features/tracks/domain/entities/track_level.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,14 @@ class _FailingDataSource implements TrackRemoteDataSource {
   @override
   Future<List<TrackUnitModel>> getUnits(String? levelId) async =>
       throw const NetworkException('connectionError');
+
+  @override
+  Future<void> join(TrackJoin request) async =>
+      throw const NetworkException('connectionError');
+
+  @override
+  Future<void> makeActive(String trackId) async =>
+      throw const NetworkException('connectionError');
 }
 
 class _FixedDataSource implements TrackRemoteDataSource {
@@ -74,6 +83,12 @@ class _FixedDataSource implements TrackRemoteDataSource {
 
   @override
   Future<List<TrackUnitModel>> getUnits(String? levelId) async => units;
+
+  @override
+  Future<void> join(TrackJoin request) async {}
+
+  @override
+  Future<void> makeActive(String trackId) async {}
 }
 
 ApiClient _client(FakeHttpAdapter adapter) => ApiClient(
@@ -167,6 +182,59 @@ void main() {
       expect(request.path, '/api/v1/app/system/config');
       expect(request.extra[AuthInterceptor.skipAuthKey], isTrue);
       expect(tracks, hasLength(3));
+    });
+  });
+
+  group('joining another track', () {
+    const request = TrackJoin(trackId: 't1', child: (name: 'Layan', age: 6));
+
+    test('POST /api/v1/app/enrollments, with what the track takes', () async {
+      final adapter = FakeHttpAdapter((_) => const FakeResponse(201));
+      final repository = TrackRepositoryImpl(
+        TrackRemoteDataSourceImpl(_client(adapter)),
+      );
+
+      expect(await repository.joinTrack(request), isA<Ok<void>>());
+
+      final sent = adapter.requests.single;
+      expect((sent.method, sent.path), ('POST', '/api/v1/app/enrollments'));
+      expect(sent.data, {
+        'trackId': 't1',
+        'start': null,
+        'levelId': null,
+        'child': {'name': 'Layan', 'age': 6},
+      });
+    });
+
+    test('one joined already is made the active one', () async {
+      final adapter = FakeHttpAdapter(
+        (request) => request.method == 'POST'
+            ? const FakeResponse(
+                409,
+                body: {
+                  'statusCode': 409,
+                  'message': 'Already enrolled',
+                  'data': null,
+                  'error': {'code': 'enrollment.already_enrolled'},
+                },
+              )
+            : const FakeResponse(200),
+      );
+      final repository = TrackRepositoryImpl(
+        TrackRemoteDataSourceImpl(_client(adapter)),
+      );
+
+      expect(await repository.joinTrack(request), isA<Ok<void>>());
+      expect(adapter.requests.last.path, '/api/v1/app/enrollments/t1/active');
+    });
+
+    test('any other refusal is a failure', () async {
+      final adapter = FakeHttpAdapter((_) => const FakeResponse(422));
+      final repository = TrackRepositoryImpl(
+        TrackRemoteDataSourceImpl(_client(adapter)),
+      );
+      expect(await repository.joinTrack(request), isA<Err<void>>());
+      expect(adapter.requests, hasLength(1));
     });
   });
 
@@ -411,11 +479,13 @@ void main() {
           '/api/v1/app/enrollments',
           '/api/v1/app/enrollments/$track/map',
         ]);
-        expect(units.map((u) => (u.entity.order, u.entity.title)), [
+        expect(units.map((u) => (u.entity.order, u.entity.topic?.of('ar'))), [
           (1, 'التعريف بالنفس'),
           (2, 'الأشياء من حولي'),
         ]);
         expect(units.first.entity.topic?.of('en'), 'About me');
+        // One name: a title beside it would show the name twice.
+        expect(units.map((u) => u.entity.title), everyElement(isEmpty));
       });
 
       test('the level named, when it is the learner\u2019s', () async {

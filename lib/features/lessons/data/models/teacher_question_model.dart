@@ -13,6 +13,7 @@ LessonQuestions lessonQuestionsFromJson(Object? data) {
         ? null
         : _blocks[json.readString('blockedBy')] ?? AskBlock.unavailable,
     bannedUntil: json.readMap('ban')?.readDateTime('until')?.toLocal(),
+    leftToday: json.readInt('leftToday'),
     maxLength: _present(json.readInt('maxLength')),
     unread: json.readInt('unreadCount') ?? 0,
     items: items,

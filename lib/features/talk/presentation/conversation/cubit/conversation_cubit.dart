@@ -33,7 +33,7 @@ enum TalkPhase {
   /// The character thinks.
   thinking,
 
-  /// «تعذّر الرد»: the turn didn't count, and can be sent again.
+  /// «لم يصل الرد»: the turn didn't count, and can be sent again.
   failed,
 
   /// Every task is done, or the turns ran out.
@@ -42,18 +42,27 @@ enum TalkPhase {
 
 /// A bubble: the character's line, or what the learner said and how.
 final class TalkMessage extends Equatable {
-  const TalkMessage.character(this.line) : via = null;
+  const TalkMessage.character(this.line) : via = null, closing = false;
 
   TalkMessage.mine(String text, SaidVia this.via)
-    : line = TalkLine(english: text);
+    : line = TalkLine(english: text),
+      closing = false;
+
+  /// The character's leave, in the app's own words, when the assistant can't
+  /// go on (the design's 11.03): its line is the page's to say.
+  const TalkMessage.closing()
+    : line = const TalkLine(english: ''),
+      via = null,
+      closing = true;
 
   final TalkLine line;
   final SaidVia? via;
+  final bool closing;
 
   bool get mine => via != null;
 
   @override
-  List<Object?> get props => [line, via];
+  List<Object?> get props => [line, via, closing];
 }
 
 final class ConversationState extends Equatable {
@@ -230,6 +239,9 @@ class ConversationCubit extends Cubit<ConversationState> {
   /// The server ended the conversation, whatever is left of it.
   var _over = false;
 
+  /// The assistant couldn't go on: the end goes as `ai_unavailable`.
+  var _unavailable = false;
+
   Future<void> start() async {
     emit(state.copyWith(stage: TalkStage.loading, failure: () => null));
     final result = await _talk.getScenario(scenarioId);
@@ -272,6 +284,7 @@ class ConversationCubit extends Cubit<ConversationState> {
 
   Future<void> _open(Scenario scenario, int turns) {
     _over = false;
+    _unavailable = false;
     emit(
       ConversationState(
         stage: TalkStage.chat,
@@ -305,6 +318,15 @@ class ConversationCubit extends Cubit<ConversationState> {
       return;
     }
     emit(state.copyWith(phase: TalkPhase.draft, draft: text.trim()));
+  }
+
+  /// «تخطَّ الجملة», where the learner can't be heard: the sentence goes as
+  /// their line, its task not done, and the conversation goes on (B-42a).
+  void skipRepeat() {
+    if (state.phase != TalkPhase.turn) return;
+    if (state.scriptTurn case RepeatTurn(:final sentence, :final replies)) {
+      _sendScripted(sentence.english, SaidVia.choice, replies, null);
+    }
   }
 
   /// «أعد»: the draft goes, and the learner speaks again.
@@ -388,14 +410,18 @@ class ConversationCubit extends Cubit<ConversationState> {
     await _ask();
   }
 
-  /// «إعادة المحاولة»: the same line again, with the same turn.
+  /// «أعد الإرسال»: the same line again, with the same turn, so nothing is
+  /// counted twice.
   Future<void> retry() async {
     if (state.phase != TalkPhase.failed) return;
     emit(state.copyWith(phase: TalkPhase.thinking));
-    await _ask();
+    await _ask(again: true);
   }
 
-  Future<void> _ask() async {
+  /// A line the server failed to answer twice, or one it answered with the
+  /// assistant stopped, ends the conversation with the character's leave. No
+  /// connection only waits for «أعد الإرسال».
+  Future<void> _ask({bool again = false}) async {
     final mine = state.messages.lastWhere((message) => message.mine);
     final result = await _talk.say(
       _conversationId!,
@@ -418,11 +444,25 @@ class ConversationCubit extends Cubit<ConversationState> {
         );
         await _say([value.line]);
       // It can't go on: what was done so far stays.
+      case Ok() when _talk.assistantStopped(_conversationId!):
+        _takeLeave();
       case Ok():
         emit(state.copyWith(phase: TalkPhase.ended));
+      case Err(:final failure) when again && failure is! NetworkFailure:
+        _takeLeave();
       case Err():
         emit(state.copyWith(phase: TalkPhase.failed));
     }
+  }
+
+  void _takeLeave() {
+    _unavailable = true;
+    emit(
+      state.copyWith(
+        messages: [...state.messages, const TalkMessage.closing()],
+        phase: TalkPhase.ended,
+      ),
+    );
   }
 
   void toggleTranslation(int index) {
@@ -464,7 +504,10 @@ class ConversationCubit extends Cubit<ConversationState> {
 
   /// Nothing said leaves no notes to show, and no reason to try again.
   Future<void> _end(String conversationId, int attempt) async {
-    final result = await _talk.finish(conversationId);
+    final result = await _talk.finish(
+      conversationId,
+      unavailable: _unavailable,
+    );
     if (isClosed || state.notes == null || conversationId != _conversationId) {
       return;
     }

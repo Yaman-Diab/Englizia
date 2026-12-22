@@ -1,0 +1,37 @@
+{
+  "statusCode": 201,
+  "message": "Conversation started successfully",
+  "data": {
+    "id": "01a28307-72ab-7645-bfd6-bc7f37bbe63a",
+    "clientSessionId": "5069ba57-da1a-4f0e-ba36-0dd57f21aebb",
+    "lessonId": "01a25fd7-564a-76a9-b3c5-abcb1fb711b9",
+    "lessonVersionId": "01a25fd7-5c70-78b7-a5f1-2565088a2a8f",
+    "status": "open",
+    "endReason": null,
+    "maxTurns": 8,
+    "turnsUsed": 0,
+    "turnsLeft": 8,
+    "missions": [
+      {
+        "id": "m1",
+        "done": false
+      },
+      {
+        "id": "m2",
+        "done": false
+      }
+    ],
+    "turns": [],
+    "transcriptDeleted": false,
+    "aiQuota": {
+      "used": 0,
+      "limit": 3,
+      "left": 3
+    },
+    "startedAt": "2026-12-17T08:03:53.126Z",
+    "finishedAt": null,
+    "summary": null
+  },
+  "error": null,
+  "traceId": "04d80cbe393c5f3433065c71200f92f0"
+}

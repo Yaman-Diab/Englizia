@@ -82,6 +82,12 @@ abstract final class AppMotion {
   /// What follows a word taken out closes up.
   static const closeUp = Duration(milliseconds: 200);
 
+  /// A spelling letter fades into its place as its key fades out of the bank,
+  /// in place and evenly ([linear]); taken back, the place empties at once and
+  /// the key fades back in [letterBack].
+  static const letterIn = Duration(milliseconds: 200);
+  static const letterBack = Duration(milliseconds: 100);
+
   /// A wrong pair stays marked this long, then the cards go back.
   static const pairWrongHold = Duration(milliseconds: 600);
 

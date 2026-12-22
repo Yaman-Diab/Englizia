@@ -20,6 +20,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_accounts.dart';
+import '../../../helpers/fake_settings_repository.dart';
 import '../../../helpers/pump_app.dart';
 
 void main() {
@@ -31,7 +32,7 @@ void main() {
   setUp(() => handedOn = []);
 
   SignUpCubit cubitWith(FakeAccountRepository accounts) {
-    final cubit = SignUpCubit(accounts);
+    final cubit = SignUpCubit(accounts, FakeSettingsRepository());
     addTearDown(cubit.close);
     return cubit;
   }
@@ -70,7 +71,11 @@ void main() {
         trackId: 'trk_general',
       );
       final accounts = FakeAccountRepository();
-      final cubit = SignUpCubit(accounts, answers: answers);
+      final cubit = SignUpCubit(
+        accounts,
+        FakeSettingsRepository(),
+        answers: answers,
+      );
       addTearDown(cubit.close);
       fill(cubit);
       await cubit.submit();
@@ -210,6 +215,7 @@ void main() {
           value: cubit,
           child: SignUpPage(
             onCreated: (session, name) => handedOn.add((session, name)),
+            onCodeSent: (_, _, _) {},
             onSignIn: onSignIn ?? (_) {},
             onBack: () {},
           ),

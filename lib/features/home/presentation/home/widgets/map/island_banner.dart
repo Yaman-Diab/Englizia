@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/presentation/home/geometry/island_layout.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
@@ -145,7 +146,7 @@ class IslandBanner extends StatelessWidget {
         ? 'home_banner_semantics_pages'.tr(
             namedArgs: {
               'number': '${unit.number}',
-              'name': unit.title,
+              'name': contentText(unit.title),
               'progress': progress,
               'pages': pagesText,
             },
@@ -153,7 +154,7 @@ class IslandBanner extends StatelessWidget {
         : 'home_banner_semantics'.tr(
             namedArgs: {
               'number': '${unit.number}',
-              'name': unit.title,
+              'name': contentText(unit.title),
               'progress': progress,
             },
           );
@@ -242,11 +243,16 @@ class IslandBanner extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final en = unit.titleEn ?? '';
-    final stars = unit.stars ?? 0;
+    final stars = unit.starHalves ?? 0;
     return Container(
       height: kidHeight,
       constraints: BoxConstraints(maxWidth: _maxWidth(context)),
-      padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 16, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        unit.titleAudioUrl == null ? 16 : 4,
+        0,
+        16,
+        0,
+      ),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(color: context.scheme.outline),
@@ -255,49 +261,52 @@ class IslandBanner extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            button: true,
-            label: 'home_listen_unit'.tr(
-              namedArgs: {'ar': unit.title, 'en': en},
-            ),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onListen,
-              child: AnimatedContainer(
-                duration: AppMotion.resolve(context, AppMotion.bubbleIn),
-                curve: AppMotion.out,
-                width: AppSizes.kidsMinTapTarget,
-                height: AppSizes.kidsMinTapTarget,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colors.info.fill,
-                  boxShadow: [
-                    BoxShadow(
-                      color: speaking
-                          ? colors.info.surface
-                          : colors.info.surface.withValues(alpha: 0),
-                      spreadRadius: speaking ? 4 : 0,
-                    ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: AppIconView(
-                  AppIcon.volume,
-                  color: colors.surface,
-                  size: 26,
+          // No recording, no speaker (N-32).
+          if (unit.titleAudioUrl != null) ...[
+            Semantics(
+              button: true,
+              label: 'home_listen_unit'.tr(
+                namedArgs: {'ar': contentText(unit.title), 'en': en},
+              ),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onListen,
+                child: AnimatedContainer(
+                  duration: AppMotion.resolve(context, AppMotion.bubbleIn),
+                  curve: AppMotion.out,
+                  width: AppSizes.kidsMinTapTarget,
+                  height: AppSizes.kidsMinTapTarget,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colors.info.fill,
+                    boxShadow: [
+                      BoxShadow(
+                        color: speaking
+                            ? colors.info.surface
+                            : colors.info.surface.withValues(alpha: 0),
+                        spreadRadius: speaking ? 4 : 0,
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: AppIconView(
+                    AppIcon.volume,
+                    color: colors.surface,
+                    size: 26,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
+            const SizedBox(width: 10),
+          ],
           Flexible(
             child: Semantics(
               button: true,
               label: 'home_kid_banner_semantics'.tr(
                 namedArgs: {
-                  'ar': unit.title,
+                  'ar': contentText(unit.title),
                   'en': en,
-                  'stars': 'home_stars_of_five'.plural(stars),
+                  'stars': starsOfFive(stars),
                 },
               ),
               child: GestureDetector(
@@ -320,7 +329,7 @@ class IslandBanner extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                unit.title,
+                                contentText(unit.title),
                                 maxLines: 1,
                                 softWrap: false,
                                 overflow: TextOverflow.ellipsis,
@@ -357,7 +366,7 @@ class IslandBanner extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.xxs),
-                        UnitStars(stars: stars, size: AppSizes.iconSm),
+                        KidStarRow(halves: stars, size: AppSizes.iconSm),
                       ],
                     ),
                   ),
@@ -426,27 +435,4 @@ class UnitMedal extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A unit's five stars: [stars] filled, the rest empty. Decorative.
-class UnitStars extends StatelessWidget {
-  const UnitStars({required this.stars, required this.size, super.key});
-
-  final int stars;
-  final double size;
-
-  static const count = 5;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.xxs),
-          KidStar(size: size, filled: i < stars),
-        ],
-      ],
-    ),
-  );
 }

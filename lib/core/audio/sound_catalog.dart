@@ -10,6 +10,7 @@ final class SoundSpec {
     this.volume = 1,
     this.preload = false,
     this.minGap = defaultGap,
+    this.steps = const [],
   });
 
   /// Under `assets/sounds/`.
@@ -31,9 +32,25 @@ final class SoundSpec {
   final Duration minGap;
   static const defaultGap = Duration(milliseconds: 40);
 
+  /// Files under `assets/sounds/` played in turn by a step, [file] being the
+  /// first: one note higher for each place a letter fills.
+  final List<String> steps;
+
   static const folder = 'assets/sounds';
 
   String get asset => '$folder/$file';
+
+  /// The file of [step]; past the last step, the last one.
+  String assetAt(int step) => steps.isEmpty
+      ? asset
+      : '$folder/${steps[step.clamp(0, steps.length - 1)]}';
+
+  /// Every file this sound may play.
+  List<String> get assets => [
+    asset,
+    for (final step in steps.skip(1)) '$folder/$step',
+    ?kidsAsset,
+  ];
 
   String? get kidsAsset => switch (kids) {
     final kids? => '$folder/kids/$kids',
@@ -85,5 +102,23 @@ const soundCatalog = <AppSound, SoundSpec>{
   ),
   AppSound.cardFlip: SoundSpec('card_flip.wav', volume: .65),
   AppSound.kidsStar: SoundSpec('kids/star.wav', volume: .6),
+  AppSound.letterIn: SoundSpec(
+    'letter_in_1.wav',
+    volume: .6,
+    preload: true,
+    steps: [
+      'letter_in_1.wav',
+      'letter_in_2.wav',
+      'letter_in_3.wav',
+      'letter_in_4.wav',
+      'letter_in_5.wav',
+      'letter_in_6.wav',
+      'letter_in_7.wav',
+      'letter_in_8.wav',
+      'letter_in_9.wav',
+      'letter_in_10.wav',
+    ],
+  ),
+  AppSound.letterOut: SoundSpec('letter_out.wav', volume: .7, preload: true),
   AppSound.bulbul: SoundSpec('kids/bulbul.wav', volume: .6),
 };

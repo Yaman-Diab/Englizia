@@ -14,6 +14,7 @@ import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
 import 'package:englizia/core/design_system/widgets/said_word.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
@@ -378,7 +379,9 @@ class _TopBar extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'shadow_from'.tr(namedArgs: {'title': practiceFrom}),
+                      'shadow_from'.tr(
+                        namedArgs: {'title': contentText(practiceFrom)},
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: texts.caption.copyWith(
@@ -463,7 +466,7 @@ class _SentenceCard extends StatelessWidget {
                         state.content!.video?.video.coverUrl,
                     caption: [
                       videoTime(sentence.start),
-                      ?state.title,
+                      if (state.title case final title?) contentText(title),
                     ].join(' · '),
                   ),
                 ),

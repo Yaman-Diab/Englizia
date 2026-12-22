@@ -1,0 +1,56 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [
+      {
+        "clientAttemptId": "c324d5de-97c6-4ad4-ad58-02281902e64b",
+        "status": "accepted",
+        "attemptId": "01a28309-16c6-70e4-9c3f-6c03b4dc13d1",
+        "isCorrect": true,
+        "typo": null,
+        "xp": 2,
+        "error": null,
+        "evaluation": {
+          "state": "graded",
+          "reason": null,
+          "noteAr": "إجابة ممتازة؛ استخدمت الماضي البسيط بشكل صحيح.",
+          "betterEn": null,
+          "concepts": [],
+          "gradedAt": "2026-12-17T08:05:41.719Z"
+        }
+      }
+    ],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [],
+    "shadowingBests": [],
+    "positions": [],
+    "reviews": [],
+    "concepts": [],
+    "activity": [],
+    "conversations": [],
+    "graded": [],
+    "today": {
+      "localDate": "2026-12-17",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 12
+    },
+    "streak": {
+      "current": 0,
+      "longest": 0,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-19"
+      },
+      "lastEvent": null
+    },
+    "serverTime": "2026-12-17T08:05:40.672Z"
+  },
+  "error": null,
+  "traceId": "5bdb08731ea73942a2619aa4774975d3"
+}

@@ -22,6 +22,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_accounts.dart';
+import '../../../helpers/fake_settings_repository.dart';
 import '../../../helpers/pump_app.dart';
 
 void main() {
@@ -31,7 +32,12 @@ void main() {
   setUp(() => clock = DateTime.utc(2026, 10, 28, 12));
 
   SignInCubit cubitWith(FakeAccountRepository accounts, {String email = ''}) {
-    final cubit = SignInCubit(accounts, email: email, now: () => clock);
+    final cubit = SignInCubit(
+      accounts,
+      FakeSettingsRepository(),
+      email: email,
+      now: () => clock,
+    );
     addTearDown(cubit.close);
     return cubit;
   }
@@ -235,7 +241,9 @@ void main() {
             signedIn.add(session);
             signedInWith.add(provider);
           },
+          onCodeSent: (_, _) {},
           onApple: () => apples++,
+          onTelegram: () {},
           onForgotPassword: forgot.add,
           onCreateAccount: () => creates++,
           onBack: () {},
@@ -337,6 +345,30 @@ void main() {
       await settle(tester);
       expect(find.byType(NoticeCard), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testLayouts('the account\'s lock fits', (tester, layout) async {
+      final cubit = await pumpPage(
+        tester,
+        layout: layout,
+        accounts: FakeAccountRepository(
+          signInResults: const [
+            Err(
+              RateLimitFailure(
+                retryAfter: Duration(minutes: 5),
+                code: ApiErrorCodes.lockedOut,
+              ),
+            ),
+          ],
+        ),
+      );
+      fill(cubit);
+      await cubit.submit();
+      await settle(tester);
+      expect(find.byType(NoticeCard), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      clock = clock.add(const Duration(minutes: 5));
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('Google first; Apple only on iOS, and first there', (
@@ -568,7 +600,8 @@ void main() {
       fill(cubit);
       await cubit.submit();
       await settle(tester);
-      expect(find.text('sign_in_locked'.tr()), findsOneWidget);
+      const said = 'محاولات كثيرة. حاول بعد 5 دقائق.';
+      expect(find.text(said), findsOneWidget);
       expect(
         find.text('حاول بعد ${Unicode.LRI}4:59${Unicode.PDI}'),
         findsOneWidget,
@@ -576,16 +609,78 @@ void main() {
       expect(submit(tester).onPressed, isNull);
       expect(
         tester.getSemantics(find.byType(NoticeCard)),
-        isSemantics(value: 'يمكنك المحاولة بعد 5 دقائق', isLiveRegion: true),
+        isSemantics(label: said, isLiveRegion: true),
       );
 
+      // The card says the wait as the server gave it; the button counts it.
+      clock = clock.add(const Duration(minutes: 2));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(said), findsOneWidget);
+
       // The wait ends: the countdown stops itself and the button returns.
-      clock = clock.add(const Duration(minutes: 5));
+      clock = clock.add(const Duration(minutes: 3));
       await tester.pump(const Duration(seconds: 1));
       await settle(tester);
-      expect(find.text('sign_in_locked'.tr()), findsNothing);
+      expect(find.text(said), findsNothing);
       expect(find.text('sign_in_submit'.tr()), findsOneWidget);
       handle.dispose();
+    });
+
+    testWidgets('an account locked by its wrong passwords says so, with the '
+        'way to a new password', (tester) async {
+      final cubit = await pumpPage(
+        tester,
+        accounts: FakeAccountRepository(
+          signInResults: const [
+            Err(
+              RateLimitFailure(
+                retryAfter: Duration(minutes: 5),
+                code: ApiErrorCodes.lockedOut,
+              ),
+            ),
+          ],
+        ),
+      );
+      fill(cubit);
+      await cubit.submit();
+      await settle(tester);
+
+      expect(
+        find.text(
+          'أُقفل الدخول مؤقتًا. حاول بعد 5 دقائق، أو استعد كلمة المرور.',
+        ),
+        findsOneWidget,
+      );
+      expect(submit(tester).onPressed, isNull);
+      clock = clock.add(const Duration(minutes: 5));
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a wait under a minute is said in seconds', (tester) async {
+      final cubit = await pumpPage(
+        tester,
+        accounts: FakeAccountRepository(
+          signInResults: const [
+            Err(
+              RateLimitFailure(
+                retryAfter: Duration(seconds: 40),
+                code: ApiErrorCodes.rateLimitExceeded,
+              ),
+            ),
+          ],
+        ),
+      );
+      fill(cubit);
+      await cubit.submit();
+      await settle(tester);
+
+      expect(find.text('محاولات كثيرة. حاول بعد 40 ثانية.'), findsOneWidget);
+      expect(
+        find.text('حاول بعد ${Unicode.LRI}0:40${Unicode.PDI}'),
+        findsOneWidget,
+      );
+      clock = clock.add(const Duration(seconds: 40));
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('a failed connection keeps both fields and retries', (
