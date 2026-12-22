@@ -4,6 +4,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/widgets/letter_panel.dart';
 import 'package:englizia/core/design_system/widgets/note_box.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/domain/services/review_schedule.dart';
 import 'package:flutter/material.dart';
@@ -256,7 +257,7 @@ class WordBack extends StatelessWidget {
         if (title != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'practice_from'.tr(namedArgs: {'title': title}),
+            'practice_from'.tr(namedArgs: {'title': contentText(title)}),
             style: texts.caption.copyWith(color: colors.textSecondary),
           ),
         ],

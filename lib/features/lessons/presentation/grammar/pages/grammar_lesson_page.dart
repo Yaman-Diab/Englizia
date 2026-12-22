@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -279,7 +280,7 @@ class _TopBar extends StatelessWidget {
                 if (title != null)
                   Flexible(
                     child: Text(
-                      title,
+                      contentText(title),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: texts.bodyStrong.copyWith(

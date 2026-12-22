@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
@@ -946,7 +947,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(BetterCard), findsNWidgets(2));
-      expect(find.text('الصفة والظرف: slow و slowly'), findsOneWidget);
+      expect(
+        find.text(contentText('الصفة والظرف: slow و slowly')),
+        findsOneWidget,
+      );
       expect(find.text('talk_added_concepts'.tr()), findsOneWidget);
       final retry = tester.getTopLeft(find.text('talk_retry'.tr()));
       final finished = tester.getTopLeft(find.text('talk_finished'.tr()));

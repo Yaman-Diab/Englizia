@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot_palette.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/read_order.dart';
 import 'package:flutter/material.dart';
@@ -286,7 +287,7 @@ class _BackToLessonButtonState extends State<BackToLessonButton>
     final palette = MascotPalette.of(Theme.of(context).brightness);
     final title = widget.reviewFirst
         ? 'home_review_title'.tr()
-        : widget.lessonTitle;
+        : contentText(widget.lessonTitle);
     final circle = DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,

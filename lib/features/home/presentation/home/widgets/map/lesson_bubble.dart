@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
@@ -291,7 +292,10 @@ final class _Content {
     final unitLine = unit == null
         ? ''
         : 'home_bubble_unit'.tr(
-            namedArgs: {'number': '${unit.number}', 'name': unit.title},
+            namedArgs: {
+              'number': '${unit.number}',
+              'name': contentText(unit.title),
+            },
           );
     if (mode == BubbleMode.reviewFirst) {
       final review = home.review;
@@ -342,7 +346,7 @@ final class _Content {
           ? 'home_bubble_unit_page'.tr(
               namedArgs: {
                 'number': '${unit.number}',
-                'name': unit.title,
+                'name': contentText(unit.title),
                 'page': '$page',
               },
             )

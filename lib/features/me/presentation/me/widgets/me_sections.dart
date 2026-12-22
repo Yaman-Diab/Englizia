@@ -15,6 +15,7 @@ import 'package:englizia/core/design_system/sea_palette.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/streak_flame.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/me/widgets/sea_art.dart';
@@ -537,7 +538,10 @@ class TrackCard extends StatelessWidget {
             'me_current_track'.tr(),
             style: texts.caption.copyWith(color: colors.textSecondary),
           ),
-          Semantics(header: true, child: Text(track.title, style: texts.title)),
+          Semantics(
+            header: true,
+            child: Text(contentText(track.title), style: texts.title),
+          ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,

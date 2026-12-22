@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/dashed_border.dart';
 import 'package:englizia/core/design_system/widgets/streak_flame.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sections.dart';
@@ -527,7 +528,10 @@ class _TracksSheetState extends State<_TracksSheet> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(track.title, style: texts.bodyStrong),
+                              Text(
+                                contentText(track.title),
+                                style: texts.bodyStrong,
+                              ),
                               Text(
                                 trackLine(track),
                                 style: texts.caption.copyWith(

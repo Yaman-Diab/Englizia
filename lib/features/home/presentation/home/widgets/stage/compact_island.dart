@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/shake.dart';
 import 'package:englizia/core/design_system/sea_palette.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/presentation/home/geometry/map_layout.dart';
 import 'package:englizia/features/home/presentation/home/paint/fog_layer.dart';
@@ -116,12 +117,12 @@ class CompactIsland extends StatelessWidget {
           ? 'home_isle_done_kid_semantics'.tr(
               namedArgs: {
                 'number': number,
-                'name': unit.title,
+                'name': contentText(unit.title),
                 'stars': starsOfFive(unit.starHalves ?? 0),
               },
             )
           : 'home_isle_done_semantics'.tr(
-              namedArgs: {'number': number, 'name': unit.title},
+              namedArgs: {'number': number, 'name': contentText(unit.title)},
             );
     }
     final pages = unit.bookPages;
@@ -129,14 +130,18 @@ class CompactIsland extends StatelessWidget {
       return 'home_isle_open_semantics'.tr(
         namedArgs: {
           'number': number,
-          'name': unit.title,
+          'name': contentText(unit.title),
           'from': '${pages.from}',
           'to': '${pages.to}',
         },
       );
     }
     return 'home_isle_locked_semantics'.tr(
-      namedArgs: {'number': number, 'name': unit.title, 'before': '$_before'},
+      namedArgs: {
+        'number': number,
+        'name': contentText(unit.title),
+        'before': '$_before',
+      },
     );
   }
 
@@ -331,7 +336,7 @@ class _Labels extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          kids ? unit.title : unitTitle(unit),
+          kids ? contentText(unit.title) : unitTitle(unit),
           style: texts
               .sized(texts.captionStrong, size: 13, line: 18, running: false)
               .copyWith(color: colors.textPrimary),

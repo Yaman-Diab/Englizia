@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
@@ -294,7 +295,7 @@ class _UnitPageState extends State<UnitPage> {
                 ),
               ),
               UnitTopBar(
-                title: plan.title,
+                title: contentText(plan.title),
                 scroll: _scroll,
                 onBack: widget.onBack,
               ),
@@ -330,7 +331,9 @@ class _UnitPageState extends State<UnitPage> {
     final next = plan.next;
     return UnitBanner.done(
       message: 'unit_done'.tr(args: ['${plan.number}']),
-      action: next == null ? null : 'unit_next'.tr(args: [next.title]),
+      action: next == null
+          ? null
+          : 'unit_next'.tr(args: [contentText(next.title)]),
       onAction: next == null ? null : () => widget.onUnit(next),
     );
   }

@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/teacher_question.dart';
@@ -121,7 +122,7 @@ class _Row extends StatelessWidget {
                   spacing: AppSpacing.xxs,
                   children: [
                     if (question.lessonTitle.isNotEmpty)
-                      Text(question.lessonTitle, style: quiet),
+                      Text(contentText(question.lessonTitle), style: quiet),
                     Text(
                       question.text,
                       maxLines: 2,

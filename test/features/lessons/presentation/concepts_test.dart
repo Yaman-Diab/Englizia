@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
@@ -111,7 +112,10 @@ void main() {
       await pump(tester);
 
       expect(said('concept_how'.tr()), findsOneWidget);
-      expect(said(mockConcepts().due.first.arabic), findsOneWidget);
+      expect(
+        said(contentText(mockConcepts().due.first.arabic)),
+        findsOneWidget,
+      );
       expect(said('concept_repeats'.plural(3)), findsOneWidget);
       expect(find.byType(StationDots), findsNWidgets(3));
       expect(said('concept_mastered'.plural(7)), findsOneWidget);
@@ -120,7 +124,7 @@ void main() {
 
     testWidgets('«لاحقًا» opens with when each comes back', (tester) async {
       await pump(tester);
-      final later = mockConcepts().later.first.arabic;
+      final later = contentText(mockConcepts().later.first.arabic);
       expect(said(later), findsNothing);
 
       await tester.tap(said('concept_later'.tr(namedArgs: {'n': '2'})));
@@ -135,7 +139,10 @@ void main() {
       await tester.tap(said('concept_mastered'.plural(7)));
       await settle(tester);
 
-      expect(said(mockConcepts().mastered.first.arabic), findsOneWidget);
+      expect(
+        said(contentText(mockConcepts().mastered.first.arabic)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('nothing due: the guide asleep, and no way to start', (
@@ -174,10 +181,10 @@ void main() {
       await tester.tap(said('concept_start'.tr(namedArgs: {'n': '3'})));
       await tester.pump();
       await tester.pump();
-      expect(said(mastered.arabic), findsOneWidget);
+      expect(said(contentText(mastered.arabic)), findsOneWidget);
 
       await settle(tester);
-      expect(said(mastered.arabic), findsNothing);
+      expect(said(contentText(mastered.arabic)), findsNothing);
     });
 
     testLayouts('it fits', (tester, layout) async {
@@ -375,7 +382,7 @@ void main() {
       );
       await pump(tester);
 
-      expect(said(first.arabic), findsOneWidget);
+      expect(said(contentText(first.arabic)), findsOneWidget);
       expect(said(first.why!), findsNothing);
       expect(said('concept_try'.tr()), findsNothing);
       await tester.tap(said('concept_next'.tr()));
@@ -389,7 +396,7 @@ void main() {
       await pump(tester);
       final first = mockConcepts().due.first;
 
-      expect(said(first.arabic), findsOneWidget);
+      expect(said(contentText(first.arabic)), findsOneWidget);
       expect(said(first.why!), findsOneWidget);
       expect(said(first.wrongAnswer!), findsOneWidget);
       expect(

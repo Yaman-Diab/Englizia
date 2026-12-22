@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
@@ -81,7 +82,7 @@ String daysText(int n) => 'home_days'.plural(n);
 
 /// «الوحدة 3 · يوم في المزرعة».
 String unitTitle(HomeUnit unit) => 'home_isle_title'.tr(
-  namedArgs: {'number': '${unit.number}', 'name': unit.title},
+  namedArgs: {'number': '${unit.number}', 'name': contentText(unit.title)},
 );
 
 /// «12 كلمة و3 مفاهيم، نحو 5 دقائق»; one part when the other is nothing.

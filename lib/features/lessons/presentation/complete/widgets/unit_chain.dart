@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/timed_value.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
 import 'package:flutter/material.dart';
@@ -70,7 +71,10 @@ class UnitChain extends StatelessWidget {
             Expanded(
               child: Text(
                 'lesson_done_unit_title'.tr(
-                  namedArgs: {'unit': '${unit.number}', 'title': unit.title},
+                  namedArgs: {
+                    'unit': '${unit.number}',
+                    'title': contentText(unit.title),
+                  },
                 ),
                 style: texts.bodyStrong.copyWith(color: colors.textPrimary),
               ),

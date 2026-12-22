@@ -10,6 +10,7 @@ import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/presentation/complete/cubit/lesson_complete_cubit.dart';
@@ -205,7 +206,10 @@ class _LessonCompletePageState extends State<LessonCompletePage> {
               const SizedBox(height: AppSpacing.xl),
               CompleteTitle(
                 title: _title(state),
-                lesson: state.summary.outline.title,
+                lesson: switch (state.summary.outline.title) {
+                  final title? => contentText(title),
+                  null => null,
+                },
                 perfect: state.perfect,
               ),
               Entrance(
@@ -289,11 +293,17 @@ class _Footer extends StatelessWidget {
 
   String _nextLine(NextStep next) => switch (next.kind) {
     NextKind.lesson => 'lesson_done_next_lesson_line'.tr(
-      namedArgs: {'kind': lessonKindName(next.lessonKind), 'title': next.title},
+      namedArgs: {
+        'kind': lessonKindName(next.lessonKind),
+        'title': contentText(next.title),
+      },
     ),
     NextKind.unitReview => 'lesson_done_next_review_line'.tr(),
     NextKind.unit => 'lesson_done_next_unit_line'.tr(
-      namedArgs: {'unit': '${next.unitNumber ?? ''}', 'title': next.title},
+      namedArgs: {
+        'unit': '${next.unitNumber ?? ''}',
+        'title': contentText(next.title),
+      },
     ),
   };
 

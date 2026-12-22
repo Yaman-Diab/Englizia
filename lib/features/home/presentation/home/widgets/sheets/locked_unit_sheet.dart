@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/island_banner.dart';
@@ -54,7 +55,10 @@ class _LockedUnitSheet extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       label: 'home_preview_semantics'.tr(
-        namedArgs: {'number': '${unit.number}', 'name': unit.title},
+        namedArgs: {
+          'number': '${unit.number}',
+          'name': contentText(unit.title),
+        },
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -220,7 +224,7 @@ class _LessonRow extends StatelessWidget {
           ),
           Expanded(
             child: Text(
-              lesson.title,
+              contentText(lesson.title),
               style: context.texts
                   .sized(context.texts.body, size: 14, line: 22)
                   .copyWith(color: muted),

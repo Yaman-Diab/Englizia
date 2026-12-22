@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:flutter/material.dart';
 
@@ -45,7 +46,7 @@ class KidSayBubble extends StatelessWidget {
           AppIconView(AppIcon.volume, color: colors.info.fill, size: 26),
           const SizedBox(width: AppSpacing.sm),
           Text(
-            unit.title,
+            contentText(unit.title),
             maxLines: 1,
             softWrap: false,
             style: texts
@@ -71,8 +72,10 @@ class KidSayBubble extends StatelessWidget {
       container: true,
       liveRegion: true,
       label: en == null || en.isEmpty
-          ? unit.title
-          : 'home_listen_unit'.tr(namedArgs: {'ar': unit.title, 'en': en}),
+          ? contentText(unit.title)
+          : 'home_listen_unit'.tr(
+              namedArgs: {'ar': contentText(unit.title), 'en': en},
+            ),
       child: ExcludeSemantics(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),

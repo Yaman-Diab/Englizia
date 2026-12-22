@@ -4,6 +4,7 @@ import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 import 'package:englizia/features/downloads/presentation/downloads/cubit/downloads_cubit.dart';
 import 'package:englizia/features/downloads/presentation/downloads/widgets/download_parts.dart';
@@ -95,9 +96,10 @@ class _DownloadsPageState extends State<DownloadsPage> {
                   rows: [
                     for (final lesson in lessons)
                       SettingsRow(
-                        label: lesson.title,
+                        label: contentText(lesson.title),
                         subtitle: [
-                          if (lesson.unitTitle.isNotEmpty) lesson.unitTitle,
+                          if (lesson.unitTitle.isNotEmpty)
+                            contentText(lesson.unitTitle),
                           downloadStatusText(lesson),
                           if (lesson.bytes > 0) downloadSize(lesson.bytes),
                         ].join('downloads_separator'.tr()),

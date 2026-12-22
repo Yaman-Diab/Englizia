@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/features/onboarding/presentation/preparing/cubit/preparing_cubit.dart';
 import 'package:flutter/foundation.dart' show Unicode;
@@ -137,7 +138,7 @@ class PreparingStepRow extends StatelessWidget {
         if (unit == null) return null;
         final topic = unit.topic?.of(language);
         final line = [
-          if (unit.title.isNotEmpty) _isolated(unit.title),
+          if (unit.title.isNotEmpty) _isolated(contentText(unit.title)),
           if (topic != null && topic.isNotEmpty) topic,
         ].join(' ');
         return line.isEmpty ? null : Text(line);

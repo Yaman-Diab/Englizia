@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
@@ -314,7 +315,7 @@ class _LessonChips extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
             chip(
               id: lesson.id,
-              label: lesson.title,
+              label: contentText(lesson.title),
               icon: KidPicture(
                 url: lesson.imageUrl ?? '',
                 size: _picture,

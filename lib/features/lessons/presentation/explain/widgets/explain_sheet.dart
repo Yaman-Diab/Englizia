@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/presentation/explain/cubit/explain_cubit.dart';
 import 'package:flutter/material.dart';
@@ -256,6 +257,7 @@ class _Explained extends StatelessWidget {
             label: 'explain_why'.tr(),
             child: Text(
               explanation.why,
+              textDirection: contentDirection(explanation.why),
               style: context.texts.body.copyWith(
                 color: context.colors.textPrimary,
               ),

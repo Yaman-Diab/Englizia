@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/picture_back_button.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -191,7 +192,10 @@ class UnitSummary extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.xxs),
-        Semantics(header: true, child: Text(plan.title, style: texts.display)),
+        Semantics(
+          header: true,
+          child: Text(contentText(plan.title), style: texts.display),
+        ),
         if (pages != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Align(

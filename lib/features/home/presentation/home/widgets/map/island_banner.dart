@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/presentation/home/geometry/island_layout.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
@@ -145,7 +146,7 @@ class IslandBanner extends StatelessWidget {
         ? 'home_banner_semantics_pages'.tr(
             namedArgs: {
               'number': '${unit.number}',
-              'name': unit.title,
+              'name': contentText(unit.title),
               'progress': progress,
               'pages': pagesText,
             },
@@ -153,7 +154,7 @@ class IslandBanner extends StatelessWidget {
         : 'home_banner_semantics'.tr(
             namedArgs: {
               'number': '${unit.number}',
-              'name': unit.title,
+              'name': contentText(unit.title),
               'progress': progress,
             },
           );
@@ -265,7 +266,7 @@ class IslandBanner extends StatelessWidget {
             Semantics(
               button: true,
               label: 'home_listen_unit'.tr(
-                namedArgs: {'ar': unit.title, 'en': en},
+                namedArgs: {'ar': contentText(unit.title), 'en': en},
               ),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -303,7 +304,7 @@ class IslandBanner extends StatelessWidget {
               button: true,
               label: 'home_kid_banner_semantics'.tr(
                 namedArgs: {
-                  'ar': unit.title,
+                  'ar': contentText(unit.title),
                   'en': en,
                   'stars': starsOfFive(stars),
                 },
@@ -328,7 +329,7 @@ class IslandBanner extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                unit.title,
+                                contentText(unit.title),
                                 maxLines: 1,
                                 softWrap: false,
                                 overflow: TextOverflow.ellipsis,
