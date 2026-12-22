@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Engleazia app** · Last updated: 14 December 2026
+**Engleazia app** · Last updated: 22 December 2026
 
 ## 1. Acceptance
 These terms govern your use of the Engleazia app, its website and services (the "**Service**"), and are a contract between you and the owner of the app ("**we**"). By using the Service, creating an account or ticking "I agree to the Terms and Privacy Policy" you confirm you have read and accepted them. If you do not accept them, do not use the Service. They are read together with the **Privacy Policy**, which forms part of them.
@@ -12,7 +12,7 @@ These terms govern your use of the Engleazia app, its website and services (the 
 4. You confirm that the information you give is accurate and that nothing in law prevents you from using the Service.
 
 ## 3. Your account
-- **Types of account:** a full account (email, Google or Apple); an anonymous **guest** account tied to your phone, lost by signing out, deleting the app or losing the phone; and a **trial** account with a code given by a teacher or our team, valid for a limited time on one phone and ending without moving to another account.
+- **Types of account:** a full account (email, Google, Apple or Telegram, depending on what your device offers); an anonymous **guest** account tied to your phone, lost by signing out, deleting the app or losing the phone; and a **trial** account with a code given by a teacher or our team, valid for a limited time on one phone and ending without moving to another account.
 - You are responsible for keeping your sign-in details secret and for everything done in your account; tell us at once of any unauthorised use.
 - **One account, one person:** you may not share, sell or transfer an account.
 - You may **delete your account** at any time (section 13).
@@ -62,7 +62,7 @@ You must not:
 - **Downloaded lessons** for offline use are stored encrypted inside the app, are used in it alone, within the size and number limits the Service sets, and are deleted when you delete the app or your licence ends.
 - Using the Service gives you no ownership of any part of it.
 - We may use **your feedback and suggestions** without obligation or payment.
-- If you see content that infringes your rights, write to support@englizia.app titled "Infringement" with the details.
+- If you see content that infringes your rights, write to support@engleazia.com titled "Infringement" with the details.
 
 ## 11. Privacy and notifications
 The Service processes your data under the **Privacy Policy**. Notifications (all or nothing) are sent with your permission, which you can withdraw at any time.
@@ -73,7 +73,7 @@ The Service processes your data under the **Privacy Policy**. Notifications (all
 - When your account ends your licence ends and what you downloaded is deleted. Provisions that by their nature continue survive (ownership, disclaimers, limitation of liability, governing law).
 
 ## 13. Deleting your account
-You may delete your account from Me → Settings → Delete account, or at https://englizia.app/delete-account. It is deleted after a wait of several days that **signing in cancels**. Your personal data is deleted and your attempts remain de-identified for statistics. See the "Delete account" page and the Privacy Policy.
+You may delete your account from Me → Settings → Delete account, or at https://engleazia.com/delete-account. It is deleted after a wait (currently 7 days) that **signing in cancels**; a guest account is deleted at once. Your personal data is deleted and your attempts remain de-identified for statistics. See the "Delete account" page and the Privacy Policy.
 
 ## 14. Disclaimer
 The Service is provided **"as is" and "as available"** without warranties of any kind, express or implied, including fitness for a particular purpose, accuracy, freedom from error, uninterrupted operation and that it will achieve a particular goal for you, **to the fullest extent the law permits**. We do not guarantee that explanations, translations or content (including AI-generated content) are free of error.
@@ -89,7 +89,7 @@ You agree to indemnify us (and those who work for us) for reasonable claims, los
 
 ## 17. Governing law and disputes
 1. **Law:** these terms are governed by the laws in force in the country where the owner of the app is registered, without regard to conflict-of-law rules.
-2. **Amicably first:** write to support@englizia.app and we will consult before any legal proceeding.
+2. **Amicably first:** write to support@engleazia.com and we will consult before any legal proceeding.
 3. **Jurisdiction:** the competent courts of the country where the owner is registered have jurisdiction over disputes, without prejudice to your legal right to go to the courts of your country of residence.
 4. **Consumers:** no mandatory right given by the law of your country of residence is taken away.
 
@@ -102,7 +102,7 @@ You agree to indemnify us (and those who work for us) for reasonable claims, los
 - **Force majeure:** we are not liable for delay or failure caused by events beyond our control.
 - **Language:** the terms exist in Arabic and English, and where they differ the Arabic prevails.
 - **Legal restrictions:** you will comply with the sanctions and export laws that apply to you and to us, and will not use the Service in breach of them.
-- **Notices:** we write to you inside the app or at your registered email, and you write to us at support@englizia.app.
+- **Notices:** we write to you inside the app or at your registered email, and you write to us at support@engleazia.com.
 
 ## 19. Contact
-support@englizia.app · https://englizia.app
+support@engleazia.com · https://engleazia.com

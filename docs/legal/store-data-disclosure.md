@@ -35,7 +35,7 @@ No analytics SDK, no advertising SDK, no crash-reporting SDK is present. `[confi
 
 **Security practices:** data is **encrypted in transit** (HTTPS) · users **can request deletion** (in app and at the web URL) · **independent security review:** no `[confirm]`.
 
-**Data deletion:** in-app path and `https://englizia.app/delete-account` (a Play requirement).
+**Data deletion:** in-app path and `https://engleazia.com/delete-account` (a Play requirement).
 
 **Families / Designed for Children:** the children's track makes the app subject to Google Play's Families Policy. Declare target age groups accurately (children's track 5–9, plus adults and school students). Children's mode has no ads, no AI, no analytics SDK, and no data beyond the child's nickname and age. `[counsel to confirm the audience declaration]`
 

@@ -13,7 +13,7 @@
 
 The service is provided by **[full legal name of the owner]**, a [type of entity and country of registration, registration no.], at [address] ("**we**", "**us**"). We are the "controller" of the personal data of the App's users.
 
-This policy explains what we collect, why, who we share it with, how long we keep it, and your rights. It applies to the App, our website [https://englizia.app] and the account-deletion page.
+This policy explains what we collect, why, who we share it with, how long we keep it, and your rights. It applies to the App, our website [https://engleazia.com] and the account-deletion page.
 
 > **Note to counsel:** The controller, the registered entity and its country decide the applicable law and the compliance items (section 15). Please settle these first.
 
@@ -174,7 +174,7 @@ We will delete it once confirmed. Write to [privacy email].
 ## 11. Deleting your account
 - In the App: Me → Settings → **Delete account**. A first step shows what will be deleted (your progress in all tracks, your saved words, your test results), then a second step confirms with your password (or Google/Apple confirmation).
 - **The wait:** the account is deleted after [7] days. **Signing back in during the wait cancels the deletion.**
-- On the web: [https://englizia.app/delete-account], or by email [support@englizia.app] from the account's email, or through support's WhatsApp.
+- On the web: [https://engleazia.com/delete-account], or by email [support@engleazia.com] from the account's email, or through support's WhatsApp.
 - **What is deleted:** all your personal data. **What remains:** your de-identified attempts for statistics (section 10).
 - A suspended account that is pending deletion is deleted on schedule and signing in does not cancel it.
 - Details are on the "Delete account" page.
@@ -189,7 +189,7 @@ We will delete it once confirmed. Write to [privacy email].
 
 ## 13. Your rights
 Depending on your country you may: **access** your data and get a copy, **correct** it, **delete** it, **restrict** its processing, **port** it in a readable format, **object** to processing based on our legitimate interest, **withdraw consent** at any time without retroactive effect, and **complain** to the competent data-protection authority.
-How: in the App (deletion and name changes), or write to [privacy@englizia.app]. We answer within [30 days]. We may ask you to prove your identity. We charge no fee except for an excessive or repeated request.
+How: in the App (deletion and name changes), or write to [privacy@engleazia.com]. We answer within [30 days]. We may ask you to prove your identity. We charge no fee except for an excessive or repeated request.
 
 ## 14. Transfers outside your country
 Your data may be processed in countries other than yours (where our hosting and AI providers are: [●]). When we move data out of the EU/UK we use appropriate safeguards such as standard contractual clauses [or adequacy decisions]. [detail ●]
@@ -207,7 +207,7 @@ Your data may be processed in countries other than yours (where our hosting and 
 We may update it. For a material change we will notify you inside the App a reasonable time before it takes effect [30 days], and ask for your consent if the law requires. The date of the last update is at the top.
 
 ## 17. Contact
-- Privacy officer: [name], [privacy@englizia.app]
-- General support: [support@englizia.app]; support WhatsApp: [support number, default +963 ●]
+- Privacy officer: [name], [privacy@engleazia.com]
+- General support: [support@engleazia.com]; support WhatsApp: [support number, default +963 ●]
 - Postal address: [●]
 - Competent data-protection authority: [name and website ●]

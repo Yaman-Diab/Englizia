@@ -88,7 +88,7 @@ You must not:
 - **Downloaded lessons** for offline use are stored encrypted inside the App; you may use them in the App only, within the size and number limits the Service sets, and they are deleted when you delete the App or your licence ends.
 - Using the Service gives you no ownership of any part of it.
 - We may use **your feedback and suggestions** without obligation or payment.
-- **Copyright complaints:** if you see content that infringes your rights, write to [copyright@englizia.app] with details.
+- **Copyright complaints:** if you see content that infringes your rights, write to [copyright@engleazia.com] with details.
 
 ## 11. Privacy and notifications
 
@@ -102,7 +102,7 @@ The Service processes your data under the **Privacy Policy**. Notifications (all
 
 ## 13. Deleting your account
 
-You may delete your account from Me → Settings → Delete account, or at [https://englizia.app/delete-account]. It is deleted after a wait of [7 days] that **signing in cancels**. Your personal data is deleted and your attempts remain de-identified for statistics. See the "Delete account" page and the Privacy Policy.
+You may delete your account from Me → Settings → Delete account, or at [https://engleazia.com/delete-account]. It is deleted after a wait of [7 days] that **signing in cancels**. Your personal data is deleted and your attempts remain de-identified for statistics. See the "Delete account" page and the Privacy Policy.
 
 ## 14. Disclaimer
 
@@ -126,7 +126,7 @@ You agree to indemnify and hold us (and our staff) harmless from claims, losses 
 ## 17. Governing law and disputes
 
 1. **Law:** these terms are governed by the laws of [country ●], without regard to conflict-of-law rules.
-2. **Amicably first:** write to [legal@englizia.app] and we will consult for [30 days] before any proceeding.
+2. **Amicably first:** write to [legal@engleazia.com] and we will consult for [30 days] before any proceeding.
 3. **Jurisdiction:** [courts of ●] / [arbitration under ●].
 4. **Consumers in the EU/UK and elsewhere:** no mandatory right given by the law of your country of residence, nor your right to go to its courts, is taken away.
 5. [class-action waiver: per counsel / not applicable outside the US]
@@ -150,4 +150,4 @@ You confirm that you are not on a sanctions list that prevents us providing the 
 
 ## 20. Contact
 
-[Legal name] · [address] · [legal@englizia.app] · Support: [support@englizia.app] · Support WhatsApp: [●]
+[Legal name] · [address] · [legal@engleazia.com] · Support: [support@engleazia.com] · Support WhatsApp: [●]

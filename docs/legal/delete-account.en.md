@@ -1,6 +1,6 @@
 # Delete your Engleazia account
 
-> **Draft for legal review.** This is the page Google Play requires on the store listing (the "delete account" link), and Apple requires the App to offer deletion from inside it. To be published at [https://englizia.app/delete-account].
+> **Draft for legal review.** This is the page Google Play requires on the store listing (the "delete account" link), and Apple requires the App to offer deletion from inside it. To be published at [https://engleazia.com/delete-account].
 
 **Last updated:** [date]
 
@@ -16,7 +16,7 @@
 5. You will see "Your account will be deleted on [date]".
 
 ### Option 2: outside the App (if you no longer have it)
-Send a request from the **email registered on your account** to **[support@englizia.app]** titled "Account deletion request", or message support's WhatsApp **[number]**. Include your **account number** (if you know it) or the **registered email**. We may ask you to prove you own the account. We answer within [30 days] [to be set].
+Send a request from the **email registered on your account** to **[support@engleazia.com]** titled "Account deletion request", or message support's WhatsApp **[number]**. Include your **account number** (if you know it) or the **registered email**. We may ask you to prove you own the account. We answer within [30 days] [to be set].
 
 ### A child's account
 A parent or guardian requests deletion of their child's account, from the App (behind the parent gate) or by email as above; the child's account and all its data are deleted.
@@ -52,6 +52,6 @@ All your **personal** data:
 - Anything you sent to third parties before deletion under their own policies (for example a WhatsApp message to support); see their policies.
 
 ## Need help?
-[support@englizia.app] · WhatsApp [●] · for privacy: [privacy@englizia.app]
+[support@engleazia.com] · WhatsApp [●] · for privacy: [privacy@engleazia.com]
 
 More: **Privacy Policy** [link], **Terms of Use** [link].

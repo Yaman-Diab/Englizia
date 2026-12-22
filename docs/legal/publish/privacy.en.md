@@ -1,18 +1,18 @@
 # Privacy Policy
 
-**Engleazia app** · Last updated: 14 December 2026
+**Engleazia app** · Last updated: 22 December 2026
 
 ## 1. Who we are and what this policy covers
 
 Engleazia is an app for Arabic speakers learning English, on Android and iPhone, with tracks for children, for general English and for the school curriculum. It is run by the owner of the app ("**we**"), and we are responsible for the data of the users described here.
 
-This policy explains what we collect, why, who we share it with, how long we keep it and your rights. It applies to the app, our website https://englizia.app and the account-deletion page. By using the app you confirm you have read it; if you do not agree, do not use it.
+This policy explains what we collect, why, who we share it with, how long we keep it and your rights. It applies to the app, our website https://engleazia.com and the account-deletion page. By using the app you confirm you have read it; if you do not agree, do not use it.
 
 ## 2. Short summary
 
-- We collect what is needed to run lessons and keep your progress: your name or nickname, your email if you register with one, and your answers, results, points and saved words.
+- We collect what is needed to run lessons and keep your progress: your name or nickname, your email or phone number if you register with one, and your answers, results, points and saved words.
 - **We do not sell your data, show ads or use your data for personalised advertising.**
-- **Your voice is not stored.** It is turned into text on your phone and then discarded.
+- **We never receive or store your voice.** Your phone's speech-recognition service (Google's or Apple's) turns it into text.
 - **Children:** Children's mode has no AI, no messaging and no ads, and every setting and external link sits behind a parent gate.
 - Some features for adults use **artificial intelligence**, so what you type in them is sent to a service provider to reply to you.
 - You can **delete your account from the app** at any time.
@@ -21,7 +21,8 @@ This policy explains what we collect, why, who we share it with, how long we kee
 
 ### 3.1 Account data
 - **Display name:** your name or a nickname you choose. We do not ask for your real name.
-- **Email and password** when you register with email. We do not store the password itself, only a cryptographic hash of it.
+- **Email and password** when you register with email. We do not store the password itself, only a cryptographic hash of it. You may also sign in with a code we send to your email instead of a password.
+- **Phone number,** if you choose to sign in through Telegram: we receive the number you type and share with our Telegram bot, to check that it is yours.
 - **Google or Apple account:** with "Continue with Google/Apple" we receive an identity token for verification, your account identifier, email and name, but not your password.
 - **Guest account:** an anonymous account tied to your phone, with no email or password.
 - **Trial code:** a code a teacher or our team gives you to try the app for a limited time on one phone.
@@ -30,7 +31,7 @@ This policy explains what we collect, why, who we share it with, how long we kee
 ### 3.2 Device and technical data
 - A device ID assigned by our server, the platform (Android or iOS), the app version, the interface language and the time zone (to work out "your day" and your streak).
 - IP address and technical server logs (time and result of a request) for security and fault diagnosis.
-- A notification token if you allow notifications (section 8).
+- A notification token if you allow notifications (section 8), and an installation ID that Google's Firebase creates to deliver them.
 - The app contains no behavioural-analytics or advertising-tracking tools.
 
 ### 3.3 Learning data
@@ -44,9 +45,9 @@ This policy explains what we collect, why, who we share it with, how long we kee
 
 ### 3.4 Microphone and speech
 - We ask for microphone permission at your first speaking exercise, after a screen explaining why.
-- In **repeat and shadowing exercises** your voice is converted to text by your phone's own speech-recognition engine (Google's service on Android, Apple's on iOS). **We do not store the audio or its text, and they are not sent to us.** The phone counts the words heard out of the total, and only those two numbers are sent.
-- In **smart conversation** and **"Speak and answer"** (adults): your voice is converted to text on the phone, then the text (which you can correct first) is sent to our server and on to the AI provider. **The audio itself is not sent or stored.**
-- Your phone's speech service may process audio under Google's or Apple's policy, which we do not control.
+- In **repeat and shadowing exercises** your voice is converted to text by your phone's own speech-recognition engine (Google's service on Android, Apple's on iOS). **Neither the audio nor its text reaches us, and we store neither.** The phone counts the words heard out of the total, and only those two numbers are sent.
+- In **smart conversation** and **"Speak and answer"** (adults): your voice is converted to text by the same service, then the text is sent to our server and on to the AI provider. **The audio itself does not reach us and we do not store it.**
+- Your phone's speech service may send the audio to Google's or Apple's servers to turn it into text, under their policies, which we do not control. You can withdraw the microphone permission at any time in your phone's settings and skip speaking exercises.
 - If we change this in future (for example by keeping recordings) we will update this policy and ask for your explicit consent first.
 
 ### 3.5 What we do not collect
@@ -69,8 +70,6 @@ Three features use AI, **for adults only**, with daily limits, and they may be s
 2. **"Explain it to me":** the question and your wrong answer are sent to produce an Arabic explanation. **The explanation is stored for each (question, wrong answer) and may be shown to other learners, and is not linked to your name.**
 3. **"Speak and answer":** the text of your answer is sent to be assessed against the question's criteria.
 
-We also use it in the background to generate mistake-bank questions from your level and the words of the units you reached, without your personal data.
-
 - The AI provider is called **from our server only**, and we do not send it your name or email.
 - We undertake to contract with the provider so that it does not use what we send to train its models.
 - Replies may be inaccurate; this is a learning aid, not a final reference.
@@ -79,7 +78,7 @@ We also use it in the background to generate mistake-bank questions from your le
 ## 7. Who we share your data with
 
 We do not sell or rent your data. We share it only with:
-- **Service providers processing it on our behalf and on our instructions:** cloud hosting for our server and database; Google (Firebase Cloud Messaging) to deliver notifications; Google and Apple for sign-in; an AI provider; and an email provider for confirmation and password-reset messages. We require them to protect the data and not use it for any other purpose.
+- **Service providers processing it on our behalf and on our instructions:** cloud hosting for our server and database; Google (Firebase Cloud Messaging) to deliver notifications; Google, Apple and Telegram for sign-in if you choose one of them; an AI provider; and an email provider for confirmation messages, sign-in codes and password resets. We require them to protect the data and not use it for any other purpose.
 - **Your phone's speech engine** (Google or Apple), under their policy, as in section 3.4.
 - **Our team:** administrators and teachers see in the control panel what their work needs (your progress, your questions to the teacher, your placement result), with limited permissions, and their activity is logged.
 - **Authorities,** where the law or a court order requires, or to protect our rights or our users' safety.
@@ -87,13 +86,13 @@ We do not sell or rent your data. We share it only with:
 - **WhatsApp:** if you contact support through it, your message is also subject to WhatsApp's policy.
 
 ## 8. Notifications
-Notifications are **all or nothing**: one switch in Settings. They include study reminders and teacher replies. We send no marketing notifications. We ask for the system permission before sending, and you can withdraw it at any time in Settings or in your phone's settings. When you sign out we stop sending to that device.
+Notifications are **all or nothing**: one switch in Settings. They include study and streak reminders, teacher replies, and news that a problem you reported was fixed. We send no marketing notifications. We ask for the system permission before sending, and you can withdraw it at any time in Settings or in your phone's settings. When you sign out while the phone is online we stop sending to that device.
 
 ## 9. Children's privacy
 
 - **Who registers the child:** a parent or guardian creates the child's account in the "My child" track on their phone, enters the child's name (or a nickname) and age (5 to 9) and confirms they are the child's parent or guardian. **We do not ask for the child's email, full name or photo.** The name is shown to the child inside the app only.
 - **Those under the age of consent** in your country (13 or 16 depending on the law) do not create an account themselves, but with a parent's consent and supervision.
-- **Children's mode:** no AI, no free-form chat, no questions to a teacher, no leaderboard, no ads, no purchases, and no keyboard in the first stage. A child's voice is turned into text on the phone and then discarded, nothing of it is stored, and this deletion cannot be switched off.
+- **Children's mode:** no AI, no free-form chat, no questions to a teacher, no leaderboard, no ads, no purchases, and no keyboard in the first stage. A child's voice never reaches us and we never store it: the phone's speech-recognition service turns it into text, and may process it on Google's or Apple's servers (section 3.4). A parent can refuse the microphone permission.
 - **Parent gate:** before every setting and every external link a question appears that needs reading a number written in words, different each time.
 - A child sees no pressure counters, and sees stars instead of points.
 - We collect no more from a child than the lesson needs.
@@ -102,18 +101,18 @@ Notifications are **all or nothing**: one switch in Settings. They include study
 
 ## 10. How long we keep data
 - **Your account and progress:** while your account exists.
-- **After a deletion request:** a wait of several days that signing back in cancels, then your personal data is deleted.
+- **After a deletion request:** a wait (currently 7 days) that signing back in cancels, then your personal data is deleted.
 - **After deletion:** your attempts remain **de-identified** for statistics, with no name, email or identifier that could link them back to you.
-- **Guest account:** it has no credentials, so whoever signs out loses access to it.
+- **Guest account:** it has no way to sign in again, so whoever signs out loses access to it. If you ask to delete it, it is deleted at once, with no wait.
 - **Trial account:** valid for a limited time; its answers and progress stay on the server for our educational reports and its holder does not return to them.
 - **Suspended account:** its data is kept; if it is pending deletion it is deleted on schedule.
 - **Technical logs and backups:** no longer than needed for security, fault diagnosis and disaster recovery, then deleted or de-identified.
 - **What the law requires us to keep:** for the period it requires.
 
 ## 11. Deleting your account
-- **In the app:** Me → Settings → **Delete account**. A step shows what will be deleted (your progress in all tracks, your saved words, your test results), then a step confirms with your password or with Google/Apple confirmation.
-- **The wait:** the account is deleted after several days, and **signing back in during that time cancels the deletion**.
-- **Outside the app:** at https://englizia.app/delete-account or by writing to support@englizia.app from your account's email.
+- **In the app:** Me → Settings → **Delete account**. A step shows what will be deleted (your progress in all tracks, your saved words, your test results), then a step confirms with a way you sign in: your password, a code sent to your email, Google, or Telegram.
+- **The wait:** the account is deleted after currently 7 days, the date is shown when you ask, and **signing back in during that time cancels the deletion**.
+- **Outside the app:** at https://engleazia.com/delete-account or by writing to support@engleazia.com from your account's email.
 - **What is deleted:** all your personal data. **What remains:** your de-identified attempts (section 10).
 - A suspended account that is pending deletion is deleted on schedule and signing in does not cancel it.
 
@@ -128,7 +127,7 @@ Notifications are **all or nothing**: one switch in Settings. They include study
 ## 13. Your rights
 Depending on your country you may **access** your data and get a copy, **correct** it, **delete** it, **restrict** its processing, **port** it in a readable format, **object** to its processing, **withdraw consent** at any time without retroactive effect, and **complain** to the data-protection authority in your country.
 
-How: in the app (account deletion and name changes), or write to support@englizia.app. We answer within a reasonable time not exceeding what the law sets (usually 30 days). We may ask you to prove your identity. We charge no fee except for an excessive or repeated request.
+How: in the app (account deletion and name changes), or write to support@engleazia.com. We answer within a reasonable time not exceeding what the law sets (usually 30 days). We may ask you to prove your identity. We charge no fee except for an excessive or repeated request.
 
 ## 14. Processing in other countries
 Your data may be processed in countries other than yours, where our hosting and AI providers operate. Where the law requires safeguards for such transfers we rely on appropriate ones.
@@ -137,4 +136,4 @@ Your data may be processed in countries other than yours, where our hosting and 
 We may update it. For a material change we will notify you inside the app a reasonable time before it takes effect, and ask for your consent if the law requires. The date of the last update is at the top.
 
 ## 16. Contact
-For privacy, support and rights requests: **support@englizia.app** · Website: https://englizia.app · and support's WhatsApp from "Me → Support" inside the app.
+For privacy, support and rights requests: **support@engleazia.com** · Website: https://engleazia.com.
