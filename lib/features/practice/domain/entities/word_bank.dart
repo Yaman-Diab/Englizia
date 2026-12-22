@@ -35,6 +35,7 @@ final class BankWord extends Equatable {
     required this.box,
     required this.dueAt,
     this.sentence = '',
+    this.sentenceId,
     this.sentenceArabic = '',
     this.kind,
     this.note,
@@ -63,6 +64,10 @@ final class BankWord extends Equatable {
 
   /// The lesson's sentence with it; a kids' word has none.
   final String sentence;
+
+  /// Its sentence's id in the lesson, which its tries at saying it are kept
+  /// under: a span's sentence, or a vocabulary word's own id.
+  final String? sentenceId;
   final String sentenceArabic;
 
   /// The places in [sentence], split by spaces, that are the word.
@@ -102,6 +107,7 @@ final class BankWord extends Equatable {
     arabic: arabic,
     note: note,
     sentence: sentence,
+    sentenceId: sentenceId,
     sentenceArabic: sentenceArabic,
     highlighted: highlighted,
     imageUrl: imageUrl,
@@ -126,6 +132,7 @@ final class BankWord extends Equatable {
     arabic,
     note,
     sentence,
+    sentenceId,
     sentenceArabic,
     highlighted,
     imageUrl,

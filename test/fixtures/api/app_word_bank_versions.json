@@ -18,7 +18,7 @@
     },
     "words": [
       {
-        "id": "01a29e0d-c354-758f-8a66-babf66490465",
+        "id": "01a29ec2-e73f-75cc-9a38-e52db8fba821",
         "source": {
           "kind": "vocabulary",
           "lessonId": "01a21920-a3d1-7134-abb7-a1a85b208832",
@@ -34,6 +34,7 @@
         "imageUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a21920-a547-7a55-a876-9237b9ab845a.webp",
         "audioUrl": "https://api-dev.engleazia.com/media/audio/2026/11/01a21920-a624-70a5-a00d-dba8f9821ef1.mp3",
         "sentence": {
+          "id": "01a21920-a662-7b7e-bf38-956cc9f27cc2",
           "textEn": "The farmer gets up early.",
           "highlight": [
             4
@@ -46,11 +47,11 @@
         "box": 1,
         "dueOn": "2026-12-23",
         "due": false,
-        "savedAt": "2026-12-22T14:00:31.827Z",
+        "savedAt": "2026-12-22T17:18:23.037Z",
         "lastReviewedAt": null
       },
       {
-        "id": "01a29e0d-c1f9-7893-bf41-77b6fdd59586",
+        "id": "01a29ec2-e586-70d7-9b66-2aeb7aa8726e",
         "source": {
           "kind": "span",
           "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
@@ -66,6 +67,7 @@
         "imageUrl": "https://api-dev.engleazia.com/media/image/2026/11/01a2160b-db19-7bf0-ac7e-bed182df166d.webp",
         "audioUrl": null,
         "sentence": {
+          "id": "s2",
           "textEn": "She has breakfast with her family.",
           "highlight": [
             1,
@@ -79,11 +81,11 @@
         "box": 1,
         "dueOn": "2026-12-23",
         "due": false,
-        "savedAt": "2026-12-22T14:00:31.479Z",
+        "savedAt": "2026-12-22T17:18:22.597Z",
         "lastReviewedAt": null
       },
       {
-        "id": "01a29e0d-bf72-7ff8-8be9-1f4666475f03",
+        "id": "01a29ec2-e3ed-7d05-b6d4-88ab2e448850",
         "source": {
           "kind": "span",
           "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
@@ -99,6 +101,7 @@
         "imageUrl": null,
         "audioUrl": null,
         "sentence": {
+          "id": "s5",
           "textEn": "Please turn it off before you leave.",
           "highlight": [
             1,
@@ -112,11 +115,11 @@
         "box": 1,
         "dueOn": "2026-12-23",
         "due": false,
-        "savedAt": "2026-12-22T14:00:30.823Z",
+        "savedAt": "2026-12-22T17:18:22.175Z",
         "lastReviewedAt": null
       }
     ]
   },
   "error": null,
-  "traceId": "083189632b4e30aa4dd8112382087276"
+  "traceId": "9c08e1aceee186f236874fab9cf39dc4"
 }

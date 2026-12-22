@@ -8,30 +8,30 @@
         "sentenceId": "s2",
         "wordCount": 6,
         "bestHeard": 2,
-        "bestAt": "2026-12-22T14:00:32.823Z",
+        "bestAt": "2026-12-22T17:18:23.917Z",
         "lastHeard": 2,
-        "lastAt": "2026-12-22T14:00:32.823Z"
+        "lastAt": "2026-12-22T17:18:23.917Z"
       },
       {
         "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
         "sentenceId": "s5",
         "wordCount": 7,
         "bestHeard": 2,
-        "bestAt": "2026-12-22T14:00:32.823Z",
+        "bestAt": "2026-12-22T17:18:23.917Z",
         "lastHeard": 2,
-        "lastAt": "2026-12-22T14:00:32.823Z"
+        "lastAt": "2026-12-22T17:18:23.917Z"
       },
       {
         "lessonId": "01a21920-a3d1-7134-abb7-a1a85b208832",
         "sentenceId": "01a21920-a662-7b7e-bf38-956cc9f27cc2",
         "wordCount": 5,
         "bestHeard": 2,
-        "bestAt": "2026-12-22T14:00:32.823Z",
+        "bestAt": "2026-12-22T17:18:23.917Z",
         "lastHeard": 2,
-        "lastAt": "2026-12-22T14:00:32.823Z"
+        "lastAt": "2026-12-22T17:18:23.917Z"
       }
     ]
   },
   "error": null,
-  "traceId": "6b0fa22f8a32de3bb6ac9bd12e709cb6"
+  "traceId": "e9eca492e841d458296ffccd6ca92217"
 }

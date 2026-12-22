@@ -21,7 +21,7 @@ ReaderContent savedSentences(List<BankWord> words) {
     final timed = to != null && to > from;
     sentences.add(
       ReaderSentence(
-        id: SentenceSource.keyOf(lessonId, itemId),
+        id: SentenceSource.keyOf(lessonId, word.sentenceId ?? itemId),
         words: wordsWithin(
           text,
           from: from,

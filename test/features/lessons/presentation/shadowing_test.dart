@@ -477,6 +477,41 @@ void main() {
       expect(subject.state.finished, isTrue);
     });
 
+    test(
+      'a saved span’s first try is set against its sentence’s row',
+      () async {
+        final sentence = _saved.sentences.first;
+        lessons.kept = {
+          'farm': const [
+            ShadowingBest(
+              lessonId: 'farm',
+              sentenceId: 's2',
+              wordCount: 6,
+              best: 2,
+              last: 2,
+            ),
+          ],
+        };
+        final subject = cubit(
+          ReaderContent(
+            duration: Duration.zero,
+            sentences: [
+              ReaderSentence(
+                id: SentenceSource.keyOf('farm', 's2'),
+                words: sentence.words,
+              ),
+            ],
+            sources: [_saved.sources.first],
+          ),
+        );
+        await subject.start();
+        await pumpEventQueue();
+        subject.heard('She has breakfast', length: Duration.zero);
+
+        expect(subject.state.improvement, (2, 3));
+      },
+    );
+
     test('a first try is set against the row of its own lesson', () async {
       lessons.kept = {
         'farm': const [
