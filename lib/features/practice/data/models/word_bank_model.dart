@@ -59,6 +59,7 @@ final class WordBankModel {
         arabic: _required(json.readString('ar')),
         note: json.readString('note'),
         sentence: sentence.readString('en') ?? '',
+        sentenceId: sentence.readString('id'),
         sentenceArabic: sentence.readString('ar') ?? '',
         highlighted: {
           for (final place in sentence.readList('highlight') ?? const [])
@@ -111,6 +112,7 @@ final class WordBankModel {
           'ar': word.arabic,
           'note': ?word.note,
           'sentence': {
+            'id': ?word.sentenceId,
             'en': word.sentence,
             'ar': word.sentenceArabic,
             'highlight': word.highlighted.toList(),

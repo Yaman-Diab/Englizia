@@ -8,44 +8,44 @@
     "levels": [],
     "shadowing": [
       {
-        "practiceId": "94f6e7bc-3962-48dd-8f59-954e4367e051",
+        "practiceId": "b2579a4b-26e8-4600-be77-4226422ac892",
         "status": "accepted",
         "best": {
           "lessonId": "01a21920-a3d1-7134-abb7-a1a85b208832",
           "sentenceId": "01a21920-a662-7b7e-bf38-956cc9f27cc2",
           "wordCount": 5,
           "bestHeard": 2,
-          "bestAt": "2026-12-22T14:00:32.823Z",
+          "bestAt": "2026-12-22T17:18:23.917Z",
           "lastHeard": 2,
-          "lastAt": "2026-12-22T14:00:32.823Z"
+          "lastAt": "2026-12-22T17:18:23.917Z"
         },
         "error": null
       },
       {
-        "practiceId": "551d99d7-a13a-4502-948d-0331465b26c4",
+        "practiceId": "3ec7eb29-4e5d-4b3d-acbb-da220ee850b2",
         "status": "accepted",
         "best": {
           "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
           "sentenceId": "s2",
           "wordCount": 6,
           "bestHeard": 2,
-          "bestAt": "2026-12-22T14:00:32.823Z",
+          "bestAt": "2026-12-22T17:18:23.917Z",
           "lastHeard": 2,
-          "lastAt": "2026-12-22T14:00:32.823Z"
+          "lastAt": "2026-12-22T17:18:23.917Z"
         },
         "error": null
       },
       {
-        "practiceId": "0525b02d-cb47-4789-b286-2fd5b4b4bf8d",
+        "practiceId": "2bbadf15-6c8c-4295-a2f2-3c4171b97f7a",
         "status": "accepted",
         "best": {
           "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
           "sentenceId": "s5",
           "wordCount": 7,
           "bestHeard": 2,
-          "bestAt": "2026-12-22T14:00:32.823Z",
+          "bestAt": "2026-12-22T17:18:23.917Z",
           "lastHeard": 2,
-          "lastAt": "2026-12-22T14:00:32.823Z"
+          "lastAt": "2026-12-22T17:18:23.917Z"
         },
         "error": null
       }
@@ -56,27 +56,27 @@
         "sentenceId": "01a21920-a662-7b7e-bf38-956cc9f27cc2",
         "wordCount": 5,
         "bestHeard": 2,
-        "bestAt": "2026-12-22T14:00:32.823Z",
+        "bestAt": "2026-12-22T17:18:23.917Z",
         "lastHeard": 2,
-        "lastAt": "2026-12-22T14:00:32.823Z"
+        "lastAt": "2026-12-22T17:18:23.917Z"
       },
       {
         "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
         "sentenceId": "s2",
         "wordCount": 6,
         "bestHeard": 2,
-        "bestAt": "2026-12-22T14:00:32.823Z",
+        "bestAt": "2026-12-22T17:18:23.917Z",
         "lastHeard": 2,
-        "lastAt": "2026-12-22T14:00:32.823Z"
+        "lastAt": "2026-12-22T17:18:23.917Z"
       },
       {
         "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
         "sentenceId": "s5",
         "wordCount": 7,
         "bestHeard": 2,
-        "bestAt": "2026-12-22T14:00:32.823Z",
+        "bestAt": "2026-12-22T17:18:23.917Z",
         "lastHeard": 2,
-        "lastAt": "2026-12-22T14:00:32.823Z"
+        "lastAt": "2026-12-22T17:18:23.917Z"
       }
     ],
     "positions": [],
@@ -102,8 +102,8 @@
       },
       "lastEvent": null
     },
-    "serverTime": "2026-12-22T14:00:32.823Z"
+    "serverTime": "2026-12-22T17:18:23.917Z"
   },
   "error": null,
-  "traceId": "c641a4d94a370db94df67d29bb46c641"
+  "traceId": "368b4ba5d54bb1e284016e750281c55c"
 }

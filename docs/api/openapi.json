@@ -17354,6 +17354,7 @@
       },
       "SavedWordSentenceDto": {
         "required": [
+          "id",
           "textEn",
           "highlight",
           "textAr",
@@ -17363,6 +17364,9 @@
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string"
+          },
           "textEn": {
             "type": "string"
           },

@@ -109,7 +109,8 @@ final class SentenceSource extends Equatable {
   });
 
   /// What tells the sentences of several lessons apart.
-  static String keyOf(String lessonId, String itemId) => '$lessonId/$itemId';
+  static String keyOf(String lessonId, String sentenceId) =>
+      '$lessonId/$sentenceId';
 
   final String lessonId;
 

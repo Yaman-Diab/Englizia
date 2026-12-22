@@ -135,6 +135,9 @@ void main() {
         'She has breakfast with her family.',
         'Please turn it off before you leave.',
       ]);
+      // Its tries are kept under the sentence's id, not the span's.
+      const lesson = '01a2160b-d9a5-7a4c-a3a5-47829fa48bc0';
+      expect(content.sentences.map((s) => s.id), ['$lesson/s2', '$lesson/s5']);
       final source = content.sources.first;
       expect(source.itemId, 'sp2');
       expect(source.lessonVersionId, '01a2160b-defc-7b9f-9d75-f94a3d45ec1b');

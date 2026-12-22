@@ -40,6 +40,7 @@ Map<String, Object?> wordFromServer(Map<String, Object?> json) {
     'note': ?json.readString('noteAr'),
     if (sentence != null)
       'sentence': {
+        'id': ?sentence.readString('id'),
         'en': sentence.readString('textEn') ?? '',
         'ar': sentence.readString('textAr') ?? '',
         'highlight': sentence.readList('highlight') ?? const <Object?>[],
