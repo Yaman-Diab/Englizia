@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Changed
+- A unit test's result stands in the middle of the screen, over its buttons. A fail lists the wrong questions with your answers and leads to the unit's lessons while you wait; a pass shows its points, your day and streak, and «الوحدة التالية».
 - «جملي المحفوظة» is left out of «تدرّب» until sentences can be saved.
 - «أكّد أنك صاحب الحساب» offers a code to your email whenever the account has one, as the server sends it whatever the sign-in switch; it goes once the server says it can't send mail.
 - Home shows the streak at risk from the hour the team sets before the day ends, the same as the phone's warning, instead of always from 18:00.

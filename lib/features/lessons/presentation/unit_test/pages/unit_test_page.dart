@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/play_sound.dart';
@@ -9,13 +11,17 @@ import 'package:englizia/core/design_system/motion/slide_swap.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
+import 'package:englizia/core/design_system/widgets/xp_amount.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_test.dart';
+import 'package:englizia/features/lessons/presentation/complete/widgets/today_card.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/exercise_body.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/session/exercise_top_bar.dart';
 import 'package:englizia/features/lessons/presentation/unit_test/cubit/unit_test_cubit.dart';
+import 'package:englizia/features/lessons/presentation/unit_test/widgets/mistakes_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -25,10 +31,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 // exercise screen's container and bodies, with «التالي» in «تحقق»'s place,
 // and its start and result are this page's own (docs/STATUS.md).
 class UnitTestPage extends StatelessWidget {
-  const UnitTestPage({required this.onDone, super.key});
+  const UnitTestPage({
+    required this.onDone,
+    required this.onLessons,
+    required this.onNextUnit,
+    super.key,
+  });
 
   /// Back to where the test was opened from.
   final VoidCallback onDone;
+
+  /// «راجع دروس الوحدة»: the unit's page, by its id.
+  final ValueChanged<String> onLessons;
+
+  /// «الوحدة التالية», which this pass opened.
+  final VoidCallback onNextUnit;
 
   static const _topBarHeight = 56.0;
   static const _guide = 96.0;
@@ -53,6 +70,13 @@ class UnitTestPage extends StatelessWidget {
     );
     if (choice == SheetAction.secondary) onDone();
   }
+
+  Widget _result(UnitTestViewState state) => _Result(
+    state: state,
+    onDone: onDone,
+    onLessons: () => onLessons(state.test!.unitId),
+    onNextUnit: onNextUnit,
+  );
 
   @override
   Widget build(BuildContext context) =>
@@ -84,9 +108,9 @@ class UnitTestPage extends StatelessWidget {
                 UnitTestPhase.result when state.result?.passed ?? false =>
                   SoundOnShow(
                     sound: AppSound.lessonComplete,
-                    child: _Result(state: state, onDone: onDone),
+                    child: _result(state),
                   ),
-                UnitTestPhase.result => _Result(state: state, onDone: onDone),
+                UnitTestPhase.result => _result(state),
               },
             ),
           ),
@@ -352,10 +376,17 @@ class _Questions extends StatelessWidget {
 }
 
 class _Result extends StatelessWidget {
-  const _Result({required this.state, required this.onDone});
+  const _Result({
+    required this.state,
+    required this.onDone,
+    required this.onLessons,
+    required this.onNextUnit,
+  });
 
   final UnitTestViewState state;
   final VoidCallback onDone;
+  final VoidCallback onLessons;
+  final VoidCallback onNextUnit;
 
   static const _dot = 28.0;
 
@@ -366,128 +397,165 @@ class _Result extends StatelessWidget {
     final result = state.result!;
     final wait = state.waitLeft;
     final cubit = context.read<UnitTestCubit>();
+    // While a level is suggested the next unit may not be the one to go to:
+    // the way on is home, on the level chosen.
+    final goesOn = result.nextUnitId != null && result.suggestion == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Mascot(
-                    expression: result.passed
-                        ? MascotExpression.happy
-                        : MascotExpression.encourage,
-                    size: UnitTestPage._guide,
-                  ),
+          // In the middle of the room above the button; a longer one, with the
+          // level's card, scrolls.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: math.max(0, box.maxHeight - AppSpacing.xl * 2),
                 ),
-                const SizedBox(height: AppSpacing.xl),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    result.passed
-                        ? 'unit_test_passed'.tr()
-                        : 'unit_test_failed'.tr(),
-                    textAlign: TextAlign.center,
-                    style: texts.title.copyWith(color: colors.textPrimary),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'unit_test_percent'.tr(
-                    namedArgs: {'percent': '${result.percent}'},
-                  ),
-                  textAlign: TextAlign.center,
-                  style: texts.display.copyWith(color: colors.textPrimary),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'unit_test_score'.tr(
-                    namedArgs: {
-                      'correct': '${result.correct}',
-                      'total': '${result.questionCount}',
-                    },
-                  ),
-                  textAlign: TextAlign.center,
-                  style: texts.body.copyWith(color: colors.textSecondary),
-                ),
-                if (result.marks.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      for (final (i, right) in result.marks.indexed)
-                        Semantics(
-                          label: right
-                              ? 'unit_test_mark_right'.tr(
-                                  namedArgs: {'n': '${i + 1}'},
-                                )
-                              : 'unit_test_mark_wrong'.tr(
-                                  namedArgs: {'n': '${i + 1}'},
-                                ),
-                          child: Container(
-                            width: _dot,
-                            height: _dot,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: right
-                                  ? colors.success.surface
-                                  : colors.error.surface,
-                            ),
-                            child: AppIconView(
-                              right ? AppIcon.check : AppIcon.cross,
-                              size: AppSizes.iconSm,
-                              color: right
-                                  ? colors.success.text
-                                  : colors.error.text,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-                if (!result.passed) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    'unit_test_need'.tr(
-                      namedArgs: {'percent': '${result.passPercent}'},
-                    ),
-                    textAlign: TextAlign.center,
-                    style: texts.body.copyWith(color: colors.textSecondary),
-                  ),
-                  if (wait != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'unit_test_wait'.tr(namedArgs: {'time': _clock(wait)}),
-                      textAlign: TextAlign.center,
-                      style: texts.bodyStrong.copyWith(
-                        color: colors.textPrimary,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Mascot(
+                        expression: result.passed
+                            ? MascotExpression.happy
+                            : MascotExpression.encourage,
+                        size: UnitTestPage._guide,
                       ),
                     ),
+                    const SizedBox(height: AppSpacing.xl),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        result.passed
+                            ? 'unit_test_passed'.tr()
+                            : 'unit_test_failed'.tr(),
+                        textAlign: TextAlign.center,
+                        style: texts.title.copyWith(color: colors.textPrimary),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'unit_test_percent'.tr(
+                        namedArgs: {'percent': '${result.percent}'},
+                      ),
+                      textAlign: TextAlign.center,
+                      style: texts.display.copyWith(color: colors.textPrimary),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'unit_test_score'.tr(
+                        namedArgs: {
+                          'correct': '${result.correct}',
+                          'total': '${result.questionCount}',
+                        },
+                      ),
+                      textAlign: TextAlign.center,
+                      style: texts.body.copyWith(color: colors.textSecondary),
+                    ),
+                    if (result.marks.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          for (final (i, right) in result.marks.indexed)
+                            Semantics(
+                              label: right
+                                  ? 'unit_test_mark_right'.tr(
+                                      namedArgs: {'n': '${i + 1}'},
+                                    )
+                                  : 'unit_test_mark_wrong'.tr(
+                                      namedArgs: {'n': '${i + 1}'},
+                                    ),
+                              child: Container(
+                                width: _dot,
+                                height: _dot,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: right
+                                      ? colors.success.surface
+                                      : colors.error.surface,
+                                ),
+                                child: AppIconView(
+                                  right ? AppIcon.check : AppIcon.cross,
+                                  size: AppSizes.iconSm,
+                                  color: right
+                                      ? colors.success.text
+                                      : colors.error.text,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (!result.passed) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'unit_test_need'.tr(
+                          namedArgs: {'percent': '${result.passPercent}'},
+                        ),
+                        textAlign: TextAlign.center,
+                        style: texts.body.copyWith(color: colors.textSecondary),
+                      ),
+                      if (wait != null) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'unit_test_wait'.tr(
+                            namedArgs: {'time': _clock(wait)},
+                          ),
+                          textAlign: TextAlign.center,
+                          style: texts.bodyStrong.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ],
+                    if (result.passed) ...[
+                      if (result.xp case final xp? when xp > 0) ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        _Points(xp: xp),
+                      ],
+                      if ((result.goal, result.streak) case (
+                        final goal?,
+                        final streak?,
+                      )) ...[
+                        const SizedBox(height: AppSpacing.xl),
+                        TodayCard(
+                          goal: goal,
+                          streak: streak,
+                          lead: Duration.zero,
+                        ),
+                      ],
+                    ] else if (result.mistakes.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xl),
+                      MistakesCard(
+                        mistakes: result.mistakes,
+                        questions: state.test!.questions,
+                        answers: state.answers,
+                      ),
+                    ],
+                    if (result.suggestion case final suggestion?
+                        when !state.chosen) ...[
+                      const SizedBox(height: AppSpacing.xl),
+                      LevelSuggestionCard(
+                        suggestion: suggestion,
+                        busy: state.choosing,
+                        onChoose: (move) async {
+                          final failure = await cubit.chooseLevel(move: move);
+                          if (failure != null && context.mounted) {
+                            showFailureSnackBar(context, failure);
+                          }
+                        },
+                      ),
+                    ],
                   ],
-                ],
-                if (result.suggestion case final suggestion?
-                    when !state.chosen) ...[
-                  const SizedBox(height: AppSpacing.xl),
-                  LevelSuggestionCard(
-                    suggestion: suggestion,
-                    busy: state.choosing,
-                    onChoose: (move) async {
-                      final failure = await cubit.chooseLevel(move: move);
-                      if (failure != null && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(failure.localizedMessage)),
-                        );
-                      }
-                    },
-                  ),
-                ],
-              ],
+                ),
+              ),
             ),
           ),
         ),
@@ -497,17 +565,34 @@ class _Result extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.sm,
             children: [
-              if (!result.passed && wait == null)
+              if (result.passed) ...[
+                if (goesOn)
+                  AppButton(
+                    label: 'lesson_done_next_unit'.tr(),
+                    size: AppButtonSize.large,
+                    onPressed: onNextUnit,
+                  ),
+              ] else ...[
+                if (wait == null)
+                  AppButton(
+                    label: 'unit_test_again'.tr(),
+                    size: AppButtonSize.large,
+                    onPressed: cubit.start,
+                  ),
                 AppButton(
-                  label: 'unit_test_again'.tr(),
+                  label: 'unit_test_lessons'.tr(),
+                  variant: wait == null
+                      ? AppButtonVariant.secondary
+                      : AppButtonVariant.primary,
                   size: AppButtonSize.large,
-                  onPressed: cubit.start,
+                  onPressed: onLessons,
                 ),
+              ],
               AppButton(
                 label: 'unit_test_done'.tr(),
-                variant: !result.passed && wait == null
-                    ? AppButtonVariant.secondary
-                    : AppButtonVariant.primary,
+                variant: result.passed && !goesOn
+                    ? AppButtonVariant.primary
+                    : AppButtonVariant.text,
                 size: AppButtonSize.large,
                 onPressed: onDone,
               ),
@@ -515,6 +600,30 @@ class _Result extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// «12 نقاط», as a lesson's end counts them.
+class _Points extends StatelessWidget {
+  const _Points({required this.xp});
+
+  final int xp;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    return MergeSemantics(
+      child: Column(
+        spacing: AppSpacing.xxs,
+        children: [
+          XpAmount(xp: xp, style: texts.title, ticks: true),
+          Text(
+            'lesson_done_points'.tr(),
+            style: texts.caption.copyWith(color: context.colors.textSecondary),
+          ),
+        ],
+      ),
     );
   }
 }

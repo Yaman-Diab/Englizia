@@ -988,8 +988,10 @@ GoRouter createAppRouter(
                 sl<UnitTestCubit>(param1: state.pathParameters['testId']!)
                   ..start(),
             child: UnitTestPage(
-              onDone: () =>
-                  context.canPop() ? context.pop() : context.go(AppRoutes.home),
+              onDone: () => _back(context),
+              onLessons: (unitId) => _toUnit(context, unitId),
+              // Home celebrates the unit done and goes on to the next.
+              onNextUnit: () => context.go(AppRoutes.home),
             ),
           ),
         ),
@@ -1784,6 +1786,18 @@ Future<void> _openWhatsApp(String number) async {
 /// A message to support, in the phone's mail app.
 Future<void> _openEmail(String address) =>
     sl<ExternalLink>().open(Uri(scheme: 'mailto', path: address));
+
+/// A unit's page: the one the screen was opened from, else a new one in the
+/// screen's place.
+void _toUnit(BuildContext context, String unitId) {
+  final location = AppRoutes.unitOf(unitId);
+  final open = GoRouter.of(context).routerDelegate.currentConfiguration.matches;
+  if (open.length > 1 && open[open.length - 2].matchedLocation == location) {
+    context.pop();
+  } else {
+    context.pushReplacement(location);
+  }
+}
 
 void _back(BuildContext context) =>
     context.canPop() ? context.pop() : context.go(AppRoutes.home);

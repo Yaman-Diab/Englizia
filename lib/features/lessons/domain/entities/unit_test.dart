@@ -1,4 +1,5 @@
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:equatable/equatable.dart';
 
 /// Where a unit's test stands for the learner (the map's `units[].test`).
@@ -105,6 +106,19 @@ final class LevelSuggestion extends Equatable {
   List<Object?> get props => [id, up, percent, level, suggested];
 }
 
+/// A question of a test marked wrong: its place in the test, from 1, and its
+/// steps on the phone, as a text's questions are asked one by one and marked
+/// as one.
+final class UnitTestMistake extends Equatable {
+  const UnitTestMistake({required this.number, required this.exerciseIds});
+
+  final int number;
+  final List<String> exerciseIds;
+
+  @override
+  List<Object?> get props => [number, exerciseIds];
+}
+
 /// What the server marked of a test sent.
 final class UnitTestResult extends Equatable {
   const UnitTestResult({
@@ -116,6 +130,11 @@ final class UnitTestResult extends Equatable {
     this.bestPercent,
     this.retryAt,
     this.marks = const [],
+    this.mistakes = const [],
+    this.xp,
+    this.goal,
+    this.streak,
+    this.nextUnitId,
     this.suggestion,
   });
 
@@ -131,6 +150,17 @@ final class UnitTestResult extends Equatable {
 
   /// Right or wrong for each question, in the test's order; never the answer.
   final List<bool> marks;
+  final List<UnitTestMistake> mistakes;
+
+  /// The points this try earned.
+  final int? xp;
+
+  /// The day as it stands now: a test says nothing of how it was before.
+  final DailyGoal? goal;
+  final StreakDays? streak;
+
+  /// The unit this pass opened; none after a later pass, or the last unit.
+  final String? nextUnitId;
   final LevelSuggestion? suggestion;
 
   @override
@@ -143,6 +173,11 @@ final class UnitTestResult extends Equatable {
     bestPercent,
     retryAt,
     marks,
+    mistakes,
+    xp,
+    goal,
+    streak,
+    nextUnitId,
     suggestion,
   ];
 }
