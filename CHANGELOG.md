@@ -118,6 +118,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- In a conversation, a word about the microphone stands over the messages and goes by itself; it no longer covers «تخطَّ الجملة».
 - «تنزيل الوحدة» completes: a unit's test, which only opens online, is no longer counted among the lessons to download.
 - A rule card marks the letters a rule is about in a row's first cell too, instead of showing their brackets.
 - Titles that mix Arabic and English keep their word order in the English interface, and an Arabic explanation reads from the right.

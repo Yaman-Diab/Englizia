@@ -769,13 +769,6 @@ void main() {
     }
 
     /// «لم أسمعك» or the refusal covers the bar a moment.
-    Future<void> letSnackBarGo(WidgetTester tester) async {
-      tester
-          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
-          .hideCurrentSnackBar();
-      await settle(tester);
-    }
-
     Future<void> startChat(WidgetTester tester) async {
       await tester.tap(find.text('talk_start'.tr()));
       await settle(tester);
@@ -1036,7 +1029,17 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('talk_say_sentence'.tr()));
       await settle(tester);
-      await letSnackBarGo(tester);
+      // Its word stands over the messages, clear of the way past it, and goes.
+      final notice = find.text('lesson_mic_denied'.tr());
+      expect(
+        tester.getRect(find.byType(SnackBar)).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.text('talk_skip_sentence'.tr())).top,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 9));
+      await settle(tester);
+      expect(notice, findsNothing);
       await tester.tap(find.text('talk_skip_sentence'.tr()));
       await settle(tester);
 
@@ -1056,7 +1059,6 @@ void main() {
         await tester.pump();
         listener.finish();
         await settle(tester);
-        await letSnackBarGo(tester);
       }
 
       expect(find.text('talk_skip_sentence'.tr()), findsOneWidget);
@@ -1164,7 +1166,6 @@ void main() {
       await startChat(tester);
       await tester.tap(find.bySemanticsLabel('talk_say_sentence'.tr()));
       await settle(tester);
-      await letSnackBarGo(tester);
 
       expect(find.text('talk_skip_sentence'.tr()), findsOneWidget);
       expect(tester.takeException(), isNull);
