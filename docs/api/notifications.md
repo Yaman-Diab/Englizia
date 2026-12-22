@@ -1,6 +1,6 @@
 # Notifications
 
-Status: **the phone's address is live** (`PUT` and `DELETE` below, in `docs/api/openapi.json`); **the sending isn't**: the dev server answers `pushAvailable: false`. The app receives notifications through Firebase Cloud Messaging (ADR 21): Firebase project `engleazia`, the same Google Cloud project as Google sign-in.
+Status: **the phone's address is live** (`PUT` and `DELETE` below, in `docs/api/openapi.json`); **the dev server sends** since 2026-12-22 (`push-check` passed, `pushAvailable: true`, `teacherReply.enabled: true`); not yet seen reaching a phone (STATUS D-115). The server drops a phone's token only when FCM answers `UNREGISTERED`, never on a bare `404`, which means a wrong project or address. The app receives notifications through Firebase Cloud Messaging (ADR 21): Firebase project `engleazia`, the same Google Cloud project as Google sign-in.
 
 ## `PUT` and `DELETE /api/v1/app/devices/{deviceId}/push-token`
 
