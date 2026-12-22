@@ -1055,8 +1055,6 @@ GoRouter createAppRouter(
                 onWords: () => context.push<void>(AppRoutes.savedWords),
                 onConcepts: () =>
                     context.push<void>(AppRoutes.practiceConcepts),
-                // Saving sentences, and shadowing them from here, aren't sent.
-                onSentences: () => context.push(AppRoutes.practiceSentences),
               ),
             ),
           ),
