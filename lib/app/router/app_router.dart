@@ -1450,7 +1450,7 @@ GoRouter createAppRouter(
                 context.pushReplacement(AppRoutes.unitOf(unit.id)),
             // A parent downloads for a child from the settings' page; the
             // kids' grid has no place for it.
-            lessonTrailing: (plan, lesson) => _downloadable(lesson)
+            lessonTrailing: (plan, lesson) => lesson.canDownload
                 ? LessonDownloadButton(request: _downloadOf(plan, lesson))
                 : null,
             aboveLessons: (plan) => plan.kids
@@ -1458,7 +1458,7 @@ GoRouter createAppRouter(
                 : UnitDownloadButton(
                     requests: [
                       for (final lesson in plan.lessons)
-                        if (_downloadable(lesson)) _downloadOf(plan, lesson),
+                        if (lesson.canDownload) _downloadOf(plan, lesson),
                     ],
                   ),
           ),
@@ -1749,9 +1749,6 @@ Future<void> _openLegal(BuildContext context, {required bool privacy}) async {
     privacy ? AppRoutes.legalPrivacy : AppRoutes.legalTerms,
   );
 }
-
-/// A conversation is live with the server: there is nothing to keep.
-bool _downloadable(UnitLesson lesson) => lesson.scenarioId == null;
 
 DownloadRequest _downloadOf(UnitPlan plan, UnitLesson lesson) =>
     DownloadRequest(

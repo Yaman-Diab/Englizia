@@ -78,6 +78,10 @@ final class UnitLesson extends Equatable {
 
   bool get isReview => kind == LessonKind.unitReview;
 
+  /// Can be kept on the phone: a conversation is live with the server, and a
+  /// unit's test is marked by it.
+  bool get canDownload => scenarioId == null && !isReview;
+
   UnitLesson withPhone(LessonOnPhone phone) => UnitLesson(
     id: id,
     kind: kind,
