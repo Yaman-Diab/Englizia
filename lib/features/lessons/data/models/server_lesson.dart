@@ -289,7 +289,7 @@ Map<String, Object?>? _content(
         for (final row in card.readList('forms') ?? const <Object?>[])
           if (row case [final String left, ...final rest])
             {
-              'left': left,
+              'left': _marked(left),
               'right': _marked(rest.whereType<String>().join(' ')),
             },
       ],

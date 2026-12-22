@@ -10,6 +10,7 @@ import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/data/models/sync_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/grammar_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dart';
@@ -194,7 +195,7 @@ void main() {
       expect(grammar.video, isNull);
       expect(grammar.exercisesOpen, isTrue);
       expect(grammar.summary.text, startsWith('نستعمل am مع I'));
-      expect(grammar.summary.rows.map((r) => r.left), [
+      expect(grammar.summary.rows.map((r) => r.left.single.text), [
         'I',
         'he / she / it',
         'you / we / they',
@@ -288,6 +289,17 @@ void main() {
         ('es', true),
         (' not', false),
       ]);
+    });
+
+    test('brackets mark a row\'s first cell too', () {
+      final json = _lessonJson();
+      asJsonMap(asJsonMap(json['content'])['ruleCard'])['forms'] = [
+        ['[I]', 'am'],
+      ];
+
+      final row = LessonModel(json).toEntity('seed').grammar!.summary.rows[0];
+
+      expect(row.left, const [RulePart('I', marked: true)]);
     });
 
     test('words marked side by side, first and last, keep the sentence', () {

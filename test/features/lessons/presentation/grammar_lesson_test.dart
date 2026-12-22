@@ -27,7 +27,7 @@ const _summary = RuleSummary(
   text: 'the rule',
   rows: [
     RuleRow(
-      left: 'he / she / it',
+      left: [RulePart('he / she / it')],
       right: [RulePart('play'), RulePart('s', marked: true)],
     ),
   ],

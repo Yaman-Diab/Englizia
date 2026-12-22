@@ -19,7 +19,7 @@ final class RulePart extends Equatable {
 final class RuleRow extends Equatable {
   const RuleRow({required this.left, required this.right});
 
-  final String left;
+  final List<RulePart> left;
   final List<RulePart> right;
 
   @override

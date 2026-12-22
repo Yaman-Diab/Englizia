@@ -28,7 +28,7 @@ The published lesson, whole, with its questions and their keys: «تحقق» has
 | `versionNo` | The version as a number, for what the app still sends to proposed endpoints |
 | `type` | `grammar_video`, `interactive_video`, `interactive_text`, `vocabulary`, `conversation`. All are published and read; a conversation's content is [talk.md](talk.md)'s |
 | `titleAr`, `titleEn` | The app shows `titleAr` in both languages for now (D-123) |
-| `content.ruleCard` | The rule's summary: `summaryAr`; `forms`, rows whose first cell says who and whose others are joined, the letters between `[` and `]` marked; `examples`, where `highlight` counts the words of `textEn` from 0, split at its spaces |
+| `content.ruleCard` | The rule's summary: `summaryAr`; `forms`, rows whose first cell says who and whose others are joined, the letters between `[` and `]` marked in any cell; `examples`, where `highlight` counts the words of `textEn` from 0, split at its spaces |
 | `content.withVideo`, `video` | With no video the exercises are open at once. With one, `video` names it (below); said to have one that isn't there yet (`video: null`), the lesson's content can't be shown, and the page says so |
 | `questions[].versionId` | The question's only id; an answer names it (`questionVersionId`) |
 | `instructionAr`, `hintAr`, `explanationAr` | Shown as they are, in Arabic, in both app languages |

@@ -167,12 +167,9 @@ class _RuleTable extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          row.left,
-                          locale: const Locale('en'),
-                          style: texts.body.copyWith(
-                            color: colors.textSecondary,
-                          ),
+                        child: _Parts(
+                          parts: row.left,
+                          color: colors.textSecondary,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -196,12 +193,15 @@ class _RuleTable extends StatelessWidget {
 
 /// English with its strong and marked parts.
 class _Parts extends StatelessWidget {
-  const _Parts({required this.parts, this.strong = false});
+  const _Parts({required this.parts, this.strong = false, this.color});
 
   final List<RulePart> parts;
 
   /// All of it heavier, not only its strong parts.
   final bool strong;
+
+  /// Of what isn't marked; the text's own when null.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -211,7 +211,7 @@ class _Parts extends StatelessWidget {
       locale: const Locale('en'),
       TextSpan(
         style: (strong ? texts.bodyStrong : texts.body).copyWith(
-          color: colors.textPrimary,
+          color: color ?? colors.textPrimary,
         ),
         children: [
           for (final part in parts)
