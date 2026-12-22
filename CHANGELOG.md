@@ -123,6 +123,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - «تنزيل الوحدة» completes: a unit's test, which only opens online, is no longer counted among the lessons to download.
 - A rule card marks the letters a rule is about in a row's first cell too, instead of showing their brackets.
 - Titles that mix Arabic and English keep their word order in the English interface, and an Arabic explanation reads from the right.
+- Back closes a lesson's open card on the map before leaving the app.
 - «كل شيء جاهز» writes the first unit's name once, in the interface's language.
 - A conversation lesson on home or in a unit no longer says it is with the assistant once the team has turned the assistant's conversations off.
 - A refresh's tokens are saved in one go, so a save cut short can no longer leave the next start with a used refresh token and sign the learner out, a guest's progress with it.

@@ -1025,17 +1025,24 @@ class _HomePageState extends State<HomePage>
             },
           ),
         );
-    return ColoredBox(
-      color: context.colors.background,
-      child: SafeArea(
-        bottom: false,
-        child: verify == null
-            ? page(emailReminder: false)
-            : BlocSelector<VerifyEmailCubit, VerifyEmailState, bool>(
-                bloc: verify,
-                selector: (state) => state.showsReminder,
-                builder: (_, reminder) => page(emailReminder: reminder),
-              ),
+    // Back closes a lesson's open card first; only then does it leave.
+    return PopScope(
+      canPop: _card == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeCard();
+      },
+      child: ColoredBox(
+        color: context.colors.background,
+        child: SafeArea(
+          bottom: false,
+          child: verify == null
+              ? page(emailReminder: false)
+              : BlocSelector<VerifyEmailCubit, VerifyEmailState, bool>(
+                  bloc: verify,
+                  selector: (state) => state.showsReminder,
+                  builder: (_, reminder) => page(emailReminder: reminder),
+                ),
+        ),
       ),
     );
   }
