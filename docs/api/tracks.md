@@ -60,7 +60,7 @@ Every published track, for a learner with a session: «أنا»'s «أضف مس�
 
 ## A level's units: the track's map
 
-The server has no call for a level's units, and won't: the track's map has them (`GET /api/v1/app/enrollments/{trackId}/map`, [home.md](home.md); the backend's answers of 2026-11-23, tracks.md 3). "Preparing" (S §4.4) names the first unit right after the account is made («جهّزنا وحدتك الأولى»): onboarding has joined the track by then, so the app reads the active track's map and takes its units in their order, each by `titleAr`, with `titleEn` beside it. With the level named (a grade, or a level the catalog lists), the map must be at it, or no unit is named. A track with no published unit, or none joined, names none; "preparing" then says the first unit is ready without naming it.
+The server has no call for a level's units, and won't: the track's map has them (`GET /api/v1/app/enrollments/{trackId}/map`, [home.md](home.md); the backend's answers of 2026-11-23, tracks.md 3). "Preparing" (S §4.4) names the first unit right after the account is made («جهّزنا وحدتك الأولى»): onboarding has joined the track by then, so the app reads the active track's map and takes its units in their order, each by its one name: `titleAr` in Arabic, `titleEn` in English (`titleAr` when it is missing). With the level named (a grade, or a level the catalog lists), the map must be at it, or no unit is named. A track with no published unit, or none joined, names none; "preparing" then says the first unit is ready without naming it.
 
 Mock mode keeps its own example in the shape it had (`assets/mock/tracks/units_*.json`: `{id, order, title, topic {ar, en}}`).
 

@@ -479,11 +479,13 @@ void main() {
           '/api/v1/app/enrollments',
           '/api/v1/app/enrollments/$track/map',
         ]);
-        expect(units.map((u) => (u.entity.order, u.entity.title)), [
+        expect(units.map((u) => (u.entity.order, u.entity.topic?.of('ar'))), [
           (1, 'التعريف بالنفس'),
           (2, 'الأشياء من حولي'),
         ]);
         expect(units.first.entity.topic?.of('en'), 'About me');
+        // One name: a title beside it would show the name twice.
+        expect(units.map((u) => u.entity.title), everyElement(isEmpty));
       });
 
       test('the level named, when it is the learner\u2019s', () async {

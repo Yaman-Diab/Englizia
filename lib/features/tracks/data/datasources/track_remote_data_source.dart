@@ -66,11 +66,13 @@ final class TrackRemoteDataSourceImpl implements TrackRemoteDataSource {
             TrackUnit(
               id: id,
               order: i + 1,
-              title: unit.readString('titleAr') ?? '',
-              topic: switch (unit.readString('titleEn')) {
-                final en? => LocalizedText(
-                  ar: unit.readString('titleAr') ?? '',
-                  en: en,
+              // The server's unit has one name in two languages, and no
+              // title of the book's beside it.
+              title: '',
+              topic: switch (unit.readString('titleAr')) {
+                final ar? => LocalizedText(
+                  ar: ar,
+                  en: unit.readString('titleEn') ?? ar,
                 ),
                 null => null,
               },

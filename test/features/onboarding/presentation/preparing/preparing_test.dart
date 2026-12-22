@@ -394,6 +394,24 @@ void main() {
       );
     });
 
+    testWidgets('a unit with one name shows it once', (tester) async {
+      tracks = FakeTrackRepository(
+        units: const [
+          Ok([
+            TrackUnit(
+              id: 'u',
+              order: 1,
+              title: '',
+              topic: LocalizedText(ar: 'التعريف بالنفس', en: 'About me'),
+            ),
+          ]),
+        ],
+      );
+      await pumpPage(tester);
+      await settle(tester);
+      expect(find.text('التعريف بالنفس'), findsOneWidget);
+    });
+
     testWidgets('the test branch offers the test', (tester) async {
       var started = false;
       await pumpPage(
