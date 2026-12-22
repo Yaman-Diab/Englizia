@@ -47,6 +47,7 @@ final class BankWord extends Equatable {
     this.lessonTitle,
     this.sourceLessonId,
     this.sourceItemId,
+    this.sourceVersionId,
     this.moment,
   });
 
@@ -82,6 +83,10 @@ final class BankWord extends Equatable {
   /// knows its star.
   final String? sourceLessonId;
   final String? sourceItemId;
+
+  /// The lesson's version it was copied from, which saying its sentence is
+  /// sent under.
+  final String? sourceVersionId;
   final WordMoment? moment;
 
   /// 1 to 5: the longer it was known, the higher (S §10.2).
@@ -107,6 +112,7 @@ final class BankWord extends Equatable {
     lessonTitle: lessonTitle,
     sourceLessonId: sourceLessonId,
     sourceItemId: sourceItemId,
+    sourceVersionId: sourceVersionId,
     moment: moment,
     box: box ?? this.box,
     dueAt: dueAt ?? this.dueAt,
@@ -130,6 +136,7 @@ final class BankWord extends Equatable {
     lessonTitle,
     sourceLessonId,
     sourceItemId,
+    sourceVersionId,
     moment,
     box,
     dueAt,
@@ -170,7 +177,6 @@ final class WordBank extends Equatable {
     required this.words,
     this.sessionSize,
     this.conceptsDue,
-    this.savedSentences = 0,
     this.kidsVoice = const KidWordsVoice(),
     this.kids = false,
   });
@@ -217,9 +223,6 @@ final class WordBank extends Equatable {
   /// Concepts due today; null while the mistakes' bank is off (S §11).
   final int? conceptsDue;
 
-  /// Sentences saved for practising saying them.
-  final int savedSentences;
-
   WordBank copyWith({
     List<BankWord>? words,
     int? Function()? conceptsDue,
@@ -228,18 +231,10 @@ final class WordBank extends Equatable {
     words: words ?? this.words,
     sessionSize: sessionSize,
     conceptsDue: conceptsDue != null ? conceptsDue() : this.conceptsDue,
-    savedSentences: savedSentences,
     kidsVoice: kidsVoice,
     kids: kids ?? this.kids,
   );
 
   @override
-  List<Object?> get props => [
-    words,
-    sessionSize,
-    conceptsDue,
-    savedSentences,
-    kidsVoice,
-    kids,
-  ];
+  List<Object?> get props => [words, sessionSize, conceptsDue, kidsVoice, kids];
 }

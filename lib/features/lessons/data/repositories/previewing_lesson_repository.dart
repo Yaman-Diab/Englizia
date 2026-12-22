@@ -159,8 +159,10 @@ final class PreviewingLessonRepository
   }
 
   @override
-  Future<List<ShadowingBest>> shadowingBests(String lessonId) async =>
-      _previewed(lessonId) ? const [] : _lessons.shadowingBests(lessonId);
+  Future<List<ShadowingBest>> shadowingBests([String? lessonId]) async =>
+      lessonId != null && _previewed(lessonId)
+      ? const []
+      : _lessons.shadowingBests(lessonId);
 
   @override
   Future<void> sendContentDone(String lessonId, int lessonVersion) async {

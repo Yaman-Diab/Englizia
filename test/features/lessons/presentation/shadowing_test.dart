@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
+import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/state/load_status.dart';
+import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/reader_model.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
@@ -30,6 +33,80 @@ ReaderContent _read(String path) => readerFromJson(
 final _text = _read(LessonFakeDataSource.textAsset);
 final _video = _read(LessonFakeDataSource.videoAsset);
 
+const _farmSound = 'https://example.com/farm.mp3';
+const _townSound = 'https://example.com/town.mp3';
+
+/// Two sentences of one lesson's sound, then a word's example, its own file.
+final _saved = ReaderContent(
+  duration: Duration.zero,
+  sentences: [
+    ReaderSentence(
+      id: 'farm/sp2',
+      words: wordsWithin(
+        'She has breakfast with her family.',
+        from: const Duration(milliseconds: 4300),
+        to: const Duration(milliseconds: 7916),
+      ),
+      arabic: 'تتناول الفطور مع عائلتها.',
+    ),
+    ReaderSentence(
+      id: 'farm/sp4',
+      words: wordsWithin(
+        'Please turn it off before you leave.',
+        from: const Duration(milliseconds: 18467),
+        to: const Duration(milliseconds: 22319),
+      ),
+    ),
+    ReaderSentence(
+      id: 'town/early',
+      words: wordsWithin(
+        'The farmer gets up early.',
+        from: Duration.zero,
+        to: const Duration(seconds: 3),
+      ),
+    ),
+  ],
+  sources: const [
+    SentenceSource(
+      lessonId: 'farm',
+      lessonVersionId: 'farm-v1',
+      itemId: 'sp2',
+      audioUrl: _farmSound,
+      title: 'Farm',
+    ),
+    SentenceSource(
+      lessonId: 'farm',
+      lessonVersionId: 'farm-v1',
+      itemId: 'sp4',
+      audioUrl: _farmSound,
+      title: 'Farm',
+    ),
+    SentenceSource(
+      lessonId: 'town',
+      itemId: 'early',
+      audioUrl: _townSound,
+      title: 'Town',
+      timed: false,
+    ),
+  ],
+);
+
+/// A sound that takes its time to open.
+class _SlowEngine extends FakeVideoEngine {
+  final opens = Completer<void>();
+
+  @override
+  Future<void> open(
+    String url, {
+    Duration from = Duration.zero,
+    double speed = 1,
+    bool play = true,
+  }) async {
+    await super.open(url, from: from, speed: speed, play: play);
+    await opens.future;
+  }
+}
+
 void main() {
   setUpAll(initLocalizationForTests);
 
@@ -46,8 +123,13 @@ void main() {
     engine = FakeVideoEngine();
   });
 
-  ShadowingCubit cubit() {
-    final subject = ShadowingCubit(lessons, engine, lessonId: 'les');
+  ShadowingCubit cubit([ReaderContent? content]) {
+    final subject = ShadowingCubit(
+      lessons,
+      engine,
+      lessonId: content == null ? 'les' : '',
+      content: content,
+    );
     addTearDown(subject.close);
     return subject;
   }
@@ -184,6 +266,7 @@ void main() {
       lessons.kept = {
         'les': [
           ShadowingBest(
+            lessonId: 'les',
             sentenceId: first.id,
             wordCount: first.words.length,
             best: first.words.length,
@@ -209,6 +292,7 @@ void main() {
       lessons.kept = {
         'les': [
           ShadowingBest(
+            lessonId: 'les',
             sentenceId: first.id,
             wordCount: first.words.length + 1,
             best: 1,
@@ -279,6 +363,153 @@ void main() {
     });
   });
 
+  group('the saved sentences', () {
+    test('each is said from its own sound, and one sound is opened '
+        'once', () async {
+      final subject = cubit(_saved);
+      await subject.start();
+      await pumpEventQueue();
+
+      expect(subject.state.saved, isTrue);
+      expect(subject.state.source?.title, 'Farm');
+      expect(engine.opened.single.url, _farmSound);
+      expect(engine.opened.single.from, const Duration(milliseconds: 4300));
+
+      subject.next();
+      await pumpEventQueue();
+      expect(engine.opened, hasLength(1));
+      expect(engine.seeks.last, const Duration(milliseconds: 18467));
+
+      subject.next();
+      await pumpEventQueue();
+      expect(engine.opened, hasLength(2));
+      expect(engine.opened.last.url, _townSound);
+      expect(subject.state.source?.title, 'Town');
+    });
+
+    test(
+      'one whose sound is the whole file lasts as long as it does',
+      () async {
+        final slow = _SlowEngine();
+        final own = ShadowingCubit(
+          lessons,
+          slow,
+          lessonId: '',
+          content: ReaderContent(
+            duration: Duration.zero,
+            sentences: [_saved.sentences.last],
+            sources: [_saved.sources.last],
+          ),
+        );
+        addTearDown(own.close);
+        await own.start();
+        slow.report(
+          const VideoSnapshot(ready: true, duration: Duration(seconds: 2)),
+        );
+        await pumpEventQueue();
+        slow.opens.complete();
+        await pumpEventQueue();
+
+        expect(own.state.sentence?.end, const Duration(seconds: 2));
+        expect(own.state.modelRun?.length, const Duration(seconds: 2));
+      },
+    );
+
+    test('stopped while its sound opens, it stays quiet', () async {
+      final slow = _SlowEngine();
+      final subject = ShadowingCubit(
+        lessons,
+        slow,
+        lessonId: '',
+        content: _saved,
+      );
+      addTearDown(subject.close);
+      await subject.start();
+
+      subject.stopModel();
+      final before = slow.pauses;
+      slow.opens.complete();
+      await pumpEventQueue();
+
+      expect(slow.pauses, greaterThan(before));
+      expect(subject.state.modelRun, isNull);
+    });
+
+    test('a sound that failed is opened again when asked for', () async {
+      final subject = cubit(_saved);
+      await subject.start();
+      engine.report(const VideoSnapshot(failed: true));
+      await pumpEventQueue();
+
+      await subject.playModel();
+      expect(engine.opened, hasLength(2));
+    });
+
+    test('with the model, its sound is opened ahead, not said', () async {
+      lessons.prefs = const ReaderPrefs(shadowingMode: ShadowingMode.together);
+      final subject = cubit(_saved);
+      await subject.start();
+      await pumpEventQueue();
+
+      expect(engine.opened.single.play, isFalse);
+      subject.startTogether();
+      await pumpEventQueue();
+      expect(engine.opened, hasLength(1));
+      expect(engine.plays, 1);
+    });
+
+    test('its best goes under its own lesson and version; one saved '
+        'before versions isn’t sent', () async {
+      final subject = cubit(_saved);
+      await subject.start();
+      subject
+        ..heard('She has breakfast', length: Duration.zero)
+        ..next()
+        ..next()
+        ..heard('The farmer', length: Duration.zero)
+        ..next();
+
+      final score = lessons.shadowingScores.single;
+      expect(score.lessonId, 'farm');
+      expect(score.lessonVersionId, 'farm-v1');
+      expect(score.sentenceId, 'sp2');
+      expect(score.words, [true, true, true, false, false, false]);
+      expect(subject.state.finished, isTrue);
+    });
+
+    test('a first try is set against the row of its own lesson', () async {
+      lessons.kept = {
+        'farm': const [
+          ShadowingBest(
+            lessonId: 'farm',
+            sentenceId: 'early',
+            wordCount: 5,
+            best: 5,
+            last: 4,
+          ),
+        ],
+        'town': const [
+          ShadowingBest(
+            lessonId: 'town',
+            sentenceId: 'early',
+            wordCount: 5,
+            best: 3,
+            last: 1,
+          ),
+        ],
+      };
+      final subject = cubit(_saved);
+      await subject.start();
+      await pumpEventQueue();
+      subject
+        ..next()
+        ..next()
+        ..heard('The farmer', length: Duration.zero);
+
+      expect(subject.state.improvement, (1, 2));
+    });
+  });
+
   group('page', () {
     late FakeSpeechListener listener;
     late FakeMicPermission permission;
@@ -297,9 +528,9 @@ void main() {
       Locale locale = const Locale('ar'),
       Size size = defaultViewport,
       ThemeMode themeMode = ThemeMode.light,
-      String? practiceFrom,
+      ReaderContent? content,
     }) async {
-      final subject = cubit();
+      final subject = cubit(content);
       final mic = MicCubit(listener, permission);
       addTearDown(mic.close);
       await tester.pumpLocalized(
@@ -312,7 +543,6 @@ void main() {
             onExit: () {},
             onDone: () => done++,
             onSkip: () => skipped++,
-            practiceFrom: practiceFrom,
           ),
         ),
         locale: locale,
@@ -503,17 +733,44 @@ void main() {
     testWidgets('from «تدرّب», the lesson it came from and the next sentence', (
       tester,
     ) async {
-      await pump(tester, practiceFrom: 'Farm');
-      await tester.pump(const Duration(seconds: 6));
+      final subject = await pump(tester, content: _saved);
 
       expect(said('shadow_title'.tr()), findsOneWidget);
       expect(
-        said('shadow_from'.tr(namedArgs: {'title': 'Farm'})),
+        said('shadow_from'.tr(namedArgs: {'title': contentText('Farm')})),
         findsOneWidget,
       );
 
-      await say(tester, sentence(0));
-      expect(said('shadow_next_sentence'.tr()), findsOneWidget);
+      await say(tester, 'She has breakfast');
+      await tester.tap(said('shadow_next_sentence'.tr()));
+      await settle(tester);
+      expect(subject.state.at, 1);
+      subject.next();
+      await settle(tester);
+
+      expect(
+        said('shadow_from'.tr(namedArgs: {'title': contentText('Town')})),
+        findsOneWidget,
+      );
+      await say(tester, 'The farmer gets up early');
+      expect(said('shadow_to_exercises'.tr()), findsNothing);
+      await tester.tap(said('practice_finish'.tr()));
+      await settle(tester);
+      expect(done, 1);
+      await leave(tester);
+    });
+
+    testLayouts('the saved sentences fit', (tester, layout) async {
+      final subject = await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+        content: _saved,
+      );
+      subject.heard('She', length: const Duration(seconds: 1));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
       await leave(tester);
     });
 

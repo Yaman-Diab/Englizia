@@ -14846,7 +14846,8 @@
           "nameEn",
           "stationsDone",
           "errorCount",
-          "dueOn"
+          "dueOn",
+          "waitingForQuestion"
         ],
         "type": "object",
         "properties": {
@@ -14879,6 +14880,9 @@
           "dueOn": {
             "type": "string",
             "format": "date"
+          },
+          "waitingForQuestion": {
+            "type": "boolean"
           }
         }
       },
@@ -17409,6 +17413,7 @@
         "required": [
           "kind",
           "lessonId",
+          "lessonVersionId",
           "itemId",
           "lessonTitleAr"
         ],
@@ -17418,6 +17423,10 @@
             "$ref": "#/components/schemas/WordSource"
           },
           "lessonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lessonVersionId": {
             "type": "string",
             "format": "uuid"
           },

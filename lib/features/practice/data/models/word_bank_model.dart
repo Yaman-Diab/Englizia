@@ -33,7 +33,6 @@ final class WordBankModel {
     ],
     sessionSize: json.readInt('sessionSize'),
     conceptsDue: json.readInt('conceptsDue'),
-    savedSentences: json.readInt('savedSentences') ?? 0,
     kidsVoice: switch (json.readMap('kidsVoice')) {
       final voice? => KidWordsVoice(
         words: voice.readString('words'),
@@ -73,6 +72,7 @@ final class WordBankModel {
         lessonTitle: source?.readString('title'),
         sourceLessonId: source?.readString('lessonId'),
         sourceItemId: source?.readString('itemId'),
+        sourceVersionId: source?.readString('versionId'),
         moment: video == null
             ? null
             : WordMoment(
@@ -96,7 +96,6 @@ final class WordBankModel {
     'kids': bank.kids,
     'sessionSize': ?bank.sessionSize,
     'conceptsDue': ?bank.conceptsDue,
-    'savedSentences': bank.savedSentences,
     'kidsVoice': {
       'words': ?bank.kidsVoice.words,
       'empty': ?bank.kidsVoice.empty,
@@ -125,6 +124,7 @@ final class WordBankModel {
             'title': ?word.lessonTitle,
             'lessonId': ?word.sourceLessonId,
             'itemId': ?word.sourceItemId,
+            'versionId': ?word.sourceVersionId,
           },
           if (word.moment case final moment?)
             'video': {

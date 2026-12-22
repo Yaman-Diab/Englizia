@@ -74,7 +74,7 @@ class _Remote implements LessonRemoteDataSource {
   }
 
   @override
-  Future<List<Map<String, Object?>>> shadowingBests(String lessonId) async {
+  Future<List<Map<String, Object?>>> shadowingBests([String? lessonId]) async {
     if (offline) throw const NetworkException('connectionError');
     return bests;
   }
@@ -1653,6 +1653,22 @@ void main() {
       expect(rows[2], containsPair('wordCount', 7));
     });
 
+    test('with no lesson, every lesson’s rows are asked for', () async {
+      final adapter = FakeHttpAdapter(
+        (_) => FakeResponse(200, body: apiFixture('app_shadowing_bests_saved')),
+      );
+
+      final rows = await source(adapter).shadowingBests();
+
+      expect(adapter.requests.single.query, isEmpty);
+      // A saved span's row is its sentence's; a saved word's is its own.
+      expect(rows.map((row) => row['sentenceId']), [
+        's2',
+        's5',
+        '01a21920-a662-7b7e-bf38-956cc9f27cc2',
+      ]);
+    });
+
     test('a try goes through the sync with no answers; one refused is '
         'no failure', () async {
       final adapter = FakeHttpAdapter(
@@ -2283,6 +2299,27 @@ void main() {
         expect(remote.shadowing, isEmpty);
         expect(unsent(), isEmpty);
       });
+
+      test('a saved sentence goes under the version it was saved from, its '
+          'lesson never opened here', () async {
+        await repository.saveShadowingScore(
+          const ShadowingScore(
+            lessonId: 'never-opened',
+            lessonVersionId: 'v1',
+            sentenceId: 'sp4',
+            heard: 2,
+            total: 3,
+            words: [true, false, true],
+          ),
+        );
+        await settle();
+
+        expect(remote.shadowing, isEmpty);
+        expect(remote.practices.single, containsPair('lessonVersionId', 'v1'));
+        expect(remote.practices.single, containsPair('itemId', 'sp4'));
+        expect(remote.practices.single, containsPair('heard', [0, 2]));
+        expect(unsent(), isEmpty);
+      });
     });
 
     group('a star on a lesson of the server’s', () {
@@ -2424,7 +2461,13 @@ void main() {
         expect(kept, hasLength(4));
         expect(
           kept[2],
-          const ShadowingBest(sentenceId: 's3', wordCount: 7, best: 4, last: 4),
+          const ShadowingBest(
+            lessonId: '01a2160b-d9a5-7a4c-a3a5-47829fa48bc0',
+            sentenceId: 's3',
+            wordCount: 7,
+            best: 4,
+            last: 4,
+          ),
         );
       });
 

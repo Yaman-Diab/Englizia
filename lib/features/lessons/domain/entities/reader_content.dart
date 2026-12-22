@@ -72,6 +72,73 @@ final class ReaderSentence extends Equatable {
   ];
 }
 
+/// [text]'s words, sharing the time between [from] and [to] by their letters:
+/// for a sentence that comes with no times of its words.
+List<ReaderWord> wordsWithin(
+  String text, {
+  required Duration from,
+  required Duration to,
+}) {
+  final words = [
+    for (final word in text.split(' '))
+      if (word.isNotEmpty) word,
+  ];
+  final letters = words.fold<int>(0, (sum, word) => sum + word.length);
+  var passed = 0;
+  Duration at() => from + (to - from) * (passed / letters);
+  return [
+    for (final (i, word) in words.indexed)
+      () {
+        final start = at();
+        passed += word.length;
+        return ReaderWord(id: 'w$i', text: word, start: start, end: at());
+      }(),
+  ];
+}
+
+/// Where a sentence is from, when a [ReaderContent] gathers them from several
+/// lessons: the saved sentences (S §10.1).
+final class SentenceSource extends Equatable {
+  const SentenceSource({
+    required this.lessonId,
+    required this.itemId,
+    required this.audioUrl,
+    this.lessonVersionId,
+    this.title,
+    this.timed = true,
+  });
+
+  /// What tells the sentences of several lessons apart.
+  static String keyOf(String lessonId, String itemId) => '$lessonId/$itemId';
+
+  final String lessonId;
+
+  /// The lesson as it was when the sentence was saved: a try is sent under it,
+  /// and with none it isn't sent.
+  final String? lessonVersionId;
+
+  /// What was saved there: a span's id, or a vocabulary word's.
+  final String itemId;
+
+  /// Its own sound, or its lesson's whole one.
+  final String audioUrl;
+  final String? title;
+
+  /// Its stretch of the sound is known; with none, the whole sound is the
+  /// sentence, which lasts as long as it does.
+  final bool timed;
+
+  @override
+  List<Object?> get props => [
+    lessonId,
+    lessonVersionId,
+    itemId,
+    audioUrl,
+    title,
+    timed,
+  ];
+}
+
 enum SpanKind { word, phrasalVerb, idiom }
 
 /// Words that go together, side by side or not, in one sentence, and what they
@@ -153,6 +220,7 @@ final class ReaderContent extends Equatable {
     this.shadowingMode = ShadowingMode.repeat,
     this.savesWords = true,
     this.sourceLessonId,
+    this.sources = const [],
   });
 
   /// A text's sound.
@@ -174,7 +242,38 @@ final class ReaderContent extends Equatable {
   /// shadowing question's, whose earlier tries are kept under that lesson.
   final String? sourceLessonId;
 
+  /// Where each of [sentences] is from, in their order, when they are of
+  /// several lessons; else none.
+  final List<SentenceSource> sources;
+
   bool get hasShadowing => sentences.any((s) => s.shadowing);
+
+  /// The same, with the sentence at [index] said within [length], as its
+  /// sound turned out to last.
+  ReaderContent withLength(int index, Duration length) => ReaderContent(
+    audioUrl: audioUrl,
+    video: video,
+    duration: duration,
+    sentences: [
+      for (final (i, sentence) in sentences.indexed)
+        i == index
+            ? ReaderSentence(
+                id: sentence.id,
+                words: wordsWithin(
+                  sentence.english,
+                  from: Duration.zero,
+                  to: length,
+                ),
+                arabic: sentence.arabic,
+              )
+            : sentence,
+    ],
+    spans: spans,
+    shadowingMode: shadowingMode,
+    savesWords: savesWords,
+    sourceLessonId: sourceLessonId,
+    sources: sources,
+  );
 
   /// The span the word belongs to.
   ReaderSpan? spanOf(ReaderSentence sentence, ReaderWord word) {
@@ -211,6 +310,7 @@ final class ReaderContent extends Equatable {
     shadowingMode,
     savesWords,
     sourceLessonId,
+    sources,
   ];
 }
 
@@ -290,9 +390,14 @@ final class ShadowingScore extends Equatable {
     required this.heard,
     required this.total,
     this.words = const [],
+    this.lessonVersionId,
   });
 
   final String lessonId;
+
+  /// The lesson's version, for a saved sentence, whose lesson may not be on
+  /// the phone; a lesson's own is the one opened.
+  final String? lessonVersionId;
   final String sentenceId;
   final int heard;
   final int total;
@@ -302,19 +407,28 @@ final class ShadowingScore extends Equatable {
   final List<bool> words;
 
   @override
-  List<Object?> get props => [lessonId, sentenceId, heard, total, words];
+  List<Object?> get props => [
+    lessonId,
+    sentenceId,
+    heard,
+    total,
+    words,
+    lessonVersionId,
+  ];
 }
 
 /// What the server keeps of a sentence's shadowing, from any phone: the most
 /// words heard of it, and how many the last time.
 final class ShadowingBest extends Equatable {
   const ShadowingBest({
+    required this.lessonId,
     required this.sentenceId,
     required this.wordCount,
     required this.best,
     required this.last,
   });
 
+  final String lessonId;
   final String sentenceId;
 
   /// The words the sentence had then: a sentence changed since starts anew.
@@ -323,7 +437,7 @@ final class ShadowingBest extends Equatable {
   final int last;
 
   @override
-  List<Object?> get props => [sentenceId, wordCount, best, last];
+  List<Object?> get props => [lessonId, sentenceId, wordCount, best, last];
 }
 
 /// A span kept in the learner's word bank, whole: changing it in the panel later

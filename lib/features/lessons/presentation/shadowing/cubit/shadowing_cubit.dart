@@ -102,6 +102,13 @@ final class ShadowingState extends Equatable {
   ReaderSentence? get sentence =>
       content == null || order.isEmpty ? null : content!.sentences[order[at]];
 
+  /// Where the sentence is from, among the saved ones; none in a lesson.
+  SentenceSource? get source =>
+      saved && order.isNotEmpty ? content!.sources[order[at]] : null;
+
+  /// The learner's saved sentences, from several lessons.
+  bool get saved => content?.sources.isNotEmpty ?? false;
+
   bool get isLast => at == order.length - 1;
 
   /// It is said with the model, not after it.
@@ -183,7 +190,9 @@ class ShadowingCubit extends Cubit<ShadowingState> {
     required this.lessonId,
     ReaderContent? content,
   }) : _given = content,
-       super(const ShadowingState());
+       super(const ShadowingState()) {
+    _sounds = engine.changes.listen(_onSound);
+  }
 
   static const slow = .75;
 
@@ -191,14 +200,25 @@ class ShadowingCubit extends Cubit<ShadowingState> {
 
   /// For a video's picture; the cubit only tells it what to do.
   final VideoEngine engine;
+
+  /// Empty for saved sentences, which each name their own.
   final String lessonId;
 
-  /// A shadowing question's sentences, given instead of the lesson's own.
+  /// A shadowing question's sentences or the saved ones, given instead of the
+  /// lesson's own.
   final ReaderContent? _given;
 
   /// Each sentence's best try, by its place among those practised.
   final _bests = <int, List<bool>>{};
-  bool _opened = false;
+  late final StreamSubscription<VideoSnapshot> _sounds;
+
+  /// The sound that is open: a saved sentence's own, or empty for the
+  /// lesson's one.
+  String? _sound;
+  Future<void>? _opening;
+
+  /// How long the open sound lasts, once it says.
+  Duration? _soundLength;
   var _runs = 0;
   Timer? _modelEnd;
   Timer? _compareStep;
@@ -214,18 +234,24 @@ class ShadowingCubit extends Cubit<ShadowingState> {
 
   Future<void> start() async {
     if (_given case final content?) {
-      // A question's own way of saying them, which the learner may change.
+      // A question's own way of saying them, which the learner may change;
+      // saved sentences have none but the learner's.
+      final saved = content.sources.isNotEmpty;
       emit(
         state.copyWith(
           load: LoadStatus.ready,
           failure: () => null,
           content: content,
           order: [for (var i = 0; i < content.sentences.length; i++) i],
-          mode: content.shadowingMode,
+          mode: saved
+              ? _lessons.readerPrefs.shadowingMode ?? content.shadowingMode
+              : content.shadowingMode,
         ),
       );
       _arrive();
-      unawaited(_askEarlier(content.sourceLessonId));
+      if (saved || content.sourceLessonId != null) {
+        unawaited(_askEarlier(content.sourceLessonId));
+      }
       return;
     }
     emit(state.copyWith(load: LoadStatus.loading, failure: () => null));
@@ -265,10 +291,10 @@ class ShadowingCubit extends Cubit<ShadowingState> {
     }
   }
 
-  /// What the server kept of these sentences, from any phone. A sentence
-  /// whose words changed since has nothing kept that still counts.
+  /// What the server kept of these sentences, from any phone: a lesson's, or
+  /// every lesson's for the saved ones. A sentence whose words changed since
+  /// has nothing kept that still counts.
   Future<void> _askEarlier(String? ofLesson) async {
-    if (ofLesson == null) return;
     final kept = await _lessons.shadowingBests(ofLesson);
     final content = state.content;
     if (isClosed || content == null || kept.isEmpty) return;
@@ -280,16 +306,33 @@ class ShadowingCubit extends Cubit<ShadowingState> {
       state.copyWith(
         earlier: {
           for (final row in kept)
-            if (words[row.sentenceId] == row.wordCount)
-              row.sentenceId: row.last,
+            if (state.saved
+                    ? SentenceSource.keyOf(row.lessonId, row.sentenceId)
+                    : row.sentenceId
+                case final id when words[id] == row.wordCount)
+              id: row.last,
         },
       ),
     );
   }
 
-  /// A sentence shows: after the model, it is heard once first.
+  /// A sentence shows: after the model, it is heard once first. Said with it,
+  /// a saved sentence's own sound is opened ahead, so the two start together.
   void _arrive() {
-    if (state.mode == ShadowingMode.repeat) unawaited(playModel());
+    if (state.mode == ShadowingMode.repeat) {
+      unawaited(playModel());
+    } else if (state.saved) {
+      unawaited(_openModel(play: false));
+    }
+  }
+
+  void _onSound(VideoSnapshot sound) {
+    if (sound.failed) {
+      // Asked for again, it is opened afresh.
+      _sound = null;
+    } else if (sound.duration > Duration.zero) {
+      _soundLength = sound.duration;
+    }
   }
 
   Duration _modelLength() {
@@ -297,51 +340,81 @@ class ShadowingCubit extends Cubit<ShadowingState> {
     return (sentence.end - sentence.start) * (1 / state.speed);
   }
 
-  /// The sentence's part of the sound or video, at the speed chosen. Returns how
-  /// long it lasts.
-  Future<Duration> _sayModel() async {
+  /// Opens the sound or video the sentence is in, unless it is open. Whether
+  /// it had to.
+  Future<bool> _openModel({bool play = true}) async {
     final content = state.content!;
     final sentence = state.sentence!;
-    final length = _modelLength();
-    _modelEnd?.cancel();
-    if (!_opened) {
-      _opened = true;
+    final source = state.source;
+    final index = state.order[state.at];
+    final speed = state.speed;
+    final sound = source?.audioUrl ?? '';
+    if (_sound == sound) {
+      await _opening;
+      return false;
+    }
+    _sound = sound;
+    _soundLength = null;
+    await (_opening = () async {
       final video = content.video;
-      final url = video == null
-          ? content.audioUrl
-          : await _lessons.videoUrl(
-              lessonId,
-              video.video,
-              _lessons.videoQuality,
-            );
+      final url =
+          source?.audioUrl ??
+          (video == null
+              ? content.audioUrl
+              : await _lessons.videoUrl(
+                  lessonId,
+                  video.video,
+                  _lessons.videoQuality,
+                ));
       // With no address the model can't be heard; its time still passes.
       if (url != null) {
-        await engine.open(url, from: sentence.start, speed: state.speed);
+        await engine.open(url, from: sentence.start, speed: speed, play: play);
       }
-    } else {
-      await engine.seekTo(sentence.start);
-      await engine.play();
+    }());
+    final length = _soundLength;
+    if (!isClosed &&
+        source != null &&
+        !source.timed &&
+        length != null &&
+        _sound == sound) {
+      emit(state.copyWith(content: state.content!.withLength(index, length)));
     }
-    return length;
+    return true;
+  }
+
+  /// The sentence's part of the sound or video, at the speed chosen. Whether
+  /// it was opened for it, which may have taken a while.
+  Future<bool> _sayModel() async {
+    final start = state.sentence!.start;
+    _modelEnd?.cancel();
+    if (await _openModel()) return true;
+    await engine.seekTo(start);
+    await engine.play();
+    return false;
   }
 
   void _silence() {
     _modelEnd?.cancel();
-    if (_opened) unawaited(engine.pause());
+    if (_sound != null) unawaited(engine.pause());
   }
 
   /// «استمع للنموذج», or a sentence arriving in «كرّر بعدي».
   Future<void> playModel() async {
     _compareStep?.cancel();
-    emit(
-      state.copyWith(
-        modelRun: () => SoundRun(++_runs, _modelLength()),
-        compare: () => null,
-      ),
-    );
-    final length = await _sayModel();
+    final run = SoundRun(++_runs, _modelLength());
+    emit(state.copyWith(modelRun: () => run, compare: () => null));
+    final opened = await _sayModel();
     if (isClosed) return;
-    _modelEnd = Timer(length, () {
+    if (state.modelRun != run) {
+      // Stopped while it opened; a newer one looks after itself.
+      if (state.modelRun == null && state.compare == null) _silence();
+      return;
+    }
+    // The mark sets off with the sound, not with the wait for it.
+    if (opened) {
+      emit(state.copyWith(modelRun: () => SoundRun(++_runs, _modelLength())));
+    }
+    _modelEnd = Timer(_modelLength(), () {
       if (isClosed) return;
       unawaited(engine.pause());
       emit(state.copyWith(modelRun: () => null));
@@ -446,22 +519,26 @@ class ShadowingCubit extends Cubit<ShadowingState> {
 
   Future<void> setSpeed(double speed) async {
     emit(state.copyWith(speed: speed));
-    if (_opened) await engine.setSpeed(speed);
+    if (_sound != null) await engine.setSpeed(speed);
   }
 
   void dismissHeadphones() => emit(state.copyWith(headphonesSeen: true));
 
   /// The sentence's best goes to the server, once it is left. A question's
-  /// sentences go with its answer instead, which the server keeps them from.
+  /// sentences go with its answer instead, which the server keeps them from. A
+  /// saved one goes under its own lesson, as it was when it was saved.
   void _keepBest() {
     final sentence = state.sentence;
-    if (_given != null || sentence == null || state.counts.isEmpty) return;
+    final source = state.source;
+    if (sentence == null || state.counts.isEmpty) return;
+    if (_given != null && source?.lessonVersionId == null) return;
     final best = state.counts.reduce((a, b) => a > b ? a : b);
     unawaited(
       _lessons.saveShadowingScore(
         ShadowingScore(
-          lessonId: lessonId,
-          sentenceId: sentence.id,
+          lessonId: source?.lessonId ?? lessonId,
+          lessonVersionId: source?.lessonVersionId,
+          sentenceId: source?.itemId ?? sentence.id,
           heard: best,
           total: sentence.words.length,
           words: _bests[state.at] ?? const [],
@@ -495,6 +572,7 @@ class ShadowingCubit extends Cubit<ShadowingState> {
     _modelEnd?.cancel();
     _compareStep?.cancel();
     _keepBest();
+    await _sounds.cancel();
     await engine.dispose();
     return super.close();
   }

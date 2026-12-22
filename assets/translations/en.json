@@ -932,6 +932,10 @@
     "one": "{} concept to strengthen today",
     "other": "{} concepts to strengthen today"
   },
+  "practice_sentences": {
+    "one": "{} sentence",
+    "other": "{} sentences"
+  },
   "practice_see_in": {
     "one": "You'll see it tomorrow",
     "other": "You'll see it in {} days"

@@ -173,7 +173,8 @@ void registerLessonDependencies(GetIt sl) {
     ..registerFactoryParam<VocabLessonCubit, String, void>(
       (lessonId, _) => VocabLessonCubit(sl(), sl(), sl(), lessonId: lessonId),
     )
-    // With a shadowing question's own sentences, or the lesson's.
+    // With a shadowing question's own sentences or the saved ones, or the
+    // lesson's.
     ..registerFactoryParam<ShadowingCubit, String, ReaderContent?>(
       (lessonId, content) => ShadowingCubit(
         sl(),

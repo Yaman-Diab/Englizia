@@ -38,7 +38,7 @@ It is put in the app's own shape first (`server_mistake_bank.dart`), which the m
 | `errorCount` | «تكرر 3 مرات», from 2 |
 | `lastMistake` | «أين أخطأت»: `text`, struck through, is what the learner chose or wrote, null for a picture or a matching, which shows only where; `from` is the lesson's title, «اختبار الوحدة» or «مراجعة». `on` isn't read |
 | `question` | Today's question, in a lesson's own shape ([lessons.md](lessons.md)), its files in `media`: the lessons' own body and feedback, marked on the phone by `answerKey`, and offline. Its options are shuffled by a seed of its own, so they stay put. A concept with no question, or one of a template the app can't show, shows its card alone, with «المفهوم التالي» for «جرّب سؤالًا جديدًا» |
-| `later[]` | «لاحقًا · 2», each with when it comes (`dueOn`) |
+| `later[]` | «لاحقًا · 2», each with when it comes (`dueOn`). `waitingForQuestion` (new, 2026-12-22: its day has come but it has no question to ask yet) isn't read |
 | `mastered[]` | «أتقنت 7 مفاهيم», by name |
 | `trackId`, `dueOn` of a due one, `counts`, `today`, `masteredOn` | Not read: the lists give the counts, and the server what is due. `counts.dueToday` is always the number of `due`, one with no question included (the backend, 2026-12-04), and the same number as the day's review's `concepts.due` |
 | `silent[]` | Added to the end of a lesson (below) |

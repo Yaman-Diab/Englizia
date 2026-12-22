@@ -30,14 +30,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Shadowing (requirements v3.0 §9, design "Shadowing"): a sentence, its model
 /// and the three ways of saying it, the microphone, and how many of its words
-/// were heard. From a lesson it leads to the exercises; from «تدرّب», given
-/// [practiceFrom], it only goes from sentence to sentence.
+/// were heard. From a lesson it leads to the exercises; from «تدرّب» it only
+/// goes from one saved sentence to the next, each naming its lesson.
 class ShadowingPage extends StatefulWidget {
   const ShadowingPage({
     required this.onExit,
     required this.onDone,
     required this.onSkip,
-    this.practiceFrom,
     super.key,
   });
 
@@ -48,9 +47,6 @@ class ShadowingPage extends StatefulWidget {
 
   /// «لا أستطيع التحدث الآن» and «تخطَّ الشادوينغ»: the whole step.
   final VoidCallback onSkip;
-
-  /// The lesson the sentences were saved from, when practising them.
-  final String? practiceFrom;
 
   @override
   State<ShadowingPage> createState() => _ShadowingPageState();
@@ -164,11 +160,7 @@ class _ShadowingPageState extends State<ShadowingPage>
           builder: (context, state) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _TopBar(
-                state: state,
-                practiceFrom: widget.practiceFrom,
-                onExit: widget.onExit,
-              ),
+              _TopBar(state: state, onExit: widget.onExit),
               Expanded(
                 child: switch (state.load) {
                   LoadStatus.loading => const AppStateView.loading(),
@@ -181,11 +173,13 @@ class _ShadowingPageState extends State<ShadowingPage>
               ),
               if (state.load == LoadStatus.ready && state.attempt != null)
                 _Footer(
-                  label: state.isLast && widget.practiceFrom == null
-                      ? 'shadow_to_exercises'.tr()
-                      : widget.practiceFrom != null
-                      ? 'shadow_next_sentence'.tr()
-                      : 'shadow_next'.tr(),
+                  label: switch ((saved: state.saved, last: state.isLast)) {
+                    (saved: false, last: true) => 'shadow_to_exercises'.tr(),
+                    (saved: false, last: false) => 'shadow_next'.tr(),
+                    (saved: true, last: false) => 'shadow_next_sentence'.tr(),
+                    // ASSUMPTION(design): only «الجملة التالية» is drawn.
+                    (saved: true, last: true) => 'practice_finish'.tr(),
+                  },
                   onRetry: _retry,
                   onNext: _next,
                 ),
@@ -331,14 +325,9 @@ class _ShadowingPageState extends State<ShadowingPage>
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.state,
-    required this.practiceFrom,
-    required this.onExit,
-  });
+  const _TopBar({required this.state, required this.onExit});
 
   final ShadowingState state;
-  final String? practiceFrom;
   final VoidCallback onExit;
 
   static const _height = 56.0;
@@ -348,7 +337,7 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final practiceFrom = this.practiceFrom;
+    final from = state.source?.title;
     final count = state.order.length;
     return SizedBox(
       height: _height,
@@ -366,7 +355,7 @@ class _TopBar extends StatelessWidget {
               icon: const Icon(Icons.close_rounded),
             ),
             const SizedBox(width: AppSpacing.xs),
-            if (practiceFrom != null)
+            if (state.saved)
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -378,16 +367,17 @@ class _TopBar extends StatelessWidget {
                         color: colors.textPrimary,
                       ),
                     ),
-                    Text(
-                      'shadow_from'.tr(
-                        namedArgs: {'title': contentText(practiceFrom)},
+                    if (from != null)
+                      Text(
+                        'shadow_from'.tr(
+                          namedArgs: {'title': contentText(from)},
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: texts.caption.copyWith(
+                          color: colors.textSecondary,
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: texts.caption.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
                   ],
                 ),
               )

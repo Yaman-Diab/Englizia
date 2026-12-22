@@ -7,26 +7,30 @@ import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
+import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/domain/services/review_schedule.dart';
+import 'package:englizia/features/practice/domain/services/saved_sentences.dart';
 import 'package:englizia/features/practice/presentation/practice/cubit/practice_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// «تدرّب» (requirements v3.0 §10.1, design "Practice"): the word bank as the
-/// biggest part, then concepts to strengthen. A review or the list changes the
-/// bank, so the page reads it again on return.
+/// biggest part, then concepts to strengthen and saved sentences to say. A
+/// review or the list changes the bank, so the page reads it again on return.
 class PracticePage extends StatelessWidget {
   const PracticePage({
     required this.onReview,
     required this.onWords,
     required this.onConcepts,
+    required this.onSentences,
     super.key,
   });
 
   final Future<void> Function() onReview;
   final Future<void> Function() onWords;
   final Future<void> Function() onConcepts;
+  final ValueChanged<ReaderContent> onSentences;
 
   @override
   Widget build(BuildContext context) {
@@ -61,14 +65,12 @@ class PracticePage extends StatelessWidget {
                 onReview: () => thenRefresh(onReview),
                 onWords: () => thenRefresh(onWords),
               ),
-              // While the panel has them on.
-              if (state.bank!.conceptsDue case final due?) ...[
-                const SizedBox(height: AppSpacing.lg),
-                _ConceptsCard(
-                  due: due,
-                  onConcepts: () => thenRefresh(onConcepts),
-                ),
-              ],
+              _MoreCard(
+                conceptsDue: state.bank!.conceptsDue,
+                sentences: savedSentences(state.bank!.words),
+                onConcepts: () => thenRefresh(onConcepts),
+                onSentences: onSentences,
+              ),
             ],
           ),
         },
@@ -480,29 +482,57 @@ class _NewLearner extends StatelessWidget {
   }
 }
 
-/// Concepts to strengthen.
-class _ConceptsCard extends StatelessWidget {
-  const _ConceptsCard({required this.due, required this.onConcepts});
+/// Concepts to strengthen, while the panel has them on, and the saved
+/// sentences, once there are some to say.
+class _MoreCard extends StatelessWidget {
+  const _MoreCard({
+    required this.conceptsDue,
+    required this.sentences,
+    required this.onConcepts,
+    required this.onSentences,
+  });
 
-  final int due;
+  final int? conceptsDue;
+  final ReaderContent sentences;
   final VoidCallback onConcepts;
+  final ValueChanged<ReaderContent> onSentences;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final concepts = conceptsDue;
+    final count = sentences.sentences.length;
+    if (concepts == null && count == 0) return const SizedBox.shrink();
     return Container(
+      margin: const EdgeInsetsDirectional.only(top: AppSpacing.lg),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: colors.border),
       ),
-      child: _Row(
-        icon: Icons.psychology_alt_outlined,
-        tint: colors.background,
-        ink: colors.textSecondary,
-        title: 'practice_concepts'.plural(due),
-        onTap: onConcepts,
+      child: Column(
+        children: [
+          if (concepts != null)
+            _Row(
+              icon: Icons.psychology_alt_outlined,
+              tint: colors.background,
+              ink: colors.textSecondary,
+              title: 'practice_concepts'.plural(concepts),
+              onTap: onConcepts,
+            ),
+          if (concepts != null && count > 0)
+            Divider(height: 1, color: context.scheme.outlineVariant),
+          if (count > 0)
+            _Row(
+              icon: Icons.record_voice_over_outlined,
+              tint: colors.primary.surface,
+              ink: colors.primary.fill,
+              title: 'practice_sentences_title'.tr(),
+              detail: 'practice_sentences'.plural(count),
+              onTap: () => onSentences(sentences),
+            ),
+        ],
       ),
     );
   }
@@ -515,12 +545,14 @@ class _Row extends StatelessWidget {
     required this.ink,
     required this.title,
     required this.onTap,
+    this.detail,
   });
 
   final IconData icon;
   final Color tint;
   final Color ink;
   final String title;
+  final String? detail;
   final VoidCallback onTap;
 
   static const _height = 68.0;
@@ -552,9 +584,23 @@ class _Row extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(
-                  title,
-                  style: texts.bodyStrong.copyWith(color: colors.textPrimary),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: texts.bodyStrong.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    if (detail case final detail?)
+                      Text(
+                        detail,
+                        style: texts.caption.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                  ],
                 ),
               ),
               _Chevron(color: colors.textSecondary),

@@ -64,9 +64,9 @@ abstract interface class LessonRemoteDataSource {
     required DateTime sentAt,
   });
 
-  /// The rows the server keeps of a lesson's sentences
+  /// The rows the server keeps of a lesson's sentences, or of every lesson's
   /// (`GET /api/v1/app/shadowing?lessonId=`).
-  Future<List<Map<String, Object?>>> shadowingBests(String lessonId);
+  Future<List<Map<String, Object?>>> shadowingBests([String? lessonId]);
 
   Future<void> sendContentDone(String lessonId, Map<String, Object?> request);
 
@@ -204,17 +204,18 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
   }
 
   @override
-  Future<List<Map<String, Object?>>> shadowingBests(String lessonId) async => [
-    for (final row
-        in asJsonMap(
-              await _client.get(
-                ApiEndpoints.shadowingBests,
-                query: {'lessonId': lessonId},
-              ),
-            ).readList('items') ??
-            const <Object?>[])
-      if (row is Map) row.cast<String, Object?>(),
-  ];
+  Future<List<Map<String, Object?>>> shadowingBests([String? lessonId]) async =>
+      [
+        for (final row
+            in asJsonMap(
+                  await _client.get(
+                    ApiEndpoints.shadowingBests,
+                    query: {'lessonId': ?lessonId},
+                  ),
+                ).readList('items') ??
+                const <Object?>[])
+          if (row is Map) row.cast<String, Object?>(),
+      ];
 
   @override
   Future<void> sendContentDone(String lessonId, Map<String, Object?> request) =>
@@ -447,7 +448,7 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
   }) => Future<void>.delayed(latency);
 
   @override
-  Future<List<Map<String, Object?>>> shadowingBests(String lessonId) async =>
+  Future<List<Map<String, Object?>>> shadowingBests([String? lessonId]) async =>
       const [];
 
   @override

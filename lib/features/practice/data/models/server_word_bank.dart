@@ -54,6 +54,7 @@ Map<String, Object?> wordFromServer(Map<String, Object?> json) {
       'title': ?source?.readString('lessonTitleAr'),
       'lessonId': ?source?.readString('lessonId'),
       'itemId': ?source?.readString('itemId'),
+      'versionId': ?source?.readString('lessonVersionId'),
     },
     'box': json.readInt('box'),
     // The learner's day it is due on, a date with no time.
