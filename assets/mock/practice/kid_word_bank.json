@@ -4,7 +4,6 @@
   "data": {
     "mockToday": "2026-11-03",
     "sessionSize": 4,
-    "savedSentences": 0,
     "kidsVoice": {
       "words": "https://example.com/mock/kids/in_words.mp3",
       "empty": "https://example.com/mock/kids/in_words_empty.mp3",

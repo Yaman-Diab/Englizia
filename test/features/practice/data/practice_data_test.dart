@@ -15,6 +15,7 @@ import 'package:englizia/features/practice/data/models/word_bank_model.dart';
 import 'package:englizia/features/practice/data/repositories/practice_repository_impl.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/domain/services/review_schedule.dart';
+import 'package:englizia/features/practice/domain/services/saved_sentences.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,6 +41,10 @@ Map<String, Object?> _live(String name) => asJsonMap(
 
 WordBank _liveBank() =>
     WordBankModel(bankFromServer(_live('app_word_bank'))).toEntity();
+
+/// The bank once its cards name their lesson's version (2026-12-22).
+WordBank _versionedBank() =>
+    WordBankModel(bankFromServer(_live('app_word_bank_versions'))).toEntity();
 
 class _DiskBundle extends CachingAssetBundle {
   @override
@@ -120,6 +125,60 @@ class _Remote implements PracticeRemoteDataSource {
 }
 
 void main() {
+  group('the saved sentences', () {
+    test('those with a sound, each with its lesson, its version and its '
+        'stretch', () {
+      final content = savedSentences(_versionedBank().words);
+
+      // «early»'s example has no sound on the server.
+      expect(content.sentences.map((s) => s.english), [
+        'She has breakfast with her family.',
+        'Please turn it off before you leave.',
+      ]);
+      final source = content.sources.first;
+      expect(source.itemId, 'sp2');
+      expect(source.lessonVersionId, '01a2160b-defc-7b9f-9d75-f94a3d45ec1b');
+      expect(source.title, 'يوم في حياة سارة');
+      expect(source.timed, isTrue);
+      final sentence = content.sentences.first;
+      expect(sentence.words, hasLength(6));
+      expect(sentence.start, const Duration(milliseconds: 4300));
+      expect(sentence.end, const Duration(milliseconds: 7916));
+      expect(sentence.arabic, 'تتناول الفطور مع عائلتها.');
+    });
+
+    test('two words of one sentence give it once; a whole file is '
+        'untimed', () {
+      BankWord word(String id, String lesson) => BankWord(
+        id: id,
+        word: id,
+        arabic: '',
+        box: 1,
+        dueAt: DateTime(2026, 12, 22),
+        sentence: 'She gets up early.',
+        sentenceAudioUrl: 'https://example.com/a.mp3',
+        sourceLessonId: lesson,
+        sourceItemId: id,
+      );
+
+      final content = savedSentences([
+        word('get up', 'a'),
+        word('early', 'a'),
+        word('early', 'b'),
+      ]);
+
+      expect(content.sources.map((s) => s.lessonId), ['a', 'b']);
+      expect(content.sources.first.timed, isFalse);
+      expect(content.sentences.first.arabic, isNull);
+    });
+
+    test('the version stays with the bank kept on the phone', () {
+      final bank = _versionedBank();
+
+      expect(WordBankModel(WordBankModel.fromEntity(bank)).toEntity(), bank);
+    });
+  });
+
   group('the model', () {
     test('the example parses, with its kinds, marks, sources and moments', () {
       final bank = _bank();
@@ -127,7 +186,6 @@ void main() {
       expect(bank.words, hasLength(12));
       expect(bank.sessionSize, 12);
       expect(bank.conceptsDue, 3);
-      expect(bank.savedSentences, 9);
       final pickOut = bank.words.firstWhere((w) => w.word == 'pick out');
       expect(pickOut.kind, WordKind.phrasalVerb);
       expect(pickOut.highlighted, {1, 2});

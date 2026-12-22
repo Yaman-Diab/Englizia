@@ -7,7 +7,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ### Changed
 - A unit test's result stands in the middle of the screen, over its buttons. A fail lists the wrong questions with your answers and leads to the unit's lessons while you wait; a pass shows its points, your day and streak, and «الوحدة التالية».
-- «جملي المحفوظة» is left out of «تدرّب» until sentences can be saved.
 - «أكّد أنك صاحب الحساب» offers a code to your email whenever the account has one, as the server sends it whatever the sign-in switch; it goes once the server says it can't send mail.
 - Home shows the streak at risk from the hour the team sets before the day ends, the same as the phone's warning, instead of always from 18:00.
 - The Android app leaves mock mode's files (about 9.5 MB) out of every build but mock mode's.
@@ -17,6 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - iOS 15 is now the minimum, as Firebase needs; the iOS project has its `Podfile`, and notifications can reach the app in the background.
 
 ### Added
+- «تدرّب على نطق جملك المحفوظة» in «تدرّب»: the sentences your saved words came with, one after the other, each from its own lesson's sound, with the words heard and doing better. The row shows once you have one with a sound.
 - «تراخيص البرامج مفتوحة المصدر» in the settings lists the licences of the packages and fonts the app is built with, as the stores ask.
 - Downloads work with the server: a lesson or a whole unit, video included, opens with no connection for the days the team sets, then asks the server once and goes on. A download cut on the way carries on from where it stopped.
 - «انضم» in «أضف مسارًا» joins another track: it asks only what that track needs (the child's name and age, the grade, or a start from the beginning or the test), then opens on it.

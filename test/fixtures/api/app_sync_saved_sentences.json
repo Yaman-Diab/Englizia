@@ -1,0 +1,109 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "attempts": [],
+    "lessons": [],
+    "units": [],
+    "levels": [],
+    "shadowing": [
+      {
+        "practiceId": "94f6e7bc-3962-48dd-8f59-954e4367e051",
+        "status": "accepted",
+        "best": {
+          "lessonId": "01a21920-a3d1-7134-abb7-a1a85b208832",
+          "sentenceId": "01a21920-a662-7b7e-bf38-956cc9f27cc2",
+          "wordCount": 5,
+          "bestHeard": 2,
+          "bestAt": "2026-12-22T14:00:32.823Z",
+          "lastHeard": 2,
+          "lastAt": "2026-12-22T14:00:32.823Z"
+        },
+        "error": null
+      },
+      {
+        "practiceId": "551d99d7-a13a-4502-948d-0331465b26c4",
+        "status": "accepted",
+        "best": {
+          "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+          "sentenceId": "s2",
+          "wordCount": 6,
+          "bestHeard": 2,
+          "bestAt": "2026-12-22T14:00:32.823Z",
+          "lastHeard": 2,
+          "lastAt": "2026-12-22T14:00:32.823Z"
+        },
+        "error": null
+      },
+      {
+        "practiceId": "0525b02d-cb47-4789-b286-2fd5b4b4bf8d",
+        "status": "accepted",
+        "best": {
+          "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+          "sentenceId": "s5",
+          "wordCount": 7,
+          "bestHeard": 2,
+          "bestAt": "2026-12-22T14:00:32.823Z",
+          "lastHeard": 2,
+          "lastAt": "2026-12-22T14:00:32.823Z"
+        },
+        "error": null
+      }
+    ],
+    "shadowingBests": [
+      {
+        "lessonId": "01a21920-a3d1-7134-abb7-a1a85b208832",
+        "sentenceId": "01a21920-a662-7b7e-bf38-956cc9f27cc2",
+        "wordCount": 5,
+        "bestHeard": 2,
+        "bestAt": "2026-12-22T14:00:32.823Z",
+        "lastHeard": 2,
+        "lastAt": "2026-12-22T14:00:32.823Z"
+      },
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s2",
+        "wordCount": 6,
+        "bestHeard": 2,
+        "bestAt": "2026-12-22T14:00:32.823Z",
+        "lastHeard": 2,
+        "lastAt": "2026-12-22T14:00:32.823Z"
+      },
+      {
+        "lessonId": "01a2160b-d9a5-7a4c-a3a5-47829fa48bc0",
+        "sentenceId": "s5",
+        "wordCount": 7,
+        "bestHeard": 2,
+        "bestAt": "2026-12-22T14:00:32.823Z",
+        "lastHeard": 2,
+        "lastAt": "2026-12-22T14:00:32.823Z"
+      }
+    ],
+    "positions": [],
+    "reviews": [],
+    "concepts": [],
+    "activity": [],
+    "conversations": [],
+    "graded": [],
+    "today": {
+      "localDate": "2026-12-22",
+      "learningSeconds": 0,
+      "goalMinutes": 10,
+      "goalMet": false,
+      "xp": 0
+    },
+    "streak": {
+      "current": 0,
+      "longest": 0,
+      "freezes": {
+        "available": 1,
+        "max": 3,
+        "nextGrantOn": "2026-12-26"
+      },
+      "lastEvent": null
+    },
+    "serverTime": "2026-12-22T14:00:32.823Z"
+  },
+  "error": null,
+  "traceId": "c641a4d94a370db94df67d29bb46c641"
+}

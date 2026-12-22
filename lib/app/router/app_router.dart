@@ -77,6 +77,7 @@ import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_preview.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
+import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_preview_repository.dart';
@@ -1057,6 +1058,10 @@ GoRouter createAppRouter(
                 onWords: () => context.push<void>(AppRoutes.savedWords),
                 onConcepts: () =>
                     context.push<void>(AppRoutes.practiceConcepts),
+                onSentences: (sentences) => context.push<void>(
+                  AppRoutes.practiceSentences,
+                  extra: sentences,
+                ),
               ),
             ),
           ),
@@ -1109,7 +1114,27 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.practiceSentences,
-        builder: (_, _) => PendingPage(title: 'practice_sentences_title'.tr()),
+        redirect: (_, state) =>
+            state.extra is ReaderContent ? null : AppRoutes.practice,
+        builder: timed(
+          LearningKind.shadowing,
+          (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) => sl<ShadowingCubit>(
+                  param1: '',
+                  param2: state.extra! as ReaderContent,
+                )..start(),
+              ),
+              BlocProvider(create: (_) => sl<MicCubit>()),
+            ],
+            child: ShadowingPage(
+              onExit: () => _back(context),
+              onDone: () => _back(context),
+              onSkip: () => _back(context),
+            ),
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.talk,

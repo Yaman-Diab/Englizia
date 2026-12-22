@@ -168,7 +168,13 @@ void main() {
       final lessons = FakeLessonRepository(exercises: const [])
         ..kept = {
           question.content.sourceLessonId!: const [
-            ShadowingBest(sentenceId: 's1', wordCount: 6, best: 6, last: 2),
+            ShadowingBest(
+              lessonId: 'reader',
+              sentenceId: 's1',
+              wordCount: 6,
+              best: 6,
+              last: 2,
+            ),
           ],
         };
       final subject = ShadowingCubit(

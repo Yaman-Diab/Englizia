@@ -181,8 +181,10 @@ class FakeLessonRepository implements LessonRepository {
   var kept = <String, List<ShadowingBest>>{};
 
   @override
-  Future<List<ShadowingBest>> shadowingBests(String lessonId) async =>
-      kept[lessonId] ?? const [];
+  Future<List<ShadowingBest>> shadowingBests([String? lessonId]) async =>
+      lessonId == null
+      ? [...kept.values.expand((rows) => rows)]
+      : kept[lessonId] ?? const [];
 
   @override
   Future<void> sendContentDone(String lessonId, int lessonVersion) async =>

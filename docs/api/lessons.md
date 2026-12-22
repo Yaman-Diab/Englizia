@@ -470,8 +470,8 @@ The backend's note B-24b (2026-11-27), tried on the dev server (2026-12-01): `te
 | Field | The app |
 |---|---|
 | `practiceId` | A UUID made when the sentence is left; the same on every send, and sending it again answers `accepted` with the same row (tried) |
-| `lessonVersionId` | The reader's `versionId`, as the learner saw it |
-| `itemId` | The sentence's id (`s2`). A span's id (its sentence) and a vocabulary word's (its example) are taken too; the app sends neither yet |
+| `lessonVersionId` | The reader's `versionId`, as the learner saw it; a saved sentence's, the version it was saved from |
+| `itemId` | The sentence's id (`s2`). A span's id (its sentence, whose row it is kept in) and a vocabulary word's (its example, kept under the word's own id) are taken too: the app sends them for the saved sentences ([practice.md](practice.md)) |
 | `heard` | The places from 0 of the sentence's words heard on the sentence's best try of that visit, each once. Nothing said leaves the phone |
 | `practicedAt` | The phone's clock, corrected by `sentAt` as an answer's |
 

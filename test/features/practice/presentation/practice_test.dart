@@ -6,6 +6,7 @@ import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/design_system/widgets/note_box.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/state/load_status.dart';
+import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/presentation/practice/cubit/practice_cubit.dart';
 import 'package:englizia/features/practice/presentation/practice/pages/practice_page.dart';
@@ -106,6 +107,9 @@ void main() {
       expect(subject.state.load, LoadStatus.failure);
     });
 
+    ReaderContent? opened;
+    setUp(() => opened = null);
+
     Future<PracticeCubit> pump(
       WidgetTester tester, {
       Locale locale = const Locale('ar'),
@@ -132,6 +136,7 @@ void main() {
                 onReview: () async => onReview?.call(),
                 onWords: () async => onWords?.call(),
                 onConcepts: () async {},
+                onSentences: (sentences) => opened = sentences,
               ),
             ),
           ),
@@ -145,6 +150,20 @@ void main() {
       return subject;
     }
 
+    testWidgets('the saved sentences open with their lessons; with none, '
+        'no row leads there', (tester) async {
+      await pump(tester);
+      final row = said('practice_sentences_title'.tr());
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      expect(opened?.sentences, hasLength(12));
+      expect(opened?.sources.first.title, isNotEmpty);
+
+      practice.bank = practice.bank!.copyWith(words: const []);
+      await pump(tester);
+      expect(said('practice_sentences_title'.tr()), findsNothing);
+    });
+
     testWidgets('the bank, its boxes, and the way to review', (tester) async {
       var reviews = 0;
       var lists = 0;
@@ -154,8 +173,7 @@ void main() {
       expect(said('practice_due'.plural(9)), findsOneWidget);
       expect(find.byType(StrengthChart), findsOneWidget);
       expect(said('practice_concepts'.plural(3)), findsOneWidget);
-      // No server keeps sentences yet: nothing leads to them.
-      expect(said('practice_sentences_title'.tr()), findsNothing);
+      expect(said('practice_sentences'.plural(12)), findsOneWidget);
       expect(
         find.bySemanticsLabel(
           'tab_with_badge'.tr(

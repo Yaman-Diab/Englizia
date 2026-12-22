@@ -1019,7 +1019,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   @override
   Future<void> saveShadowingScore(ShadowingScore score) async {
     final id = SettingsStorageService.randomId();
-    if (!_fromServer(score.lessonId)) {
+    if (score.lessonVersionId == null && !_fromServer(score.lessonId)) {
       return _enqueue(
         _shadowingKind,
         score.lessonId,
@@ -1028,7 +1028,8 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       );
     }
     final lesson = _opened[score.lessonId] ?? _keptModel(score.lessonId);
-    final version = lesson?.json.readString('versionId');
+    final version =
+        score.lessonVersionId ?? lesson?.json.readString('versionId');
     if (version == null || score.words.isEmpty) return;
     await _enqueue(_shadowingKind, score.lessonId, id, {
       'practiceId': id,
@@ -1043,12 +1044,13 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   }
 
   @override
-  Future<List<ShadowingBest>> shadowingBests(String lessonId) async {
+  Future<List<ShadowingBest>> shadowingBests([String? lessonId]) async {
     try {
       return [
         for (final row in await _remote.shadowingBests(lessonId))
           if (row.readString('sentenceId') case final sentence?)
             ShadowingBest(
+              lessonId: row.readString('lessonId') ?? lessonId ?? '',
               sentenceId: sentence,
               wordCount: row.readInt('wordCount') ?? 0,
               best: row.readInt('bestHeard') ?? 0,
