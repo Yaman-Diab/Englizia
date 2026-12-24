@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ### Changed
 - On a tablet every screen is a column in the middle with text the size of a large phone's, instead of a phone's screen stretched with text twice its size: questions stand in the middle, sheets and messages keep to the column, and a child's lessons and words take another column.
 - The app stays upright on every device, Android 16's tablets included. A lesson's full screen turns the video inside the app, with its panel and sheets, the same way on Android and iOS.
+- «آخر دخول لك» sits half over its button's edge at any text size, and the button grows before the two can touch.
 - A unit test's result stands in the middle of the screen, over its buttons. A fail lists the wrong questions with your answers and leads to the unit's lessons while you wait; a pass shows its points, your day and streak, and «الوحدة التالية».
 - «أكّد أنك صاحب الحساب» offers a code to your email whenever the account has one, as the server sends it whatever the sign-in switch; it goes once the server says it can't send mail.
 - Home shows the streak at risk from the hour the team sets before the day ends, the same as the phone's warning, instead of always from 18:00.

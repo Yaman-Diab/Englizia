@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/widgets/account_button.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/l10n/app_locales.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
@@ -16,6 +17,7 @@ import 'package:englizia/features/account/domain/entities/social_provider.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
 import 'package:englizia/features/account/presentation/sign_in/cubit/sign_in_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_in/pages/sign_in_page.dart';
+import 'package:englizia/features/settings/domain/entities/sign_in_ways.dart';
 import 'package:flutter/foundation.dart' show Unicode;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -31,10 +33,14 @@ void main() {
   late DateTime clock;
   setUp(() => clock = DateTime.utc(2026, 10, 28, 12));
 
-  SignInCubit cubitWith(FakeAccountRepository accounts, {String email = ''}) {
+  SignInCubit cubitWith(
+    FakeAccountRepository accounts, {
+    String email = '',
+    SignInWays ways = SignInWays.fallback,
+  }) {
     final cubit = SignInCubit(
       accounts,
-      FakeSettingsRepository(),
+      FakeSettingsRepository()..ways = [Ok(ways)],
       email: email,
       now: () => clock,
     );
@@ -231,8 +237,10 @@ void main() {
       SocialProvider? lastProvider,
       TargetPlatform? platform,
       LayoutCase? layout,
+      SignInWays ways = SignInWays.fallback,
     }) async {
-      final cubit = cubitWith(accounts ?? FakeAccountRepository());
+      final cubit = cubitWith(accounts ?? FakeAccountRepository(), ways: ways);
+      if (ways != SignInWays.fallback) await cubit.start();
       final page = BlocProvider.value(
         value: cubit,
         child: SignInPage(
@@ -515,6 +523,101 @@ void main() {
         find.widgetWithText(AccountButton, 'sign_in_google'.tr()),
       );
       expect(google.badge, 'sign_in_last_used'.tr());
+    });
+
+    group('«آخر دخول لك» keeps clear of what it is on', () {
+      const screens = [
+        narrowViewport,
+        Size(360, 800),
+        Size(430, 932),
+        Size(600, 960),
+        Size(768, 1024),
+        tabletViewport,
+        Size(1024, 1366),
+        Size(1180, 820),
+      ];
+      for (final locale in AppLocales.supported) {
+        for (final last in [
+          SocialProvider.google,
+          SocialProvider.telegram,
+          SocialProvider.apple,
+          // By email: there is nothing to badge.
+          null,
+        ]) {
+          testWidgets('${locale.languageCode}, last by ${last?.name}', (
+            tester,
+          ) async {
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+            for (final size in screens) {
+              for (final scale in [.9, 1.0, 1.3]) {
+                final at = '${size.width.toInt()} at $scale';
+                tester.platformDispatcher.textScaleFactorTestValue = scale;
+                await pumpPage(
+                  tester,
+                  lastProvider: last,
+                  ways: const SignInWays(telegram: true),
+                  platform: TargetPlatform.iOS,
+                  layout: (
+                    locale: locale,
+                    size: size,
+                    themeMode: ThemeMode.light,
+                  ),
+                );
+                expect(tester.takeException(), isNull, reason: at);
+                final badge = find.text('sign_in_last_used'.tr());
+                if (last == null) {
+                  expect(badge, findsNothing, reason: at);
+                  continue;
+                }
+                final pill = tester.getRect(
+                  find
+                      .ancestor(of: badge, matching: find.byType(DecoratedBox))
+                      .first,
+                );
+                final label = tester.getRect(
+                  find.text('sign_in_${last.name}'.tr()),
+                );
+                expect(pill.bottom, lessThanOrEqualTo(label.top), reason: at);
+                for (final other in SocialProvider.values) {
+                  if (other == last) continue;
+                  final button = tester.getRect(
+                    find.widgetWithText(
+                      OutlinedButton,
+                      'sign_in_${other.name}'.tr(),
+                    ),
+                  );
+                  expect(pill.overlaps(button), isFalse, reason: at);
+                }
+              }
+            }
+          });
+        }
+      }
+
+      testWidgets('with a longer label and badge than ours', (tester) async {
+        for (final size in [narrowViewport, tabletViewport]) {
+          await tester.pumpLocalized(
+            Scaffold(
+              body: Center(
+                child: AccountButton(
+                  label: 'a label ' * 12,
+                  badge: 'a badge ' * 20,
+                  mark: const SizedBox(),
+                  onPressed: () {},
+                ),
+              ),
+            ),
+            size: size,
+          );
+          expect(tester.takeException(), isNull);
+          final badge = tester.getRect(find.text('a badge ' * 20));
+          final label = tester.getRect(find.text('a label ' * 12));
+          expect(badge.bottom, lessThan(label.top));
+          expect(badge.left, greaterThan(0));
+        }
+      });
     });
 
     testWidgets('typing folds the providers away; the guide hides its eyes', (

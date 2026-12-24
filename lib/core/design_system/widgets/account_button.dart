@@ -32,12 +32,35 @@ class AccountButton extends StatelessWidget {
   static const _markInset = 18.0;
   static const _markSize = 22.0;
 
-  /// The badge sits half over the button's top border.
-  static const _badgeLift = 10.0;
+  /// The ring in the page's color that parts the badge from the border.
+  static const _badgeRing = 2.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final texts = context.texts;
+    final badge = this.badge;
+    final size = texts.captionStrong.fontSize!;
+    final badgeStyle = texts
+        .sized(
+          texts.captionStrong,
+          size: size,
+          // The caption's 13/20: one line, as every chip.
+          line: size * 20 / 13,
+          running: false,
+        )
+        .copyWith(color: colors.primary.text);
+    // Half the badge stands over the button's top border and half in the
+    // button, whatever the text's size. The label keeps that half clear, so
+    // the button grows before the two can meet.
+    final half = badge == null
+        ? 0.0
+        // A line of text is laid out in whole pixels.
+        : (MediaQuery.textScalerOf(context).scale(size) * badgeStyle.height!)
+                      .ceilToDouble() /
+                  2 +
+              AppSpacing.xxs +
+              _badgeRing;
     final button = OutlinedButton(
       onPressed: isLoading ? null : onPressed,
       style: OutlinedButton.styleFrom(
@@ -52,7 +75,7 @@ class AccountButton extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
-        textStyle: context.texts.bodyStrong,
+        textStyle: texts.bodyStrong,
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -77,45 +100,53 @@ class AccountButton extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
+            padding: EdgeInsetsDirectional.symmetric(
               horizontal: _markInset + _markSize + AppSpacing.sm,
+              vertical: half,
             ),
             child: Text(label, textAlign: TextAlign.center),
           ),
         ],
       ),
     );
-    final badge = this.badge;
     if (badge == null) return button;
     return Semantics(
       // Read with the button: "Continue with Google, last used".
       hint: badge,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(top: _badgeLift),
+        padding: EdgeInsetsDirectional.only(top: half),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             button,
             PositionedDirectional(
-              top: -_badgeLift,
+              top: -half,
+              start: AppSpacing.lg,
               end: AppSpacing.lg,
               child: ExcludeSemantics(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.primary.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    // A ring in the page color parts it from the border.
-                    border: Border.all(color: colors.background, width: 2),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xxs,
-                    ),
-                    child: Text(
-                      badge,
-                      style: context.texts.captionStrong.copyWith(
-                        color: colors.primary.text,
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.primary.surface,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        border: Border.all(
+                          color: colors.background,
+                          width: _badgeRing,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpacing.sm + _badgeRing,
+                          vertical: AppSpacing.xxs + _badgeRing,
+                        ),
+                        child: Text(
+                          badge,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: badgeStyle,
+                        ),
                       ),
                     ),
                   ),
