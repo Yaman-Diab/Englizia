@@ -647,6 +647,7 @@
   "lesson_typed_field": "الفعل الناقص",
   "lesson_place_empty": "الخانة {number} فارغة",
   "lesson_place_remove": "{number}: {text}، اضغط لإزالتها",
+  "lesson_slot_put": "ضع {word} في الخانة {number}",
   "lesson_letter_empty": "الحرف {number} فارغ",
   "lesson_letter": "الحرف {number}: {letter}",
   "lesson_listen_word": "استمع إلى الكلمة",

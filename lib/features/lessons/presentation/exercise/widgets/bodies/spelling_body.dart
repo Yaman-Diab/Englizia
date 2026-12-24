@@ -16,11 +16,14 @@ import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/lesson_picture.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/slot_answer.dart';
 import 'package:flutter/material.dart';
 
 /// The word's picture and sound, a place for each letter, and letters with two
-/// extra among them. A tap sends a letter to the first empty place; a tap on a
-/// placed one sends it back to where it was. Nothing travels: the letter fades
+/// extra among them. A tap sends a letter to the first empty place, or to the
+/// empty one tapped; a tap on a placed one sends it back to where it was, and
+/// one on another empty place then puts it there ([SlotAnswer]). Nothing
+/// travels: the letter fades
 /// into its place as its key fades out, and a letter taken back leaves its
 /// place at once while its key fades back in (the owner's reference,
 /// 2026-12-18).
@@ -40,35 +43,50 @@ class SpellingBody extends StatefulWidget {
   State<SpellingBody> createState() => _SpellingBodyState();
 }
 
-class _SpellingBodyState extends State<SpellingBody> {
+class _SpellingBodyState extends State<SpellingBody> with SlotAnswer {
   static const _picture = 120.0;
   static const _circle = 40.0;
   static const _iconSize = 20.0;
   static const _ring = 4.0;
 
-  List<WordChip?> get _slots => switch (widget.answer.draft) {
-    SlotsDraft(:final chips) => chips,
-    _ => List.filled(widget.exercise.word.length, null),
-  };
+  @override
+  BodyAnswer get answer => widget.answer;
 
-  bool get _locked => widget.answer.evaluation != null;
+  @override
+  int get slotCount => widget.exercise.word.length;
 
-  void _place(WordChip chip) {
-    final slots = [..._slots];
-    final at = slots.indexOf(null);
-    if (at < 0) return;
-    slots[at] = chip;
-    AppHaptics.selectionClick();
-    playSound(AppSound.letterIn, step: at);
-    widget.answer.onDraft(SlotsDraft(slots));
+  /// The empty place chosen for the next letter; null goes by the first one.
+  int? _chosen;
+
+  /// Where the next letter goes; null once the word is full.
+  int? get _next {
+    final slots = this.slots;
+    final chosen = _chosen;
+    if (chosen != null && slots[chosen] == null) return chosen;
+    final first = slots.indexOf(null);
+    return first < 0 ? null : first;
   }
 
-  void _takeBack(int index) {
-    final slots = [..._slots];
-    slots[index] = null;
+  void _put(WordChip chip, int? at) {
+    if (at == null || !canPlace(chip, at)) return;
+    AppHaptics.selectionClick();
+    playSound(AppSound.letterIn, step: at);
+    // From a chosen place the word goes on to its right.
+    final after = _chosen == at ? slots.indexOf(null, at + 1) : -1;
+    place(chip, at);
+    _chosen = after < 0 ? null : after;
+  }
+
+  void _tapPlace(int index) {
+    if (slots[index] == null) {
+      if (inHandFor(index) case final held?) return _put(held, index);
+      setState(() => _chosen = index);
+      return;
+    }
     AppHaptics.selectionClick();
     playSound(AppSound.letterOut);
-    widget.answer.onDraft(SlotsDraft(slots));
+    takeBack(index);
+    _chosen = null;
   }
 
   ChoiceMark? _markOf(int index) => switch (widget.answer.evaluation) {
@@ -82,8 +100,9 @@ class _SpellingBodyState extends State<SpellingBody> {
     final exercise = widget.exercise;
     final colors = context.colors;
     final clip = widget.clip;
-    final slots = _slots;
-    final firstEmpty = slots.indexOf(null);
+    final slots = this.slots;
+    final next = _next;
+    final inHand = inHandId;
     final used = {
       for (final chip in slots)
         if (chip != null) chip.id,
@@ -145,9 +164,10 @@ class _SpellingBodyState extends State<SpellingBody> {
                 _LetterPlace(
                   number: i + 1,
                   letter: chip?.text,
-                  active: !_locked && i == firstEmpty,
+                  active: !locked && i == next,
+                  takes: inHandFor(i)?.text,
                   mark: _markOf(i),
-                  onTap: chip == null || _locked ? null : () => _takeBack(i),
+                  onTap: locked ? null : () => _tapPlace(i),
                 ),
             ],
           ),
@@ -164,7 +184,8 @@ class _SpellingBodyState extends State<SpellingBody> {
                 _LetterKey(
                   letter: chip.text,
                   used: used.contains(chip.id),
-                  onTap: _locked ? null : () => _place(chip),
+                  inHand: chip.id == inHand,
+                  onTap: locked ? null : () => _put(chip, _next),
                 ),
             ],
           ),
@@ -181,6 +202,7 @@ class _LetterPlace extends StatelessWidget {
     required this.number,
     required this.letter,
     required this.active,
+    required this.takes,
     required this.mark,
     required this.onTap,
   });
@@ -188,6 +210,9 @@ class _LetterPlace extends StatelessWidget {
   final int number;
   final String? letter;
   final bool active;
+
+  /// The letter a tap puts in it, while one is in hand.
+  final String? takes;
   final ChoiceMark? mark;
   final VoidCallback? onTap;
 
@@ -210,8 +235,12 @@ class _LetterPlace extends StatelessWidget {
       null => null,
     };
     return Semantics(
-      button: letter != null,
-      label: letter == null
+      button: onTap != null,
+      label: letter == null && takes != null
+          ? 'lesson_slot_put'.tr(
+              namedArgs: {'word': takes!, 'number': '$number'},
+            )
+          : letter == null
           ? 'lesson_letter_empty'.tr(namedArgs: {'number': '$number'})
           : 'lesson_letter'.tr(
               namedArgs: {'number': '$number', 'letter': letter},
@@ -300,11 +329,15 @@ class _LetterKey extends StatelessWidget {
   const _LetterKey({
     required this.letter,
     required this.used,
+    required this.inHand,
     required this.onTap,
   });
 
   final String letter;
   final bool used;
+
+  /// Just taken back, and next to go where a place is tapped.
+  final bool inHand;
   final VoidCallback? onTap;
 
   static const _size = AppSizes.minTapTarget;
@@ -337,13 +370,16 @@ class _LetterKey extends StatelessWidget {
                 enabled: onTap != null && !used,
                 child: Semantics(
                   button: true,
+                  selected: inHand,
                   label: 'lesson_chip_add'.tr(namedArgs: {'word': letter}),
                   child: ExcludeSemantics(
                     child: Material(
-                      color: colors.surface,
+                      color: inHand ? colors.primary.surface : colors.surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        side: BorderSide(color: outline),
+                        side: inHand
+                            ? BorderSide(color: colors.primaryStrong, width: 2)
+                            : BorderSide(color: outline),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(

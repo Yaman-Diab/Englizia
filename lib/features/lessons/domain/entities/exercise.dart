@@ -3,6 +3,7 @@ import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
+import 'package:englizia/features/lessons/domain/services/text_answers.dart';
 import 'package:equatable/equatable.dart';
 
 /// What a right answer earns (`system/config`'s `xpValues`,
@@ -541,6 +542,9 @@ sealed class TypedExercise extends Exercise {
     super.answerAudioUrl,
   });
 
+  /// The longest typed answer the server takes (docs/api/lessons.md).
+  static const serverMaxLetters = 200;
+
   /// The first is the one shown to a learner who got it wrong.
   final List<String> accepted;
 
@@ -601,6 +605,12 @@ final class FillTypedExercise extends TypedExercise {
 
   /// In its brackets, «(read)»; empty when the question gives none.
   final String baseWord;
+
+  /// How much may be typed: the longest answer that would be marked right,
+  /// or all the server takes when the question came without its answers.
+  int get maxLetters =>
+      longestRightAnswer(accepted, typoMinLetters) ??
+      TypedExercise.serverMaxLetters;
 
   @override
   List<Object?> get props => [...super.props, before, after, baseWord];

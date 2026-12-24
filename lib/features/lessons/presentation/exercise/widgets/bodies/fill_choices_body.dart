@@ -14,6 +14,7 @@ import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/chip_stage.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/slot_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/word_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -21,8 +22,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 /// A sentence with one blank or more, and the words for them. A tap sends a
 /// word to the active blank, which then moves on to the next empty one; a tap
 /// on a word in the sentence sends it back and makes its blank active, which
-/// also covers replacing it. Which blank is active only draws this question, so
-/// it stays here.
+/// also covers replacing it, and a tap on another empty blank then puts it
+/// there ([SlotAnswer]). Which blank is active only draws this question, so it
+/// stays here.
 class FillChoicesBody extends StatefulWidget {
   const FillChoicesBody({
     required this.exercise,
@@ -37,7 +39,7 @@ class FillChoicesBody extends StatefulWidget {
   State<FillChoicesBody> createState() => _FillChoicesBodyState();
 }
 
-class _FillChoicesBodyState extends State<FillChoicesBody> {
+class _FillChoicesBodyState extends State<FillChoicesBody> with SlotAnswer {
   static const _lineHeight = 56.0;
 
   final _stage = GlobalKey<ChipStageState>();
@@ -46,12 +48,11 @@ class _FillChoicesBodyState extends State<FillChoicesBody> {
   /// Counts each time a blank becomes active, for its one beat.
   var _beat = 0;
 
-  List<WordChip?> get _slots => switch (widget.answer.draft) {
-    SlotsDraft(:final chips) => chips,
-    _ => List.filled(widget.exercise.blanks.length, null),
-  };
+  @override
+  BodyAnswer get answer => widget.answer;
 
-  bool get _locked => widget.answer.evaluation != null;
+  @override
+  int get slotCount => widget.exercise.blanks.length;
 
   int? _nextEmpty(List<WordChip?> slots, int from) {
     for (var i = 1; i <= slots.length; i++) {
@@ -62,11 +63,11 @@ class _FillChoicesBodyState extends State<FillChoicesBody> {
   }
 
   void _choose(WordChip chip) {
-    final active = _active;
-    if (active == null) return;
-    final slots = [..._slots];
-    slots[active] = chip;
-    final next = _nextEmpty(slots, active);
+    if (_active case final active?) _put(chip, active);
+  }
+
+  void _put(WordChip chip, int at) {
+    if (!canPlace(chip, at)) return;
     AppHaptics.selectionClick();
     playSound(AppSound.tap);
     _stage.currentState!.move(
@@ -78,28 +79,24 @@ class _FillChoicesBodyState extends State<FillChoicesBody> {
         ),
       ],
       () {
-        setState(() {
-          _active = next;
-          _beat++;
-        });
-        widget.answer.onDraft(SlotsDraft(slots));
+        place(chip, at);
+        _activate(_nextEmpty(slots, at));
       },
     );
   }
 
+  void _activate(int? index) => setState(() {
+    _active = index;
+    _beat++;
+  });
+
   void _tapBlank(int index) {
-    final chip = _slots[index];
+    final chip = slots[index];
     if (chip == null) {
-      if (_active != index) {
-        setState(() {
-          _active = index;
-          _beat++;
-        });
-      }
+      if (inHandFor(index) case final held?) return _put(held, index);
+      if (_active != index) _activate(index);
       return;
     }
-    final slots = [..._slots];
-    slots[index] = null;
     AppHaptics.selectionClick();
     playSound(AppSound.tap);
     _stage.currentState!.move(
@@ -111,11 +108,8 @@ class _FillChoicesBodyState extends State<FillChoicesBody> {
         ),
       ],
       () {
-        setState(() {
-          _active = index;
-          _beat++;
-        });
-        widget.answer.onDraft(SlotsDraft(slots));
+        takeBack(index);
+        _activate(index);
       },
     );
   }
@@ -131,7 +125,7 @@ class _FillChoicesBodyState extends State<FillChoicesBody> {
     final exercise = widget.exercise;
     final texts = context.texts;
     final reading = texts.reading;
-    final slots = _slots;
+    final slots = this.slots;
     final used = {
       for (final chip in slots)
         if (chip != null) chip.id,
@@ -169,7 +163,8 @@ class _FillChoicesBodyState extends State<FillChoicesBody> {
             stage: stage,
             chips: exercise.bank,
             used: used,
-            onTap: _locked ? null : _choose,
+            inHand: inHandId,
+            onTap: locked ? null : _choose,
             labelOf: (chip) =>
                 'lesson_chip_add'.tr(namedArgs: {'word': chip.text}),
           ),
@@ -184,10 +179,11 @@ class _FillChoicesBodyState extends State<FillChoicesBody> {
       word: chip == null || stage.isHidden(ChipStageState.placed(chip.id))
           ? null
           : chip.text,
-      active: !_locked && chip == null && _active == index,
+      active: !locked && chip == null && _active == index,
+      takes: inHandFor(index)?.text,
       beat: _active == index ? _beat : 0,
       mark: _markOf(index),
-      onTap: _locked ? null : () => _tapBlank(index),
+      onTap: locked ? null : () => _tapBlank(index),
     );
     return chip == null
         ? blank
@@ -202,6 +198,7 @@ class _BlankBox extends StatelessWidget {
     required this.number,
     required this.word,
     required this.active,
+    required this.takes,
     required this.beat,
     required this.mark,
     required this.onTap,
@@ -210,6 +207,9 @@ class _BlankBox extends StatelessWidget {
   final int number;
   final String? word;
   final bool active;
+
+  /// The word a tap puts in it, while one is in hand.
+  final String? takes;
 
   /// Changes each time this blank becomes active.
   final int beat;
@@ -299,6 +299,10 @@ class _BlankBox extends StatelessWidget {
                   : mark == ChoiceMark.correct
                   ? 'lesson_chip_right'.tr(namedArgs: {'word': word})
                   : 'lesson_chip_wrong'.tr(namedArgs: {'word': word})
+            : takes != null
+            ? 'lesson_slot_put'.tr(
+                namedArgs: {'word': takes!, 'number': '$number'},
+              )
             : active
             ? 'lesson_blank_active'.tr(namedArgs: {'number': '$number'})
             : 'lesson_blank'.tr(namedArgs: {'number': '$number'}),

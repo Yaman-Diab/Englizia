@@ -116,8 +116,10 @@ class WordChipButton extends StatelessWidget {
                     borderRadius: radius,
                     onTap: onTap,
                     child: Padding(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpacing.lg,
+                      // The thicker line of a chosen card is inside its size.
+                      padding: EdgeInsetsDirectional.symmetric(
+                        horizontal:
+                            AppSpacing.lg - (tone == null && chosen ? 1 : 0),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -162,6 +164,7 @@ class WordBank extends StatelessWidget {
     required this.used,
     required this.onTap,
     required this.labelOf,
+    this.inHand,
     super.key,
   });
 
@@ -170,6 +173,9 @@ class WordBank extends StatelessWidget {
 
   /// Ids of the words in use.
   final Set<String> used;
+
+  /// The id of the word just taken back, which goes where a blank is tapped.
+  final String? inHand;
 
   /// Null once the answer is locked.
   final ValueChanged<WordChip>? onTap;
@@ -192,6 +198,7 @@ class WordBank extends StatelessWidget {
                 : WordChipButton(
                     text: chip.text,
                     semanticLabel: labelOf(chip),
+                    chosen: chip.id == inHand,
                     onTap: onTap == null ? null : () => onTap!(chip),
                   ),
             hideContent: false,

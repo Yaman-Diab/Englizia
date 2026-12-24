@@ -569,6 +569,7 @@
   "lesson_typed_field": "The missing word",
   "lesson_place_empty": "Place {number} is empty",
   "lesson_place_remove": "{number}: {text}. Tap to remove",
+  "lesson_slot_put": "Put {word} in place {number}",
   "lesson_letter_empty": "Letter {number} is empty",
   "lesson_letter": "Letter {number}: {letter}",
   "lesson_listen_word": "Listen to the word",

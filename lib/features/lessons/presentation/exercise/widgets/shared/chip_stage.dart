@@ -90,8 +90,24 @@ class ChipStageState extends State<ChipStage> with TickerProviderStateMixin {
   /// Runs [apply], which changes the answer, and flies [moves].
   void move(List<ChipMove> moves, VoidCallback apply) {
     final reduce = AppMotion.reduceMotion(context);
-    final before = _rects();
-    if (!reduce) setState(() => _hidden.addAll(moves.map((m) => m.to)));
+    final before = {..._rects()};
+    setState(() {
+      // What was closing up is measured where it shows, and starts from there.
+      _closing = const {};
+      for (final move in moves) {
+        // Still in the air: it turns where it is, and never shows twice.
+        for (final flight in [
+          for (final flight in _flights)
+            if (flight.id == move.from) flight,
+        ]) {
+          before[move.from] = flight.rect;
+          _hidden.remove(flight.id);
+          _flights.remove(flight);
+          flight.dispose();
+        }
+      }
+      if (!reduce) _hidden.addAll(moves.map((m) => m.to));
+    });
     apply();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _land(moves, before, reduce: reduce);
@@ -112,6 +128,10 @@ class ChipStageState extends State<ChipStage> with TickerProviderStateMixin {
       return;
     }
     setState(() {
+      // The places of cards still in the air may have moved.
+      for (final flight in _flights) {
+        flight.to = after[flight.id] ?? flight.to;
+      }
       for (final move in moves) {
         final from = before[move.from];
         final to = after[move.to];
@@ -140,6 +160,7 @@ class ChipStageState extends State<ChipStage> with TickerProviderStateMixin {
       duration: AppMotion.fast,
     );
     final flight = _Flight(
+      id: move.to,
       controller: controller,
       progress: CurvedAnimation(parent: controller, curve: AppMotion.out),
       from: from,
@@ -186,18 +207,13 @@ class ChipStageState extends State<ChipStage> with TickerProviderStateMixin {
       for (final flight in _flights)
         AnimatedBuilder(
           animation: flight.progress,
-          builder: (_, face) {
-            final t = flight.progress.value;
-            final lift = math.sin(math.pi * t);
-            return Positioned.fromRect(
-              rect: Rect.lerp(
-                flight.from,
-                flight.to,
-                t,
-              )!.shift(Offset(0, -_arc * lift)),
-              child: Transform.scale(scale: 1 + _growth * lift, child: face),
-            );
-          },
+          builder: (_, face) => Positioned.fromRect(
+            rect: flight.rect,
+            child: Transform.scale(
+              scale: 1 + _growth * flight.lift,
+              child: face,
+            ),
+          ),
           child: IgnorePointer(
             child: RepaintBoundary(child: ExcludeSemantics(child: flight.face)),
           ),
@@ -208,6 +224,7 @@ class ChipStageState extends State<ChipStage> with TickerProviderStateMixin {
 
 final class _Flight {
   _Flight({
+    required this.id,
     required this.controller,
     required this.progress,
     required this.from,
@@ -218,8 +235,20 @@ final class _Flight {
   final AnimationController controller;
   final CurvedAnimation progress;
   final Rect from;
-  final Rect to;
+  Rect to;
   final Widget face;
+
+  /// The slot it lands in.
+  final String id;
+
+  double get lift => math.sin(math.pi * progress.value);
+
+  /// Where it is now.
+  Rect get rect => Rect.lerp(
+    from,
+    to,
+    progress.value,
+  )!.shift(Offset(0, -ChipStageState._arc * lift));
 
   void dispose() {
     progress.dispose();
