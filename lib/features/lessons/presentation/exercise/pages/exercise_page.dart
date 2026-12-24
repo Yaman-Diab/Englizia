@@ -238,7 +238,8 @@ class _Footer extends StatelessWidget {
           ),
         ),
         child: AppButton(
-          label: 'lesson_check'.tr(),
+          // With the context, as nothing else here follows the language.
+          label: 'lesson_check'.tr(context: context),
           size: AppButtonSize.large,
           onPressed: state.canCheck ? cubit.check : null,
         ),

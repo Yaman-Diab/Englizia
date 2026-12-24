@@ -291,6 +291,7 @@ Future<Result<T>> guard<T>(Future<T> Function() body) async {
 - **No `startLocale` override** — let the device locale decide; `fallbackLocale` = your primary audience language.
 - **Plurals**: `'items_count'.plural(n)` with `zero/one/two/few/many/other` in Arabic. Never "1 items".
 - **Literal keys only** before `.tr()` (the scanner test needs them). To choose between keys, pass a `String Function()` translator, not a key name.
+- **Switching the language**: check every frame, not only the last. Strings, direction and theme must change in the same one, and an animation keyed by a text must not cross-fade its translation.
 - **Numbers & dates**: decide once (Latin digits everywhere, or locale digits everywhere). Convert UTC → local before display. One date formatter.
 - **RTL**: `EdgeInsetsDirectional`, `AlignmentDirectional`, `PositionedDirectional`. Use the *forward* icon (`chevron_right`) and let `matchTextDirection` flip it — never swap icons manually.
 - App name localized on both platforms; iOS `CFBundleLocalizations` = `ar, en`.

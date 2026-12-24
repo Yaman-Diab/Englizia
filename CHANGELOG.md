@@ -129,6 +129,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- Changing the language changes the whole screen at once: no Arabic over English in the guide's bubble, no English laid out from the right for a moment, no lines drifting to their place, and the language sheet closes in the language chosen. Android's list of the app's notifications follows the language, too.
 - In a conversation, a word about the microphone stands over the messages and goes by itself; it no longer covers «تخطَّ الجملة».
 - «تنزيل الوحدة» completes: a unit's test, which only opens online, is no longer counted among the lessons to download.
 - A rule card marks the letters a rule is about in a row's first cell too, instead of showing their brackets.

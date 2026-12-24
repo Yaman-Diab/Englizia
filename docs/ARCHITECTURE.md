@@ -107,6 +107,7 @@ ADR 19. The opening is `features/launch`: one app-scoped `SplashCubit`, created 
 - Device language decides at first launch; Arabic is the fallback. The onboarding language step sets it explicitly.
 - Latin digits everywhere (scores, XP, CEFR codes stay consistent across both languages).
 - Directional layout only: `EdgeInsetsDirectional`, `AlignmentDirectional`, `PositionedDirectional`, `BorderRadiusDirectional`, `TextAlign.start/end`; icons that point somewhere use `matchTextDirection`. `architecture_test` rejects the physical left/right APIs anywhere in `lib/`. English content inside the Arabic UI (the reader) may still set `TextDirection.ltr`.
+- A language switch shows in one frame (ADR 4): `App` passes the package's delegate through `SyncedStrings`. What would keep an old text doesn't: `Swap` starts again in the new language, and a sheet that can be open during a switch reads its texts in its builder. A widget that shows `.tr()` and reads neither the theme nor the locale isn't redrawn: give it the context, `.tr(context: context)`.
 - `Accept-Language` follows the UI language via `CurrentLanguage`; `test/app/app_test.dart` switches the language on screen and checks the header the app's Dio sends.
 - `test/localization/localization_test.dart`: parity, placeholders, unused/missing keys, hardcoded text.
 
