@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/hop_once.dart';
 import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
@@ -52,9 +53,11 @@ class ConceptSessionPage extends StatelessWidget {
                   SizedBox(
                     height: AppSizes.minTapTarget + AppSpacing.sm,
                     child: Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: AppSpacing.md,
-                        end: AppSpacing.xl - AppSpacing.xs,
+                      padding: context.contentPadding(
+                        const EdgeInsetsDirectional.only(
+                          start: AppSpacing.md,
+                          end: AppSpacing.xl - AppSpacing.xs,
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -184,11 +187,13 @@ class _Card extends StatelessWidget {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.sm,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.lg,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.lg,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -377,11 +382,13 @@ class _Card extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.md,
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.md,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.md,
+            ),
           ),
           child: onTry == null
               ? AppButton(
@@ -433,11 +440,13 @@ class _Question extends StatelessWidget {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              AppSpacing.lg,
-              AppSpacing.xl,
-              AppSpacing.lg,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl,
+                AppSpacing.lg,
+                AppSpacing.xl,
+                AppSpacing.lg,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -503,11 +512,13 @@ class _Question extends StatelessWidget {
               ? const SizedBox.shrink()
               : Padding(
                   key: const ValueKey('check'),
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xl,
-                    AppSpacing.md,
-                    AppSpacing.xl,
-                    AppSpacing.md,
+                  padding: context.contentPadding(
+                    const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.xl,
+                      AppSpacing.md,
+                      AppSpacing.xl,
+                      AppSpacing.md,
+                    ),
                   ),
                   child: AppButton(
                     label: 'lesson_check'.tr(),
@@ -560,7 +571,9 @@ class _Result extends StatelessWidget {
         Expanded(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.all(AppSpacing.xl),
+              ),
               child: Column(
                 children: [
                   if (outcome.kind == OutcomeKind.mastered)
@@ -591,11 +604,13 @@ class _Result extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.md,
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.md,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.md,
+            ),
           ),
           child: AppButton(
             label: 'concept_next'.tr(),
@@ -783,7 +798,9 @@ class _Done extends StatelessWidget {
         );
     final divider = Divider(height: 1, color: context.scheme.outlineVariant);
     return SingleChildScrollView(
-      padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.all(AppSpacing.xl),
+      ),
       child: Column(
         children: [
           const SizedBox(height: AppSpacing.xl),

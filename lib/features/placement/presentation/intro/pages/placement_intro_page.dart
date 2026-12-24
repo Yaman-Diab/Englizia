@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -113,8 +114,8 @@ class _PlacementIntroPageState extends State<PlacementIntroPage> {
               SizedBox(
                 height: _topBarHeight,
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: AppSpacing.sm,
+                  padding: context.contentPadding(
+                    const EdgeInsetsDirectional.only(start: AppSpacing.sm),
                   ),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
@@ -188,11 +189,13 @@ class _PlacementIntroPageState extends State<PlacementIntroPage> {
       _ => null,
     };
     return SingleChildScrollView(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.xl,
-        0,
-        AppSpacing.xl,
-        AppSpacing.lg,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.xl,
+          0,
+          AppSpacing.xl,
+          AppSpacing.lg,
+        ),
       ),
       child: Column(
         children: [
@@ -306,11 +309,13 @@ class _PlacementIntroPageState extends State<PlacementIntroPage> {
         ? 'onboarding_level_test_unavailable'.tr()
         : null;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.xl,
-        AppSpacing.sm,
-        AppSpacing.xl,
-        AppSpacing.xs,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.xl,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.xs,
+        ),
       ),
       child: SmoothSize(
         duration: AppMotion.fast,

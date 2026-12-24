@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/widgets/content_app_bar.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
@@ -216,13 +218,9 @@ class _SettingsPageState extends State<SettingsPage> {
     final colors = context.colors;
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'common_back'.tr(),
-          onPressed: _actions.onBack,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: Text('settings_title'.tr()),
+      appBar: ContentAppBar(
+        title: 'settings_title'.tr(),
+        onBack: _actions.onBack,
       ),
       body: BlocBuilder<MeCubit, MeState>(
         builder: (context, me) =>
@@ -230,11 +228,13 @@ class _SettingsPageState extends State<SettingsPage> {
               builder: (context, state) =>
                   BlocBuilder<SettingsCubit, SettingsState>(
                     builder: (context, device) => ListView(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        AppSpacing.xl - AppSpacing.xs,
-                        AppSpacing.sm,
-                        AppSpacing.xl - AppSpacing.xs,
-                        AppSpacing.xl,
+                      padding: context.contentPadding(
+                        const EdgeInsetsDirectional.fromSTEB(
+                          AppSpacing.xl - AppSpacing.xs,
+                          AppSpacing.sm,
+                          AppSpacing.xl - AppSpacing.xs,
+                          AppSpacing.xl,
+                        ),
                       ),
                       children: [
                         ..._account(me),

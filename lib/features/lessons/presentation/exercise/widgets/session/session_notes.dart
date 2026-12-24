@@ -4,6 +4,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:flutter/material.dart';
 
@@ -24,9 +25,11 @@ class OfflineBand extends StatelessWidget {
       child: ColoredBox(
         color: colors.info.surface,
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.xl,
-            vertical: AppSpacing.sm - AppSpacing.xxs,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.xl,
+              vertical: AppSpacing.sm - AppSpacing.xxs,
+            ),
           ),
           child: Row(
             children: [

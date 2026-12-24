@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/mic_cubit.dart';
@@ -14,6 +15,7 @@ import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
 import 'package:englizia/core/error/failure.dart';
@@ -123,8 +125,10 @@ class _Intro extends StatelessWidget {
             SizedBox(
               height: _bar,
               child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpacing.md,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -142,11 +146,13 @@ class _Intro extends StatelessWidget {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl,
-                  AppSpacing.xs,
-                  AppSpacing.xl,
-                  AppSpacing.lg,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl,
+                    AppSpacing.xs,
+                    AppSpacing.xl,
+                    AppSpacing.lg,
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -253,11 +259,13 @@ class _Intro extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl,
-                AppSpacing.md,
-                AppSpacing.xl,
-                AppSpacing.sm,
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.sm,
+                ),
               ),
               child: Column(
                 children: [
@@ -667,11 +675,13 @@ class _ChatState extends State<_Chat> {
     final total = scenario.tasks.length;
     return Container(
       height: _bar,
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.xs,
-        0,
-        AppSpacing.lg,
-        0,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.xs,
+          0,
+          AppSpacing.lg,
+          0,
+        ),
       ),
       decoration: BoxDecoration(
         color: colors.background,
@@ -811,14 +821,19 @@ class _ChatState extends State<_Chat> {
     final scenario = state.scenario!;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = (constraints.maxWidth - 2 * AppSpacing.lg) * _bubbleShare;
+        final width =
+            (math.min(constraints.maxWidth, AppSizes.contentMaxWidth) -
+                2 * AppSpacing.lg) *
+            _bubbleShare;
         return SingleChildScrollView(
           controller: _scroll,
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.md,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
           ),
           child: Semantics(
             liveRegion: true,
@@ -902,47 +917,49 @@ class _ChatState extends State<_Chat> {
         child: BlocBuilder<MicCubit, MicState>(
           builder: (context, mic) {
             final recording = mic.phase == MicPhase.listening;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (state.phase == TalkPhase.turn &&
-                    !recording &&
-                    state.suggestions.isNotEmpty)
-                  Entrance(
-                    key: ValueKey(state.messages.length),
-                    motion: EntranceMotion.up,
-                    delay: Duration.zero,
-                    duration: AppMotion.fast,
-                    distance: AppSpacing.lg,
-                    child: Suggestions(
-                      lines: state.suggestions,
-                      onPlay: _cubit.playLine,
+            return ContentWidth(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (state.phase == TalkPhase.turn &&
+                      !recording &&
+                      state.suggestions.isNotEmpty)
+                    Entrance(
+                      key: ValueKey(state.messages.length),
+                      motion: EntranceMotion.up,
+                      delay: Duration.zero,
+                      duration: AppMotion.fast,
+                      distance: AppSpacing.lg,
+                      child: Suggestions(
+                        lines: state.suggestions,
+                        onPlay: _cubit.playLine,
+                      ),
                     ),
-                  ),
-                if (ended)
-                  ChatEnded(
-                    taskCount: scenario.tasks.length,
-                    done: state.tasksDone.length,
-                    onSummary: _finish,
-                  )
-                else if (state.written)
-                  _scripted(state, recording)
-                else if (_typing)
-                  TypeBar(
-                    controller: _typed,
-                    focusNode: _typeFocus,
-                    onMic: _useMic,
-                    onSend: _sendTyped,
-                  )
-                else
-                  MicBar(
-                    recording: recording,
-                    onMic: _tapMic,
-                    onKeyboard: _useKeyboard,
-                    label: 'talk_speak'.tr(),
-                  ),
-              ],
+                  if (ended)
+                    ChatEnded(
+                      taskCount: scenario.tasks.length,
+                      done: state.tasksDone.length,
+                      onSummary: _finish,
+                    )
+                  else if (state.written)
+                    _scripted(state, recording)
+                  else if (_typing)
+                    TypeBar(
+                      controller: _typed,
+                      focusNode: _typeFocus,
+                      onMic: _useMic,
+                      onSend: _sendTyped,
+                    )
+                  else
+                    MicBar(
+                      recording: recording,
+                      onMic: _tapMic,
+                      onKeyboard: _useKeyboard,
+                      label: 'talk_speak'.tr(),
+                    ),
+                ],
+              ),
             );
           },
         ),

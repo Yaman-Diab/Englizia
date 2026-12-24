@@ -43,6 +43,10 @@ void showNoticeSnackBar(
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
+        // On a tablet, in line with the page's column.
+        width: MediaQuery.sizeOf(context).width > AppSizes.contentMaxWidth
+            ? AppSizes.contentMaxWidth - AppSpacing.lg * 2
+            : null,
         backgroundColor: tone.surface,
         duration: duration ?? (action == null ? _noticeFor : _actionableFor),
         // Flutter keeps a band with an action until it is used.

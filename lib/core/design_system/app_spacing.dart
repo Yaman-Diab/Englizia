@@ -30,4 +30,13 @@ abstract final class AppSizes {
   static const iconSm = 16.0;
   static const iconMd = 24.0;
   static const iconLg = 32.0;
+
+  /// The widest a screen's column grows, its side paddings included: a
+  /// question, a form, a page to read, a sheet. Up to it a window is a
+  /// phone's and the column fills it (Material's compact width).
+  // ASSUMPTION(design): the designs draw phones only (ADR 28).
+  static const contentMaxWidth = 600.0;
+
+  /// The same for a screen of cards to look over: the tabs, a unit, lists.
+  static const overviewMaxWidth = 720.0;
 }

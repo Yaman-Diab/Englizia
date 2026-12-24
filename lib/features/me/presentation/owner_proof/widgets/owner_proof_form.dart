@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_text_field.dart';
 import 'package:englizia/core/design_system/widgets/code_boxes.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
@@ -196,21 +197,25 @@ class _OwnerProofPanelState extends State<OwnerProofPanel> {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.xl,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.sm,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.xl,
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.sm,
+              ),
             ),
             child: form,
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.sm,
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.lg,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.sm,
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.lg,
+            ),
           ),
           child: footer,
         ),

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_preview.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_preview_repository.dart';
@@ -69,9 +70,11 @@ class LessonPreviewBar extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.screenGutter,
-            vertical: AppSpacing.sm,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.screenGutter,
+              vertical: AppSpacing.sm,
+            ),
           ),
           child: Semantics(
             container: true,

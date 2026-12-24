@@ -26,6 +26,7 @@ Future<void> showExplainSheet(
   showDragHandle: false,
   clipBehavior: Clip.antiAlias,
   constraints: BoxConstraints(
+    maxWidth: AppSizes.contentMaxWidth,
     maxHeight: MediaQuery.sizeOf(context).height * _maxShare,
   ),
   sheetAnimationStyle: sheetAnimation(context),

@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -40,9 +41,11 @@ class ConceptsPage extends StatelessWidget {
             SizedBox(
               height: AppSizes.minTapTarget + AppSpacing.sm,
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: AppSpacing.xs,
-                  end: AppSpacing.lg,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.only(
+                    start: AppSpacing.xs,
+                    end: AppSpacing.lg,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -113,11 +116,13 @@ class _List extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.lg,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
             ),
             children: [
               Padding(
@@ -176,11 +181,13 @@ class _List extends StatelessWidget {
               ),
             ),
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.md,
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.md,
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.md,
+                ),
               ),
               child: AppButton(
                 label: 'concept_start'.tr(namedArgs: {'n': '${due.length}'}),

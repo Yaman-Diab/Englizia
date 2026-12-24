@@ -3,6 +3,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/read_order.dart';
 import 'package:flutter/material.dart';
 
@@ -29,10 +30,9 @@ class SwitchStrip extends StatelessWidget {
     return Align(
       alignment: AlignmentDirectional.topCenter,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(
-          top: top,
-          start: side,
-          end: side,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.only(top: top, start: side, end: side),
+          maxWidth: AppSizes.overviewMaxWidth,
         ),
         child: AnimatedSwitcher(
           duration: AppMotion.resolve(context, AppMotion.quick),

@@ -693,7 +693,7 @@ void main() {
       await leave(tester);
     });
 
-    testWidgets('full screen fills it and comes back with the phone back', (
+    testWidgets('full screen turns the video in the upright window', (
       tester,
     ) async {
       final subject = await pump(tester);
@@ -707,12 +707,13 @@ void main() {
       expect(find.text('lesson_gv_summary'.tr()), findsNothing);
       expect(find.byIcon(Icons.fullscreen_exit_rounded), findsOneWidget);
 
-      tester.setViewport(const Size(800, 360));
-      await tester.pump();
       expect(tester.takeException(), isNull);
+      final video = tester.getSize(find.byType(GrammarPlayer));
+      expect(video, defaultViewport.flipped, reason: 'as wide as it is tall');
+      final exit = tester.getCenter(find.byIcon(Icons.fullscreen_exit_rounded));
       expect(
-        tester.getBottomRight(find.byIcon(Icons.fullscreen_exit_rounded)).dy,
-        lessThanOrEqualTo(360),
+        (Offset.zero & defaultViewport).contains(exit),
+        isTrue,
         reason: 'the controls stay on the screen turned sideways',
       );
       expect(

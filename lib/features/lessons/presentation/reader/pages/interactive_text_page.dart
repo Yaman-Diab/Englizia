@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_text_cubit.dart';
@@ -165,11 +166,14 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
                 },
                 child: SingleChildScrollView(
                   controller: _scroll,
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.lg + AppSpacing.xs,
-                    AppSpacing.sm,
-                    AppSpacing.lg + AppSpacing.xs,
-                    AppSpacing.xl,
+                  padding: context.contentPadding(
+                    const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.lg + AppSpacing.xs,
+                      AppSpacing.sm,
+                      AppSpacing.lg + AppSpacing.xs,
+                      AppSpacing.xl,
+                    ),
+                    maxWidth: AppSizes.overviewMaxWidth,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -237,29 +241,37 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
               before.savedNotice != now.savedNotice ||
               before.audioFailed != now.audioFailed,
           builder: (context, state) => PositionedDirectional(
-            start: AppSpacing.lg,
-            end: AppSpacing.lg,
+            start: 0,
+            end: 0,
             bottom:
                 ReaderPlayerBar.height +
                 AppSpacing.sm +
                 (state.audioFailed ? AppSizes.minTapTarget + AppSpacing.sm : 0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (state.playing && !state.following)
-                  ReaderBackToCurrent(
-                    label: 'reader_back_to_current'.tr(),
-                    upward: _isCurrentAbove(),
-                    onTap: _cubit.followAgain,
-                  ),
-                if (state.savedNotice) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  ReaderSavedNotice(
-                    text: 'reader_saved_notice'.tr(),
-                    onShow: _showWords,
-                  ),
+            child: Padding(
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.lg,
+                ),
+                maxWidth: AppSizes.overviewMaxWidth,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (state.playing && !state.following)
+                    ReaderBackToCurrent(
+                      label: 'reader_back_to_current'.tr(),
+                      upward: _isCurrentAbove(),
+                      onTap: _cubit.followAgain,
+                    ),
+                  if (state.savedNotice) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    ReaderSavedNotice(
+                      text: 'reader_saved_notice'.tr(),
+                      onShow: _showWords,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

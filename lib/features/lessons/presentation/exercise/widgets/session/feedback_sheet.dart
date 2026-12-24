@@ -13,6 +13,7 @@ import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/ai_dots.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/xp_amount.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
@@ -180,11 +181,13 @@ class _FeedbackSheetState extends State<FeedbackSheet>
                 child: NotificationListener<ScrollMetricsNotification>(
                   onNotification: _onMetrics,
                   child: SingleChildScrollView(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.xl,
-                      AppSpacing.xl - _Content.titleSlack,
-                      AppSpacing.xl,
-                      0,
+                    padding: context.contentPadding(
+                      const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.xl,
+                        AppSpacing.xl - _Content.titleSlack,
+                        AppSpacing.xl,
+                        0,
+                      ),
                     ),
                     child: _Content(
                       exercise: widget.exercise,
@@ -205,11 +208,13 @@ class _FeedbackSheetState extends State<FeedbackSheet>
                 SizedBox(height: AppSpacing.xl + inset)
               else if (retrying)
                 Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xl,
-                    AppSpacing.lg + AppSpacing.xs,
-                    AppSpacing.xl,
-                    AppSpacing.xs + inset,
+                  padding: context.contentPadding(
+                    EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.xl,
+                      AppSpacing.lg + AppSpacing.xs,
+                      AppSpacing.xl,
+                      AppSpacing.xs + inset,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -236,11 +241,13 @@ class _FeedbackSheetState extends State<FeedbackSheet>
                         : null,
                   ),
                   child: Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.xl,
-                      AppSpacing.lg + AppSpacing.xs,
-                      AppSpacing.xl,
-                      AppSpacing.md + inset,
+                    padding: context.contentPadding(
+                      EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.xl,
+                        AppSpacing.lg + AppSpacing.xs,
+                        AppSpacing.xl,
+                        AppSpacing.md + inset,
+                      ),
                     ),
                     child: AppButton(
                       label: 'lesson_next'.tr(),
@@ -269,11 +276,18 @@ class _FeedbackSheetState extends State<FeedbackSheet>
           if (_reported case final outcome?)
             PositionedDirectional(
               top: -AppSpacing.md,
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
+              start: 0,
+              end: 0,
               child: FractionalTranslation(
                 translation: const Offset(0, -1),
-                child: _ReportedStrip(outcome),
+                child: Padding(
+                  padding: context.contentPadding(
+                    const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                  ),
+                  child: _ReportedStrip(outcome),
+                ),
               ),
             ),
         ],

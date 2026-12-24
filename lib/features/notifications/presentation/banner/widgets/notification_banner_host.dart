@@ -1,4 +1,5 @@
 import 'package:englizia/core/design_system/app_spacing.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/notifications/push_message.dart';
 import 'package:englizia/features/notifications/presentation/banner/cubit/in_app_notifications_cubit.dart';
 import 'package:englizia/features/notifications/presentation/banner/widgets/notification_banner.dart';
@@ -35,16 +36,23 @@ class NotificationBannerHost extends StatelessWidget {
           final serial = state.serial;
           return PositionedDirectional(
             top: MediaQuery.paddingOf(context).top + _belowStatusBar,
-            start: AppSpacing.md,
-            end: AppSpacing.md,
-            child: Material(
-              type: MaterialType.transparency,
-              child: NotificationBanner(
-                message: message,
-                serial: serial,
-                onOpen: () => onOpen(message),
-                onDismissed: () => cubit.dismissed(serial),
-                onLater: () => cubit.later(),
+            start: 0,
+            end: 0,
+            child: Padding(
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.md,
+                ),
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: NotificationBanner(
+                  message: message,
+                  serial: serial,
+                  onOpen: () => onOpen(message),
+                  onDismissed: () => cubit.dismissed(serial),
+                  onLater: () => cubit.later(),
+                ),
               ),
             ),
           );

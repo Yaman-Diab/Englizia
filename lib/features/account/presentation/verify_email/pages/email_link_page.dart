@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/motion/hop_once.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/success_badge.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/features/account/presentation/verify_email/cubit/email_link_cubit.dart';
@@ -107,7 +108,9 @@ class _Card extends StatelessWidget {
     );
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.all(AppSpacing.xl),
+        ),
         child: AppMotion.reduceMotion(context)
             ? card
             : card

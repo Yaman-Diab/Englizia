@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/notifications/presentation/banner/cubit/in_app_notifications_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -68,19 +69,21 @@ class _TabBar extends StatelessWidget {
         top: false,
         child: SizedBox(
           height: _height,
-          child: Row(
-            children: [
-              for (final tab in AppTab.values)
-                Expanded(
-                  child: _TabItem(
-                    tab: tab,
-                    current: tab == current,
-                    badge: badges[tab] ?? 0,
-                    dot: tab == AppTab.me && meDot,
-                    onTap: () => onSelect(tab),
+          child: ContentWidth(
+            child: Row(
+              children: [
+                for (final tab in AppTab.values)
+                  Expanded(
+                    child: _TabItem(
+                      tab: tab,
+                      current: tab == current,
+                      badge: badges[tab] ?? 0,
+                      dot: tab == AppTab.me && meDot,
+                      onTap: () => onSelect(tab),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

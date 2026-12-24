@@ -243,7 +243,7 @@ class _AppState extends State<App> {
       ],
       child: ScreenUtilInit(
         designSize: AppTheme.designSize,
-        minTextAdapt: true,
+        fontSizeResolver: AppTheme.fontSize,
         builder: (context, _) => BlocBuilder<SettingsCubit, SettingsState>(
           buildWhen: (previous, current) =>
               previous.themeMode != current.themeMode,

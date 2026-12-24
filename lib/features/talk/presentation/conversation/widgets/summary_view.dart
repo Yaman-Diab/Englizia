@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
@@ -7,6 +9,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/ai_dots.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
 import 'package:englizia/features/talk/presentation/conversation/cubit/conversation_cubit.dart';
@@ -108,11 +111,13 @@ class _Summary extends StatelessWidget {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.xxl - AppSpacing.xs,
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.xl - AppSpacing.xs,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl - AppSpacing.xs,
+                    AppSpacing.xxl - AppSpacing.xs,
+                    AppSpacing.xl - AppSpacing.xs,
+                    AppSpacing.xl - AppSpacing.xs,
+                  ),
                 ),
                 children: [
                   Row(
@@ -212,11 +217,13 @@ class _Summary extends StatelessWidget {
                 ),
               ),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.md,
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.sm,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl - AppSpacing.xs,
+                    AppSpacing.md,
+                    AppSpacing.xl - AppSpacing.xs,
+                    AppSpacing.sm,
+                  ),
                 ),
                 // What is left to do leads: another try, or done.
                 child: Row(
@@ -821,9 +828,11 @@ class _TranscriptViewState extends State<TranscriptView> {
           children: [
             Container(
               height: _bar,
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSpacing.xs,
-                end: AppSpacing.lg,
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.only(
+                  start: AppSpacing.xs,
+                  end: AppSpacing.lg,
+                ),
               ),
               decoration: BoxDecoration(
                 border: Border(
@@ -873,13 +882,17 @@ class _TranscriptViewState extends State<TranscriptView> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final width = constraints.maxWidth - 2 * AppSpacing.lg;
+                  final width =
+                      math.min(constraints.maxWidth, AppSizes.contentMaxWidth) -
+                      2 * AppSpacing.lg;
                   return ListView(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.lg,
-                      AppSpacing.md,
-                      AppSpacing.lg,
-                      AppSpacing.xl - AppSpacing.xs,
+                    padding: context.contentPadding(
+                      const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                        AppSpacing.lg,
+                        AppSpacing.xl - AppSpacing.xs,
+                      ),
                     ),
                     children: [
                       if (ai && notes.isNotEmpty) ...[

@@ -2,8 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/read_order.dart';
@@ -83,10 +85,13 @@ class LevelHeader extends StatelessWidget {
               child: SizedBox(
                 height: height,
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    top: _top,
-                    start: _side,
-                    end: _side,
+                  padding: context.contentPadding(
+                    const EdgeInsetsDirectional.only(
+                      top: _top,
+                      start: _side,
+                      end: _side,
+                    ),
+                    maxWidth: AppSizes.overviewMaxWidth,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -229,7 +234,9 @@ class ShorePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width / _designWidth;
+    // A tablet repeats the scallops rather than stretch them flat.
+    final repeats = math.max(1, (size.width / _designWidth).round());
+    final sx = size.width / (_designWidth * repeats);
     canvas.save();
     if (mirrored) {
       canvas
@@ -238,9 +245,12 @@ class ShorePainter extends CustomPainter {
     } else {
       canvas.scale(sx, size.height / LevelHeader.shore);
     }
-    canvas
-      ..drawPath(designPath(), Paint()..color = color)
-      ..restore();
+    final path = designPath();
+    final paint = Paint()..color = color;
+    for (var i = 0; i < repeats; i++) {
+      canvas.drawPath(path.shift(Offset(i * _designWidth, 0)), paint);
+    }
+    canvas.restore();
   }
 
   @override

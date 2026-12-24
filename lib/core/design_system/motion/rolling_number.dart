@@ -31,17 +31,20 @@ class RollingNumber extends StatelessWidget {
           delay: delay,
           duration: duration,
           curve: AppMotion.overshoot,
-          // Half of the two numbers shows; which half follows the value.
-          builder: (_, value) => Align(
-            alignment: Alignment(0, 2 * value - 1),
-            heightFactor: .5,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('$from', style: style),
-                Text('$to', style: style),
-              ],
-            ),
+          // One number's box, whatever room there is: the old one leaves
+          // over its top as the new one comes from under it.
+          builder: (_, value) => Stack(
+            alignment: Alignment.center,
+            children: [
+              FractionalTranslation(
+                translation: Offset(0, -value),
+                child: Text('$from', style: style),
+              ),
+              FractionalTranslation(
+                translation: Offset(0, 1 - value),
+                child: Text('$to', style: style),
+              ),
+            ],
           ),
         ),
       ),

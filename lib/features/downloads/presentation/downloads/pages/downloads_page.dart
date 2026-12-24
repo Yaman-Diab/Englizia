@@ -4,6 +4,8 @@ import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/widgets/content_app_bar.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 import 'package:englizia/features/downloads/presentation/downloads/cubit/downloads_cubit.dart';
@@ -52,13 +54,9 @@ class _DownloadsPageState extends State<DownloadsPage> {
     final colors = context.colors;
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'common_back'.tr(),
-          onPressed: widget.onBack,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: Text('downloads_title'.tr()),
+      appBar: ContentAppBar(
+        title: 'downloads_title'.tr(),
+        onBack: widget.onBack,
       ),
       body: BlocConsumer<DownloadsCubit, DownloadsState>(
         // A lesson finished or removed changes the room taken.
@@ -69,11 +67,13 @@ class _DownloadsPageState extends State<DownloadsPage> {
         builder: (context, state) {
           final lessons = state.lessons.values.toList();
           return ListView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.sm,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.xl,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.xl,
+              ),
             ),
             children: [
               if (state.usage case final usage?) _Usage(usage: usage),

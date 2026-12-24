@@ -12,6 +12,7 @@ import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/shake.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/blank_sentence.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/progress/kid_stars.dart';
@@ -264,11 +265,14 @@ class _Screen extends StatelessWidget {
       SliverFillRemaining(
         hasScrollBody: false,
         child: Padding(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl - AppSpacing.xs,
-            top,
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.lg,
+          padding: context.contentPadding(
+            EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl - AppSpacing.xs,
+              top,
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.lg,
+            ),
+            maxWidth: AppSizes.overviewMaxWidth,
           ),
           child: Column(children: children),
         ),

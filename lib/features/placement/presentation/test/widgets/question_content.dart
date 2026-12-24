@@ -4,6 +4,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/widgets/blank_sentence.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
 import 'package:englizia/core/design_system/widgets/fading_scroll.dart';
+import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/features/placement/domain/entities/placement_test.dart';
 import 'package:englizia/features/placement/presentation/test/cubit/placement_test_cubit.dart';
 import 'package:englizia/features/placement/presentation/test/widgets/listening_block.dart';
@@ -45,7 +46,7 @@ class QuestionContent extends StatelessWidget {
         'instruction': instruction,
       },
     );
-    return SingleChildScrollView(
+    return QuestionScroll(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppSpacing.xl,
         AppSpacing.xl,

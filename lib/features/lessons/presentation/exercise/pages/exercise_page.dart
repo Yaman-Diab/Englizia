@@ -9,6 +9,8 @@ import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -228,11 +230,13 @@ class _Footer extends StatelessWidget {
     } else {
       child = Padding(
         key: const ValueKey('check'),
-        padding: EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.xl,
-          AppSpacing.md,
-          AppSpacing.xl,
-          AppSpacing.md + inset,
+        padding: context.contentPadding(
+          EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.md + inset,
+          ),
         ),
         child: AppButton(
           label: 'lesson_check'.tr(),
@@ -341,7 +345,7 @@ class _Question extends StatelessWidget {
       screenHeight: MediaQuery.sizeOf(context).height,
     );
     if (pinned == null) {
-      return SingleChildScrollView(
+      return QuestionScroll(
         padding: const EdgeInsetsDirectional.fromSTEB(
           _padding,
           _padding,
@@ -357,11 +361,13 @@ class _Question extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            _padding,
-            _padding,
-            _padding,
-            0,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              _padding,
+              _padding,
+              _padding,
+              0,
+            ),
           ),
           sliver: SliverToBoxAdapter(child: head),
         ),
@@ -370,11 +376,13 @@ class _Question extends StatelessWidget {
           delegate: _PinnedPart(child: pinned.child, height: pinned.height),
         ),
         SliverPadding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            _padding,
-            AppSpacing.lg,
-            _padding,
-            AppSpacing.lg,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              _padding,
+              AppSpacing.lg,
+              _padding,
+              AppSpacing.lg,
+            ),
           ),
           sliver: SliverToBoxAdapter(child: body),
         ),
@@ -402,8 +410,10 @@ class _PinnedPart extends SliverPersistentHeaderDelegate {
       ColoredBox(
         color: context.colors.background,
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: _Question._padding,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.symmetric(
+              horizontal: _Question._padding,
+            ),
           ),
           child: child,
         ),

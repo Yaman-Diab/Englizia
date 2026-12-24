@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/motion/count_up.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
 import 'package:englizia/core/design_system/widgets/said_word.dart';
@@ -196,7 +197,9 @@ class _ShadowingPageState extends State<ShadowingPage>
     final sentence = state.sentence!;
     final attempt = state.attempt;
     return SingleChildScrollView(
-      padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -342,9 +345,11 @@ class _TopBar extends StatelessWidget {
     return SizedBox(
       height: _height,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(
-          start: AppSpacing.md,
-          end: AppSpacing.xl - AppSpacing.xs,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.only(
+            start: AppSpacing.md,
+            end: AppSpacing.xl - AppSpacing.xs,
+          ),
         ),
         child: Row(
           children: [
@@ -1090,11 +1095,13 @@ class _Footer extends StatelessWidget {
       border: Border(top: BorderSide(color: context.scheme.outlineVariant)),
     ),
     child: Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.xl - AppSpacing.xs,
-        AppSpacing.md,
-        AppSpacing.xl - AppSpacing.xs,
-        AppSpacing.md,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.xl - AppSpacing.xs,
+          AppSpacing.md,
+          AppSpacing.xl - AppSpacing.xs,
+          AppSpacing.md,
+        ),
       ),
       child: Row(
         children: [

@@ -155,7 +155,7 @@ untestable — `sl<>()` belongs only in `BlocProvider.create` and the compositio
 | Path | Purpose |
 |---|---|
 | `helpers/fake_http_adapter.dart` | records `RequestOptions`, returns canned `ResponseBody` |
-| `helpers/pump_app.dart` | wraps ScreenUtilInit + theme + localization + viewport (default 375×812, also 320) |
+| `helpers/pump_app.dart` | wraps ScreenUtilInit + theme + localization + viewport (default 375×812, also 320 and a tablet, 820×1180) |
 | `helpers/mocks.dart` | one `Mock` per repository/use-case contract |
 | `helpers/test_clock.dart` | `testOnClock` + `later` + `closeAtEnd`: a cubit with timers tested on the test's clock, never on real time |
 | `fixtures/api/*.json` | sanitized real responses — parsed by model/contract tests |
@@ -276,7 +276,8 @@ Future<Result<T>> guard<T>(Future<T> Function() body) async {
 | Spacing tokens | `AppSpacing.md` etc. No magic paddings. |
 | Component themes | Define `appBarTheme`, `bottomSheetTheme`, `cardTheme`, `inputDecorationTheme`, `navigationBarTheme` (label size that fits 5 tabs at 320dp in both languages) — so widgets don't repeat overrides. |
 | Full `ColorScheme` | Material widgets derive dozens of colors from it. |
-| Built inside `ScreenUtilInit` | `.sp` must be computed against the real screen. |
+| Built inside `ScreenUtilInit` | `.sp` must be computed against the real screen, with an end to its growth (`fontSizeResolver`): text that grows with a tablet's width overflows boxes that don't. |
+| Tablets | Give each page a column (`context.contentPadding`, `ContentWidth`); backgrounds and lines reach the edges. No `width * factor`, no tablet copy of a screen. |
 | Fonts | One Arabic+Latin family; declare every weight used (`weight: 500`…), or a variable font. |
 | Buttons | Build on `FilledButton`/`OutlinedButton` (semantics, focus, ripple), not `GestureDetector`. |
 | Accessibility | ≥48dp tap targets (don't scale them with `.w`), tooltips/labels on icon buttons, test with `meetsGuideline(androidTapTargetGuideline)` and `labeledTapTargetGuideline`. |
@@ -698,7 +699,7 @@ updates:
 - [ ] `flutter analyze --fatal-infos` clean
 - [ ] `flutter test` green
 - [ ] Ran on a device (Android / iOS)
-- [ ] Arabic (RTL) + English, light + dark, 320dp width
+- [ ] Arabic (RTL) + English, light + dark, 320dp width, a tablet
 
 ## Screenshots
 

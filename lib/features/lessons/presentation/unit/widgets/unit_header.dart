@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/picture_back_button.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
@@ -125,9 +126,12 @@ class UnitTopBar extends StatelessWidget {
     },
     child: Container(
       height: height,
-      padding: const EdgeInsetsDirectional.only(
-        start: AppSpacing.xs,
-        end: AppSpacing.lg,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.only(
+          start: AppSpacing.xs,
+          end: AppSpacing.lg,
+        ),
+        maxWidth: AppSizes.overviewMaxWidth,
       ),
       decoration: BoxDecoration(
         color: context.colors.background,

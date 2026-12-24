@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:flutter/material.dart';
 
 /// The frame of the account screens (designs "Create Account v2", "Login
@@ -53,7 +54,9 @@ class AuthScaffold extends StatelessWidget {
           SizedBox(
             height: _topBarHeight,
             child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+              ),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: IconButton(
@@ -68,11 +71,13 @@ class AuthScaffold extends StatelessWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl,
-                0,
-                AppSpacing.xl,
-                AppSpacing.lg + AppSpacing.xs,
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl,
+                  0,
+                  AppSpacing.xl,
+                  AppSpacing.lg + AppSpacing.xs,
+                ),
               ),
               child: body,
             ),
@@ -207,11 +212,13 @@ class AuthFooter extends StatelessWidget {
             : Border(top: BorderSide(color: colors.border)),
       ),
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.xl,
-          AppSpacing.sm + AppSpacing.xxs,
-          AppSpacing.xl,
-          AppSpacing.sm + AppSpacing.xxs,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.xl,
+            AppSpacing.sm + AppSpacing.xxs,
+            AppSpacing.xl,
+            AppSpacing.sm + AppSpacing.xxs,
+          ),
         ),
         child: SmoothSize(
           duration: AppMotion.fast,

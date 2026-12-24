@@ -10,6 +10,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/features/launch/presentation/splash/cubit/splash_cubit.dart';
 import 'package:englizia/features/launch/presentation/splash/cubit/splash_state.dart';
@@ -68,10 +69,12 @@ class _SplashPageState extends State<SplashPage>
     return BlocBuilder<SplashCubit, SplashState>(
       builder: (context, state) => Scaffold(
         body: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: AppSpacing.xl,
-            end: AppSpacing.xl,
-            bottom: insets.bottom + AppSpacing.xl,
+          padding: context.contentPadding(
+            EdgeInsetsDirectional.only(
+              start: AppSpacing.xl,
+              end: AppSpacing.xl,
+              bottom: insets.bottom + AppSpacing.xl,
+            ),
           ),
           child: CustomMultiChildLayout(
             delegate: _SplashLayout(top: insets.top, bottom: insets.bottom),

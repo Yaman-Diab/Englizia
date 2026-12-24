@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/presentation/widgets/word_parts.dart';
 import 'package:englizia/features/practice/presentation/words/cubit/my_words_cubit.dart';
@@ -71,9 +72,12 @@ class _MyWordsPageState extends State<MyWordsPage> {
                 SizedBox(
                   height: AppSizes.minTapTarget + AppSpacing.sm,
                   child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: AppSpacing.xs,
-                      end: AppSpacing.sm,
+                    padding: context.contentPadding(
+                      const EdgeInsetsDirectional.only(
+                        start: AppSpacing.xs,
+                        end: AppSpacing.sm,
+                      ),
+                      maxWidth: AppSizes.overviewMaxWidth,
                     ),
                     child: Row(
                       children: [
@@ -133,11 +137,14 @@ class _MyWordsPageState extends State<MyWordsPage> {
                           ),
                         )
                       : ListView.builder(
-                          padding: const EdgeInsetsDirectional.fromSTEB(
-                            AppSpacing.lg,
-                            0,
-                            AppSpacing.lg,
-                            AppSpacing.lg,
+                          padding: context.contentPadding(
+                            const EdgeInsetsDirectional.fromSTEB(
+                              AppSpacing.lg,
+                              0,
+                              AppSpacing.lg,
+                              AppSpacing.lg,
+                            ),
+                            maxWidth: AppSizes.overviewMaxWidth,
                           ),
                           itemCount: shown.length,
                           itemBuilder: (context, i) => _WordRow(
@@ -249,11 +256,14 @@ class _Filters extends StatelessWidget {
       container: true,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.lg,
-          AppSpacing.xs,
-          AppSpacing.lg,
-          AppSpacing.md,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.lg,
+            AppSpacing.xs,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          maxWidth: AppSizes.overviewMaxWidth,
         ),
         child: Row(
           children: [

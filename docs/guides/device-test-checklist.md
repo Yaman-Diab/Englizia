@@ -26,7 +26,7 @@ Android only for now: iOS waits for a Mac and the Apple team (D-008, D-166).
 ### Video (D-074, D-135)
 1. On Wi-Fi, open a grammar lesson's video: it starts within a few seconds. Seek, double tap, captions, speed, and each quality (240, 480, 720).
 2. Let it play for three minutes without touching the phone: the screen stays on.
-3. Turn the phone: full screen in landscape, and back.
+3. Full screen: the picture turns sideways while the app stays upright (hold the phone turned to the left). Open the speed's sheet there, close it with the phone's back, then leave the full screen.
 4. Take a call during the video (from another phone): it pauses, and plays on from the same place.
 5. On mobile data or a weak network: the slow state or a lower quality, never a picture frozen with no word.
 
@@ -91,7 +91,7 @@ Android only for now: iOS waits for a Mac and the Apple team (D-008, D-166).
 ## 5. Looks and the system
 
 39. Arabic and English, light and the phone's dark mode, and the phone's largest text size: nothing cut off or overlapping.
-40. A small phone (about 320dp wide), if there is one.
+40. A small phone (about 320dp wide), if there is one. A tablet, if there is one: turn it, and the app stays upright (Android 16 and an iPad above all); every screen is a column in the middle, with nothing cut or stretched (D-170).
 41. The back button or gesture on each screen goes back one step, and leaves the app from home. On Android 14 or later, note the back gesture's peek (D-007).
 42. The opening: Android 12's splash with the icon, then the app (D-108).
 43. Leave the app in the background for ten minutes or more and come back: the same screen, still signed in.

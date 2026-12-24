@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/sea/island_blob.dart';
 import 'package:englizia/core/design_system/sea_palette.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +41,11 @@ class SeaBand extends StatefulWidget {
 
   /// Where the island stands from the start side, in the design's 360 width.
   static double islandX(SeaTone tone) => tone == SeaTone.kids ? 70 : 82;
+
+  /// The design's width, and the widest phone the drawing grows to. A tablet
+  /// has more sea instead: grown to its width, the island would lose its top.
+  static const _width = 360.0;
+  static const _widest = 480.0;
   static const _medal = 20.0;
 
   @override
@@ -78,9 +85,20 @@ class _SeaBandState extends State<SeaBand> with SingleTickerProviderStateMixin {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final scale = math.max(width / 360, 1.0);
-          final crop = (width - 360 * scale) / 2;
-          final fromRight = SeaBand.islandX(widget.tone) * scale + crop;
+          final scale = (width / SeaBand._width).clamp(
+            1.0,
+            SeaBand._widest / SeaBand._width,
+          );
+          // What the design's box is wide at that scale, and the island in
+          // it, by the page's column.
+          final drawn = math.max(SeaBand._width, width / scale);
+          final crop = (width - drawn * scale) / 2;
+          final margin = ContentWidth.marginIn(
+            width,
+            maxWidth: AppSizes.overviewMaxWidth,
+          );
+          final islandX = SeaBand.islandX(widget.tone) + margin / scale;
+          final fromRight = islandX * scale + crop;
           final medalTop =
               (widget.height - 96) * scale + widget.height * (1 - scale);
           return Stack(
@@ -91,6 +109,8 @@ class _SeaBandState extends State<SeaBand> with SingleTickerProviderStateMixin {
                   builder: (context, _) => CustomPaint(
                     painter: _BandPainter(
                       tone: widget.tone,
+                      width: drawn,
+                      islandX: islandX,
                       height: widget.height,
                       sea: sea,
                       post: colors.border,
@@ -131,6 +151,8 @@ class _SeaBandState extends State<SeaBand> with SingleTickerProviderStateMixin {
 class _BandPainter extends CustomPainter {
   _BandPainter({
     required this.tone,
+    required this.width,
+    required this.islandX,
     required this.height,
     required this.sea,
     required this.post,
@@ -141,6 +163,10 @@ class _BandPainter extends CustomPainter {
   });
 
   final SeaTone tone;
+
+  /// The box it is drawn in, and the island's place in it.
+  final double width;
+  final double islandX;
   final double height;
   final SeaPalette sea;
   final Color post;
@@ -149,11 +175,9 @@ class _BandPainter extends CustomPainter {
   final double drift;
   final bool mirrored;
 
-  static const _width = 360.0;
-
   Path _wave(double y) {
     final path = Path()..moveTo(-80, y);
-    for (var x = -80.0; x < 440; x += 40) {
+    for (var x = -80.0; x < width + 80; x += 40) {
       path
         ..relativeQuadraticBezierTo(10, -4, 20, 0)
         ..relativeQuadraticBezierTo(10, 4, 20, 0);
@@ -179,19 +203,19 @@ class _BandPainter extends CustomPainter {
     paintInBox(
       canvas,
       size,
-      _width,
+      width,
       height,
       cover: true,
       mirrored: mirrored,
       draw: () {
         final shoreY = height - 8;
         // The design's island stands on the left of its right-to-left page.
-        final ix = SeaBand.islandX(tone);
+        final ix = islandX;
         final iy = height - 46;
         final my = iy - 50;
         final island = sea.islandOf(tone);
         canvas.drawRect(
-          Rect.fromLTWH(0, 0, _width, height),
+          Rect.fromLTWH(0, 0, width, height),
           Paint()
             ..shader = ui.Gradient.linear(
               Offset.zero,
@@ -251,11 +275,11 @@ class _BandPainter extends CustomPainter {
           )
           ..drawCircle(Offset(ix, my), 23, Paint()..color = medal);
         final edge = Path()..moveTo(0, shoreY);
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i * 90 < width; i++) {
           edge.relativeQuadraticBezierTo(45, i.isEven ? -8 : 8, 90, 0);
         }
         edge
-          ..lineTo(_width, height)
+          ..lineTo(width, height)
           ..lineTo(0, height)
           ..close();
         canvas.drawPath(edge, Paint()..color = shore);
@@ -267,6 +291,8 @@ class _BandPainter extends CustomPainter {
   bool shouldRepaint(_BandPainter old) =>
       old.drift != drift ||
       old.tone != tone ||
+      old.width != width ||
+      old.islandX != islandX ||
       old.sea != sea ||
       old.shore != shore ||
       old.mirrored != mirrored;

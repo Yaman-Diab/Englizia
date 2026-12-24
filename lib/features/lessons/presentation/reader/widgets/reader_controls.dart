@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_text_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/reader_cubit.dart';
@@ -44,68 +45,72 @@ class ReaderTopBar extends StatelessWidget {
     final onSettings = this.onSettings;
     return SizedBox(
       height: height,
-      child: Stack(
-        children: [
-          PositionedDirectional(
-            start: AppSpacing.md,
-            top: AppSpacing.xs,
-            child: IconButton(
-              onPressed: onExit,
-              tooltip: 'lesson_gv_exit'.tr(),
-              color: colors.textSecondary,
-              icon: const Icon(Icons.close_rounded),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: _side),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (title != null)
-                    Flexible(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: texts.bodyStrong.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  Text(
-                    kind,
-                    style: texts.caption.copyWith(color: colors.textSecondary),
-                  ),
-                ],
+      child: ContentWidth.overview(
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              start: AppSpacing.md,
+              top: AppSpacing.xs,
+              child: IconButton(
+                onPressed: onExit,
+                tooltip: 'lesson_gv_exit'.tr(),
+                color: colors.textSecondary,
+                icon: const Icon(Icons.close_rounded),
               ),
             ),
-          ),
-          if (onSettings != null)
-            PositionedDirectional(
-              end: AppSpacing.md,
-              top: AppSpacing.xs,
-              child: Semantics(
-                button: true,
-                label: settingsLabel,
-                excludeSemantics: true,
-                child: TextButton(
-                  onPressed: onSettings,
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.textPrimary,
-                    minimumSize: const Size.square(AppSizes.minTapTarget),
-                    padding: EdgeInsetsDirectional.zero,
-                    shape: const CircleBorder(),
-                  ),
-                  child: Text(
-                    'reader_size_sample'.tr(),
-                    textDirection: TextDirection.ltr,
-                    style: texts.bodyStrong,
-                  ),
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: _side),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (title != null)
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: texts.bodyStrong.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    Text(
+                      kind,
+                      style: texts.caption.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-        ],
+            if (onSettings != null)
+              PositionedDirectional(
+                end: AppSpacing.md,
+                top: AppSpacing.xs,
+                child: Semantics(
+                  button: true,
+                  label: settingsLabel,
+                  excludeSemantics: true,
+                  child: TextButton(
+                    onPressed: onSettings,
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.textPrimary,
+                      minimumSize: const Size.square(AppSizes.minTapTarget),
+                      padding: EdgeInsetsDirectional.zero,
+                      shape: const CircleBorder(),
+                    ),
+                    child: Text(
+                      'reader_size_sample'.tr(),
+                      textDirection: TextDirection.ltr,
+                      style: texts.bodyStrong,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -145,8 +150,9 @@ class ReaderPlayerBar extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.lg,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.lg),
+            maxWidth: AppSizes.overviewMaxWidth,
           ),
           child: Row(
             children: [

@@ -180,8 +180,7 @@ class _LessonPlayerState extends State<LessonPlayer> {
     final state = widget.state;
     final media = MediaQuery.of(context);
     return MediaQuery(
-      // The app's text grows with the screen's width, and only this screen
-      // ever turns sideways.
+      // Sideways, the design's own sizes: the controls' room is the design's.
       data: widget.fullscreen
           ? media.copyWith(textScaler: TextScaler.linear(1 / 1.sp))
           : media,

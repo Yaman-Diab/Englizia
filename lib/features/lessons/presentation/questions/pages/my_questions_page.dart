@@ -5,6 +5,8 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_app_bar.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -42,14 +44,7 @@ class MyQuestionsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.colors.background,
-    appBar: AppBar(
-      leading: IconButton(
-        tooltip: 'common_back'.tr(),
-        onPressed: onBack,
-        icon: const Icon(Icons.arrow_back_rounded),
-      ),
-      title: Text('my_questions_title'.tr()),
-    ),
+    appBar: ContentAppBar(title: 'my_questions_title'.tr(), onBack: onBack),
     body: BlocBuilder<MyQuestionsCubit, MyQuestionsState>(
       builder: (context, state) {
         final cubit = context.read<MyQuestionsCubit>();
@@ -110,9 +105,11 @@ class _Row extends StatelessWidget {
           border: Border(bottom: BorderSide(color: colors.border)),
         ),
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.xl,
-            vertical: AppSpacing.lg,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.xl,
+              vertical: AppSpacing.lg,
+            ),
           ),
           child: Row(
             children: [

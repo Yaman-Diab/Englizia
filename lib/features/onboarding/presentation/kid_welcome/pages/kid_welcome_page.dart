@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/motion/swap.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/onboarding/presentation/kid_welcome/cubit/kid_welcome_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/kid_welcome/widgets/hello_word.dart';
 import 'package:englizia/features/onboarding/presentation/kid_welcome/widgets/sparkle.dart';
@@ -127,11 +128,13 @@ class _KidWelcomePageState extends State<KidWelcomePage> {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              compact ? AppSpacing.xxl : AppSpacing.xxxl + AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xl,
+            padding: context.contentPadding(
+              EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl,
+                compact ? AppSpacing.xxl : AppSpacing.xxxl + AppSpacing.xl,
+                AppSpacing.xl,
+                AppSpacing.xl,
+              ),
             ),
             child: Column(
               children: [
@@ -173,11 +176,13 @@ class _KidWelcomePageState extends State<KidWelcomePage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl,
-            0,
-            AppSpacing.xl,
-            AppSpacing.xl,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl,
+              0,
+              AppSpacing.xl,
+              AppSpacing.xl,
+            ),
           ),
           child: AppButton(
             label: 'kid_welcome_start'.tr(),
@@ -218,7 +223,9 @@ class _KidWelcomePageState extends State<KidWelcomePage> {
           child: Align(
             alignment: AlignmentDirectional.bottomEnd,
             child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.lg),
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.only(end: AppSpacing.lg),
+              ),
               child: SizedBox.square(
                 dimension: _replaySize,
                 child: IconButton.filled(
@@ -240,9 +247,11 @@ class _KidWelcomePageState extends State<KidWelcomePage> {
         ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.xl,
-              vertical: AppSpacing.xs,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.xs,
+              ),
             ),
             child: Column(
               children: [
@@ -338,11 +347,13 @@ class _KidWelcomePageState extends State<KidWelcomePage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl,
-            0,
-            AppSpacing.xl,
-            AppSpacing.md,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl,
+              0,
+              AppSpacing.xl,
+              AppSpacing.md,
+            ),
           ),
           // Its place is kept from the start, so nothing moves when it
           // appears.

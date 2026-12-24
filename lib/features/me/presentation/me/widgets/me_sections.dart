@@ -13,6 +13,7 @@ import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/when_seen.dart';
 import 'package:englizia/core/design_system/sea_palette.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/streak_flame.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/core/l10n/content_text.dart';
@@ -114,6 +115,11 @@ class MeHeader extends StatelessWidget {
     final track = profile.active;
     final label = track?.levelLabel ?? '';
     final broken = profile.streak?.current == 0;
+    // The sea fills a tablet's width; what is on it keeps to the column.
+    final margin = ContentWidth.marginIn(
+      MediaQuery.sizeOf(context).width,
+      maxWidth: AppSizes.overviewMaxWidth,
+    );
     return SizedBox(
       height: height,
       child: Stack(
@@ -127,7 +133,7 @@ class MeHeader extends StatelessWidget {
           ),
           PositionedDirectional(
             top: 34 - AppSpacing.xs,
-            end: AppSpacing.md - 2,
+            end: margin + AppSpacing.md - 2,
             child: Tooltip(
               message: 'me_settings'.tr(),
               child: Semantics(
@@ -163,7 +169,7 @@ class MeHeader extends StatelessWidget {
           ),
           PositionedDirectional(
             top: 124,
-            start: AppSpacing.lg,
+            start: margin + AppSpacing.lg,
             child: SizedBox.square(
               dimension: _cut,
               child: Stack(
@@ -249,7 +255,7 @@ class MeHeader extends StatelessWidget {
           if (!guest)
             PositionedDirectional(
               top: 156,
-              start: 124,
+              start: margin + 124,
               child: ExcludeSemantics(
                 child: Mascot(
                   expression: broken
@@ -292,11 +298,14 @@ class MeIdentity extends StatelessWidget {
     final email = profile.email;
     final since = profile.learningSince;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.xl - AppSpacing.xs,
-        AppSpacing.xs + 2,
-        AppSpacing.xl - AppSpacing.xs,
-        0,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.xl - AppSpacing.xs,
+          AppSpacing.xs + 2,
+          AppSpacing.xl - AppSpacing.xs,
+          0,
+        ),
+        maxWidth: AppSizes.overviewMaxWidth,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

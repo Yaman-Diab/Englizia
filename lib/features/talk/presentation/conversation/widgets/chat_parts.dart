@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/listening_motion.dart';
 import 'package:englizia/core/design_system/widgets/ai_dots.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/dashed_border.dart';
 import 'package:englizia/core/design_system/widgets/said_word.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
@@ -476,11 +477,13 @@ class TaskPanel extends StatelessWidget {
       container: true,
       label: 'talk_your_tasks'.tr(),
       child: Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.xl - AppSpacing.xs,
-          AppSpacing.md + AppSpacing.xxs,
-          AppSpacing.xl - AppSpacing.xs,
-          AppSpacing.lg,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.xl - AppSpacing.xs,
+            AppSpacing.md + AppSpacing.xxs,
+            AppSpacing.xl - AppSpacing.xs,
+            AppSpacing.lg,
+          ),
         ),
         decoration: BoxDecoration(
           color: colors.surface,

@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/sea_palette.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -181,11 +182,14 @@ class _Me extends StatelessWidget {
               onVerify: () => _verify(context),
             ),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.lg,
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.lg,
+                ),
+                maxWidth: AppSizes.overviewMaxWidth,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -406,11 +410,14 @@ class _KidMeState extends State<_KidMe> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.xl - AppSpacing.xs,
-                  0,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl - AppSpacing.xs,
+                    AppSpacing.xl - AppSpacing.xs,
+                    AppSpacing.xl - AppSpacing.xs,
+                    0,
+                  ),
+                  maxWidth: AppSizes.overviewMaxWidth,
                 ),
                 child: Row(
                   children: [
@@ -437,11 +444,14 @@ class _KidMeState extends State<_KidMe> {
               const Spacer(),
               const SizedBox(height: AppSpacing.xl),
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl - AppSpacing.xs,
-                  0,
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.xl - AppSpacing.xs,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl - AppSpacing.xs,
+                    0,
+                    AppSpacing.xl - AppSpacing.xs,
+                    AppSpacing.xl - AppSpacing.xs,
+                  ),
+                  maxWidth: AppSizes.overviewMaxWidth,
                 ),
                 child: state.parentOpen
                     ? _ParentPanel(
