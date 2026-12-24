@@ -18,6 +18,7 @@ The app must also stay upright on every device (owner, 2026-12-24). The code ask
 
 ## Consequences
 - The full screen no longer follows the phone's sensor: it has one way round, the phone turned to the left.
+- On an Android tablet held sideways the system turns the screen, and the app stands upright in the middle of it with bars at its sides, as Android does for any upright app there. Without the opt-out it opens as wide as the screen (both seen on an Android 17 emulator, 820dp wide).
 - A window can still be wider than tall where the system decides: Android's split screen and desktop windows, and an iPad's windows. The screens lay out in it, scrolling.
 - The Android opt-out ends with target API 37, and iPadOS 27 no longer lets an app built with its SDK refuse to be resized (TN3192). By then the screens must be good in a landscape window, or the app stays on the lower target (STATUS D-170).
 - `testLayouts` runs each screen on a tablet as well, in both languages, so a stretched or cut screen of that kind fails there.
