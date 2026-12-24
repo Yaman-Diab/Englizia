@@ -1,4 +1,5 @@
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 
@@ -103,14 +104,11 @@ Map<String, Object?>? serverAnswerOf(
   _ => null,
 };
 
-/// The longest typed answer the server takes.
-const _maxTyped = 200;
-
 /// The longest text of a spoken answer the server takes (the backend,
 /// 2026-12-17).
 const _maxSpoken = 300;
 
-String _cut(String text, {int most = _maxTyped}) =>
+String _cut(String text, {int most = TypedExercise.serverMaxLetters}) =>
     text.length > most ? text.substring(0, most) : text;
 
 /// The word by its place in the sentence, and its correction by its id; null

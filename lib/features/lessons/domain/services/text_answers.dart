@@ -5,6 +5,8 @@
 /// text-answers.cases.json`, which a test runs whole.
 library;
 
+import 'dart:math' as math;
+
 /// The word the learner misspelled, and what it should have been, both as
 /// compared (lower case).
 typedef TypoNote = ({String written, String expected});
@@ -230,4 +232,28 @@ TextMatch gradeText(String? given, List<String> accepted, int? minLetters) {
     }
   }
   return _wrong;
+}
+
+/// The length of the longest answer [gradeText] marks right: any accepted
+/// one, as written or with its short forms written out ("didn't go" is also
+/// "did not go"), and a letter more where a slip is forgiven. Null with no
+/// answer to go by, as in a unit's test.
+int? longestRightAnswer(List<String> accepted, int? minLetters) {
+  int? longest;
+  for (final answer in accepted) {
+    final forms = readingsOf(normalizeAnswer(answer));
+    if (forms.isEmpty) continue;
+    longest = math.max(
+      longest ?? 0,
+      // As written, with the marks the comparison drops.
+      answer.trim().replaceAll(_spaces, ' ').length,
+    );
+    for (final form in forms) {
+      final slip =
+          minLetters != null &&
+          form.split(' ').any((word) => _letters(word) >= minLetters);
+      longest = math.max(longest!, form.length + (slip ? 1 : 0));
+    }
+  }
+  return longest;
 }

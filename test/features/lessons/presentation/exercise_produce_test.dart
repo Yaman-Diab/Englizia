@@ -502,6 +502,159 @@ void main() {
     });
   });
 
+  group('how much may be typed into the blank', () {
+    FillTypedExercise blank(
+      String id,
+      List<String> accepted, {
+      int? typoMinLetters,
+    }) => FillTypedExercise(
+      id: id,
+      instruction: 'اكتب الفعل بالشكل الصحيح',
+      accepted: accepted,
+      typoMinLetters: typoMinLetters,
+      before: 'She',
+      after: 'every day.',
+      baseWord: '(verb)',
+    );
+
+    final field = find.byType(TextField);
+
+    String typed(WidgetTester tester) =>
+        tester.widget<TextField>(field).controller!.text;
+
+    Future<void> enter(WidgetTester tester) async {
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+    }
+
+    testWidgets('all of the answer, and not a letter more', (tester) async {
+      final subject = await pump(tester, exercise: blank('a', ['goes']));
+
+      await tester.enterText(field, 'goes');
+      expect(typed(tester), 'goes');
+      await tester.pump();
+      final width = tester.getSize(field).width;
+
+      await tester.enterText(field, 'goess');
+      await tester.pump();
+      expect(typed(tester), 'goes');
+      expect(subject.state.draft, const TextDraft('goes'));
+      expect(tester.getSize(field).width, width);
+
+      await enter(tester);
+      expect(subject.state.evaluation?.correct, isTrue);
+      await leave(tester);
+    });
+
+    testWidgets('letters taken back leave their room', (tester) async {
+      final subject = await pump(tester, exercise: blank('a', ['goes']));
+
+      await tester.enterText(field, 'gose');
+      await tester.enterText(field, 'go');
+      expect(typed(tester), 'go');
+      await tester.enterText(field, 'goes');
+      expect(typed(tester), 'goes');
+      await enter(tester);
+      expect(subject.state.evaluation?.correct, isTrue);
+      await leave(tester);
+    });
+
+    testWidgets('pasted text is cut, and idle spaces take no room', (
+      tester,
+    ) async {
+      await pump(tester, exercise: blank('a', ['is going']));
+
+      await tester.enterText(field, 'is going to school');
+      expect(typed(tester), 'is going');
+      await tester.enterText(field, '');
+      await tester.enterText(field, '  is   going');
+      expect(typed(tester), 'is going');
+      await leave(tester);
+    });
+
+    testWidgets('a short form can be written out', (tester) async {
+      final subject = await pump(tester, exercise: blank('a', ["didn't go"]));
+
+      await tester.enterText(field, 'did not go');
+      expect(typed(tester), 'did not go');
+      await enter(tester);
+      expect(subject.state.evaluation?.correct, isTrue);
+      await leave(tester);
+    });
+
+    testWidgets('each question has its own, and starts empty', (tester) async {
+      final subject = await pump(
+        tester,
+        exercise: blank('a', ['goes']),
+        then: blank('b', ['was studying']),
+      );
+      await tester.enterText(field, 'goes');
+      await enter(tester);
+
+      await subject.next();
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      expect(subject.state.question?.id, 'b');
+      expect(typed(tester), isEmpty);
+      expect(subject.state.canCheck, isFalse);
+
+      await tester.enterText(field, 'was studying');
+      expect(typed(tester), 'was studying');
+      await tester.enterText(field, 'was studyingg');
+      expect(typed(tester), 'was studying');
+      await leave(tester);
+    });
+
+    testWidgets('an incomplete answer is checked, spaces alone are not', (
+      tester,
+    ) async {
+      final subject = await pump(tester, exercise: blank('a', ['goes']));
+
+      await tester.enterText(field, '   ');
+      await enter(tester);
+      expect(subject.state.checked, isFalse);
+
+      await tester.enterText(field, 'go');
+      await enter(tester);
+      expect(subject.state.evaluation?.correct, isFalse);
+      await leave(tester);
+    });
+
+    testWidgets('after a wrong answer the same question starts afresh', (
+      tester,
+    ) async {
+      final exercise = blank('a', ['goes']);
+      final subject = await pump(tester, exercise: exercise);
+      await tester.enterText(field, 'gone');
+      await enter(tester);
+      expect(subject.state.evaluation?.correct, isFalse);
+      await leave(tester);
+
+      // The lesson done again: nothing kept of the first run.
+      lessons = FakeLessonRepository(exercises: all);
+      final again = await pump(tester, exercise: exercise);
+      expect(typed(tester), isEmpty);
+      await tester.enterText(field, 'goess');
+      expect(typed(tester), 'goes');
+      await enter(tester);
+      expect(again.state.evaluation?.correct, isTrue);
+      await leave(tester);
+    });
+
+    testWidgets('Arabic letters count as English ones do', (tester) async {
+      await pump(tester, exercise: blank('a', ['goes']));
+
+      await tester.enterText(field, 'يذهبون');
+      expect(typed(tester), 'يذهب');
+      await leave(tester);
+    });
+
+    test('a question sent without its answer takes what the server does', () {
+      expect(blank('a', ['?']).maxLetters, 200);
+    });
+  });
+
   group('ordering sentences', () {
     Future<void> place(WidgetTester tester, String text) async {
       await tester.tap(find.text(text).last);

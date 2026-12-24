@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Changed
+- «اكتب الفعل بالشكل الصحيح» takes no more letters than the question's longest right answer, its short forms written out included.
 - On a tablet every screen is a column in the middle with text the size of a large phone's, instead of a phone's screen stretched with text twice its size: questions stand in the middle, sheets and messages keep to the column, and a child's lessons and words take another column.
 - The app stays upright on every device, Android 16's tablets included. A lesson's full screen turns the video inside the app, with its panel and sheets, the same way on Android and iOS.
 - «آخر دخول لك» sits half over its button's edge at any text size, and the button grows before the two can touch.

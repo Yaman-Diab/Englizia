@@ -9,6 +9,7 @@ import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// A sentence with a field in its line, growing with what is typed, and the base
 /// word in brackets after it. The keyboard opens by itself, and Enter checks.
@@ -33,6 +34,9 @@ class _FillTypedBodyState extends State<FillTypedBody> {
   static const _perLetter = 12.5;
   static const _sidePadding = 20.0;
   static const _iconSize = 14.0;
+
+  /// Before the answer, and more than one between its words.
+  static final _idleSpaces = RegExp(r'^\s+|(?<=\s)\s+');
 
   /// The new question has arrived by then.
   static const _focusAfter = Duration(milliseconds: 320);
@@ -132,6 +136,15 @@ class _FillTypedBodyState extends State<FillTypedBody> {
                               const SpellCheckConfiguration.disabled(),
                           keyboardType: TextInputType.visiblePassword,
                           textInputAction: TextInputAction.done,
+                          inputFormatters: [
+                            // Spaces the marking ignores take no letter's room.
+                            FilteringTextInputFormatter.deny(_idleSpaces),
+                            LengthLimitingTextInputFormatter(
+                              exercise.maxLetters,
+                              maxLengthEnforcement:
+                                  MaxLengthEnforcement.enforced,
+                            ),
+                          ],
                           style: strong,
                           onChanged: (text) {
                             setState(() {});
