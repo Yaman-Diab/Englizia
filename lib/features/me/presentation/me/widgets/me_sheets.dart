@@ -3,6 +3,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/sea_palette.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
@@ -74,11 +75,11 @@ Future<bool?> showSignOutSheet(
 }) async {
   final choice = await showActionSheet(
     context,
-    icon: guest ? AppIcon.phone : null,
-    tone: guest ? SheetTone.warning : SheetTone.info,
+    guide: guest ? MascotExpression.understand : MascotExpression.farewell,
+    primaryStays: !guest,
     title: 'me_sign_out_title'.tr(),
     body: guest ? 'me_sign_out_guest'.tr() : 'me_sign_out_member'.tr(),
-    primaryLabel: guest ? 'me_create_first'.tr() : 'common_cancel'.tr(),
+    primaryLabel: guest ? 'me_create_first'.tr() : 'me_sign_out_stay'.tr(),
     secondaryLabel: 'me_sign_out'.tr(),
     outlinedSecondary: true,
   );

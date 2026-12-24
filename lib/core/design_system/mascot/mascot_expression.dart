@@ -186,6 +186,32 @@ enum MascotExpression {
       cheeks: .3,
       glint: true,
     ),
+  ),
+
+  /// Wishes the learner would stay, a hand held out: before leaving a lesson.
+  /// Never sad, so nobody is made to feel guilty. Approved by the owner, as
+  /// [farewell] is.
+  hopeful(
+    MascotPose(
+      tilt: -4,
+      rightArm: MascotArm(Offset(126, 118), Offset(152, 124)),
+      rightHand: MascotHand.palm,
+      brows: MascotBrows.hopeful,
+      mouth: MascotMouth.soft,
+      cheeks: .4,
+    ),
+  ),
+
+  /// [hopeful] with a wave: before signing out.
+  farewell(
+    MascotPose(
+      tilt: -4,
+      rightArm: MascotArm(Offset(126, 112), Offset(150, 76)),
+      rightHand: MascotHand.wave,
+      brows: MascotBrows.hopeful,
+      mouth: MascotMouth.soft,
+      cheeks: .4,
+    ),
   );
 
   const MascotExpression(this.pose);
@@ -211,7 +237,7 @@ enum MascotExpression {
     ),
     listen => const MascotIdle(lift: 4, sway: 2),
     talk => const MascotIdle(lift: 4, swing: -6),
-    understand => const MascotIdle(
+    understand || hopeful || farewell => const MascotIdle(
       lift: 3,
       period: AppMotion.characterFloatCalm,
       sway: 1.5,

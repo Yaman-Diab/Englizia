@@ -51,7 +51,6 @@ class UnitTestPage extends StatelessWidget {
 
   static const _topBarHeight = 56.0;
   static const _guide = 96.0;
-  static const _sheetGuide = 96.0;
 
   Future<void> _askToLeave(BuildContext context) async {
     final cubit = context.read<UnitTestCubit>();
@@ -60,10 +59,8 @@ class UnitTestPage extends StatelessWidget {
     if (!context.mounted) return;
     final choice = await showActionSheet(
       context,
-      illustration: const Mascot(
-        expression: MascotExpression.encourage,
-        size: _sheetGuide,
-      ),
+      guide: MascotExpression.hopeful,
+      primaryStays: true,
       title: 'unit_test_exit_title'.tr(),
       body: 'unit_test_exit_body'.tr(),
       primaryLabel: 'unit_test_exit_stay'.tr(),

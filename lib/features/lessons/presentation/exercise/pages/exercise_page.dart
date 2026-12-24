@@ -54,7 +54,6 @@ class ExercisePage extends StatelessWidget {
   onShadowing;
 
   static const _topBarHeight = 56.0;
-  static const _sheetGuide = 96.0;
 
   /// A light touch for right, a stronger one for wrong (S §7.2).
   void _feel(Evaluation? evaluation) {
@@ -79,10 +78,8 @@ class ExercisePage extends StatelessWidget {
     if (!context.mounted) return;
     final choice = await showActionSheet(
       context,
-      illustration: const Mascot(
-        expression: MascotExpression.encourage,
-        size: _sheetGuide,
-      ),
+      guide: MascotExpression.hopeful,
+      primaryStays: true,
       title: 'lesson_exit_title'.tr(),
       body: 'lesson_exit_body'.tr(),
       primaryLabel: 'lesson_exit_stay'.tr(),

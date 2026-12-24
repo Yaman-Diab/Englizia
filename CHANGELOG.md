@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Changed
+- Leaving a lesson's questions, a unit's test or a child's lesson, and signing out: the guide wishes you would stay, never sad, and is glad for a moment when you do. Signing out offers «أكمل التعلّم» instead of «إلغاء»; a guest is still warned that the progress goes.
 - A lesson's progress bar cheers you on: from three right answers in a row it turns green and says how many («5 على التوالي») with a word of praise that changes each time, and the guide looks out from its end: glad at each right answer, watching while you answer. After a wrong one it feels for you, then the bar is back to normal.
 - Pressing «تحقق» twice at the same moment keeps one answer, not two.
 - Filling blanks and spelling: a word or a letter you put down moves to another empty place in two taps, one on it and one on the place; in spelling, a tap on an empty place chooses it for the next letter.

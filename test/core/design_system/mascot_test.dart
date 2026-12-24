@@ -192,6 +192,17 @@ void main() {
     expect(pose.glint, isTrue);
   });
 
+  test('wishing to stay is a smile, never a sad face', () {
+    for (final expression in [
+      MascotExpression.hopeful,
+      MascotExpression.farewell,
+    ]) {
+      expect(expression.pose.brows, MascotBrows.hopeful);
+      expect(expression.pose.mouth, MascotMouth.soft);
+    }
+    expect(MascotExpression.farewell.pose.rightHand, MascotHand.wave);
+  });
+
   test('the silhouette is one flat color with no shadow', () {
     for (final palette in [
       MascotPalette.silhouette,

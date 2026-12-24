@@ -404,6 +404,11 @@ class MascotPainter extends CustomPainter {
         (67.0, 70.0, 65.0, 68.0),
         (97.0, 68.0, 65.0, 70.0),
       ],
+      // The inner ends up: a wish, without a sad mouth.
+      MascotBrows.hopeful => const [
+        (68.0, 70.5, 66.5, 65.5),
+        (96.0, 65.5, 66.5, 70.5),
+      ],
       MascotBrows.none => const <(double, double, double, double)>[],
     };
     for (final (x, y0, yc, y1) in pair) {

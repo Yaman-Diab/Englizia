@@ -128,6 +128,10 @@ abstract final class AppMotion {
   static const aiGlint = Duration(milliseconds: 1600);
   static const strikeDelay = Duration(milliseconds: 240);
 
+  /// The guide glad that the learner stays, before its sheet goes: its change
+  /// of face, and a moment to see it.
+  static const guideGlad = Duration(milliseconds: 550);
+
   /// A bottom sheet coming up, and going down a little faster.
   static const sheetIn = Duration(milliseconds: 300);
   static const sheetOut = Duration(milliseconds: 220);

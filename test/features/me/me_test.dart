@@ -1,4 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/mascot/mascot.dart';
+import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/result/result.dart';
@@ -92,6 +94,15 @@ void main() {
   setUpAll(initLocalizationForTests);
 
   final today = DateTime(2026, 11, 5, 10);
+
+  MascotExpression sheetGuide(WidgetTester tester) => tester
+      .widget<Mascot>(
+        find.descendant(
+          of: find.byType(ActionSheet),
+          matching: find.byType(Mascot),
+        ),
+      )
+      .expression;
 
   group('the profile', () {
     test('every part of the bundled profile reads', () {
@@ -443,9 +454,28 @@ void main() {
       await tester.tap(find.text('me_sign_out'.tr()));
       await settle(tester);
       expect(find.text('me_sign_out_guest'.tr()), findsOneWidget);
+      // What is lost is said with feeling, not with a wave.
+      expect(sheetGuide(tester), MascotExpression.understand);
       await tester.tap(find.text('me_create_first'.tr()));
       await settle(tester);
       expect(did, ['account']);
+    });
+
+    testWidgets('signing out: the guide wishes the learner would stay', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.scrollUntilVisible(find.text('me_sign_out'.tr()), 300);
+      await tester.tap(find.text('me_sign_out'.tr()));
+      await settle(tester);
+      expect(find.text('me_sign_out_member'.tr()), findsOneWidget);
+      expect(sheetGuide(tester), MascotExpression.farewell);
+
+      await tester.tap(find.text('me_sign_out_stay'.tr()));
+      await settle(tester);
+      await settle(tester);
+      expect(find.text('me_sign_out_member'.tr()), findsNothing);
+      expect(did, isEmpty);
     });
 
     testWidgets('kids: the parent\'s part opens with the right number', (

@@ -6,7 +6,7 @@ enum MascotHand { none, fist, palm, cup, wave, ball, cover, thumbsUp }
 
 enum MascotEyes { open, wide, closed, soft, sleep, look }
 
-enum MascotBrows { up, calm, raise, confident, none }
+enum MascotBrows { up, calm, raise, confident, hopeful, none }
 
 enum MascotMouth {
   grin,

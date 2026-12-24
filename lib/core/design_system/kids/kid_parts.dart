@@ -415,7 +415,7 @@ class KidGuideButton extends StatelessWidget {
 }
 
 /// «تريد أن تخرج؟» with two pictures and no words: the guide smiling with an
-/// arrow to stay, or a little sad with a door to leave. Outside it is staying.
+/// arrow to stay, or wishing for it with a door to leave. Outside it is staying.
 /// True to leave.
 Future<bool> showKidExitSheet(BuildContext context) async =>
     await showModalBottomSheet<bool>(
@@ -506,7 +506,7 @@ class _ExitSheet extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           choice(
             leave: true,
-            expression: MascotExpression.understand,
+            expression: MascotExpression.hopeful,
             mark: Container(
               width: _mark,
               height: _mark,
