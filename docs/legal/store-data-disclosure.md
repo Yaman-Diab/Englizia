@@ -25,8 +25,8 @@ No analytics SDK, no advertising SDK, no crash-reporting SDK is present. `[confi
 | Personal info → **Email address** | Yes | No ¹ | Yes (guest/trial need none) | Account management, App functionality | |
 | Personal info → **User IDs** | Yes | No ¹ | No | Account management, App functionality | Account number, Google/Apple ID |
 | App activity → **App interactions** | Yes | No ¹ | No | App functionality, Analytics (aggregate, de-identified) | Progress, answers, points, streaks |
-| App activity → **Other user-generated content** | Yes | No ¹ | Yes | App functionality | Questions to the teacher, problem reports, AI-chat text |
-| App info and performance → **Diagnostics** | Yes | No ¹ | No | App functionality, Security | Server logs, app version, platform |
+| App activity → **Other user-generated content** | Yes | No ¹ | Yes | App functionality | Questions to the teacher, problem reports, AI-chat text. Reports stay after the account is deleted, with no name or email; AI-chat text goes 30 days after the chat starts |
+| App info and performance → **Diagnostics** | Yes | No ¹ | No | App functionality, Security | Server logs (IP address and account identifier, kept 14 days), app version, platform |
 | Device or other IDs → **Device or other IDs** | Yes | No ¹ | No | App functionality, Account management | Server-assigned device ID; FCM token |
 | Audio → **Voice or sound recordings** | **Processed on device only; not collected** | — | — | — | Converted to text by the OS engine; not sent or stored. For conversation and "Speak and answer" the **text** is sent (declared under user-generated content) |
 | Location, Contacts, Photos/Videos, Files, Health, Financial, Messages (SMS/email) | **No** | — | — | — | `[confirm]` |
@@ -64,6 +64,6 @@ No analytics SDK, no advertising SDK, no crash-reporting SDK is present. `[confi
 ## Items for the owner or backend to answer before filling the forms
 1. Is any analytics/crash tool planned? (Changes both forms.)
 2. Does the AI provider contract forbid training on our data and qualify as a processor?
-3. Where are the servers and backups, and how long are logs kept?
+3. Where are the servers and backups? (Logs are kept 14 days, database backups 7, and the host keeps a weekly copy whose cycle it hasn't said: the backend, 2026-12-24.)
 4. Is the leaderboard (after launch) enabled? It shares display name and points with other learners.
 5. Will recordings ever be stored (the panel's option for adults) or cloud recognition enabled?
