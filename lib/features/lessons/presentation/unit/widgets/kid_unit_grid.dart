@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
@@ -28,39 +30,51 @@ class KidUnitGrid extends StatelessWidget {
   final GlobalKey? currentKey;
 
   static const _gap = AppSpacing.md + 2;
+  static const _phoneColumns = 2;
+
+  /// A tablet takes another column for each card this wide.
+  static const _leastCard = 200.0;
 
   @override
   Widget build(BuildContext context) {
     final lessons = plan.lessons;
-    return Column(
-      children: [
-        for (var row = 0; row < lessons.length; row += 2) ...[
-          if (row > 0) const SizedBox(height: _gap),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var index = row; index < row + 2; index++) ...[
-                  if (index > row) const SizedBox(width: _gap),
-                  Expanded(
-                    child: index < lessons.length
-                        ? _KidCard(
-                            key: status(index) == UnitLessonStatus.current
-                                ? currentKey
-                                : null,
-                            lesson: lessons[index],
-                            status: status(index),
-                            open: available(lessons[index]),
-                            onPressed: () => onPressed(lessons[index]),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = math.max(
+          _phoneColumns,
+          (box.maxWidth + _gap) ~/ (_leastCard + _gap),
+        );
+        return Column(
+          children: [
+            for (var row = 0; row < lessons.length; row += columns) ...[
+              if (row > 0) const SizedBox(height: _gap),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var index = row; index < row + columns; index++) ...[
+                      if (index > row) const SizedBox(width: _gap),
+                      Expanded(
+                        child: index < lessons.length
+                            ? _KidCard(
+                                key: status(index) == UnitLessonStatus.current
+                                    ? currentKey
+                                    : null,
+                                lesson: lessons[index],
+                                status: status(index),
+                                open: available(lessons[index]),
+                                onPressed: () => onPressed(lessons[index]),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

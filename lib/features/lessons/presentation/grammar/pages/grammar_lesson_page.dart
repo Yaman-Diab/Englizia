@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
@@ -56,6 +57,7 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
   static const _barHeight = 56.0;
 
   final _scroll = ScrollController();
+  final _sideways = GlobalKey<NavigatorState>();
   bool _fullscreen = false;
   bool _questionsOpened = false;
   bool _overflows = false;
@@ -144,16 +146,20 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
         builder: (context, state) => PopScope(
           canPop: !_fullscreen,
           onPopInvokedWithResult: (didPop, _) {
-            if (!didPop && _fullscreen) _toggleFullscreen();
+            if (didPop || SidewaysView.closeSheet(_sideways)) return;
+            if (_fullscreen) _toggleFullscreen();
           },
           child: Scaffold(
             backgroundColor: _fullscreen
                 ? context.colors.reader.videoBackground
                 : null,
             body: _fullscreen
-                ? GrammarPlayer(
-                    fullscreen: true,
-                    onToggleFullscreen: _toggleFullscreen,
+                ? SidewaysView(
+                    navigator: _sideways,
+                    child: GrammarPlayer(
+                      fullscreen: true,
+                      onToggleFullscreen: _toggleFullscreen,
+                    ),
                   )
                 : SafeArea(child: _portrait(state)),
           ),
@@ -167,7 +173,9 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
       children: [
         SizedBox(
           height: _barHeight,
-          child: _TopBar(state: state, onExit: widget.onExit),
+          child: ContentWidth.overview(
+            child: _TopBar(state: state, onExit: widget.onExit),
+          ),
         ),
         Expanded(
           child: switch (state.load) {
@@ -186,15 +194,17 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (content?.video != null)
-                        AspectRatio(
-                          aspectRatio: 16 / 9,
+                        VideoFrame(
                           child: GrammarPlayer(
                             fullscreen: false,
                             onToggleFullscreen: _toggleFullscreen,
                           ),
                         ),
                       Padding(
-                        padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+                        padding: context.contentPadding(
+                          const EdgeInsetsDirectional.all(AppSpacing.xl),
+                          maxWidth: AppSizes.overviewMaxWidth,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -442,11 +452,14 @@ class _Footer extends StatelessWidget {
               ),
             ),
           ),
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl,
-            AppSpacing.md,
-            AppSpacing.xl,
-            AppSpacing.md,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+            ),
+            maxWidth: AppSizes.overviewMaxWidth,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

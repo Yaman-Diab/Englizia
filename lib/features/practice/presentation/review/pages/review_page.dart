@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
@@ -132,9 +133,11 @@ class _SessionState extends State<_Session> with TickerProviderStateMixin {
             SizedBox(
               height: AppSizes.minTapTarget + AppSpacing.sm,
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: AppSpacing.md,
-                  end: AppSpacing.xl - AppSpacing.xs,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.only(
+                    start: AppSpacing.md,
+                    end: AppSpacing.xl - AppSpacing.xs,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -187,11 +190,13 @@ class _SessionState extends State<_Session> with TickerProviderStateMixin {
                     ),
             ),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl - AppSpacing.xs,
-                0,
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.md,
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl - AppSpacing.xs,
+                  0,
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.md,
+                ),
               ),
               child: !state.flipped
                   ? AppButton(
@@ -284,11 +289,13 @@ class _CardArea extends StatelessWidget {
       builder: (context, box) => Stack(
         children: [
           SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.sm,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.lg,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.lg,
+              ),
             ),
             child: Stack(
               children: [
@@ -589,7 +596,9 @@ class _Done extends StatelessWidget {
       ),
     );
     return SingleChildScrollView(
-      padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.all(AppSpacing.xl),
+      ),
       child: Column(
         children: [
           const SizedBox(height: AppSpacing.xl),

@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -235,11 +236,14 @@ class _UnitPageState extends State<UnitPage> {
                     if (!state.online)
                       OfflineBand(message: 'unit_offline'.tr()),
                     Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        AppSpacing.xl - AppSpacing.xs,
-                        AppSpacing.lg,
-                        AppSpacing.xl - AppSpacing.xs,
-                        AppSpacing.xl,
+                      padding: context.contentPadding(
+                        const EdgeInsetsDirectional.fromSTEB(
+                          AppSpacing.xl - AppSpacing.xs,
+                          AppSpacing.lg,
+                          AppSpacing.xl - AppSpacing.xs,
+                          AppSpacing.xl,
+                        ),
+                        maxWidth: AppSizes.overviewMaxWidth,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -413,8 +417,9 @@ class _UnitSkeletonState extends State<_UnitSkeleton>
                       child: ColoredBox(color: tone),
                     ),
                     Padding(
-                      padding: const EdgeInsets.all(
-                        AppSpacing.xl - AppSpacing.xs,
+                      padding: context.contentPadding(
+                        const EdgeInsets.all(AppSpacing.xl - AppSpacing.xs),
+                        maxWidth: AppSizes.overviewMaxWidth,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

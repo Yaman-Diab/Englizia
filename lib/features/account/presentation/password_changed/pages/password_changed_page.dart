@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/hop_once.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/success_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -68,9 +69,11 @@ class PasswordChangedPage extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpacing.xl,
-                      vertical: AppSpacing.lg,
+                    padding: context.contentPadding(
+                      const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpacing.xl,
+                        vertical: AppSpacing.lg,
+                      ),
                     ),
                     child: Column(
                       children: [
@@ -151,11 +154,13 @@ class PasswordChangedPage extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl,
-                  AppSpacing.sm,
-                  AppSpacing.xl,
-                  AppSpacing.md,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl,
+                    AppSpacing.sm,
+                    AppSpacing.xl,
+                    AppSpacing.md,
+                  ),
                 ),
                 child: SizedBox(
                   width: double.infinity,

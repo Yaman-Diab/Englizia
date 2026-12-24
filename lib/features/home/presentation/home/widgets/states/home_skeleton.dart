@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/color_mix.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
 import 'package:flutter/material.dart';
 
 /// The first load's shape: the greeting lines, the ring, the
@@ -93,13 +96,19 @@ class _Shapes extends StatelessWidget {
       builder: (context, constraints) {
         // The greeting column is what the ring and its gap leave: at 320dp
         // the status line (190) keeps to it instead of touching the ring.
+        final edge =
+            _edge +
+            ContentWidth.marginIn(
+              constraints.maxWidth,
+              maxWidth: AppSizes.overviewMaxWidth,
+            );
         final column = math.max(
           0.0,
-          constraints.maxWidth - _edge * 2 - _ring - _ringGap,
+          constraints.maxWidth - edge * 2 - _ring - _ringGap,
         );
         Widget line(double top, double width, double height, double radius) =>
             PositionedDirectional(
-              start: _edge,
+              start: edge,
               top: top,
               width: math.min(width, column),
               height: height,
@@ -111,7 +120,7 @@ class _Shapes extends StatelessWidget {
             line(38, 96, 12, 6),
             line(66, 190, 16, 8),
             PositionedDirectional(
-              end: _edge,
+              end: edge,
               top: 0,
               width: _ring,
               height: _ring,
@@ -123,8 +132,8 @@ class _Shapes extends StatelessWidget {
               ),
             ),
             PositionedDirectional(
-              start: _edge,
-              end: _edge,
+              start: edge,
+              end: edge,
               top: 124,
               height: 14,
               child: _Fill(color: tone, radius: 7),
@@ -160,56 +169,62 @@ class _MapShapes extends StatelessWidget {
     final background = context.colors.background;
     return ColoredBox(
       color: mixOklch(tone, background, .60),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final w = math.max(0.0, constraints.maxWidth - _islandInset * 2);
-          const h = _islandHeight;
-          // CSS `46% 54% 50% 50% / 30% 32% 36% 34%` (top-left, top-right,
-          // bottom-right, bottom-left); in RTL the right corners are start.
-          final island = BorderRadiusDirectional.only(
-            topStart: Radius.elliptical(.54 * w, .32 * h),
-            topEnd: Radius.elliptical(.46 * w, .30 * h),
-            bottomStart: Radius.elliptical(.50 * w, .36 * h),
-            bottomEnd: Radius.elliptical(.50 * w, .34 * h),
-          );
-          Widget stone({double? start, double? end, required double top}) =>
-              PositionedDirectional(
-                start: start,
-                end: end,
-                top: top,
-                width: _stone,
-                height: _stone,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: background,
-                    shape: BoxShape.circle,
+      child: ContentWidth(
+        maxWidth: MapFrame.maxWidth,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final w = math.max(0.0, constraints.maxWidth - _islandInset * 2);
+            const h = _islandHeight;
+            // CSS `46% 54% 50% 50% / 30% 32% 36% 34%` (top-left, top-right,
+            // bottom-right, bottom-left); in RTL the right corners are start.
+            final island = BorderRadiusDirectional.only(
+              topStart: Radius.elliptical(.54 * w, .32 * h),
+              topEnd: Radius.elliptical(.46 * w, .30 * h),
+              bottomStart: Radius.elliptical(.50 * w, .36 * h),
+              bottomEnd: Radius.elliptical(.50 * w, .34 * h),
+            );
+            Widget stone({double? start, double? end, required double top}) =>
+                PositionedDirectional(
+                  start: start,
+                  end: end,
+                  top: top,
+                  width: _stone,
+                  height: _stone,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: background,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                );
+            return Stack(
+              children: [
+                PositionedDirectional(
+                  start: _islandInset,
+                  end: _islandInset,
+                  top: _islandTop,
+                  height: h,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: tone,
+                      borderRadius: island,
+                    ),
                   ),
                 ),
-              );
-          return Stack(
-            children: [
-              PositionedDirectional(
-                start: _islandInset,
-                end: _islandInset,
-                top: _islandTop,
-                height: h,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(color: tone, borderRadius: island),
+                stone(start: 62, top: 62),
+                stone(start: 146, top: 70),
+                stone(end: 56, top: 62),
+                PositionedDirectional(
+                  start: 20,
+                  end: 46,
+                  top: 146,
+                  height: 168,
+                  child: _Fill(color: background, radius: 24),
                 ),
-              ),
-              stone(start: 62, top: 62),
-              stone(start: 146, top: 70),
-              stone(end: 56, top: 62),
-              PositionedDirectional(
-                start: 20,
-                end: 46,
-                top: 146,
-                height: 168,
-                child: _Fill(color: background, radius: 24),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

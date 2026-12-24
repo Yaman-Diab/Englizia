@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/presentation/reader/widgets/reader_sentence.dart';
 import 'package:flutter/material.dart';
@@ -104,46 +105,56 @@ class _ReaderTipState extends State<ReaderTip> {
             ),
           ),
         PositionedDirectional(
-          start: AppSpacing.lg + AppSpacing.xs,
-          end: AppSpacing.lg + AppSpacing.xs,
+          start: 0,
+          end: 0,
           top: hole.bottom + _gap,
-          child: Semantics(
-            container: true,
-            liveRegion: true,
-            child: Container(
-              padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: Padding(
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.lg + AppSpacing.xs,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppIconView(
-                        AppIcon.lightbulb,
-                        size: AppSizes.iconMd,
-                        color: colors.info.fill,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'reader_tip'.tr(),
-                          style: texts.body.copyWith(color: colors.textPrimary),
+              maxWidth: AppSizes.overviewMaxWidth,
+            ),
+            child: Semantics(
+              container: true,
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppIconView(
+                          AppIcon.lightbulb,
+                          size: AppSizes.iconMd,
+                          color: colors.info.fill,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppButton(
-                    label: 'reader_tip_ok'.tr(),
-                    expand: false,
-                    onPressed: widget.onClose,
-                  ),
-                ],
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            'reader_tip'.tr(),
+                            style: texts.body.copyWith(
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppButton(
+                      label: 'reader_tip_ok'.tr(),
+                      expand: false,
+                      onPressed: widget.onClose,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -41,7 +41,7 @@ class SayBubble extends StatelessWidget {
         children: [
           if (shown)
             PositionedDirectional(
-              end: end,
+              end: metrics.side + end,
               top: top + metrics.topSlot,
               child: IgnorePointer(
                 child: TweenAnimationBuilder<double>(

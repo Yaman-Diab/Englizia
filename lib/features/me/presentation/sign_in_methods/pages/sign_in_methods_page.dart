@@ -6,6 +6,8 @@ import 'package:englizia/core/design_system/icons/brand_mark.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/app_text_field.dart';
+import 'package:englizia/core/design_system/widgets/content_app_bar.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/core/error/failure.dart';
@@ -149,13 +151,9 @@ class _SignInMethodsPageState extends State<SignInMethodsPage> {
     final ways = state.ways;
     return Scaffold(
       backgroundColor: context.colors.background,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'common_back'.tr(),
-          onPressed: widget.onBack,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: Text('settings_sign_in'.tr()),
+      appBar: ContentAppBar(
+        title: 'settings_sign_in'.tr(),
+        onBack: widget.onBack,
       ),
       body: SafeArea(
         child: switch ((ways, state.failure)) {
@@ -226,11 +224,13 @@ class _SignInMethodsPageState extends State<SignInMethodsPage> {
         ),
     ];
     return ListView(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.xl - AppSpacing.xs,
-        AppSpacing.sm,
-        AppSpacing.xl - AppSpacing.xs,
-        AppSpacing.xl,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.xl - AppSpacing.xs,
+          AppSpacing.sm,
+          AppSpacing.xl - AppSpacing.xs,
+          AppSpacing.xl,
+        ),
       ),
       children: [
         SettingsGroup(

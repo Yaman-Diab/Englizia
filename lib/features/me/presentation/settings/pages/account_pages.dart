@@ -5,6 +5,8 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_text_field.dart';
+import 'package:englizia/core/design_system/widgets/content_app_bar.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
@@ -76,21 +78,19 @@ class _PasswordPageState extends State<PasswordPage> {
     final saving = context.select((PreferencesCubit c) => c.state.saving);
     return Scaffold(
       backgroundColor: context.colors.background,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'common_back'.tr(),
-          onPressed: widget.onBack,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: Text('settings_password'.tr()),
+      appBar: ContentAppBar(
+        title: 'settings_password'.tr(),
+        onBack: widget.onBack,
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.lg + 4,
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.lg,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.lg + 4,
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.lg,
+            ),
           ),
           child: AutofillGroup(
             child: Column(
@@ -216,21 +216,15 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       },
       child: Scaffold(
         backgroundColor: colors.background,
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'common_back'.tr(),
-            onPressed: state.sending
-                ? null
-                : step == _Step.warn
-                ? widget.onBack
-                : () => setState(() => _step = _Step.warn),
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-          title: Text(
-            step == _Step.warn
-                ? 'settings_delete'.tr()
-                : 'settings_delete_confirm'.tr(),
-          ),
+        appBar: ContentAppBar(
+          title: step == _Step.warn
+              ? 'settings_delete'.tr()
+              : 'settings_delete_confirm'.tr(),
+          onBack: state.sending
+              ? null
+              : step == _Step.warn
+              ? widget.onBack
+              : () => setState(() => _step = _Step.warn),
         ),
         body: SafeArea(
           // The ways read are the ways to confirm with.
@@ -264,11 +258,13 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              28,
-              AppSpacing.xl,
-              AppSpacing.sm,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl,
+                28,
+                AppSpacing.xl,
+                AppSpacing.sm,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -345,11 +341,13 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl,
-            AppSpacing.sm,
-            AppSpacing.xl,
-            AppSpacing.lg,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl,
+              AppSpacing.sm,
+              AppSpacing.xl,
+              AppSpacing.lg,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -396,7 +394,9 @@ class AccountDeletedPage extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+            padding: context.contentPadding(
+              const EdgeInsets.all(AppSpacing.xl),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

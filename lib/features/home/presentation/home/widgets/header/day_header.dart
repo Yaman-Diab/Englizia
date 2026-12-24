@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/play_sound.dart';
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/streak_flame.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
@@ -156,11 +158,14 @@ class DayHeader extends StatelessWidget {
               child: strip == null
                   ? const SizedBox(width: double.infinity)
                   : Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        _stripSide,
-                        _stripTop,
-                        _stripSide,
-                        email ? 0 : _stripBottom,
+                      padding: context.contentPadding(
+                        EdgeInsetsDirectional.fromSTEB(
+                          _stripSide,
+                          _stripTop,
+                          _stripSide,
+                          email ? 0 : _stripBottom,
+                        ),
+                        maxWidth: AppSizes.overviewMaxWidth,
                       ),
                       child: Semantics(
                         sortKey: HomeReadOrder.strip,
@@ -178,8 +183,9 @@ class DayHeader extends StatelessWidget {
                   minHeight: (home.kids ? kidsBase : base) + cardSlotOf(slot),
                 ),
                 alignment: AlignmentDirectional.topStart,
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: side,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.symmetric(horizontal: side),
+                  maxWidth: AppSizes.overviewMaxWidth,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

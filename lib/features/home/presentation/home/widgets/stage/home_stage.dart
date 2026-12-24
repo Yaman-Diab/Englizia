@@ -173,7 +173,11 @@ class HomeStage extends StatelessWidget {
       ),
       if (switchStrip case final strip?) Positioned.fill(child: strip),
       if (backButton case final button?)
-        PositionedDirectional(end: backEnd, bottom: backBottom, child: button),
+        PositionedDirectional(
+          end: stage.metrics.side + backEnd,
+          bottom: backBottom,
+          child: button,
+        ),
       Positioned.fill(child: flights),
       Positioned.fill(child: skip),
     ],

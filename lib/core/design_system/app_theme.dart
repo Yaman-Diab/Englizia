@@ -4,11 +4,23 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_text_styles.dart';
 import 'package:englizia/core/design_system/motion/app_page_transitions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Light and dark themes. Call inside `ScreenUtilInit` (text uses `.sp`).
 abstract final class AppTheme {
   /// Reference screen for `flutter_screenutil`.
   static const designSize = Size(375, 812);
+
+  /// The narrowest and widest phones the text follows. Past them it keeps
+  /// their size: on a tablet it would double inside boxes that don't.
+  static const _narrowestPhone = 320.0;
+  static const _widestPhone = 430.0;
+
+  /// `ScreenUtilInit.fontSizeResolver`: a design's text size on this screen.
+  static double fontSize(num size, ScreenUtil screen) =>
+      size *
+      screen.screenWidth.clamp(_narrowestPhone, _widestPhone) /
+      designSize.width;
 
   static ThemeData light({required bool isArabic}) =>
       _build(AppSemanticColors.light, _lightScheme, isArabic: isArabic);
@@ -215,6 +227,7 @@ abstract final class AppTheme {
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
+        constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.xl),

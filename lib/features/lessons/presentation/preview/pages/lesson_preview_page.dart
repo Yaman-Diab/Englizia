@@ -4,6 +4,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_preview.dart';
 import 'package:englizia/features/lessons/presentation/preview/cubit/lesson_preview_cubit.dart';
@@ -139,7 +140,9 @@ class _Notice extends StatelessWidget {
     final colors = context.colors;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.all(AppSpacing.xl),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/hop_once.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/entities/level_end.dart';
@@ -109,9 +110,11 @@ class _LevelCompletePageState extends State<LevelCompletePage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.xl,
-              vertical: AppSpacing.lg,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.lg,
+              ),
             ),
             child: ConstrainedBox(
               constraints: BoxConstraints(

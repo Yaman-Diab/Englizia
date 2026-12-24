@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
@@ -57,6 +58,7 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
   final _area = GlobalKey();
   final _scroll = ScrollController();
   final _end = GlobalKey();
+  final _sideways = GlobalKey<NavigatorState>();
   late final _cubit = context.read<InteractiveVideoCubit>();
   bool _fullscreen = false;
 
@@ -65,7 +67,7 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
     if (mounted) _cubit.wordsShown();
   }
 
-  /// The list comes back from its top after the phone turns upright.
+  /// The list comes back from its top once the video is upright again.
   bool _returnToCurrent = false;
 
   @override
@@ -117,7 +119,8 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
 
   Future<void> _pickMode() async {
     final mode = await showOptionSheet<ReaderMode>(
-      context,
+      // Turned with the video while it is sideways.
+      _sideways.currentContext ?? context,
       title: 'reader_mode_title'.tr(),
       selected: _cubit.state.prefs.videoMode,
       options: [
@@ -183,7 +186,8 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
       child: PopScope(
         canPop: !_fullscreen,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && _fullscreen) _toggleFullscreen();
+          if (didPop || SidewaysView.closeSheet(_sideways)) return;
+          if (_fullscreen) _toggleFullscreen();
         },
         child: Scaffold(
           backgroundColor: _fullscreen
@@ -196,10 +200,7 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
   );
 
   Widget _body(BuildContext context) {
-    final sideways = MediaQuery.orientationOf(context) == Orientation.landscape;
-    // While the phone turns, the screen's shape isn't yet the layout's.
-    if (_fullscreen != sideways) return _player(fullscreen: _fullscreen);
-    if (!sideways) {
+    if (!_fullscreen) {
       if (_returnToCurrent) {
         _returnToCurrent = false;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -208,10 +209,13 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
       }
       return SafeArea(child: _portrait());
     }
-    return _Sideways(
-      cubit: _cubit,
-      content: _cubit.state.content!,
-      player: _player(fullscreen: true),
+    return SidewaysView(
+      navigator: _sideways,
+      child: _Sideways(
+        cubit: _cubit,
+        content: _cubit.state.content!,
+        player: _player(fullscreen: true),
+      ),
     );
   }
 
@@ -238,10 +242,7 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
             LoadStatus.ready => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: _player(fullscreen: false),
-                ),
+                VideoFrame(child: _player(fullscreen: false)),
                 Expanded(child: _reader(state.content!)),
               ],
             ),
@@ -262,11 +263,14 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
         },
         child: SingleChildScrollView(
           controller: _scroll,
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.lg + AppSpacing.xs,
-            _topGap,
-            AppSpacing.lg + AppSpacing.xs,
-            AppSpacing.lg,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.lg + AppSpacing.xs,
+              _topGap,
+              AppSpacing.lg + AppSpacing.xs,
+              AppSpacing.lg,
+            ),
+            maxWidth: AppSizes.overviewMaxWidth,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,26 +312,32 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
             before.playing != now.playing ||
             before.savedNotice != now.savedNotice,
         builder: (context, state) => PositionedDirectional(
-          start: AppSpacing.lg,
-          end: AppSpacing.lg,
+          start: 0,
+          end: 0,
           bottom: AppSpacing.md,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (state.playing && !state.following)
-                ReaderBackToCurrent(
-                  label: 'reader_back_to_clip'.tr(),
-                  upward: _isCurrentAbove(),
-                  onTap: _cubit.followAgain,
-                ),
-              if (state.savedNotice) ...[
-                const SizedBox(height: AppSpacing.sm),
-                ReaderSavedNotice(
-                  text: 'reader_saved_with_time'.tr(),
-                  onShow: _showWords,
-                ),
+          child: Padding(
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.lg),
+              maxWidth: AppSizes.overviewMaxWidth,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (state.playing && !state.following)
+                  ReaderBackToCurrent(
+                    label: 'reader_back_to_clip'.tr(),
+                    upward: _isCurrentAbove(),
+                    onTap: _cubit.followAgain,
+                  ),
+                if (state.savedNotice) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  ReaderSavedNotice(
+                    text: 'reader_saved_with_time'.tr(),
+                    onShow: _showWords,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -462,7 +472,7 @@ class _Panel extends StatelessWidget {
     final texts = context.texts;
     final media = MediaQuery.of(context);
     return MediaQuery(
-      // The app's text grows with the screen's width, which is the long side here.
+      // The design's own sizes: the panel's room doesn't follow the phone's.
       data: media.copyWith(textScaler: TextScaler.linear(1 / 1.sp)),
       child: ColoredBox(
         color: colors.surface,

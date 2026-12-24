@@ -18,6 +18,7 @@ import 'package:englizia/features/lessons/presentation/reader/widgets/reader_sen
 import 'package:englizia/features/lessons/presentation/video/lesson_player.dart';
 import 'package:englizia/features/lessons/presentation/video/player_contract.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,7 +28,6 @@ import '../../../helpers/fakes.dart';
 import '../../../helpers/pump_app.dart';
 
 const _settled = Duration(seconds: 1);
-const _sideways = Size(800, 360);
 
 final _content = readerFromJson(
   asJsonMap(
@@ -848,7 +848,6 @@ void main() {
       Future<void> turn(WidgetTester tester) async {
         await tester.tap(find.bySemanticsLabel('lesson_gv_fullscreen'.tr()));
         await tester.pump();
-        tester.setViewport(_sideways);
         await tester.pump();
         await tester.pump(_settled);
       }
@@ -890,11 +889,13 @@ void main() {
           of: find.byType(ReaderSentenceBlock),
           matching: find.byType(AnimatedPositionedDirectional),
         );
-        final word = tester.getRect(find.text('out'));
-        final box = tester.getRect(mark);
-        expect(box.center.dx, moreOrLessEquals(word.center.dx, epsilon: 1));
-        expect(box.center.dy, moreOrLessEquals(word.center.dy, epsilon: 1));
-        expect(box.height, moreOrLessEquals(word.height, epsilon: 1));
+        final word = find.text('out');
+        final off = tester.getCenter(mark) - tester.getCenter(word);
+        expect(off.distance, lessThan(1));
+        expect(
+          tester.getSize(mark).height,
+          moreOrLessEquals(tester.getSize(word).height, epsilon: 1),
+        );
         await leave(tester);
       });
 
@@ -962,6 +963,82 @@ void main() {
         await leave(tester);
       });
 
+      testWidgets('the window never turns, only what is in it', (tester) async {
+        final asked = <String>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            asked.add(call.method);
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        final subject = await pump(tester);
+        await playAt(tester, subject, 1, 1);
+        await subject.pause();
+        await tester.pump();
+        await tester.pump(_settled);
+        await turn(tester);
+
+        expect(asked, contains('SystemChrome.setEnabledSystemUIMode'));
+        expect(asked, isNot(contains('SystemChrome.setPreferredOrientations')));
+        final view = tester.widget<RotatedBox>(
+          find
+              .ancestor(
+                of: find.byType(LessonPlayer),
+                matching: find.byType(RotatedBox),
+              )
+              .first,
+        );
+        expect(view.quarterTurns, 1);
+        await leave(tester);
+      });
+
+      testWidgets('the phone\'s back closes a sheet, then the full screen', (
+        tester,
+      ) async {
+        final subject = await pump(tester);
+        await playAt(tester, subject, 1, 1);
+        await subject.pause();
+        await tester.pump();
+        await tester.pump(_settled);
+        await turn(tester);
+
+        await tester.tap(find.bySemanticsLabel('reader_mode_title'.tr()));
+        await tester.pump();
+        await tester.pump(_settled);
+        expect(find.byType(BottomSheet), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.byType(BottomSheet),
+            matching: find.byType(RotatedBox),
+          ),
+          findsWidgets,
+          reason: 'turned with the video',
+        );
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(_settled);
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(
+          find.bySemanticsLabel('lesson_gv_fullscreen_exit'.tr()),
+          findsOneWidget,
+        );
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(_settled);
+        expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+        expect(exits, 0);
+        await leave(tester);
+      });
+
       testWidgets('back comes back upright first', (tester) async {
         final subject = await pump(tester);
         await playAt(tester, subject, 3, 1);
@@ -973,8 +1050,6 @@ void main() {
         await tester.tap(
           find.bySemanticsLabel('lesson_gv_fullscreen_exit'.tr()),
         );
-        await tester.pump();
-        tester.setViewport(defaultViewport);
         await tester.pump();
         await tester.pump(_settled);
 
@@ -1067,8 +1142,6 @@ void main() {
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.bySemanticsLabel('lesson_gv_fullscreen'.tr()));
-      await tester.pump();
-      tester.setViewport(Size(layout.size.height, layout.size.width));
       await tester.pump();
       await tester.pump(_settled);
       expect(tester.takeException(), isNull);

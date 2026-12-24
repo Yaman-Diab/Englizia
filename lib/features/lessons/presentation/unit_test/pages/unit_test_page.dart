@@ -11,7 +11,9 @@ import 'package:englizia/core/design_system/motion/slide_swap.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
+import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/design_system/widgets/xp_amount.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -171,7 +173,9 @@ class _Intro extends StatelessWidget {
         ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.all(AppSpacing.xl),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -232,7 +236,9 @@ class _Intro extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.all(AppSpacing.xl),
+          ),
           child: AppButton(
             label: status.bestPercent != null
                 ? 'unit_test_again'.tr()
@@ -295,7 +301,7 @@ class _Questions extends StatelessWidget {
           child: SlideSwap(
             child: KeyedSubtree(
               key: ValueKey(question.id),
-              child: SingleChildScrollView(
+              child: QuestionScroll(
                 padding: const EdgeInsetsDirectional.fromSTEB(
                   _padding,
                   _padding,
@@ -339,11 +345,13 @@ class _Questions extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl,
-            AppSpacing.md,
-            AppSpacing.xl,
-            AppSpacing.md,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -408,7 +416,9 @@ class _Result extends StatelessWidget {
           // level's card, scrolls.
           child: LayoutBuilder(
             builder: (context, box) => SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.all(AppSpacing.xl),
+              ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minHeight: math.max(0, box.maxHeight - AppSpacing.xl * 2),
@@ -560,7 +570,9 @@ class _Result extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.all(AppSpacing.xl),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.sm,

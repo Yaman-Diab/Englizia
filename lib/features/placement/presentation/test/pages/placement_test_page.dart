@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/motion/swap.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -86,8 +87,10 @@ class PlacementTestPage extends StatelessWidget {
                 _header(context, state),
                 if (state.stageSizes.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpacing.xl,
+                    padding: context.contentPadding(
+                      const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpacing.xl,
+                      ),
                     ),
                     child: StageBar(
                       sizes: state.stageSizes,
@@ -125,11 +128,13 @@ class PlacementTestPage extends StatelessWidget {
               ),
             ),
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.sm,
-              0,
-              AppSpacing.xl,
-              0,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.sm,
+                0,
+                AppSpacing.xl,
+                0,
+              ),
             ),
             child: Row(
               children: [
@@ -184,11 +189,13 @@ class PlacementTestPage extends StatelessWidget {
             ),
           ),
           footer: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              AppSpacing.sm,
-              AppSpacing.xl,
-              AppSpacing.md,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl,
+                AppSpacing.sm,
+                AppSpacing.xl,
+                AppSpacing.md,
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -259,7 +266,9 @@ class _StageEnd extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Padding(
-            padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.all(AppSpacing.xl),
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

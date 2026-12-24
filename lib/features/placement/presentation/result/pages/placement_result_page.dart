@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/features/placement/domain/entities/placement_result.dart';
@@ -254,11 +255,13 @@ class _PlacementResultPageState extends State<PlacementResultPage>
                 ),
               ),
               child: Padding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl,
-                  MediaQuery.paddingOf(context).top + _ladderTop,
-                  AppSpacing.xl,
-                  AppSpacing.xl,
+                padding: context.contentPadding(
+                  EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl,
+                    MediaQuery.paddingOf(context).top + _ladderTop,
+                    AppSpacing.xl,
+                    AppSpacing.xl,
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -352,11 +355,13 @@ class _PlacementResultPageState extends State<PlacementResultPage>
             Opacity(
               opacity: rest,
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl,
-                  AppSpacing.xxl,
-                  AppSpacing.xl,
-                  AppSpacing.xl,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl,
+                    AppSpacing.xxl,
+                    AppSpacing.xl,
+                    AppSpacing.xl,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -429,11 +434,13 @@ class _PlacementResultPageState extends State<PlacementResultPage>
         child: Opacity(
           opacity: rest,
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              AppSpacing.sm,
-              AppSpacing.xl,
-              AppSpacing.sm,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl,
+                AppSpacing.sm,
+                AppSpacing.xl,
+                AppSpacing.sm,
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -519,11 +526,13 @@ class _Loading extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              MediaQuery.paddingOf(context).top + _ladderTop,
-              AppSpacing.xl,
-              AppSpacing.xl,
+            padding: context.contentPadding(
+              EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl,
+                MediaQuery.paddingOf(context).top + _ladderTop,
+                AppSpacing.xl,
+                AppSpacing.xl,
+              ),
             ),
             child: Column(
               children: [
@@ -589,7 +598,9 @@ class _Offline extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Padding(
-                    padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+                    padding: context.contentPadding(
+                      const EdgeInsetsDirectional.all(AppSpacing.xl),
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -632,11 +643,13 @@ class _Offline extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              AppSpacing.sm,
-              AppSpacing.xl,
-              AppSpacing.md,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl,
+                AppSpacing.sm,
+                AppSpacing.xl,
+                AppSpacing.md,
+              ),
             ),
             child: AppButton(
               label: 'common_retry'.tr(),

@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/speech_bubble.dart';
 import 'package:flutter/material.dart';
 
@@ -121,11 +122,13 @@ class OnboardingQuestionScaffold extends StatelessWidget {
               onBack: onBack,
             ),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl,
-                AppSpacing.md,
-                AppSpacing.xl,
-                0,
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  0,
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -154,11 +157,13 @@ class OnboardingQuestionScaffold extends StatelessWidget {
             if (subtitle case final subtitle?)
               Padding(
                 // Aligned under the bubble, past the guide.
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl + mascotSize + _mascotGap,
-                  AppSpacing.sm + AppSpacing.xxs,
-                  AppSpacing.xl,
-                  0,
+                padding: context.contentPadding(
+                  EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl + mascotSize + _mascotGap,
+                    AppSpacing.sm + AppSpacing.xxs,
+                    AppSpacing.xl,
+                    0,
+                  ),
                 ),
                 child: Entrance(
                   motion: EntranceMotion.up,
@@ -176,11 +181,13 @@ class OnboardingQuestionScaffold extends StatelessWidget {
               ),
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl,
-                  subtitle == null ? AppSpacing.xl : AppSpacing.lg,
-                  AppSpacing.xl,
-                  AppSpacing.lg + AppSpacing.xs,
+                padding: context.contentPadding(
+                  EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl,
+                    subtitle == null ? AppSpacing.xl : AppSpacing.lg,
+                    AppSpacing.xl,
+                    AppSpacing.lg + AppSpacing.xs,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,11 +238,13 @@ class OnboardingQuestionScaffold extends StatelessWidget {
               motion: EntranceMotion.up,
               delay: QuestionEntrance.action,
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl,
-                  AppSpacing.xs,
-                  AppSpacing.xl,
-                  AppSpacing.md,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl,
+                    AppSpacing.xs,
+                    AppSpacing.xl,
+                    AppSpacing.md,
+                  ),
                 ),
                 child: _Resizing(
                   child:
@@ -351,9 +360,11 @@ class _TopBar extends StatelessWidget {
     return SizedBox(
       height: _height,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(
-          start: AppSpacing.sm,
-          end: AppSpacing.xl,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.only(
+            start: AppSpacing.sm,
+            end: AppSpacing.xl,
+          ),
         ),
         child: Row(
           children: [

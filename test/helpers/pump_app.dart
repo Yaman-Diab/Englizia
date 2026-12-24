@@ -13,6 +13,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 const defaultViewport = Size(375, 812);
 const narrowViewport = Size(320, 640);
 
+/// An iPad held upright, the shape of most tablets.
+const tabletViewport = Size(820, 1180);
+
 /// Call from `setUpAll` in any test that mounts `EasyLocalization`.
 Future<void> initLocalizationForTests() async {
   SharedPreferences.setMockInitialValues({});
@@ -47,19 +50,23 @@ Widget localizedTestRoot({required Locale locale, required Widget child}) =>
       child: child,
     );
 
-/// One layout under test: a supported locale, a phone width, a theme mode.
+/// One layout under test: a supported locale, a screen, a theme mode.
 typedef LayoutCase = ({Locale locale, Size size, ThemeMode themeMode});
 
 /// Registers [body] once per supported locale, phone width
-/// ([defaultViewport], [narrowViewport]) and theme mode, named
-/// "[description] (ar, 320dp, dark)" — the Definition of Done matrix.
+/// ([defaultViewport], [narrowViewport]) and theme mode, and on a tablet
+/// ([tabletViewport]) in light alone, named "[description] (ar, 320dp, dark)":
+/// the Definition of Done matrix.
 void testLayouts(
   String description,
   Future<void> Function(WidgetTester tester, LayoutCase layout) body,
 ) {
   for (final locale in AppLocales.supported) {
-    for (final size in [defaultViewport, narrowViewport]) {
-      for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+    for (final size in [defaultViewport, narrowViewport, tabletViewport]) {
+      for (final themeMode in [
+        ThemeMode.light,
+        if (size != tabletViewport) ThemeMode.dark,
+      ]) {
         testWidgets(
           '$description (${locale.languageCode}, '
           '${size.width.toInt()}dp, ${themeMode.name})',
@@ -93,7 +100,7 @@ extension PumpApp on WidgetTester {
         locale: locale,
         child: ScreenUtilInit(
           designSize: AppTheme.designSize,
-          minTextAdapt: true,
+          fontSizeResolver: AppTheme.fontSize,
           builder: (context, _) {
             final isArabic = context.locale.languageCode == 'ar';
             return MaterialApp(

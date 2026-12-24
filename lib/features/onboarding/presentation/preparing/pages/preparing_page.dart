@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/swap.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/onboarding/presentation/preparing/cubit/preparing_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/preparing/widgets/preparing_step_row.dart';
 import 'package:flutter/material.dart';
@@ -71,13 +72,15 @@ class _PreparingPageState extends State<PreparingPage> {
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.xl,
-                      compact
-                          ? AppSpacing.xxl
-                          : AppSpacing.xxxl + AppSpacing.lg,
-                      AppSpacing.xl,
-                      AppSpacing.xl,
+                    padding: context.contentPadding(
+                      EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.xl,
+                        compact
+                            ? AppSpacing.xxl
+                            : AppSpacing.xxxl + AppSpacing.lg,
+                        AppSpacing.xl,
+                        AppSpacing.xl,
+                      ),
                     ),
                     child: Column(
                       children: [
@@ -137,11 +140,13 @@ class _PreparingPageState extends State<PreparingPage> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xl,
-                    0,
-                    AppSpacing.xl,
-                    AppSpacing.xl,
+                  padding: context.contentPadding(
+                    const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.xl,
+                      0,
+                      AppSpacing.xl,
+                      AppSpacing.xl,
+                    ),
                   ),
                   // The button's place is kept from the start, so nothing
                   // moves when it appears.

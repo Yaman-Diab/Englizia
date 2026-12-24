@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/core/progress/kid_stars.dart';
 import 'package:flutter/material.dart';
@@ -255,9 +256,12 @@ class KidTopBar extends StatelessWidget {
     return SizedBox(
       height: _height,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(
-          start: AppSpacing.md,
-          end: AppSpacing.xs + AppSpacing.xxs,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.only(
+            start: AppSpacing.md,
+            end: AppSpacing.xs + AppSpacing.xxs,
+          ),
+          maxWidth: AppSizes.overviewMaxWidth,
         ),
         child: Row(
           children: [

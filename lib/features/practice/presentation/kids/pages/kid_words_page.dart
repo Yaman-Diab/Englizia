@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
@@ -7,6 +9,7 @@ import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -57,6 +60,10 @@ class _Words extends StatelessWidget {
   final VoidCallback onPlay;
 
   static const _cell = 86.0;
+  static const _phoneColumns = 3;
+
+  /// A tablet takes another column for each cell this wide.
+  static const _leastCell = 130.0;
 
   @override
   Widget build(BuildContext context) {
@@ -111,11 +118,14 @@ class _Words extends StatelessWidget {
     );
     if (empty) {
       return Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.xl - AppSpacing.xs,
-          AppSpacing.md,
-          AppSpacing.xl - AppSpacing.xs,
-          AppSpacing.xl,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.xl - AppSpacing.xs,
+            AppSpacing.md,
+            AppSpacing.xl - AppSpacing.xs,
+            AppSpacing.xl,
+          ),
+          maxWidth: AppSizes.overviewMaxWidth,
         ),
         child: Column(
           children: [
@@ -152,11 +162,14 @@ class _Words extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.md,
-            AppSpacing.xl - AppSpacing.xs,
-            0,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.xl - AppSpacing.xs,
+              0,
+            ),
+            maxWidth: AppSizes.overviewMaxWidth,
           ),
           sliver: SliverList.list(
             children: [
@@ -171,25 +184,34 @@ class _Words extends StatelessWidget {
           child: _LessonChips(bank: bank, lesson: state.lesson),
         ),
         SliverPadding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.lg,
-            AppSpacing.xl - AppSpacing.xs,
-            AppSpacing.xl - AppSpacing.xs,
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.lg,
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.xl - AppSpacing.xs,
+            ),
+            maxWidth: AppSizes.overviewMaxWidth,
           ),
-          sliver: SliverGrid.count(
-            crossAxisCount: 3,
-            mainAxisSpacing: AppSpacing.md + AppSpacing.xxs,
-            crossAxisSpacing: AppSpacing.md,
-            childAspectRatio: .78,
-            children: [
-              for (final word in state.shown)
-                _WordCell(
-                  word: word,
-                  size: _cell,
-                  hop: state.said == word.id ? state.sayings : 0,
-                ),
-            ],
+          sliver: SliverLayoutBuilder(
+            builder: (context, box) => SliverGrid.count(
+              crossAxisCount: math.max(
+                _phoneColumns,
+                (box.crossAxisExtent + AppSpacing.md) ~/
+                    (_leastCell + AppSpacing.md),
+              ),
+              mainAxisSpacing: AppSpacing.md + AppSpacing.xxs,
+              crossAxisSpacing: AppSpacing.md,
+              childAspectRatio: .78,
+              children: [
+                for (final word in state.shown)
+                  _WordCell(
+                    word: word,
+                    size: _cell,
+                    hop: state.said == word.id ? state.sayings : 0,
+                  ),
+              ],
+            ),
           ),
         ),
       ],
@@ -298,8 +320,11 @@ class _LessonChips extends StatelessWidget {
       height: _height + AppSpacing.xxs,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppSpacing.xl - AppSpacing.xs,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.xl - AppSpacing.xs,
+          ),
+          maxWidth: AppSizes.overviewMaxWidth,
         ),
         children: [
           chip(

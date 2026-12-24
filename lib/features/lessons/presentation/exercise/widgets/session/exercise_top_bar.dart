@@ -3,6 +3,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:flutter/material.dart';
 
@@ -36,9 +37,8 @@ class ExerciseTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsetsDirectional.only(
-        start: AppSpacing.md,
-        end: _endInset,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.only(start: AppSpacing.md, end: _endInset),
       ),
       child: Row(
         children: [

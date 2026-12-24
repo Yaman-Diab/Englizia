@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:flutter/material.dart';
 
 /// Kids mode's three tabs (requirements v3.0 §13.4, design "Kid Media").
@@ -40,64 +41,66 @@ class KidTabShell extends StatelessWidget {
           top: false,
           child: SizedBox(
             height: _height,
-            child: Row(
-              children: [
-                for (final tab in KidTab.values)
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: tab == current,
-                      label: _label(tab),
-                      excludeSemantics: true,
-                      child: InkWell(
-                        onTap: () => onSelect(tab),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AnimatedContainer(
-                              duration: AppMotion.resolve(
-                                context,
-                                AppMotion.quick,
-                              ),
-                              width: _pillWidth,
-                              height: _pillHeight,
-                              decoration: BoxDecoration(
-                                color: tab == current
-                                    ? colors.primary.surface
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(
-                                  _pillHeight / 2,
+            child: ContentWidth(
+              child: Row(
+                children: [
+                  for (final tab in KidTab.values)
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: tab == current,
+                        label: _label(tab),
+                        excludeSemantics: true,
+                        child: InkWell(
+                          onTap: () => onSelect(tab),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AnimatedContainer(
+                                duration: AppMotion.resolve(
+                                  context,
+                                  AppMotion.quick,
+                                ),
+                                width: _pillWidth,
+                                height: _pillHeight,
+                                decoration: BoxDecoration(
+                                  color: tab == current
+                                      ? colors.primary.surface
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(
+                                    _pillHeight / 2,
+                                  ),
+                                ),
+                                child: Icon(
+                                  _icon(tab),
+                                  size: AppSizes.iconLg,
+                                  color: tab == current
+                                      ? colors.primary.text
+                                      : colors.textSecondary,
                                 ),
                               ),
-                              child: Icon(
-                                _icon(tab),
-                                size: AppSizes.iconLg,
-                                color: tab == current
-                                    ? colors.primary.text
-                                    : colors.textSecondary,
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                _label(tab),
+                                style:
+                                    (tab == current
+                                            ? texts.bodyStrong
+                                            : texts.body)
+                                        .copyWith(
+                                          color: tab == current
+                                              ? colors.primary.text
+                                              : colors.textSecondary,
+                                          fontSize: 15,
+                                          height: 20 / 15,
+                                        ),
                               ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              _label(tab),
-                              style:
-                                  (tab == current
-                                          ? texts.bodyStrong
-                                          : texts.body)
-                                      .copyWith(
-                                        color: tab == current
-                                            ? colors.primary.text
-                                            : colors.textSecondary,
-                                        fontSize: 15,
-                                        height: 20 / 15,
-                                      ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/streak_flame.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/presentation/home/scene/home_scene.dart';
@@ -93,50 +94,52 @@ class TopBar extends StatelessWidget {
       ),
       child: SizedBox(
         height: StageMetrics.topBar,
-        child: Row(
-          children: [
-            const SizedBox(width: _edge),
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: !kids && title != null
-                    ? Semantics(
-                        sortKey: HomeReadOrder.capsule,
-                        child: _Capsule(
-                          title: contentText(title),
-                          onPressed: onTracks,
-                        ),
-                      )
-                    : null,
-              ),
-            ),
-            if (flame && emar)
-              Semantics(
-                sortKey: HomeReadOrder.search,
-                child: _PageSearch(onPressed: onPageSearch),
-              ),
-            if (flame) ...[
-              Semantics(
-                sortKey: HomeReadOrder.flame,
-                child: _Flame(
-                  streak: streak,
-                  freezes: freezes,
-                  maxFreezes: maxFreezes,
-                  atRisk: atRisk,
-                  wobble: wobble,
-                  overrides: overrides,
-                  onPressed: onStreak,
+        child: ContentWidth.overview(
+          child: Row(
+            children: [
+              const SizedBox(width: _edge),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: !kids && title != null
+                      ? Semantics(
+                          sortKey: HomeReadOrder.capsule,
+                          child: _Capsule(
+                            title: contentText(title),
+                            onPressed: onTracks,
+                          ),
+                        )
+                      : null,
                 ),
               ),
-              const SizedBox(width: _ringSpot),
+              if (flame && emar)
+                Semantics(
+                  sortKey: HomeReadOrder.search,
+                  child: _PageSearch(onPressed: onPageSearch),
+                ),
+              if (flame) ...[
+                Semantics(
+                  sortKey: HomeReadOrder.flame,
+                  child: _Flame(
+                    streak: streak,
+                    freezes: freezes,
+                    maxFreezes: maxFreezes,
+                    atRisk: atRisk,
+                    wobble: wobble,
+                    overrides: overrides,
+                    onPressed: onStreak,
+                  ),
+                ),
+                const SizedBox(width: _ringSpot),
+              ],
+              if (kids && !skeleton && stars != null)
+                Semantics(
+                  sortKey: HomeReadOrder.flame,
+                  child: _Stars(count: stars),
+                ),
+              const SizedBox(width: _edge),
             ],
-            if (kids && !skeleton && stars != null)
-              Semantics(
-                sortKey: HomeReadOrder.flame,
-                child: _Stars(count: stars),
-              ),
-            const SizedBox(width: _edge),
-          ],
+          ),
         ),
       ),
     );

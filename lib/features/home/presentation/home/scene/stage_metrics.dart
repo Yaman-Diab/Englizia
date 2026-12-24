@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:englizia/core/design_system/app_spacing.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
@@ -66,7 +68,11 @@ final class StageMetrics {
       (1 - progress) * (topBar + topSlot - collapse + pull) + progress * 14;
 
   /// From the layout's left: the ring's start in right-to-left.
-  double get ringLeft => 20;
+  double get ringLeft => side + 20;
+
+  /// The margin of the header's column on a tablet; the sea fills it.
+  double get side =>
+      ContentWidth.marginIn(width, maxWidth: AppSizes.overviewMaxWidth);
 
   Offset get ringCenter =>
       Offset(ringLeft + 48 * ringScale, ringTop + 48 * ringScale);
@@ -79,7 +85,7 @@ final class StageMetrics {
 
   /// The back-to-lesson button's centre, at the bottom of the end side.
   Offset get backButtonCentre =>
-      Offset(18 + (kids ? 32 : 28), height - 20 - (kids ? 32 : 28));
+      Offset(side + 18 + (kids ? 32 : 28), height - 20 - (kids ? 32 : 28));
 
   StageMetrics copyWith({
     double? width,

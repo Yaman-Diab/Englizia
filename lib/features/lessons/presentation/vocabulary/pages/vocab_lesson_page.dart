@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/design_system/widgets/letter_panel.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -112,11 +113,13 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
               _Review(onSay: _cubit.sayWordAt)
             else
               SingleChildScrollView(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.sm,
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.xl - AppSpacing.xs,
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl - AppSpacing.xs,
+                    AppSpacing.sm,
+                    AppSpacing.xl - AppSpacing.xs,
+                    AppSpacing.xl - AppSpacing.xs,
+                  ),
                 ),
                 child: VocabDeck(
                   index: loaded.index,
@@ -129,20 +132,29 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
                 ),
               ),
             PositionedDirectional(
-              start: AppSpacing.xl - AppSpacing.xs,
-              end: AppSpacing.xl - AppSpacing.xs,
+              start: 0,
+              end: 0,
               bottom: AppSpacing.sm,
-              child: _Notices(onShowWords: _showWords),
+              child: Padding(
+                padding: context.contentPadding(
+                  const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.xl - AppSpacing.xs,
+                  ),
+                ),
+                child: _Notices(onShowWords: _showWords),
+              ),
             ),
           ],
         ),
       ),
       Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.xl - AppSpacing.xs,
-          AppSpacing.md,
-          AppSpacing.xl - AppSpacing.xs,
-          AppSpacing.md,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.xl - AppSpacing.xs,
+            AppSpacing.md,
+            AppSpacing.xl - AppSpacing.xs,
+            AppSpacing.md,
+          ),
         ),
         child: loaded.review
             ? Column(
@@ -197,9 +209,11 @@ class _TopBar extends StatelessWidget {
     return SizedBox(
       height: _height,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(
-          start: AppSpacing.md,
-          end: AppSpacing.xl - AppSpacing.xs,
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.only(
+            start: AppSpacing.md,
+            end: AppSpacing.xl - AppSpacing.xs,
+          ),
         ),
         child: Row(
           children: [
@@ -416,11 +430,13 @@ class _Review extends StatelessWidget {
       builder: (context, state) => CustomScrollView(
         slivers: [
           SliverPadding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.md,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.xl - AppSpacing.xs,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.xl - AppSpacing.xs,
+              ),
             ),
             sliver: SliverList.list(
               children: [

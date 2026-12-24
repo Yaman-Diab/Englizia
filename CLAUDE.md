@@ -54,6 +54,7 @@ Dependency direction: `presentation → domain ← data`.
 - Lessons can be downloaded, video included (owner, 2026-11-18; ADR 22, overrides S §21): sealed in the app's own folder through `MediaVault`, never a file another app can use, open for the days the panel sets (`videoDownloadDays`).
 - An account signed in with no track joined goes through onboarding's steps, without "save progress" (owner, 2026-11-29; ADR 23). «تابع عبر Google» there never sends a learner back through the steps.
 - An update is asked for by the version policy alone (owner, 2026-11-29; ADR 24): the reminder on home and the update screen, from `system/config`; no lesson says what it hides from an older version.
+- The app is always upright, on tablets too (owner, 2026-12-24; ADR 28); a tablet gets a column (`ContentWidth`, `context.contentPadding`), never a stretched phone.
 - Guest mode is back (owner, 2026-10-27; ADR 10, overrides S §4.3): «لاحقًا» on "save progress" creates a **server-side guest account** tied to the phone; a full account later must upgrade it. Onboarding answers travel on `OnboardingPath` and are sent with the account.
 
 ---
@@ -88,7 +89,7 @@ Dependency direction: `presentation → domain ← data`.
 - [ ] `flutter analyze --fatal-infos` clean, `flutter test` green (incl. localization + architecture tests).
 - [ ] New/changed strings exist in **both** translation files; plurals use `.plural()`.
 - [ ] Data layer + Cubit of the change are tested; risky code (interceptors, parsing, guards) has tests.
-- [ ] Checked at **320dp** width, **Arabic (RTL) + English**, **light + dark**.
+- [ ] Checked at **320dp** width and on a tablet, **Arabic (RTL) + English**, **light + dark**.
 - [ ] Docs touched by the change are updated **in the same commit** — as current state, not history.
 - [ ] No `print`, no secrets, no real personal data, no environment edits in source.
 - [ ] `docs/STATUS.md` updated: the feature's status/data row, and every skipped, stubbed or temporary item logged under Deferred with a reason and revisit trigger.

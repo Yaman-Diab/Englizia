@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/presentation/review/cubit/review_cubit.dart';
 import 'package:flutter/material.dart';
@@ -114,11 +115,14 @@ class _KidReviewPageState extends State<KidReviewPage>
         SliverFillRemaining(
           hasScrollBody: false,
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.xs,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.xl - AppSpacing.xs,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.xs,
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.xl - AppSpacing.xs,
+              ),
+              maxWidth: AppSizes.overviewMaxWidth,
             ),
             child: Column(
               children: [
@@ -247,11 +251,14 @@ class _Done extends StatelessWidget {
     const guide = Mascot(expression: MascotExpression.happy, size: _guide);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.xl - AppSpacing.xs,
-        AppSpacing.xxxl + AppSpacing.lg,
-        AppSpacing.xl - AppSpacing.xs,
-        AppSpacing.xl - AppSpacing.xs,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.xl - AppSpacing.xs,
+          AppSpacing.xxxl + AppSpacing.lg,
+          AppSpacing.xl - AppSpacing.xs,
+          AppSpacing.xl - AppSpacing.xs,
+        ),
+        maxWidth: AppSizes.overviewMaxWidth,
       ),
       child: Column(
         children: [

@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/listening_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
@@ -197,11 +198,14 @@ class KidStoryScreen extends StatelessWidget {
     final story = state.story;
     final turnedFrom = story.turnedFrom;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.xl - AppSpacing.xs,
-        AppSpacing.xs,
-        AppSpacing.xl - AppSpacing.xs,
-        AppSpacing.md,
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.xl - AppSpacing.xs,
+          AppSpacing.xs,
+          AppSpacing.xl - AppSpacing.xs,
+          AppSpacing.md,
+        ),
+        maxWidth: AppSizes.overviewMaxWidth,
       ),
       child: Column(
         children: [
@@ -558,11 +562,14 @@ class KidSongScreen extends StatelessWidget {
         SliverFillRemaining(
           hasScrollBody: false,
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.xs,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.lg,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.xs,
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.lg,
+              ),
+              maxWidth: AppSizes.overviewMaxWidth,
             ),
             child: Column(
               children: [
@@ -845,11 +852,14 @@ class KidDialogueScreen extends StatelessWidget {
         SliverFillRemaining(
           hasScrollBody: false,
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              0,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.lg,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl - AppSpacing.xs,
+                0,
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.lg,
+              ),
+              maxWidth: AppSizes.overviewMaxWidth,
             ),
             child: Column(
               children: [
@@ -1185,11 +1195,14 @@ class KidSpeakScreen extends StatelessWidget {
         SliverFillRemaining(
           hasScrollBody: false,
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.xs,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.xl - AppSpacing.xs,
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.xs,
+                AppSpacing.xl - AppSpacing.xs,
+                AppSpacing.xl - AppSpacing.xs,
+              ),
+              maxWidth: AppSizes.overviewMaxWidth,
             ),
             child: Column(
               children: [

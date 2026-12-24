@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/features/notifications/presentation/prompt/cubit/notification_prompt_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/reminder/widgets/reminder_time_sheet.dart';
@@ -85,8 +86,12 @@ class _NotificationPromptPageState extends State<NotificationPromptPage> {
                   SizedBox(
                     height: widget.kids ? 72 : 56,
                     child: Padding(
-                      padding: EdgeInsetsDirectional.symmetric(
-                        horizontal: widget.kids ? AppSpacing.md : AppSpacing.sm,
+                      padding: context.contentPadding(
+                        EdgeInsetsDirectional.symmetric(
+                          horizontal: widget.kids
+                              ? AppSpacing.md
+                              : AppSpacing.sm,
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -122,8 +127,10 @@ class _NotificationPromptPageState extends State<NotificationPromptPage> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) => SingleChildScrollView(
-                        padding: EdgeInsetsDirectional.symmetric(
-                          horizontal: widget.kids ? 20 : AppSpacing.xl,
+                        padding: context.contentPadding(
+                          EdgeInsetsDirectional.symmetric(
+                            horizontal: widget.kids ? 20 : AppSpacing.xl,
+                          ),
                         ),
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
