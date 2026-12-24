@@ -1,4 +1,5 @@
 import 'package:englizia/core/design_system/mascot/mascot.dart';
+import 'package:englizia/core/design_system/mascot/mascot_limbs.dart';
 import 'package:englizia/core/design_system/mascot/mascot_motion.dart';
 import 'package:englizia/core/design_system/mascot/mascot_painter.dart';
 import 'package:englizia/core/design_system/mascot/mascot_palette.dart';
@@ -40,7 +41,7 @@ void main() {
 
     test('waves only when asked', () {
       final peak = at(AppMotion.characterWave, .11);
-      expect(MascotFrame.at(peak, waving: true).waveAngle, closeTo(-22, 1e-6));
+      expect(MascotFrame.at(peak, waving: true).waveAngle, closeTo(-12, 1e-6));
       expect(MascotFrame.at(peak, waving: false).waveAngle, 0);
       final rest = at(AppMotion.characterWave, .8);
       expect(MascotFrame.at(rest, waving: true).waveAngle, 0);
@@ -51,10 +52,10 @@ void main() {
       final peak = at(AppMotion.characterWave, .11);
       expect(
         MascotFrame.at(peak, waving: true, waveOnce: true).waveAngle,
-        closeTo(-22, 1e-6),
+        closeTo(-12, 1e-6),
       );
       final again = AppMotion.characterWave + peak;
-      expect(MascotFrame.at(again, waving: true).waveAngle, closeTo(-22, 1e-6));
+      expect(MascotFrame.at(again, waving: true).waveAngle, closeTo(-12, 1e-6));
       final once = MascotFrame.at(again, waving: true, waveOnce: true);
       expect(once.waveAngle, 0);
       expect(once.waveMarks, 0);
@@ -133,13 +134,13 @@ void main() {
     test('the arms follow the motion, even past the target', () {
       final mid = MascotPose.blend(from, to, motion: .5, progress: .5);
       expect(
-        mid.leftArm.end,
-        Offset.lerp(from.leftArm.end, to.leftArm.end, .5),
+        mid.leftArm.hand,
+        Offset.lerp(from.leftArm.hand, to.leftArm.hand, .5),
       );
       final over = MascotPose.blend(from, to, motion: 1.1, progress: .9);
       expect(
-        over.leftArm.end,
-        Offset.lerp(from.leftArm.end, to.leftArm.end, 1.1),
+        over.leftArm.hand,
+        Offset.lerp(from.leftArm.hand, to.leftArm.hand, 1.1),
       );
     });
 
@@ -187,7 +188,7 @@ void main() {
   test('confident gives a thumbs-up with the other hand on the hip', () {
     final pose = MascotExpression.confident.pose;
     expect(pose.rightHand, MascotHand.thumbsUp);
-    expect(pose.leftArm.hand, isNot(pose.leftArm.end));
+    expect(pose.leftArm.elbow.dx, lessThan(pose.leftArm.hand.dx));
     expect(pose.mouth, MascotMouth.proud);
     expect(pose.glint, isTrue);
   });
@@ -201,6 +202,68 @@ void main() {
       expect(expression.pose.mouth, MascotMouth.soft);
     }
     expect(MascotExpression.farewell.pose.rightHand, MascotHand.wave);
+  });
+
+  group('arms and hands', () {
+    Rect boundsOf(List<Path> parts) => parts
+        .map((part) => part.getBounds())
+        .reduce((all, part) => all.expandToInclude(part));
+
+    test('an arm goes from its shoulder to its wrist, slimmer there', () {
+      const arm = MascotArm(Offset(0, 0), Offset(0, -20), Offset(0, -40));
+      final outline = MascotLimbs.arm(arm).first;
+      expect(outline.contains(const Offset(7, -1)), isTrue);
+      expect(outline.contains(const Offset(7, -39)), isFalse);
+      expect(outline.contains(const Offset(5, -39)), isTrue);
+    });
+
+    test('the thumb is on the upper side, or in front of a hanging arm', () {
+      const up = MascotArm(Offset(126, 112), Offset(144, 98), Offset(150, 76));
+      expect(MascotLimbs.mirrored(up, MascotHand.open), isTrue);
+      final left = MascotExpression.happy.pose.leftArm;
+      expect(MascotLimbs.mirrored(left, MascotHand.open), isFalse);
+      expect(
+        MascotLimbs.mirrored(MascotPose.restRight, MascotHand.rest),
+        isFalse,
+      );
+      expect(
+        MascotLimbs.mirrored(MascotPose.restLeft, MascotHand.rest),
+        isTrue,
+      );
+    });
+
+    test('a hand follows its arm, but a thumbs-up stays upright', () {
+      const out = MascotArm(Offset.zero, Offset(10, 0), Offset(20, 0));
+      expect(MascotLimbs.angle(out, MascotHand.palm), closeTo(90, 1e-6));
+      expect(MascotLimbs.angle(out, MascotHand.thumbsUp), 0);
+    });
+
+    test('every hand is small beside the body', () {
+      for (final hand in MascotHand.values) {
+        final size = boundsOf(MascotLimbs.hand(hand));
+        expect(size.width, lessThan(25), reason: hand.name);
+        expect(size.height, lessThan(28), reason: hand.name);
+      }
+    });
+
+    test('peeking leaves one eye clear, covering hides both', () {
+      const eyes = [Offset(76, 80), Offset(104, 80)];
+      List<bool> covered(MascotPose pose) => [
+        for (final (i, arm) in [pose.leftArm, pose.rightArm].indexed)
+          boundsOf(
+            MascotLimbs.hand(MascotHand.cover),
+          ).shift(arm.hand).contains(eyes[i]),
+      ];
+      expect(covered(MascotExpression.cover.pose), [true, true]);
+      expect(covered(MascotExpression.peek.pose), [false, true]);
+    });
+
+    test('an arm on its way changes layer once', () {
+      final rest = MascotExpression.calm.pose.leftArm;
+      final cover = MascotExpression.cover.pose.leftArm;
+      expect(MascotArm.lerp(rest, cover, .4).inFront, isFalse);
+      expect(MascotArm.lerp(rest, cover, .6).inFront, isTrue);
+    });
   });
 
   test('the silhouette is one flat color with no shadow', () {
@@ -228,7 +291,7 @@ void main() {
       frame: ValueNotifier(MascotFrame.still),
     );
     expect(painter.pose.rightHand, MascotHand.fist);
-    expect(painter.pose.rightArm.end, const Offset(146, 102));
+    expect(painter.pose.rightArm.hand, const Offset(146, 102));
   });
 
   test('the head framing drops arms, tilt and effects', () {
@@ -315,14 +378,14 @@ void main() {
     await tester.pumpLocalized(mascot(MascotExpression.happy));
     await tester.pump(AppMotion.characterPose ~/ 2);
 
-    final happy = MascotExpression.happy.pose.leftArm.end;
-    final welcome = MascotExpression.welcome.pose.leftArm.end;
-    final shown = painterOf(tester).pose.leftArm.end;
+    final happy = MascotExpression.happy.pose.leftArm.hand;
+    final welcome = MascotExpression.welcome.pose.leftArm.hand;
+    final shown = painterOf(tester).pose.leftArm.hand;
     expect(shown, isNot(happy));
     expect(shown, isNot(welcome));
 
     await tester.pump(AppMotion.characterPose);
-    expect(painterOf(tester).pose.leftArm.end, happy);
+    expect(painterOf(tester).pose.leftArm.hand, happy);
     expect(painterOf(tester).blink, 0);
     expect(painterOf(tester).stretch, 0);
   });
@@ -386,8 +449,8 @@ void main() {
     await tester.pumpLocalized(mascot(MascotExpression.welcome));
     await tester.pumpLocalized(mascot(MascotExpression.happy));
     expect(
-      painterOf(tester).pose.leftArm.end,
-      MascotExpression.happy.pose.leftArm.end,
+      painterOf(tester).pose.leftArm.hand,
+      MascotExpression.happy.pose.leftArm.hand,
     );
   });
 

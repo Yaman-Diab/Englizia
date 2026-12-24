@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:englizia/core/design_system/app_text_styles.dart';
 import 'package:englizia/core/design_system/mascot/mascot_expression.dart';
+import 'package:englizia/core/design_system/mascot/mascot_limbs.dart';
 import 'package:englizia/core/design_system/mascot/mascot_motion.dart';
 import 'package:englizia/core/design_system/mascot/mascot_palette.dart';
 import 'package:englizia/core/design_system/mascot/mascot_pose.dart';
@@ -10,7 +11,7 @@ import 'package:flutter/widgets.dart';
 
 /// Paints the guide in the 180×180 space of the approved drawing, scaled to
 /// the canvas. Shapes, coordinates and layer order follow Claude Design
-/// `Guide.dc.html`; [frame] adds the idle motion and triggers repaints.
+/// `Guide.dc.html`, but for the arms ([MascotLimbs], ADR 8); [frame] adds the idle motion and triggers repaints.
 /// [blink] and [stretch] come from an expression change in progress.
 class MascotPainter extends CustomPainter {
   MascotPainter({
@@ -42,7 +43,6 @@ class MascotPainter extends CustomPainter {
 
   static const viewBox = 180.0;
   static const _rimWidth = 2.5;
-  static const _armWidth = 14.0;
   static const _feetPivot = Offset(90, 166);
 
   /// The head framing crops to this square of the drawing (design value).
@@ -59,8 +59,8 @@ class MascotPainter extends CustomPainter {
         tilt: 0,
         leftArm: MascotPose.restLeft,
         rightArm: MascotPose.restRight,
-        leftHand: MascotHand.none,
-        rightHand: MascotHand.none,
+        leftHand: MascotHand.rest,
+        rightHand: MascotHand.rest,
         sparkles: false,
         glint: false,
         phone: false,
@@ -68,7 +68,11 @@ class MascotPainter extends CustomPainter {
     }
     if (prop == MascotProp.key) {
       return pose.copyWith(
-        rightArm: const MascotArm(Offset(126, 114), Offset(146, 102)),
+        rightArm: const MascotArm(
+          Offset(126, 114),
+          Offset(140, 114),
+          Offset(146, 102),
+        ),
         rightHand: MascotHand.fist,
       );
     }
@@ -116,7 +120,8 @@ class MascotPainter extends CustomPainter {
       if (tuft) _fill(canvas, _bubblePath, rim, rim: true);
       _fill(canvas, _bodyPath, rim, rim: true);
       _fill(canvas, _tailPath, rim, rim: true);
-      _arms(canvas, f, rim: rim);
+      _arms(canvas, f, inFront: false, rim: rim);
+      _arms(canvas, f, inFront: true, rim: rim);
     }
 
     _feet(canvas, palette.feet);
@@ -124,6 +129,7 @@ class MascotPainter extends CustomPainter {
       _fill(canvas, _bubblePath, palette.body);
       _bubbleContent(canvas, f);
     }
+    _arms(canvas, f, inFront: false);
     _fill(canvas, _bodyPath, palette.body);
     _fill(canvas, _oval(90, 134, 28, 20), palette.belly);
     _fill(canvas, _tailPath, palette.scarfDeep);
@@ -150,7 +156,7 @@ class MascotPainter extends CustomPainter {
     }
     if (prop == MascotProp.beanie) _beanie(canvas, rim);
     if (prop == MascotProp.gradCap) _gradCap(canvas, rim);
-    _arms(canvas, f);
+    _arms(canvas, f, inFront: true);
     if (pose.phone) _phone(canvas);
     if (pose.sparkles && !palette.isSilhouette) {
       for (final (i, (x, y, s)) in const [
@@ -172,140 +178,73 @@ class MascotPainter extends CustomPainter {
     _fill(canvas, _oval(106, 160, 14, 7), color, rim: rim);
   }
 
-  /// Left arm, then the right arm rotated by the wave around its shoulder.
-  /// With [rim] set, draws the thicker light rim behind the arms.
-  void _arms(Canvas canvas, MascotFrame f, {Color? rim}) {
-    _arm(canvas, pose.leftArm, pose.leftHand, pose.leftSplit, rim);
-    if (rim == null && pose.leftHand == MascotHand.fist) {
-      _fistCrease(canvas, pose.leftArm.end);
+  /// The arms behind the body, or those [inFront] of it; the right one turns
+  /// with the wave around its shoulder. With [rim] set, draws the thicker
+  /// light rim behind them.
+  void _arms(
+    Canvas canvas,
+    MascotFrame f, {
+    required bool inFront,
+    Color? rim,
+  }) {
+    if (pose.leftArm.inFront == inFront) {
+      _arm(canvas, pose.leftArm, pose.leftHand, rim);
     }
-
+    final arm = pose.rightArm;
+    if (arm.inFront != inFront) return;
     canvas.save();
     final angle = f.waveAngle + f.swing;
-    if (angle != 0) _rotate(canvas, angle, pose.rightArm.shoulder);
-    _arm(canvas, pose.rightArm, pose.rightHand, pose.rightSplit, rim);
+    if (angle != 0) _rotate(canvas, angle, arm.shoulder);
+    _arm(canvas, arm, pose.rightHand, rim);
+    if (rim == null) _besideHand(canvas, f, arm.hand);
+    canvas.restore();
+  }
+
+  void _arm(Canvas canvas, MascotArm arm, MascotHand hand, Color? rim) {
+    final color = rim ?? palette.arm;
+    for (final part in MascotLimbs.arm(arm)) {
+      _fill(canvas, part, color, rim: rim != null);
+    }
+    canvas
+      ..save()
+      ..translate(arm.hand.dx, arm.hand.dy)
+      ..rotate(MascotLimbs.angle(arm, hand) * math.pi / 180)
+      ..scale(MascotLimbs.mirrored(arm, hand) ? -1 : 1, 1);
+    for (final part in MascotLimbs.hand(hand)) {
+      _fill(canvas, part, color, rim: rim != null);
+    }
     if (rim == null) {
-      if (pose.rightHand == MascotHand.fist) {
-        _fistCrease(canvas, pose.rightArm.end);
-      }
-      if (pose.glint && !palette.isSilhouette) {
-        final Offset(:dx, :dy) = pose.rightArm.hand;
-        _fill(
-          canvas,
-          _sparkle(dx + 15, dy - 30, 6 * _twinkle(f, 0)),
-          palette.spark,
-        );
-      }
-      if (pose.rightHand == MascotHand.wave &&
-          f.waveMarks > 0 &&
-          !palette.isSilhouette) {
-        _stroke(
-          canvas,
-          Path()
-            ..moveTo(163, 61)
-            ..quadraticBezierTo(169, 70, 167, 80)
-            ..moveTo(155, 54)
-            ..quadraticBezierTo(163, 55, 169, 61),
-          3.4,
-          palette.spark.withValues(alpha: f.waveMarks),
-        );
-      }
-      if (prop == MascotProp.key) _key(canvas, pose.rightArm.hand);
+      _stroke(canvas, MascotLimbs.creases(hand), 1.8, palette.feet);
     }
     canvas.restore();
   }
 
-  void _arm(
-    Canvas canvas,
-    MascotArm arm,
-    MascotHand hand,
-    double split,
-    Color? rim,
-  ) {
-    final stroke = Paint()
-      ..color = rim ?? palette.arm
-      ..strokeWidth = _armWidth + (rim == null ? 0 : _rimWidth * 2)
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(arm.shoulder, arm.end, stroke);
-    // A bent arm (hand on the hip); a covering hand already hides the joint.
-    if (arm.hand != arm.end && hand != MascotHand.cover) {
-      canvas.drawLine(arm.end, arm.hand, stroke);
+  /// What goes with the right hand: a "ting", the wave's marks, the key.
+  void _besideHand(Canvas canvas, MascotFrame f, Offset hand) {
+    if (pose.glint && !palette.isSilhouette) {
+      _fill(
+        canvas,
+        _sparkle(hand.dx + 17, hand.dy - 30, 6 * _twinkle(f, 0)),
+        palette.spark,
+      );
     }
-    final color = rim ?? palette.arm;
-    final isRim = rim != null;
-    final Offset(:dx, :dy) = arm.hand;
-    switch (hand) {
-      case MascotHand.none:
-        break;
-      case MascotHand.fist:
-        _fill(canvas, _oval(dx, dy, 11, 11), color, rim: isRim);
-      case MascotHand.palm:
-        _fill(canvas, _oval(dx, dy, 11, 7), color, rim: isRim);
-      case MascotHand.cup:
-        _fill(canvas, _oval(dx, dy, 8, 11), color, rim: isRim);
-      case MascotHand.wave || MascotHand.ball:
-        _fill(canvas, _oval(dx, dy, 10, 10), color, rim: isRim);
-      case MascotHand.cover:
-        _coveringHand(canvas, dx, dy, split, color, isRim);
-      case MascotHand.thumbsUp:
-        _fill(canvas, _oval(dx, dy, 11, 11), color, rim: isRim);
-        _fill(
-          canvas,
-          Path()..addRRect(
-            RRect.fromLTRBR(
-              dx - 5,
-              dy - 21,
-              dx + 4,
-              dy - 4,
-              const Radius.circular(4.5),
-            ),
-          ),
-          color,
-          rim: isRim,
-        );
+    if (pose.rightHand == MascotHand.wave &&
+        f.waveMarks > 0 &&
+        !palette.isSilhouette) {
+      _stroke(
+        canvas,
+        (Path()
+              ..moveTo(18, -22)
+              ..quadraticBezierTo(24, -13, 22, -3)
+              ..moveTo(9, -29)
+              ..quadraticBezierTo(17, -28, 24, -22))
+            .shift(hand),
+        3.4,
+        palette.spark.withValues(alpha: f.waveMarks),
+      );
     }
+    if (prop == MascotProp.key) _key(canvas, hand);
   }
-
-  void _coveringHand(
-    Canvas canvas,
-    double x,
-    double y,
-    double split,
-    Color color,
-    bool rim,
-  ) {
-    const rx = 13.0, ry = 12.0;
-    if (split < .02) {
-      _fill(canvas, _oval(x, y, rx, ry), color, rim: rim);
-      if (!rim) {
-        _stroke(
-          canvas,
-          Path()
-            ..moveTo(x - 4.5, y - ry + 2)
-            ..lineTo(x - 4.5, y - ry + 8)
-            ..moveTo(x + 4.5, y - ry + 2)
-            ..lineTo(x + 4.5, y - ry + 8),
-          2.2,
-          palette.feet,
-        );
-      }
-      return;
-    }
-    final gap = 6 * split;
-    final half = (rx + 2 * split - gap) / 2;
-    final offset = gap + half;
-    _fill(canvas, _oval(x - offset, y, half, ry), color, rim: rim);
-    _fill(canvas, _oval(x + offset, y, half, ry), color, rim: rim);
-  }
-
-  void _fistCrease(Canvas canvas, Offset at) => _stroke(
-    canvas,
-    Path()
-      ..moveTo(at.dx - 5, at.dy - 1)
-      ..quadraticBezierTo(at.dx, at.dy - 5, at.dx + 5, at.dy - 1),
-    2.4,
-    palette.feet,
-  );
 
   void _eye(Canvas canvas, double x, MascotFrame f) {
     const y = 80.0;
