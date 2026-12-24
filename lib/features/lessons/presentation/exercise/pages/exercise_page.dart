@@ -127,6 +127,7 @@ class ExercisePage extends StatelessWidget {
                     hasHint: state.question?.hint != null,
                     hintOpen: state.hintOpen,
                     hintUsed: state.hintUsed,
+                    cheering: state.cheering,
                     onExit: () => _askToLeave(context),
                     onHint: context.read<ExerciseCubit>().toggleHint,
                   ),

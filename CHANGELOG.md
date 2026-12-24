@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Changed
+- A lesson's progress bar cheers you on: from three right answers in a row it turns green, and the guide looks out from its end over «أنت رائع!» and moves along with it. A wrong answer takes it back to normal.
+- Pressing «تحقق» twice at the same moment keeps one answer, not two.
 - Filling blanks and spelling: a word or a letter you put down moves to another empty place in two taps, one on it and one on the place; in spelling, a tap on an empty place chooses it for the next letter.
 - «اكتب الفعل بالشكل الصحيح» takes no more letters than the question's longest right answer, its short forms written out included.
 - On a tablet every screen is a column in the middle with text the size of a large phone's, instead of a phone's screen stretched with text twice its size: questions stand in the middle, sheets and messages keep to the column, and a child's lessons and words take another column.
