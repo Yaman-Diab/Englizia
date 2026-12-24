@@ -4,39 +4,42 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
+import 'package:englizia/features/lessons/presentation/exercise/cubit/exercise_cubit.dart';
 import 'package:flutter/material.dart';
 
-/// The questions' progress. While [cheering] the filled part turns to the
-/// color of a right answer, the guide looks out from behind its end and moves
-/// along with it, and a word of praise stands under the bar. All of it is drawn
-/// in the top bar's own empty room, so nothing moves to make place for it.
+/// The questions' progress. With a [run] of right answers the filled part turns
+/// to the color of a right answer, the guide looks out from behind its end and
+/// moves along with it, and how many are right in a row stands under the bar
+/// with a word of praise. All of it is drawn in the top bar's own empty room,
+/// so nothing moves to make place for it.
 // ASSUMPTION(design): not in the approved exercise screens; the colors, the
-// guide and the text style are the identity's own.
+// guide and the text styles are the identity's own.
 class CheeringProgressBar extends StatelessWidget {
   const CheeringProgressBar({
     required this.position,
     required this.total,
-    required this.cheering,
+    required this.run,
+    required this.checked,
     super.key,
   });
 
   final int position;
   final int total;
-  final bool cheering;
 
-  /// As tall as the top bar's room over the bar.
-  static const _guide = 25.0;
+  /// Right answers in a row, or null while there are too few to say.
+  final int? run;
 
-  /// Its shoulders just behind the bar, its whole face over it.
-  static const _behind = LessonProgressBar.height - 1;
+  /// The question on the screen has its verdict.
+  final bool checked;
 
-  static const _praiseGap = 3.0;
-  static const _praiseHeight = 20.0;
+  static const _wordsGap = 3.0;
+  static const _wordsHeight = 20.0;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final run = this.run;
     return LayoutBuilder(
       builder: (context, box) {
         final tip = LessonProgressBar.tip(box.maxWidth, position, total);
@@ -46,56 +49,43 @@ class CheeringProgressBar extends StatelessWidget {
             AnimatedPositionedDirectional(
               duration: AppMotion.resolve(context, LessonProgressBar.stretch),
               curve: LessonProgressBar.stretchCurve,
-              start: (tip - _guide / 2).clamp(
+              start: (tip - _Guide.width / 2).clamp(
                 0,
-                math.max(0, box.maxWidth - _guide),
+                math.max(0, box.maxWidth - _Guide.width),
               ),
-              bottom: _behind,
-              width: _guide,
-              height: _guide,
-              child: ClipRect(
-                child: _Shown(
-                  visible: cheering,
-                  from: const Offset(0, 1),
-                  child: const ExcludeSemantics(
-                    child: Mascot(
-                      expression: MascotExpression.happy,
-                      framing: MascotFraming.head,
-                      size: _guide,
-                      animate: false,
-                    ),
-                  ),
-                ),
-              ),
+              bottom: _Guide.behind,
+              width: _Guide.width,
+              height: _Guide.height,
+              child: _Guide(run: run, checked: checked),
             ),
             LessonProgressBar(
               position: position,
               total: total,
-              color: cheering ? colors.success.fill : null,
+              color: run != null ? context.colors.success.fill : null,
             ),
             PositionedDirectional(
               start: 0,
               end: 0,
-              top: LessonProgressBar.height + _praiseGap,
-              height: _praiseHeight,
-              child: _Shown(
-                visible: cheering,
-                from: const Offset(0, -.3),
-                fades: true,
-                // Never taller than its room, whatever the phone's text size.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      'lesson_cheer'.tr(),
-                      maxLines: 1,
-                      style: context.texts.captionStrong.copyWith(
-                        color: colors.success.text,
-                      ),
-                    ),
+              top: LessonProgressBar.height + _wordsGap,
+              height: _wordsHeight,
+              child: AnimatedSwitcher(
+                duration: AppMotion.resolve(context, AppMotion.slow),
+                reverseDuration: AppMotion.resolve(context, AppMotion.quick),
+                // After the words before have gone: never one over the other.
+                switchInCurve: const Interval(.35, 1, curve: AppMotion.out),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, .3),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
                   ),
                 ),
+                child: run == null
+                    ? const SizedBox.shrink()
+                    : _Words(key: ValueKey(run), run: run),
               ),
             ),
           ],
@@ -105,34 +95,113 @@ class CheeringProgressBar extends StatelessWidget {
   }
 }
 
-/// [child] sliding in [from] a share of its size away, and back out the same
-/// way; out of the tree while it isn't [visible].
-class _Shown extends StatelessWidget {
-  const _Shown({
-    required this.visible,
-    required this.from,
-    required this.child,
-    this.fades = false,
-  });
+/// «5 على التوالي · مذهل!»: what is happening, then a word for it that changes
+/// with each answer.
+class _Words extends StatelessWidget {
+  const _Words({required this.run, super.key});
 
-  final bool visible;
-  final Offset from;
-  final bool fades;
-  final Widget child;
+  final int run;
+
+  static String _praise(int run) =>
+      switch ((run - ExerciseState.cheerFrom) % 5) {
+        0 => 'lesson_cheer_1'.tr(),
+        1 => 'lesson_cheer_2'.tr(),
+        2 => 'lesson_cheer_3'.tr(),
+        3 => 'lesson_cheer_4'.tr(),
+        _ => 'lesson_cheer_5'.tr(),
+      };
 
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: AppMotion.resolve(context, AppMotion.slow),
-    reverseDuration: AppMotion.resolve(context, AppMotion.fast),
-    switchInCurve: AppMotion.smoothOut,
-    switchOutCurve: AppMotion.easeIn,
-    transitionBuilder: (child, animation) {
-      final slide = SlideTransition(
-        position: Tween(begin: from, end: Offset.zero).animate(animation),
-        child: child,
-      );
-      return fades ? FadeTransition(opacity: animation, child: slide) : slide;
+  Widget build(BuildContext context) {
+    final color = context.colors.success.text;
+    final texts = context.texts;
+    // Never taller than its room, whatever the phone's text size.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text.rich(
+        TextSpan(
+          style: texts.caption.copyWith(color: color),
+          children: [
+            TextSpan(
+              text: 'lesson_in_a_row'.tr(args: ['$run']),
+              style: texts.captionStrong.copyWith(color: color),
+            ),
+            TextSpan(text: ' · ${_praise(run)}'),
+          ],
+        ),
+        maxLines: 1,
+        semanticsLabel:
+            '${'lesson_in_a_row_said'.plural(run)}. ${_praise(run)}',
+      ),
+    );
+  }
+}
+
+/// The guide behind the bar's end. It comes up glad, grows a little with a new
+/// face at each right answer after, watches while a question is answered, and
+/// feels for a wrong one before it goes back down. Still between those.
+class _Guide extends StatelessWidget {
+  const _Guide({required this.run, required this.checked});
+
+  final int? run;
+  final bool checked;
+
+  /// As tall as the top bar's room over the bar.
+  static const _size = 25.0;
+
+  /// Room to grow in, as what is under the bar's top is cut off.
+  static const _growth = .16;
+  static const width = _size * (1 + _growth);
+  static const height = _size * (1 + _growth);
+
+  /// Its shoulders just behind the bar, its whole face over it.
+  static const behind = LessonProgressBar.height - 1;
+
+  MascotExpression get _face => switch (run) {
+    null => MascotExpression.understand,
+    _ when !checked => MascotExpression.focused,
+    final run => switch ((run - ExerciseState.cheerFrom) % 3) {
+      0 => MascotExpression.happy,
+      1 => MascotExpression.confident,
+      _ => MascotExpression.excited,
     },
-    child: visible ? child : const SizedBox.shrink(),
-  );
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final up = run != null;
+    return ClipRect(
+      child: TweenAnimationBuilder(
+        tween: Tween<double>(end: up ? 1 : 0),
+        duration: AppMotion.resolve(
+          context,
+          up ? AppMotion.slow : AppMotion.cheerLeave,
+        ),
+        curve: up ? AppMotion.smoothOut : AppMotion.cheerLeaveCurve,
+        builder: (context, shown, child) => shown == 0
+            ? const SizedBox.shrink()
+            : FractionalTranslation(
+                translation: Offset(0, 1 - shown),
+                child: child,
+              ),
+        child: Pulse(
+          trigger: run ?? 0,
+          // Nothing to grow for as a run ends.
+          growth: up ? _growth : 0,
+          alignment: Alignment.bottomCenter,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ExcludeSemantics(
+              child: Mascot(
+                expression: _face,
+                framing: MascotFraming.head,
+                size: _size,
+                animate: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

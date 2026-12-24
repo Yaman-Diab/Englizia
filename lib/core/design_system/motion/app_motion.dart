@@ -115,6 +115,11 @@ abstract final class AppMotion {
   static const aiDots = Duration(milliseconds: 1100);
   static const aiDotsOffset = Duration(milliseconds: 180);
 
+  /// The guide over a lesson's bar feeling for a wrong answer, then going down
+  /// in the last part of it.
+  static const cheerLeave = Duration(milliseconds: 1000);
+  static const cheerLeaveCurve = Interval(.7, 1, curve: easeIn);
+
   /// A new part joining a progress bar.
   static const barGrow = Duration(milliseconds: 450);
 

@@ -551,7 +551,17 @@
   "foundation_try_exercises": "جرّب التمارين",
   "lesson_exit": "الخروج من الدرس",
   "lesson_progress": "تقدّم الدرس",
-  "lesson_cheer": "أنت رائع!",
+  "lesson_in_a_row": "{} على التوالي",
+  "lesson_in_a_row_said": {
+    "few": "{} إجابات صحيحة على التوالي",
+    "many": "{} إجابة صحيحة على التوالي",
+    "other": "{} إجابة صحيحة على التوالي"
+  },
+  "lesson_cheer_1": "أنت رائع!",
+  "lesson_cheer_2": "ممتاز!",
+  "lesson_cheer_3": "مذهل!",
+  "lesson_cheer_4": "استمر هكذا!",
+  "lesson_cheer_5": "لا شيء يوقفك!",
   "lesson_hint_show": "إظهار التلميح",
   "lesson_hint_hide": "إخفاء التلميح",
   "lesson_offline": "لا يوجد اتصال. إجاباتك محفوظة وتُرسل تلقائيًا",

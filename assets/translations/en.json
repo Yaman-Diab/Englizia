@@ -477,7 +477,15 @@
   "foundation_try_exercises": "Try the exercises",
   "lesson_exit": "Leave the lesson",
   "lesson_progress": "Lesson progress",
-  "lesson_cheer": "You're amazing!",
+  "lesson_in_a_row": "{} in a row",
+  "lesson_in_a_row_said": {
+    "other": "{} right answers in a row"
+  },
+  "lesson_cheer_1": "You're amazing!",
+  "lesson_cheer_2": "Excellent!",
+  "lesson_cheer_3": "Brilliant!",
+  "lesson_cheer_4": "Keep it up!",
+  "lesson_cheer_5": "Unstoppable!",
   "lesson_hint_show": "Show the hint",
   "lesson_hint_hide": "Hide the hint",
   "lesson_offline": "No connection. Your answers are saved and sent automatically",

@@ -371,7 +371,18 @@ void main() {
     final cheer = find.byType(CheeringProgressBar);
     final guide = find.descendant(of: cheer, matching: find.byType(Mascot));
     final bar = find.byType(LessonProgressBar);
-    Finder praise() => find.text('lesson_cheer'.tr());
+
+    /// What is said under the bar, or null.
+    String? said(WidgetTester tester) => switch (find
+        .descendant(of: cheer, matching: find.byType(Text))
+        .evaluate()
+        .toList()) {
+      [final only] => (only.widget as Text).textSpan!.toPlainText(),
+      _ => null,
+    };
+    Finder words() => find.descendant(of: cheer, matching: find.byType(Text));
+    MascotExpression face(WidgetTester tester) =>
+        tester.widget<Mascot>(guide).expression;
 
     Color fill(WidgetTester tester) => tester
         .widgetList<DecoratedBox>(
@@ -389,12 +400,16 @@ void main() {
       await step(tester, subject, right: true);
       await step(tester, subject, right: true);
       expect(guide, findsNothing);
-      expect(praise(), findsNothing);
+      expect(words(), findsNothing);
       expect(fill(tester), colors.primary.fill);
 
       await step(tester, subject, right: true, goOn: false);
       expect(guide, findsOneWidget);
-      expect(praise(), findsOneWidget);
+      expect(words(), findsOneWidget);
+      expect(
+        said(tester),
+        '${'lesson_in_a_row'.tr(args: ['3'])} · ${'lesson_cheer_1'.tr()}',
+      );
       expect(fill(tester), colors.success.fill);
       expect(tester.getRect(bar), place, reason: 'the bar stays as it was');
 
@@ -411,17 +426,18 @@ void main() {
       expect(tester.getCenter(guide).dx, isNot(before));
 
       // Clear of the question, the buttons and each other.
-      final words = tester.getRect(praise());
-      expect(words.top, greaterThanOrEqualTo(place.bottom));
-      expect(words.bottom, lessThanOrEqualTo(below.top));
-      expect(tester.getRect(guide).bottom, lessThanOrEqualTo(words.top));
-      expect(words.left, greaterThanOrEqualTo(place.left));
-      expect(words.right, lessThanOrEqualTo(place.right));
+      final line = tester.getRect(words());
+      expect(line.top, greaterThanOrEqualTo(place.bottom));
+      expect(line.bottom, lessThanOrEqualTo(below.top));
+      expect(tester.getRect(guide).bottom, lessThanOrEqualTo(line.top));
+      expect(line.left, greaterThanOrEqualTo(place.left));
+      expect(line.right, lessThanOrEqualTo(place.right));
       expect(tester.getRect(find.text('اختر الكلمة المناسبة')), below);
 
       await step(tester, subject, right: false, goOn: false);
+      await tester.settleFrames();
       expect(guide, findsNothing);
-      expect(praise(), findsNothing);
+      expect(words(), findsNothing);
       expect(fill(tester), colors.primary.fill);
       expect(tester.getRect(bar), place);
       expect(tester.takeException(), isNull);
@@ -450,14 +466,59 @@ void main() {
       await answer(subject, right: false);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(guide, findsOneWidget, reason: 'on its way down');
+      expect(face(tester), MascotExpression.understand, reason: 'then down');
       expect(
         fill(tester),
         isNot(anyOf(colors.primary.fill, colors.success.fill)),
       );
-      await tester.settleEntrance(_settled);
+      await tester.settleFrames();
       expect(guide, findsNothing);
       await leave(tester);
+    });
+
+    testWidgets('says how many, and the guide answers each', (tester) async {
+      lessons.exercises = _choices(12);
+      final subject = await pump(tester);
+      final faces = <MascotExpression>[];
+      final lines = <String?>[];
+      for (var n = 1; n <= 11; n++) {
+        await step(tester, subject, right: true, goOn: false);
+        if (n < 3) {
+          expect(said(tester), isNull);
+        } else {
+          lines.add(said(tester));
+          faces.add(face(tester));
+          expect(said(tester), startsWith('$n على التوالي · '));
+        }
+        await subject.next();
+        await tester.settleFrames();
+        if (n >= 3) {
+          expect(face(tester), MascotExpression.focused, reason: 'watching');
+          expect(said(tester), lines.last, reason: 'stays while answering');
+        }
+      }
+
+      expect({...faces}, hasLength(3));
+      expect({for (final line in lines) line!.split(' · ').last}, hasLength(5));
+      for (var i = 1; i < faces.length; i++) {
+        expect(faces[i], isNot(faces[i - 1]), reason: 'a new face each time');
+      }
+      await leave(tester);
+    });
+
+    testWidgets('a screen reader hears it as a sentence', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final subject = await pump(tester);
+      for (var i = 0; i < 3; i++) {
+        await step(tester, subject, right: true);
+      }
+
+      expect(
+        find.bySemanticsLabel('3 إجابات صحيحة على التوالي. أنت رائع!'),
+        findsOneWidget,
+      );
+      await leave(tester);
+      semantics.dispose();
     });
 
     testWidgets('changes at once under reduce motion', (tester) async {
@@ -511,16 +572,16 @@ void main() {
         await step(tester, subject, right: true);
       }
 
-      final words = tester.getRect(praise());
+      final line = tester.getRect(words());
       final place = tester.getRect(bar);
-      expect(words.top, greaterThanOrEqualTo(place.bottom));
+      expect(line.top, greaterThanOrEqualTo(place.bottom));
       expect(
-        words.bottom,
+        line.bottom,
         lessThanOrEqualTo(
           tester.getRect(find.text('اختر الكلمة المناسبة')).top,
         ),
       );
-      expect(words.width, lessThanOrEqualTo(place.width));
+      expect(line.width, lessThanOrEqualTo(place.width));
       await leave(tester);
     });
 

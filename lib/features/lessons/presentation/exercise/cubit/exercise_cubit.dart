@@ -120,6 +120,9 @@ final class ExerciseState extends Equatable {
 
   bool get cheering => rightInARow >= cheerFrom;
 
+  /// The run to say, once it lights the bar up.
+  int? get cheerRun => cheering ? rightInARow : null;
+
   Exercise? get question => index < questions.length ? questions[index] : null;
 
   bool get hintUsed => hinted.contains(question?.id);

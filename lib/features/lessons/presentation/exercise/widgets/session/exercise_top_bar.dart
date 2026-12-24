@@ -18,7 +18,8 @@ class ExerciseTopBar extends StatelessWidget {
     required this.hintUsed,
     required this.onExit,
     required this.onHint,
-    this.cheering = false,
+    this.cheerRun,
+    this.checked = false,
     super.key,
   });
 
@@ -30,8 +31,12 @@ class ExerciseTopBar extends StatelessWidget {
   final VoidCallback onExit;
   final VoidCallback onHint;
 
-  /// Several right in a row: the bar lights up, with the guide on it.
-  final bool cheering;
+  /// How many are right in a row once there are enough to say so: the bar
+  /// lights up, with the guide on it.
+  final int? cheerRun;
+
+  /// The question on the screen has its verdict.
+  final bool checked;
 
   static const _endInset = 20.0;
   static const _hintCircle = 40.0;
@@ -57,7 +62,8 @@ class ExerciseTopBar extends StatelessWidget {
             child: CheeringProgressBar(
               position: position,
               total: total,
-              cheering: cheering,
+              run: cheerRun,
+              checked: checked,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
