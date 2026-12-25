@@ -352,10 +352,9 @@ class _Question extends StatelessWidget {
           _padding,
           AppSpacing.lg,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [head, body],
-        ),
+        middle: question is MatchingExercise,
+        head: head,
+        child: body,
       );
     }
     return CustomScrollView(

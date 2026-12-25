@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Changed
+- Matching pairs: bigger cards, in the middle of the screen under the question, in the lessons, a unit's test and the mistakes' review. Every card has its words in one size, over two lines or more when they need them, instead of each shrinking its own to one line; the check and a link's number sit on the card's corner.
+- On a tablet a question of the mistakes' review stands in the middle, as in the lessons.
 - Moving to another tab gives a very light tick, in a child's tabs too; the tab already open gives none, and «الاهتزاز» in the settings turns it off with the rest.
 - The guide's arms bend and come out from behind the scarf, with round hands that have a thumb, in every expression and on Android's splash.
 - Leaving a lesson's questions, a unit's test or a child's lesson, and signing out: the guide wishes you would stay, never sad, and is glad for a moment when you do. Signing out offers «أكمل التعلّم» instead of «إلغاء»; a guest is still warned that the progress goes.

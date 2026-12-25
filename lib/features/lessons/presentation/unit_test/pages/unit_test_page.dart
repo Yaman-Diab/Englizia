@@ -17,6 +17,7 @@ import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/design_system/widgets/xp_amount.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_test.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/today_card.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
@@ -305,7 +306,8 @@ class _Questions extends StatelessWidget {
                   _padding,
                   AppSpacing.lg,
                 ),
-                child: Column(
+                middle: question is MatchingExercise,
+                head: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (pinned != null) ...[
@@ -323,19 +325,19 @@ class _Questions extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    exerciseBody(
-                      question,
-                      BodyAnswer(
-                        draft: state.draft,
-                        evaluation: null,
-                        onDraft: cubit.updateDraft,
-                        onSubmit: () {},
-                        blind: true,
-                      ),
-                      clip,
-                      onSkipSpeech: () {},
-                    ),
                   ],
+                ),
+                child: exerciseBody(
+                  question,
+                  BodyAnswer(
+                    draft: state.draft,
+                    evaluation: null,
+                    onDraft: cubit.updateDraft,
+                    onSubmit: () {},
+                    blind: true,
+                  ),
+                  clip,
+                  onSkipSpeech: () {},
                 ),
               ),
             ),
