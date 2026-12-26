@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
+import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -281,7 +282,6 @@ class _Question extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final cubit = context.read<ExerciseCubit>();
     final reference = question.bookReference;
     final clip = BodyClip(
@@ -296,14 +296,7 @@ class _Question extends StatelessWidget {
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            question.instruction,
-            textDirection: TextDirection.rtl,
-            style: context.texts.bodyStrong.copyWith(color: colors.textPrimary),
-          ),
-        ),
+        QuestionTitle(question.instruction, textDirection: TextDirection.rtl),
         if (reference != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Align(

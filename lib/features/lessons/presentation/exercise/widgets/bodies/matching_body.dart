@@ -7,6 +7,7 @@ import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
@@ -229,6 +230,8 @@ class _MatchingBodyState extends State<MatchingBody> {
           ? AnswerLook.selected
           : AnswerLook.idle;
     }
+    // Green for a moment, then grey: what stays bright is what is left.
+    if (_locked.contains(pair.id)) return AnswerLook.dimmed;
     if (_draft.matched.contains(pair.id)) return AnswerLook.correct;
     if (_wrong.any((pick) => pick.same(side, pair))) return AnswerLook.wrong;
     return _picked?.same(side, pair) ?? false
@@ -259,7 +262,7 @@ class _MatchingBodyState extends State<MatchingBody> {
     final height = _cardHeight(context);
     final room = Size(
       (width - _gap) / 2 - _MatchCard.inset * 2,
-      height - _MatchCard.padding * 2,
+      height - _MatchCard.around,
     );
     final labels = [
       for (final pair in widget.exercise.pairs) ...[
@@ -279,14 +282,14 @@ class _MatchingBodyState extends State<MatchingBody> {
       }
     }
     return _CardFit(
-      math.max(height, tallest + _MatchCard.padding * 2),
+      math.max(height, tallest + _MatchCard.around),
       _Label.sizes.last,
     );
   }
 
   Widget _card(_Side side, MatchPair pair, _CardFit fit) {
     final look = _lookOf(side, pair);
-    final matched = look == AnswerLook.correct;
+    final matched = !_free && _draft.matched.contains(pair.id);
     final picture = side == _Side.meaning && pair.image.isNotEmpty;
     final number = _free ? _linkNumber(side, pair) : null;
     final label = switch (side) {
@@ -305,7 +308,7 @@ class _MatchingBodyState extends State<MatchingBody> {
     return _MatchCard(
       look: look,
       height: fit.height,
-      locked: _locked.contains(pair.id),
+      matched: matched,
       shake: _shakes[_keyOf(_Pick(side, pair))] ?? 0,
       number: number,
       semanticLabel: number == null
@@ -404,12 +407,13 @@ class _Column extends StatelessWidget {
   );
 }
 
-/// A card of a pair. A right pair shows its check and then fades out of the way.
+/// A card of a pair, of the [height] all share. A right pair keeps its check
+/// once it has gone grey.
 class _MatchCard extends StatelessWidget {
   const _MatchCard({
     required this.look,
     required this.height,
-    required this.locked,
+    required this.matched,
     required this.shake,
     required this.semanticLabel,
     required this.onTap,
@@ -419,7 +423,7 @@ class _MatchCard extends StatelessWidget {
 
   final AnswerLook look;
   final double height;
-  final bool locked;
+  final bool matched;
   final int shake;
 
   /// A test's link: the same number on a word and what it was put with.
@@ -433,60 +437,38 @@ class _MatchCard extends StatelessWidget {
   static const inset = AppSpacing.md;
   static const padding = AppSpacing.xs;
 
-  /// The check and a link's number sit over the card's corner, so that the
-  /// words have its whole width.
+  /// What a card's height has besides its words.
+  static const around = padding * 2 + PressDown.depth;
+
+  /// The size of the check and of a link's number. They sit over the card's
+  /// corner, so that the words have its whole width.
   static const _badge = 22.0;
-  static const _badgeOut = -8.0;
-  static const _lockedOpacity = .4;
 
   @override
-  Widget build(BuildContext context) => AnimatedOpacity(
-    opacity: locked ? _lockedOpacity : 1,
-    duration: AppMotion.resolve(context, AppMotion.fast),
-    curve: AppMotion.out,
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        AnswerCard(
-          look: look,
-          radius: AppRadius.md,
-          shake: shake,
-          semanticLabel: semanticLabel,
-          onTap: onTap,
-          child: Container(
-            height: height,
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: inset,
-              vertical: padding,
-            ),
-            alignment: Alignment.center,
-            child: child,
-          ),
-        ),
-        if (number case final n?)
-          PositionedDirectional(
-            start: _badgeOut,
-            top: _badgeOut,
-            child: IgnorePointer(
-              child: ExcludeSemantics(child: _LinkNumber(n)),
-            ),
-          ),
-        if (look == AnswerLook.correct)
-          const PositionedDirectional(
-            start: _badgeOut,
-            top: _badgeOut,
-            child: IgnorePointer(
-              child: ExcludeSemantics(
-                child: ChoiceCheck(
-                  selected: true,
-                  mark: ChoiceMark.correct,
-                  showRing: false,
-                  size: _badge,
-                ),
-              ),
-            ),
-          ),
-      ],
+  Widget build(BuildContext context) => AnswerCard.raised(
+    look: look,
+    radius: AppRadius.md,
+    shake: shake,
+    semanticLabel: semanticLabel,
+    onTap: onTap,
+    badge: switch (number) {
+      final n? => _LinkNumber(n),
+      null when matched => const ChoiceCheck(
+        selected: true,
+        mark: ChoiceMark.correct,
+        showRing: false,
+        size: _badge,
+      ),
+      null => null,
+    },
+    child: Container(
+      height: height - PressDown.depth,
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: inset,
+        vertical: padding,
+      ),
+      alignment: Alignment.center,
+      child: child,
     ),
   );
 }

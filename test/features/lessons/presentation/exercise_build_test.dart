@@ -1,7 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/choice_surface.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
@@ -549,6 +551,63 @@ void main() {
       expect(heights, hasLength(1));
       expect(heights.single, greaterThan(88));
       expect(tester.takeException(), isNull);
+    });
+
+    AnswerCard answerCard(WidgetTester tester, String text) => tester.widget(
+      find.ancestor(of: find.text(text), matching: find.byType(AnswerCard)),
+    );
+
+    testWidgets('a card goes down under the finger, and comes back', (
+      tester,
+    ) async {
+      await pump<MatchingExercise>(tester, exercise: three);
+      final up = tester.getCenter(find.text('Hi'));
+
+      final finger = await tester.startGesture(up);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getCenter(find.text('Hi')).dy, up.dy + PressDown.depth);
+
+      await finger.cancel();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getCenter(find.text('Hi')), up);
+      await leaveMatching(tester);
+    });
+
+    testWidgets('under reduce motion a press moves nothing', (tester) async {
+      await pump<MatchingExercise>(tester, exercise: three, reduce: true);
+      final up = tester.getCenter(find.text('Hi'));
+
+      final finger = await tester.startGesture(up);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getCenter(find.text('Hi')), up);
+      await finger.cancel();
+      await leaveMatching(tester);
+    });
+
+    testWidgets('a right pair is green, then grey and down with its check, and '
+        'the rest stays as it was', (tester) async {
+      await pump<MatchingExercise>(tester, exercise: three);
+      final up = tester.getCenter(find.text('Hi'));
+
+      await pair(tester, 'Hi', 'مرحبًا');
+      for (final text in ['Hi', 'مرحبًا']) {
+        expect(answerCard(tester, text).look, AnswerLook.correct);
+      }
+
+      await tester.pump(const Duration(milliseconds: 460));
+      await tester.pump(const Duration(milliseconds: 400));
+      for (final text in ['Hi', 'مرحبًا']) {
+        final card = answerCard(tester, text);
+        expect(card.look, AnswerLook.dimmed);
+        expect(card.badge, isA<ChoiceCheck>());
+        expect(card.onTap, isNull);
+      }
+      expect(tester.getCenter(find.text('Hi')).dy, up.dy + PressDown.depth);
+      expect(answerCard(tester, 'Nice to meet you').look, AnswerLook.idle);
+      await leaveMatching(tester);
     });
 
     testWidgets('leaving before the end cancels what was waiting', (

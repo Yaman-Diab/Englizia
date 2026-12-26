@@ -55,7 +55,7 @@ tokens (AppMotion)            durations · curves · distances · scales · redu
   ├─ page transitions         one PageTransitionsBuilder per platform, in the theme
   ├─ sheets                   one AnimationStyle for every bottom sheet
   ├─ entrances                Entrance widget + a choreography file (when each element starts)
-  ├─ primitives               PressScale · Shake · Pulse · Settle · Swap · SlideSwap · SmoothSize
+  ├─ primitives               PressScale · PressDown · Burst · Shake · Pulse · Settle · Swap · SlideSwap · SmoothSize
   │                           CountUp · RollingNumber · TimedValue · HopOnce · WhenSeen · loops
   └─ scenes                   a choreographer for a screen whose motions interlock (home's map)
 sound & haptics               one SoundPlayer, beside the motion, never inside it
@@ -360,6 +360,8 @@ these instead of hand-rolled controllers.
 | Primitive | What it does | Plays when | Under reduced motion |
 |---|---|---|---|
 | `PressScale` | Shrinks a card to 0.97 while pressed | The finger is down | Stays still |
+| `PressDown` | A card on a thick bottom edge goes down over it, as a key does; `down` keeps it there | The finger is down | Stays still; `down` still holds |
+| `Burst` | A few small sparks leave the edges and fade | `on` turns true, never on first build | Skipped |
 | `Shake` | Short sideways shake (offsets mirrored in RTL) | `trigger` changes, never on first build | Doesn't shake; the error's border, icon and text still show |
 | `Pulse` | One beat: grows a little and back | `trigger` changes | Skipped |
 | `Settle` | A little smaller and faded, then back | `trigger` changes, to draw the eye to what an update changed | Skipped |

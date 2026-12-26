@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/widgets/blank_sentence.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
 import 'package:englizia/core/design_system/widgets/fading_scroll.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
+import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/features/placement/domain/entities/placement_test.dart';
 import 'package:englizia/features/placement/presentation/test/cubit/placement_test_cubit.dart';
 import 'package:englizia/features/placement/presentation/test/widgets/listening_block.dart';
@@ -25,7 +26,6 @@ class QuestionContent extends StatelessWidget {
     final question = state.question!;
     final cubit = context.read<PlacementTestCubit>();
     final colors = context.colors;
-    final texts = context.texts;
     // The panel's own words where it has them, in Arabic; the app's otherwise.
     final instruction =
         question.instruction.isNotEmpty && context.locale.languageCode == 'ar'
@@ -56,16 +56,7 @@ class QuestionContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            label: heading,
-            child: ExcludeSemantics(
-              child: Text(
-                instruction,
-                style: texts.bodyStrong.copyWith(color: colors.textPrimary),
-              ),
-            ),
-          ),
+          QuestionTitle(instruction, semanticLabel: heading),
           if (sentence) ...[
             const SizedBox(height: AppSpacing.md),
             BlankSentence(

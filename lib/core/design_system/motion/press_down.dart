@@ -1,0 +1,70 @@
+import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:flutter/widgets.dart';
+
+/// A card standing on a thick bottom [edge]: a press puts [child] down over
+/// it, as a key goes down, and [down] keeps it there. Takes [depth] under
+/// [child]. Under reduce motion a press moves nothing.
+class PressDown extends StatefulWidget {
+  const PressDown({
+    required this.edge,
+    required this.radius,
+    required this.child,
+    this.enabled = true,
+    this.down = false,
+    super.key,
+  });
+
+  final Color edge;
+  final double radius;
+  final bool enabled;
+  final bool down;
+  final Widget child;
+
+  // ASSUMPTION(design): the owner's reference, in our own spacing.
+  static const depth = 4.0;
+
+  @override
+  State<PressDown> createState() => _PressDownState();
+}
+
+class _PressDownState extends State<PressDown> {
+  bool _pressed = false;
+
+  void _set(bool pressed) {
+    if (pressed != _pressed) setState(() => _pressed = pressed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = AppMotion.reduceMotion(context);
+    final down = widget.down || (_pressed && widget.enabled && !reduce);
+    return Listener(
+      onPointerDown: widget.enabled ? (_) => _set(true) : null,
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            top: PressDown.depth,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: widget.edge,
+                borderRadius: BorderRadius.circular(widget.radius),
+              ),
+            ),
+          ),
+          AnimatedPadding(
+            duration: AppMotion.resolve(context, AppMotion.micro),
+            curve: AppMotion.out,
+            padding: EdgeInsetsDirectional.only(
+              top: down ? PressDown.depth : 0,
+              bottom: down ? 0 : PressDown.depth,
+            ),
+            child: widget.child,
+          ),
+        ],
+      ),
+    );
+  }
+}

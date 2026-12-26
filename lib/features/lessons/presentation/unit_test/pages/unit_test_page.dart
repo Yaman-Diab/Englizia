@@ -14,6 +14,7 @@ import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
+import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/core/design_system/widgets/xp_amount.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -314,15 +315,9 @@ class _Questions extends StatelessWidget {
                       SizedBox(height: pinned.height, child: pinned.child),
                       const SizedBox(height: AppSpacing.lg),
                     ],
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        question.instruction,
-                        textDirection: TextDirection.rtl,
-                        style: texts.bodyStrong.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
+                    QuestionTitle(
+                      question.instruction,
+                      textDirection: TextDirection.rtl,
                     ),
                     const SizedBox(height: AppSpacing.lg),
                   ],

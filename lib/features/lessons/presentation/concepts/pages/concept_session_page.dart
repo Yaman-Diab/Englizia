@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
+import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
@@ -424,7 +425,6 @@ class _Question extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final cubit = context.read<ConceptSessionCubit>();
     final question = concept.question!;
     final evaluation = state.evaluation;
@@ -454,15 +454,9 @@ class _Question extends StatelessWidget {
               children: [
                 ConceptChip(name: concept.arabic),
                 const SizedBox(height: AppSpacing.md),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    question.instruction,
-                    textDirection: TextDirection.rtl,
-                    style: context.texts.bodyStrong.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
+                QuestionTitle(
+                  question.instruction,
+                  textDirection: TextDirection.rtl,
                 ),
                 const SizedBox(height: AppSpacing.lg),
               ],

@@ -1,6 +1,8 @@
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/burst.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/motion/shake.dart';
@@ -41,8 +43,25 @@ class AnswerCard extends StatelessWidget {
     this.semanticLabel,
     this.shake,
     super.key,
-  });
+  }) : raised = false,
+       badge = null;
 
+  /// Stands on a thick edge and goes down when pressed; a right one throws a
+  /// few sparks, and once [AnswerLook.dimmed] it stays down, out of the way.
+  /// [badge] sits over its corner and moves with it.
+  const AnswerCard.raised({
+    required this.look,
+    required this.onTap,
+    required this.child,
+    required this.radius,
+    this.semanticLabel,
+    this.shake,
+    this.badge,
+    super.key,
+  }) : raised = true;
+
+  final bool raised;
+  final Widget? badge;
   final AnswerLook look;
 
   /// Shakes when this changes, for a card that may be wrong more than once; by
@@ -59,27 +78,61 @@ class AnswerCard extends StatelessWidget {
 
   static const _dimmed = .5;
   static const _pop = .03;
+  static const _badgeOut = -8.0;
+
+  bool get _selected => look == AnswerLook.selected || look == AnswerLook.wrong;
 
   @override
-  Widget build(BuildContext context) => Shake(
-    trigger: shake ?? look == AnswerLook.wrong,
-    child: Pulse(
-      trigger: look == AnswerLook.correct,
-      growth: _pop,
-      child: PressScale(
-        enabled: onTap != null,
-        child: AnimatedOpacity(
-          opacity: look == AnswerLook.dimmed ? _dimmed : 1,
-          duration: AppMotion.resolve(context, AppMotion.quick),
-          child: ChoiceSurface(
-            selected: look == AnswerLook.selected || look == AnswerLook.wrong,
-            mark: look.mark,
-            radius: radius,
-            semanticLabel: semanticLabel,
-            onTap: onTap,
-            child: child,
-          ),
-        ),
+  Widget build(BuildContext context) {
+    final surface = ChoiceSurface(
+      selected: _selected,
+      mark: look.mark,
+      radius: radius,
+      semanticLabel: semanticLabel,
+      fade: raised ? AppMotion.quick : null,
+      onTap: onTap,
+      child: child,
+    );
+    final card = AnimatedOpacity(
+      opacity: look == AnswerLook.dimmed ? _dimmed : 1,
+      duration: AppMotion.resolve(context, AppMotion.quick),
+      child: raised ? _raised(context, surface) : surface,
+    );
+    return Shake(
+      trigger: shake ?? look == AnswerLook.wrong,
+      child: Pulse(
+        // One beat as it turns right, none as it goes out of the way.
+        trigger:
+            look == AnswerLook.correct || (raised && look == AnswerLook.dimmed),
+        growth: _pop,
+        child: raised ? card : PressScale(enabled: onTap != null, child: card),
+      ),
+    );
+  }
+
+  Widget _raised(BuildContext context, Widget surface) => Burst(
+    on: look == AnswerLook.correct,
+    color: context.colors.success.fill,
+    child: PressDown(
+      edge: ChoiceSurface.borderOf(
+        context,
+        selected: _selected,
+        mark: look.mark,
+      ),
+      radius: radius,
+      enabled: onTap != null,
+      down: look == AnswerLook.dimmed,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          surface,
+          if (badge case final badge?)
+            PositionedDirectional(
+              start: _badgeOut,
+              top: _badgeOut,
+              child: IgnorePointer(child: ExcludeSemantics(child: badge)),
+            ),
+        ],
       ),
     ),
   );

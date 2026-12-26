@@ -91,6 +91,9 @@ abstract final class AppMotion {
   /// A wrong pair stays marked this long, then the cards go back.
   static const pairWrongHold = Duration(milliseconds: 600);
 
+  /// Sparks leaving a card that was just right (`Burst`).
+  static const burst = Duration(milliseconds: 420);
+
   /// A right pair shows its check this long, then fades out of the way.
   static const pairLock = Duration(milliseconds: 450);
 
