@@ -8,10 +8,10 @@ For whoever carries on, a person or an AI session with no memory of the talk so 
 
 | Repository | Holds |
 |---|---|
-| `Yaman-Diab/Englizia` (this one, public) | `main` is the last merged work (`9369bb1`, 2026-12-24). **`feat/matching-size` is ahead of it and holds everything below**; it isn't merged into `main` |
-| `MohammedSheikhAlard/Englizia` (the team's monorepo, private, the app in `mobile/`) | `master` has the app up to «move a placed word or letter» (pull request 111, merged). Everything on `feat/matching-size` is still missing there |
+| `Yaman-Diab/Englizia` (this one, public) | Everything, on `main`: `feat/matching-size` was merged into it on 2026-12-26 |
+| `MohammedSheikhAlard/Englizia` (the team's monorepo, private, the app in `mobile/`) | `master` has the app up to «move a placed word or letter» (pull request 111, merged). What came after, listed below, is still missing there |
 
-On `feat/matching-size`, over `main`:
+On `main` since `9369bb1`, and not in the team's repository yet:
 
 1. The progress bar cheers from three right answers in a row, with the guide's reactions (D-173).
 2. The guide asks to stay before a lesson is left or on signing out (D-174), and has bent arms and round hands (D-175).
@@ -55,7 +55,7 @@ None of these was run on a real phone: tests and pictures only.
 
 | What | Who | Item |
 |---|---|---|
-| One run of `feat/matching-size` on a phone: the matching, the bar, the tab's tick, the language switch. It replaces the trial build with the proposed colours that is on the owner's phone | Owner, app | D-173 to D-178 |
+| One run of `main` on a phone: the matching, the bar, the tab's tick, the language switch. It replaces the trial build with the proposed colours that is on the owner's phone | Owner, app | D-173 to D-178 |
 | A notification arriving on an Android phone: the server sends since 2026-12-22, nobody has seen one arrive | App, backend | D-113 |
 | The reminders on a phone with the app closed and after a restart | App | D-151 |
 | A crash reporter | Owner, app | D-002 |
