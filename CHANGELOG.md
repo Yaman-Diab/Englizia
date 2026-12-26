@@ -6,6 +6,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Changed
+- A matching's cards stand on a thick edge and go down under the finger; a right pair throws a few green sparks, then turns grey with its check, so what stays bright is what is left. With the phone's motion reduced nothing moves.
+- What a question asks for is bigger (20 instead of 16), in the lessons, a unit's test, the mistakes' review and the placement test.
+- Matching pairs: bigger cards, in the middle of the screen under the question, in the lessons, a unit's test and the mistakes' review. Every card has its words in one size, over two lines or more when they need them, instead of each shrinking its own to one line; the check and a link's number sit on the card's corner.
+- On a tablet a question of the mistakes' review stands in the middle, as in the lessons.
+- Moving to another tab gives a very light tick, in a child's tabs too; the tab already open gives none, and «الاهتزاز» in the settings turns it off with the rest.
+- The guide's arms bend and come out from behind the scarf, with round hands that have a thumb, in every expression and on Android's splash.
+- Leaving a lesson's questions, a unit's test or a child's lesson, and signing out: the guide wishes you would stay, never sad, and is glad for a moment when you do. Signing out offers «أكمل التعلّم» instead of «إلغاء»; a guest is still warned that the progress goes.
+- A lesson's progress bar cheers you on: from three right answers in a row it turns green and says how many («5 على التوالي») with a word of praise that changes each time, and the guide looks out from its end: glad at each right answer, watching while you answer. After a wrong one it feels for you, then the bar is back to normal.
+- Pressing «تحقق» twice at the same moment keeps one answer, not two.
 - Filling blanks and spelling: a word or a letter you put down moves to another empty place in two taps, one on it and one on the place; in spelling, a tap on an empty place chooses it for the next letter.
 - «اكتب الفعل بالشكل الصحيح» takes no more letters than the question's longest right answer, its short forms written out included.
 - On a tablet every screen is a column in the middle with text the size of a large phone's, instead of a phone's screen stretched with text twice its size: questions stand in the middle, sheets and messages keep to the column, and a child's lessons and words take another column.
@@ -125,6 +134,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- Changing the language changes the whole screen at once: no Arabic over English in the guide's bubble, no English laid out from the right for a moment, no lines drifting to their place, and the language sheet closes in the language chosen. Android's list of the app's notifications follows the language, too.
 - In a conversation, a word about the microphone stands over the messages and goes by itself; it no longer covers «تخطَّ الجملة».
 - «تنزيل الوحدة» completes: a unit's test, which only opens online, is no longer counted among the lessons to download.
 - A rule card marks the letters a rule is about in a row's first cell too, instead of showing their brackets.

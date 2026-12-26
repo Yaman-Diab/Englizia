@@ -10,6 +10,7 @@ class LessonProgressBar extends StatelessWidget {
     required this.position,
     required this.total,
     this.label,
+    this.color,
     super.key,
   });
 
@@ -19,34 +20,50 @@ class LessonProgressBar extends StatelessWidget {
   /// What it is the progress of; by default the lesson's.
   final String? label;
 
-  static const _height = 8.0;
+  /// The filled part's color, faded to when it changes; by default the
+  /// primary.
+  final Color? color;
+
+  static const height = 8.0;
+
+  /// How the filled part stretches, for what moves along with it.
+  static const stretch = AppMotion.slow;
+  static const stretchCurve = AppMotion.bounce;
+
+  /// Where the filled part ends in a bar [width] wide.
+  static double tip(double width, int position, int total) =>
+      height + (width - height) * (total == 0 ? 0 : position / total);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final share = total == 0 ? 0.0 : position / total;
     return Semantics(
       label: label ?? 'lesson_progress'.tr(),
       value: '$position / $total',
       child: ExcludeSemantics(
         child: Container(
-          height: _height,
+          height: height,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: colors.border,
-            borderRadius: BorderRadius.circular(_height / 2),
+            borderRadius: BorderRadius.circular(height / 2),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) => Align(
               alignment: AlignmentDirectional.centerStart,
               child: AnimatedContainer(
-                duration: AppMotion.resolve(context, AppMotion.slow),
-                curve: AppMotion.bounce,
-                width: _height + (constraints.maxWidth - _height) * share,
-                height: _height,
-                decoration: BoxDecoration(
-                  color: colors.primary.fill,
-                  borderRadius: BorderRadius.circular(_height / 2),
+                duration: AppMotion.resolve(context, stretch),
+                curve: stretchCurve,
+                width: tip(constraints.maxWidth, position, total),
+                height: height,
+                // Its own, so the color doesn't pass its mark as the width.
+                child: AnimatedContainer(
+                  duration: AppMotion.resolve(context, AppMotion.slow),
+                  curve: AppMotion.inOut,
+                  decoration: BoxDecoration(
+                    color: color ?? colors.primary.fill,
+                    borderRadius: BorderRadius.circular(height / 2),
+                  ),
                 ),
               ),
             ),

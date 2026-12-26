@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
+import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/error/failure.dart';
@@ -866,7 +867,10 @@ void main() {
         expect(subject.state.audio, ClipStatus.idle);
         expect(find.text('lesson_exit_title'.tr()), findsOneWidget);
         expect(find.text('lesson_exit_body'.tr()), findsOneWidget);
-        expect(find.byType(Mascot), findsOneWidget);
+        expect(
+          tester.widget<Mascot>(find.byType(Mascot)).expression,
+          MascotExpression.hopeful,
+        );
         await leaveClean(tester, subject);
       });
 
@@ -876,7 +880,9 @@ void main() {
         await openSheet(tester);
 
         await tester.tap(find.text('lesson_exit_stay'.tr()));
+        // The guide is glad for a moment, and then the sheet goes.
         await tester.pump();
+        await tester.pump(AppMotion.guideGlad);
         await tester.settleEntrance(const Duration(seconds: 1));
 
         expect(left, 0);

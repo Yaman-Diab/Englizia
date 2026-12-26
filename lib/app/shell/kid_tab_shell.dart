@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/app/shell/tab_tap.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
@@ -52,7 +53,11 @@ class KidTabShell extends StatelessWidget {
                         label: _label(tab),
                         excludeSemantics: true,
                         child: InkWell(
-                          onTap: () => onSelect(tab),
+                          onTap: tabTap(
+                            tab,
+                            current: current,
+                            onSelect: onSelect,
+                          ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

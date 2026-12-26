@@ -365,7 +365,7 @@ class NotificationsBlocked extends StatelessWidget {
 
 Future<T?> _showSettingsSheet<T>(
   BuildContext context, {
-  required String title,
+  required String Function() title,
   required Widget Function(BuildContext sheet) body,
 }) => showModalBottomSheet<T>(
   context: context,
@@ -383,7 +383,7 @@ Future<T?> _showSettingsSheet<T>(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text(title, style: sheet.texts.title)),
+        Semantics(header: true, child: Text(title(), style: sheet.texts.title)),
         const SizedBox(height: AppSpacing.lg),
         body(sheet),
       ],
@@ -512,7 +512,7 @@ Future<int?> showGoalSheet(
   final language = context.locale.languageCode;
   return _showSettingsSheet<int>(
     context,
-    title: 'settings_goal'.tr(),
+    title: () => 'settings_goal'.tr(),
     body: (sheet) => Column(
       children: [
         for (final option in goals.options)
@@ -544,7 +544,7 @@ Future<ThemeMode?> showAppearanceSheet(
   ThemeMode current,
 ) => _showSettingsSheet<ThemeMode>(
   context,
-  title: 'settings_theme'.tr(),
+  title: () => 'settings_theme'.tr(),
   body: (sheet) => Row(
     children: [
       for (final (index, mode) in const [
@@ -637,10 +637,12 @@ class _Appearance extends StatelessWidget {
 }
 
 /// «لغة الواجهة»: Arabic or English; the language learned stays English.
-Future<Locale?> showLanguageSheet(BuildContext context, Locale current) =>
+/// It closes in the language just chosen, so nothing in it is kept from when
+/// it opened.
+Future<Locale?> showLanguageSheet(BuildContext context) =>
     _showSettingsSheet<Locale>(
       context,
-      title: 'settings_app_language'.tr(),
+      title: () => 'settings_app_language'.tr(),
       body: (sheet) {
         Widget mark(String text) => Container(
           width: 40,
@@ -659,14 +661,14 @@ Future<Locale?> showLanguageSheet(BuildContext context, Locale current) =>
               leading: mark('settings_lang_ar_mark'.tr()),
               title: 'settings_language_ar'.tr(),
               description: 'settings_lang_ar_hint'.tr(),
-              selected: current.languageCode == 'ar',
+              selected: sheet.locale.languageCode == 'ar',
               onPressed: () => Navigator.of(sheet).pop(const Locale('ar')),
             ),
             _Choice(
               leading: mark('settings_lang_en_mark'.tr()),
               title: 'settings_language_en'.tr(),
               description: 'settings_lang_en_hint'.tr(),
-              selected: current.languageCode == 'en',
+              selected: sheet.locale.languageCode == 'en',
               onPressed: () => Navigator.of(sheet).pop(const Locale('en')),
             ),
             Text(
@@ -693,7 +695,7 @@ Future<VideoQuality?> showQualitySheet(
   VideoQuality current,
 ) => _showSettingsSheet<VideoQuality>(
   context,
-  title: 'settings_video_quality'.tr(),
+  title: () => 'settings_video_quality'.tr(),
   body: (sheet) => Column(
     children: [
       for (final quality in VideoQuality.values)

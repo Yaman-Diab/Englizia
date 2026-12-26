@@ -30,6 +30,7 @@ class ChoiceSurface extends StatelessWidget {
     this.semanticLabel,
     this.mark,
     this.radius = AppRadius.lg,
+    this.fade,
     super.key,
   });
 
@@ -51,6 +52,21 @@ class ChoiceSurface extends StatelessWidget {
 
   /// Of a card.
   final double radius;
+
+  /// How long its fill takes to change; at once when null.
+  final Duration? fade;
+
+  /// A card's border in these looks, for what is drawn with it.
+  static Color borderOf(
+    BuildContext context, {
+    required bool selected,
+    ChoiceMark? mark,
+  }) => switch (mark) {
+    ChoiceMark.correct => context.colors.success.fill,
+    ChoiceMark.wrong => context.colors.error.fill,
+    null when selected => context.colors.selection,
+    null => context.scheme.outlineVariant,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -79,17 +95,27 @@ class ChoiceSurface extends StatelessWidget {
     Widget content = semanticLabel == null
         ? child
         : ExcludeSemantics(child: child);
-    content = Material(
-      color: switch ((selected, pill)) {
-        _ when tone != null => tone.surface,
-        (true, true) => colors.primaryStrong,
-        (true, false) => colors.selectionSurface,
-        (false, _) => colors.surface,
-      },
+    final fill = switch ((selected, pill)) {
+      _ when tone != null => tone.surface,
+      (true, true) => colors.primaryStrong,
+      (true, false) => colors.selectionSurface,
+      (false, _) => colors.surface,
+    };
+    final inside = InkWell(onTap: onTap, child: content);
+    Material surface(Color fill) => Material(
+      color: fill,
       shape: border,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: content),
+      child: inside,
     );
+    content = switch (fade) {
+      null => surface(fill),
+      final fade => TweenAnimationBuilder(
+        tween: ColorTween(end: fill),
+        duration: AppMotion.resolve(context, fade),
+        builder: (_, color, _) => surface(color ?? fill),
+      ),
+    };
     if (dashed) {
       content = DashedBorder(color: outline, radius: radius, child: content);
     }

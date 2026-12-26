@@ -6,7 +6,6 @@ import 'package:englizia/app/app.dart';
 import 'package:englizia/app/di.dart';
 import 'package:englizia/app/router/app_routes.dart';
 import 'package:englizia/app/shell/foundation_page.dart';
-import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/di/service_locator.dart';
@@ -70,6 +69,7 @@ import '../helpers/fake_settings_repository.dart';
 import '../helpers/fake_track_repository.dart';
 import '../helpers/fakes.dart';
 import '../helpers/home_harness.dart';
+import '../helpers/open_app.dart';
 import '../helpers/platform_mocks.dart';
 import '../helpers/pump_app.dart';
 
@@ -1448,16 +1448,4 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     handle.dispose();
   });
-}
-
-extension on WidgetTester {
-  /// Restores the session; the splash plays its intro and lets the app on.
-  Future<void> openApp() async {
-    await sl<AppSessionController>().bootstrap();
-    await pump();
-    await pump(SplashIntro.settled);
-    // The way on from the splash, and its page transition.
-    await pump();
-    await pump(const Duration(seconds: 1));
-  }
 }

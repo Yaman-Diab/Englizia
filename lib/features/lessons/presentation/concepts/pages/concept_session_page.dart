@@ -10,8 +10,11 @@ import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
+import 'package:englizia/core/design_system/widgets/question_scroll.dart';
+import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/domain/services/concept_stations.dart';
 import 'package:englizia/features/lessons/presentation/concepts/cubit/concept_session_cubit.dart';
@@ -422,7 +425,6 @@ class _Question extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final cubit = context.read<ConceptSessionCubit>();
     final question = concept.question!;
     final evaluation = state.evaluation;
@@ -439,43 +441,36 @@ class _Question extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            padding: context.contentPadding(
-              const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl,
-                AppSpacing.lg,
-                AppSpacing.xl,
-                AppSpacing.lg,
-              ),
+          child: QuestionScroll(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl,
+              AppSpacing.lg,
+              AppSpacing.xl,
+              AppSpacing.lg,
             ),
-            child: Column(
+            middle: question is MatchingExercise,
+            head: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ConceptChip(name: concept.arabic),
                 const SizedBox(height: AppSpacing.md),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    question.instruction,
-                    textDirection: TextDirection.rtl,
-                    style: context.texts.bodyStrong.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
+                QuestionTitle(
+                  question.instruction,
+                  textDirection: TextDirection.rtl,
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                exerciseBody(
-                  question,
-                  BodyAnswer(
-                    draft: state.draft,
-                    evaluation: evaluation,
-                    onDraft: cubit.updateDraft,
-                    onSubmit: cubit.check,
-                  ),
-                  clip,
-                  onSkipSpeech: cubit.skip,
-                ),
               ],
+            ),
+            child: exerciseBody(
+              question,
+              BodyAnswer(
+                draft: state.draft,
+                evaluation: evaluation,
+                onDraft: cubit.updateDraft,
+                onSubmit: cubit.check,
+              ),
+              clip,
+              onSkipSpeech: cubit.skip,
             ),
           ),
         ),

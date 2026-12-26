@@ -14,9 +14,11 @@ import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
+import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/core/design_system/widgets/xp_amount.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_test.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/today_card.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
@@ -51,7 +53,6 @@ class UnitTestPage extends StatelessWidget {
 
   static const _topBarHeight = 56.0;
   static const _guide = 96.0;
-  static const _sheetGuide = 96.0;
 
   Future<void> _askToLeave(BuildContext context) async {
     final cubit = context.read<UnitTestCubit>();
@@ -60,10 +61,8 @@ class UnitTestPage extends StatelessWidget {
     if (!context.mounted) return;
     final choice = await showActionSheet(
       context,
-      illustration: const Mascot(
-        expression: MascotExpression.encourage,
-        size: _sheetGuide,
-      ),
+      guide: MascotExpression.hopeful,
+      primaryStays: true,
       title: 'unit_test_exit_title'.tr(),
       body: 'unit_test_exit_body'.tr(),
       primaryLabel: 'unit_test_exit_stay'.tr(),
@@ -308,37 +307,32 @@ class _Questions extends StatelessWidget {
                   _padding,
                   AppSpacing.lg,
                 ),
-                child: Column(
+                middle: question is MatchingExercise,
+                head: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (pinned != null) ...[
                       SizedBox(height: pinned.height, child: pinned.child),
                       const SizedBox(height: AppSpacing.lg),
                     ],
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        question.instruction,
-                        textDirection: TextDirection.rtl,
-                        style: texts.bodyStrong.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
+                    QuestionTitle(
+                      question.instruction,
+                      textDirection: TextDirection.rtl,
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    exerciseBody(
-                      question,
-                      BodyAnswer(
-                        draft: state.draft,
-                        evaluation: null,
-                        onDraft: cubit.updateDraft,
-                        onSubmit: () {},
-                        blind: true,
-                      ),
-                      clip,
-                      onSkipSpeech: () {},
-                    ),
                   ],
+                ),
+                child: exerciseBody(
+                  question,
+                  BodyAnswer(
+                    draft: state.draft,
+                    evaluation: null,
+                    onDraft: cubit.updateDraft,
+                    onSubmit: () {},
+                    blind: true,
+                  ),
+                  clip,
+                  onSkipSpeech: () {},
                 ),
               ),
             ),

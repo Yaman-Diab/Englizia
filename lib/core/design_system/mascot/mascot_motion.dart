@@ -167,7 +167,8 @@ final class MascotFrame {
 
   // Keyframes from the welcome screen design (SMIL timings, fractions of a cycle).
   static const _waveTimes = <double>[0, .11, .22, .33, .44, .55, 1];
-  static const _waveAngles = <double>[0, -22, 6, -22, 6, 0, 0];
+  // The design turns -22 to 6; behind the head the hand would be lost there.
+  static const _waveAngles = <double>[0, -12, 14, -12, 14, 0, 0];
   static const _marksTimes = <double>[0, .08, .45, .58, 1];
   static const _marksValues = <double>[0, 1, 1, 0, 0];
   static const _blinkTimes = <double>[0, .9, .94, .98, 1];

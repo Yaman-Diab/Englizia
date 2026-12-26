@@ -46,6 +46,7 @@ final class ExerciseState extends Equatable {
     this.online = true,
     this.finished = false,
     this.speechOff = false,
+    this.rightInARow = 0,
   });
 
   final LoadStatus load;
@@ -108,6 +109,19 @@ final class ExerciseState extends Equatable {
 
   /// «لا أستطيع التحدث الآن»: no more speech questions in this lesson.
   final bool speechOff;
+
+  /// Questions right one after the other, up to now, in this sitting.
+  final int rightInARow;
+
+  /// How many of them light the bar up.
+  // ASSUMPTION(design): a lesson has 4 to 8 questions (S §7), so three can be
+  // reached and still mean something; the panel has no setting for it.
+  static const cheerFrom = 3;
+
+  bool get cheering => rightInARow >= cheerFrom;
+
+  /// The run to say, once it lights the bar up.
+  int? get cheerRun => cheering ? rightInARow : null;
 
   Exercise? get question => index < questions.length ? questions[index] : null;
 
@@ -185,6 +199,7 @@ final class ExerciseState extends Equatable {
     bool? online,
     bool? finished,
     bool? speechOff,
+    int? rightInARow,
   }) => ExerciseState(
     load: load ?? this.load,
     failure: failure != null ? failure() : this.failure,
@@ -212,6 +227,7 @@ final class ExerciseState extends Equatable {
     online: online ?? this.online,
     finished: finished ?? this.finished,
     speechOff: speechOff ?? this.speechOff,
+    rightInARow: rightInARow ?? this.rightInARow,
   );
 
   @override
@@ -242,6 +258,7 @@ final class ExerciseState extends Equatable {
     online,
     finished,
     speechOff,
+    rightInARow,
   ];
 }
 
@@ -340,6 +357,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
             uncounted: progress.uncounted,
             pending: progress.pending,
             outline: lesson.outline,
+            rightInARow: 0,
           ),
         );
         await _showFrom(0);
@@ -453,6 +471,8 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     final draft = state.draft;
     if (question == null || draft == null || !state.canCheck) return;
     await stopAudio();
+    // A second press meanwhile has checked it: one answer, counted once.
+    if (!state.canCheck) return;
     if (_silentById[question.id] case final silent?) {
       return _checkSilent(silent, draft);
     }
@@ -470,6 +490,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
         done: {...state.done, question.id},
         right: _rightAtFirst(found) ? {...state.right, question.id} : null,
         pending: review ? {...state.pending, question.id} : null,
+        rightInARow: review ? null : _inARow(found),
       ),
     );
     if (!review) _sayVerdict(found);
@@ -500,6 +521,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
         pending: judged is ReviewLater
             ? null
             : ({...state.pending}..remove(question.id)),
+        rightInARow: _inARow(judged),
       ),
     );
     if (judged is! ReviewLater) _sayVerdict(judged);
@@ -514,6 +536,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
       state.copyWith(
         evaluation: () => found,
         silentDone: {...state.silentDone, silent.question.id},
+        rightInARow: _inARow(found),
       ),
     );
     _sayVerdict(found);
@@ -555,6 +578,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
             ? {...state.uncounted, question.id}
             : null,
         pending: judged is ReviewLater ? {...state.pending, question.id} : null,
+        rightInARow: _inARow(judged),
       ),
     );
     if (judged is SpokenAnswered) _sayVerdict(judged);
@@ -565,6 +589,19 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   bool _rightAtFirst(Evaluation found) => switch (found) {
     PairsEvaluation(:final mistakes) => mistakes.isEmpty,
     _ => found.correct,
+  };
+
+  /// The run after [found]: one longer when right at the first try, over when
+  /// wrong, and as it was when nothing was judged. A sentence not heard well
+  /// enough isn't wrong (S §7.5), so it waits for the next try.
+  int _inARow(Evaluation found) => switch (found) {
+    ReviewPending() ||
+    ReviewLater() ||
+    SpokenOffTopic() ||
+    ReviewQuotaOut() ||
+    ReviewUnavailable() ||
+    SpeechEvaluation(correct: false) => state.rightInARow,
+    _ => _rightAtFirst(found) ? state.rightInARow + 1 : 0,
   };
 
   void _sayVerdict(Evaluation evaluation) {
@@ -588,6 +625,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
       state.copyWith(
         done: {...state.done, question.id},
         right: found.correct ? {...state.right, question.id} : null,
+        rightInARow: _inARow(found),
       ),
     );
     await _saveProgress();

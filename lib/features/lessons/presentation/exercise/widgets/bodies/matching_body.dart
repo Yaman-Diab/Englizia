@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/app_sound.dart';
@@ -6,7 +7,9 @@ import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
+import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
@@ -227,6 +230,8 @@ class _MatchingBodyState extends State<MatchingBody> {
           ? AnswerLook.selected
           : AnswerLook.idle;
     }
+    // Green for a moment, then grey: what stays bright is what is left.
+    if (_locked.contains(pair.id)) return AnswerLook.dimmed;
     if (_draft.matched.contains(pair.id)) return AnswerLook.correct;
     if (_wrong.any((pick) => pick.same(side, pair))) return AnswerLook.wrong;
     return _picked?.same(side, pair) ?? false
@@ -234,9 +239,57 @@ class _MatchingBodyState extends State<MatchingBody> {
         : AnswerLook.idle;
   }
 
-  Widget _card(_Side side, MatchPair pair) {
+  static const _gap = AppSpacing.lg;
+
+  /// The question's words over the cards: a line or two, and the space under.
+  static const _head = 72.0;
+
+  /// The cards share the height the question has, so a few are big and five
+  /// still fit a small phone without scrolling.
+  double _cardHeight(BuildContext context) {
+    final room = QuestionScroll.roomOf(context);
+    final pairs = widget.exercise.pairs.length;
+    if (room == null || pairs == 0) return _MatchCard.minHeight;
+    return ((room - _head - _gap * (pairs - 1)) / pairs).clamp(
+      _MatchCard.minHeight,
+      _MatchCard.maxHeight,
+    );
+  }
+
+  /// One size of text for every card: the biggest at which each holds its
+  /// words whole. Where the smallest is still too big, the cards grow.
+  _CardFit _fit(BuildContext context, double width) {
+    final height = _cardHeight(context);
+    final room = Size(
+      (width - _gap) / 2 - _MatchCard.inset * 2,
+      height - _MatchCard.around,
+    );
+    final labels = [
+      for (final pair in widget.exercise.pairs) ...[
+        _Label(pair.id, english: true),
+        if (pair.image.isEmpty) _Label(pair.meaning, english: false),
+      ],
+    ];
+    var tallest = 0.0;
+    for (final size in _Label.sizes) {
+      final taken = [
+        for (final label in labels) label.measure(context, size, room.width),
+      ];
+      tallest = taken.fold(0, (most, one) => math.max(most, one.height));
+      if (tallest <= room.height &&
+          taken.every((one) => one.width <= room.width)) {
+        return _CardFit(height, size);
+      }
+    }
+    return _CardFit(
+      math.max(height, tallest + _MatchCard.around),
+      _Label.sizes.last,
+    );
+  }
+
+  Widget _card(_Side side, MatchPair pair, _CardFit fit) {
     final look = _lookOf(side, pair);
-    final matched = look == AnswerLook.correct;
+    final matched = !_free && _draft.matched.contains(pair.id);
     final picture = side == _Side.meaning && pair.image.isNotEmpty;
     final number = _free ? _linkNumber(side, pair) : null;
     final label = switch (side) {
@@ -254,7 +307,8 @@ class _MatchingBodyState extends State<MatchingBody> {
     };
     return _MatchCard(
       look: look,
-      locked: _locked.contains(pair.id),
+      height: fit.height,
+      matched: matched,
       shake: _shakes[_keyOf(_Pick(side, pair))] ?? 0,
       number: number,
       semanticLabel: number == null
@@ -264,9 +318,9 @@ class _MatchingBodyState extends State<MatchingBody> {
             ),
       onTap: matched ? null : () => _tap(side, pair),
       child: switch (side) {
-        _Side.word => _Label(pair.id, english: true),
+        _Side.word => _Label(pair.id, english: true, size: fit.text),
         _Side.meaning when picture => _MatchPicture(url: pair.image),
-        _Side.meaning => _Label(pair.meaning, english: false),
+        _Side.meaning => _Label(pair.meaning, english: false, size: fit.text),
       },
     );
   }
@@ -282,38 +336,53 @@ class _MatchingBodyState extends State<MatchingBody> {
           label: _said,
           child: const SizedBox.shrink(),
         ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _Column(
-                label: exercise.pictures
-                    ? 'lesson_pictures'.tr()
-                    : 'lesson_meanings'.tr(),
-                children: [
-                  for (final pair in exercise.meaningsShown)
-                    _card(_Side.meaning, pair),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: _Column(
-                  label: 'lesson_english_words'.tr(),
-                  children: [
-                    for (final pair in exercise.wordsShown)
-                      _card(_Side.word, pair),
-                  ],
+        LayoutBuilder(
+          builder: (context, box) {
+            final fit = _fit(context, box.maxWidth);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _Column(
+                    label: exercise.pictures
+                        ? 'lesson_pictures'.tr()
+                        : 'lesson_meanings'.tr(),
+                    children: [
+                      for (final pair in exercise.meaningsShown)
+                        _card(_Side.meaning, pair, fit),
+                    ],
+                  ),
                 ),
-              ),
-            ),
-          ],
+                const SizedBox(width: _gap),
+                Expanded(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: _Column(
+                      label: 'lesson_english_words'.tr(),
+                      children: [
+                        for (final pair in exercise.wordsShown)
+                          _card(_Side.word, pair, fit),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
   }
+}
+
+/// What every card of the question shares.
+final class _CardFit {
+  const _CardFit(this.height, this.text);
+
+  final double height;
+
+  /// The size of the words, in the design's px.
+  final double text;
 }
 
 class _Column extends StatelessWidget {
@@ -330,7 +399,7 @@ class _Column extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, child) in children.indexed) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.md),
+          if (i > 0) const SizedBox(height: _MatchingBodyState._gap),
           child,
         ],
       ],
@@ -338,11 +407,13 @@ class _Column extends StatelessWidget {
   );
 }
 
-/// A card of a pair. A right pair shows its check and then fades out of the way.
+/// A card of a pair, of the [height] all share. A right pair keeps its check
+/// once it has gone grey.
 class _MatchCard extends StatelessWidget {
   const _MatchCard({
     required this.look,
-    required this.locked,
+    required this.height,
+    required this.matched,
     required this.shake,
     required this.semanticLabel,
     required this.onTap,
@@ -351,7 +422,8 @@ class _MatchCard extends StatelessWidget {
   });
 
   final AnswerLook look;
-  final bool locked;
+  final double height;
+  final bool matched;
   final int shake;
 
   /// A test's link: the same number on a word and what it was put with.
@@ -360,43 +432,43 @@ class _MatchCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget child;
 
-  static const _height = 56.0;
-  static const _checkInset = 10.0;
-  static const _checkSize = 18.0;
-  static const _lockedOpacity = .4;
+  static const minHeight = 56.0;
+  static const maxHeight = 88.0;
+  static const inset = AppSpacing.md;
+  static const padding = AppSpacing.xs;
+
+  /// What a card's height has besides its words.
+  static const around = padding * 2 + PressDown.depth;
+
+  /// The size of the check and of a link's number. They sit over the card's
+  /// corner, so that the words have its whole width.
+  static const _badge = 22.0;
 
   @override
-  Widget build(BuildContext context) => AnimatedOpacity(
-    opacity: locked ? _lockedOpacity : 1,
-    duration: AppMotion.resolve(context, AppMotion.fast),
-    curve: AppMotion.out,
-    child: AnswerCard(
-      look: look,
-      radius: AppRadius.md,
-      shake: shake,
-      semanticLabel: semanticLabel,
-      onTap: onTap,
-      child: SizedBox(
-        height: _height,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            child,
-            if (number case final n?)
-              PositionedDirectional(start: _checkInset, child: _LinkNumber(n)),
-            if (look == AnswerLook.correct)
-              const PositionedDirectional(
-                start: _checkInset,
-                child: ChoiceCheck(
-                  selected: true,
-                  mark: ChoiceMark.correct,
-                  showRing: false,
-                  size: _checkSize,
-                ),
-              ),
-          ],
-        ),
+  Widget build(BuildContext context) => AnswerCard.raised(
+    look: look,
+    radius: AppRadius.md,
+    shake: shake,
+    semanticLabel: semanticLabel,
+    onTap: onTap,
+    badge: switch (number) {
+      final n? => _LinkNumber(n),
+      null when matched => const ChoiceCheck(
+        selected: true,
+        mark: ChoiceMark.correct,
+        showRing: false,
+        size: _badge,
       ),
+      null => null,
+    },
+    child: Container(
+      height: height - PressDown.depth,
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: inset,
+        vertical: padding,
+      ),
+      alignment: Alignment.center,
+      child: child,
     ),
   );
 }
@@ -407,7 +479,7 @@ class _LinkNumber extends StatelessWidget {
 
   final int number;
 
-  static const _size = 20.0;
+  static const _size = _MatchCard._badge;
 
   @override
   Widget build(BuildContext context) {
@@ -430,25 +502,71 @@ class _LinkNumber extends StatelessWidget {
   }
 }
 
+/// A card's words, over two lines or more when they need them. Only a single
+/// word wider than the card at the smallest size shrinks alone.
 class _Label extends StatelessWidget {
-  const _Label(this.text, {required this.english});
+  const _Label(this.text, {required this.english, this.size = 0});
 
   final String text;
   final bool english;
+  final double size;
 
-  static const _sideRoom = 32.0;
+  // ASSUMPTION(design): the biggest is a step over the options' 16.
+  static const sizes = [18.0, 17.0, 16.0, 15.0, 14.0];
+  static const _bodySize = 16.0;
+  static const _line = 1.45;
+
+  TextDirection get _direction =>
+      english ? TextDirection.ltr : TextDirection.rtl;
+
+  /// [size] on this screen, as the body text it is measured against.
+  TextStyle _style(BuildContext context, double size) {
+    final texts = context.texts;
+    final own = texts.body.fontSize! * size / _bodySize;
+    return DefaultTextStyle.of(context).style.merge(
+      texts
+          .sized(texts.body, size: own, line: own * _line, running: !english)
+          .copyWith(color: context.colors.textPrimary, letterSpacing: 0),
+    );
+  }
+
+  /// The height the words take at [size] in [width], and their longest word.
+  Size measure(BuildContext context, double size, double width) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: _style(context, size),
+        locale: english ? const Locale('en') : null,
+      ),
+      textDirection: _direction,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    // Read before wrapping, which would cut a word too wide in two.
+    final longest = painter.minIntrinsicWidth;
+    painter.layout(maxWidth: math.max(longest, width));
+    final taken = Size(longest, painter.height);
+    painter.dispose();
+    return taken;
+  }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.symmetric(horizontal: _sideRoom),
-    child: FittedBox(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text(
-        text,
-        locale: english ? const Locale('en') : null,
-        textDirection: english ? TextDirection.ltr : null,
-        maxLines: 1,
-        style: context.texts.body.copyWith(color: context.colors.textPrimary),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: math.max(
+            box.maxWidth,
+            measure(context, size, box.maxWidth).width.ceilToDouble(),
+          ),
+        ),
+        child: Text(
+          text,
+          locale: english ? const Locale('en') : null,
+          textDirection: _direction,
+          textAlign: TextAlign.center,
+          style: _style(context, size),
+        ),
       ),
     ),
   );
@@ -459,11 +577,7 @@ class _MatchPicture extends StatelessWidget {
 
   final String url;
 
-  static const _size = 48.0;
-
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: _size,
-    child: LessonPicture(url: url),
-  );
+  Widget build(BuildContext context) =>
+      AspectRatio(aspectRatio: 1, child: LessonPicture(url: url));
 }

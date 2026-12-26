@@ -155,7 +155,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _language() async {
-    final locale = await showLanguageSheet(context, context.locale);
+    final locale = await showLanguageSheet(context);
     if (locale != null && mounted) await context.setLocale(locale);
   }
 

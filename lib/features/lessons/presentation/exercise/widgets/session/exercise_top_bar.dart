@@ -4,7 +4,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
-import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/session/cheering_progress_bar.dart';
 import 'package:flutter/material.dart';
 
 /// Leaving, the lesson's progress, and the hint. With no hint the button is
@@ -18,6 +18,8 @@ class ExerciseTopBar extends StatelessWidget {
     required this.hintUsed,
     required this.onExit,
     required this.onHint,
+    this.cheerRun,
+    this.checked = false,
     super.key,
   });
 
@@ -28,6 +30,13 @@ class ExerciseTopBar extends StatelessWidget {
   final bool hintUsed;
   final VoidCallback onExit;
   final VoidCallback onHint;
+
+  /// How many are right in a row once there are enough to say so: the bar
+  /// lights up, with the guide on it.
+  final int? cheerRun;
+
+  /// The question on the screen has its verdict.
+  final bool checked;
 
   static const _endInset = 20.0;
   static const _hintCircle = 40.0;
@@ -50,7 +59,12 @@ class ExerciseTopBar extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
-            child: LessonProgressBar(position: position, total: total),
+            child: CheeringProgressBar(
+              position: position,
+              total: total,
+              run: cheerRun,
+              checked: checked,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Visibility(

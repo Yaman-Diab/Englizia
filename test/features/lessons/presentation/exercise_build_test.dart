@@ -1,13 +1,20 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/choice_surface.dart';
+import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/cubit/exercise_cubit.dart';
 import 'package:englizia/features/lessons/presentation/exercise/pages/exercise_page.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/matching_body.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/answer_card.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/word_chip.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -416,6 +423,190 @@ void main() {
         findsOneWidget,
       );
       semantics.dispose();
+      await leaveMatching(tester);
+    });
+
+    MatchingExercise phrases(Map<String, String> pairs) {
+      final all = [
+        for (final MapEntry(:key, :value) in pairs.entries)
+          MatchPair(id: key, meaning: value),
+      ];
+      return MatchingExercise(
+        id: 'phrases',
+        instruction: 'طابق كل كلمة بمعناها',
+        pairs: all,
+        meaningsShown: all.reversed.toList(),
+        wordsShown: all,
+        pictures: false,
+      );
+    }
+
+    final three = phrases({
+      'Hi': 'مرحبًا',
+      'Where are you from?': 'من أين أنت؟',
+      'Nice to meet you': 'سُررت بلقائك',
+    });
+    final long = phrases({
+      'Congratulations': 'تهانينا',
+      'Could you please speak more slowly?':
+          'هل يمكنك أن تتحدث ببطء أكثر من فضلك؟',
+      'transportation': 'وسائل النقل',
+      'I am looking forward to it': 'أتطلع إلى ذلك',
+    });
+
+    Rect cardOf(WidgetTester tester, String text) => tester.getRect(
+      find.ancestor(of: find.text(text), matching: find.byType(AnswerCard)),
+    );
+
+    /// How big [text] is drawn, whatever shrank it.
+    double drawn(WidgetTester tester, String text) {
+      final box = tester.renderObject<RenderBox>(find.text(text));
+      final size = tester.widget<Text>(find.text(text)).style!.fontSize!;
+      return size * box.getTransformTo(null).getMaxScaleOnAxis();
+    }
+
+    testWidgets('a few pairs have big cards, in the middle of the room left '
+        'under the question', (tester) async {
+      await pump<MatchingExercise>(tester, exercise: three);
+
+      final cards = [for (final p in three.pairs) cardOf(tester, p.id)];
+      expect(cards.map((c) => c.height).toSet(), {88});
+      final head = tester.getRect(find.text(three.instruction)).bottom + 16;
+      final bottom = defaultViewport.height - 16;
+      expect(
+        cards.first.top - head,
+        moreOrLessEquals(bottom - cards.last.bottom, epsilon: 2),
+      );
+      expect(cards.first.top - head, greaterThan(60));
+      await leaveMatching(tester);
+    });
+
+    testWidgets('five pairs fit a small phone without scrolling', (
+      tester,
+    ) async {
+      await pump<MatchingExercise>(
+        tester,
+        exercise: word,
+        size: narrowViewport,
+      );
+
+      final last = cardOf(tester, word.wordsShown.last.id);
+      expect(last.bottom, lessThanOrEqualTo(narrowViewport.height));
+      expect(last.height, greaterThan(56));
+      await leaveMatching(tester);
+    });
+
+    testWidgets('every card has its words in one size', (tester) async {
+      for (final (exercise, size) in [
+        (three, defaultViewport),
+        (three, narrowViewport),
+        (long, defaultViewport),
+      ]) {
+        await pump<MatchingExercise>(tester, exercise: exercise, size: size);
+        final sizes = {
+          for (final p in exercise.pairs)
+            for (final text in [p.id, p.meaning])
+              drawn(tester, text).toStringAsFixed(1),
+        };
+        expect(sizes, hasLength(1), reason: '$size');
+        await leaveMatching(tester);
+      }
+    });
+
+    testWidgets('no word is cut in two, and long words in big text grow the '
+        'cards', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpLocalized(
+        Scaffold(
+          body: QuestionScroll(
+            padding: const EdgeInsetsDirectional.all(24),
+            middle: true,
+            child: MatchingBody(
+              exercise: long,
+              answer: BodyAnswer(
+                draft: null,
+                evaluation: null,
+                onDraft: (_) {},
+                onSubmit: () {},
+              ),
+            ),
+          ),
+        ),
+        size: narrowViewport,
+      );
+      await tester.settleEntrance(_settled);
+
+      for (final text in ['Congratulations', 'transportation']) {
+        final words = tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        );
+        expect(
+          words.size.height,
+          lessThan(words.getMaxIntrinsicHeight(double.infinity) * 1.5),
+          reason: text,
+        );
+      }
+      final heights = {for (final p in long.pairs) cardOf(tester, p.id).height};
+      expect(heights, hasLength(1));
+      expect(heights.single, greaterThan(88));
+      expect(tester.takeException(), isNull);
+    });
+
+    AnswerCard answerCard(WidgetTester tester, String text) => tester.widget(
+      find.ancestor(of: find.text(text), matching: find.byType(AnswerCard)),
+    );
+
+    testWidgets('a card goes down under the finger, and comes back', (
+      tester,
+    ) async {
+      await pump<MatchingExercise>(tester, exercise: three);
+      final up = tester.getCenter(find.text('Hi'));
+
+      final finger = await tester.startGesture(up);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getCenter(find.text('Hi')).dy, up.dy + PressDown.depth);
+
+      await finger.cancel();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getCenter(find.text('Hi')), up);
+      await leaveMatching(tester);
+    });
+
+    testWidgets('under reduce motion a press moves nothing', (tester) async {
+      await pump<MatchingExercise>(tester, exercise: three, reduce: true);
+      final up = tester.getCenter(find.text('Hi'));
+
+      final finger = await tester.startGesture(up);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getCenter(find.text('Hi')), up);
+      await finger.cancel();
+      await leaveMatching(tester);
+    });
+
+    testWidgets('a right pair is green, then grey and down with its check, and '
+        'the rest stays as it was', (tester) async {
+      await pump<MatchingExercise>(tester, exercise: three);
+      final up = tester.getCenter(find.text('Hi'));
+
+      await pair(tester, 'Hi', 'مرحبًا');
+      for (final text in ['Hi', 'مرحبًا']) {
+        expect(answerCard(tester, text).look, AnswerLook.correct);
+      }
+
+      await tester.pump(const Duration(milliseconds: 460));
+      await tester.pump(const Duration(milliseconds: 400));
+      for (final text in ['Hi', 'مرحبًا']) {
+        final card = answerCard(tester, text);
+        expect(card.look, AnswerLook.dimmed);
+        expect(card.badge, isA<ChoiceCheck>());
+        expect(card.onTap, isNull);
+      }
+      expect(tester.getCenter(find.text('Hi')).dy, up.dy + PressDown.depth);
+      expect(answerCard(tester, 'Nice to meet you').look, AnswerLook.idle);
       await leaveMatching(tester);
     });
 

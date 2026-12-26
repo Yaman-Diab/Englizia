@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/di/service_locator.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
+import 'package:englizia/core/l10n/synced_strings.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
 import 'package:englizia/core/notifications/local_notifications.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
@@ -60,6 +61,15 @@ class _AppState extends State<App> {
   final _notifications = sl<InAppNotificationsCubit>();
   final _session = sl<AppSessionController>();
   final _subscriptions = <StreamSubscription<Object?>>[];
+
+  final _strings = SyncedStrings();
+
+  /// The language on the screen. `context.locale` is already the one chosen
+  /// while its strings are still being read; this waits for them.
+  late Locale _locale;
+
+  /// The language the theme was last made for.
+  bool? _themedArabic;
 
   AppLifecycleListener? _lifecycle;
 
@@ -209,8 +219,10 @@ class _AppState extends State<App> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    sl<CurrentLanguage>().code = context.locale.languageCode;
-    _nameChannels();
+    _locale = context.locale;
+    sl<CurrentLanguage>().code = _locale.languageCode;
+    // The new strings are in place once the frame has them.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _nameChannels());
     unawaited(sl<ReminderScheduler>().sync());
   }
 
@@ -230,10 +242,17 @@ class _AppState extends State<App> {
     super.dispose();
   }
 
+  /// Light and dark fade into each other. A new language doesn't: its line
+  /// heights differ, and the whole screen would drift to them.
+  Duration _themeFade({required bool isArabic}) {
+    final sameLanguage = _themedArabic == isArabic;
+    _themedArabic = isArabic;
+    return sameLanguage ? kThemeAnimationDuration : Duration.zero;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isArabic =
-        context.locale.languageCode == AppLocales.arabic.languageCode;
+    final isArabic = _locale.languageCode == AppLocales.arabic.languageCode;
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => sl<SettingsCubit>()),
@@ -254,9 +273,12 @@ class _AppState extends State<App> {
             theme: AppTheme.light(isArabic: isArabic),
             darkTheme: AppTheme.dark(isArabic: isArabic),
             themeMode: settings.themeMode,
-            locale: context.locale,
+            themeAnimationDuration: _themeFade(isArabic: isArabic),
+            locale: _locale,
             supportedLocales: context.supportedLocales,
-            localizationsDelegates: context.localizationDelegates,
+            localizationsDelegates: _strings.over(
+              context.localizationDelegates,
+            ),
             routerConfig: _router,
             builder: (context, child) => _AppFrame(
               child: LessonPreviewFrame(

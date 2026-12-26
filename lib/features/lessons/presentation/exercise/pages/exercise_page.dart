@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
+import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -54,7 +55,6 @@ class ExercisePage extends StatelessWidget {
   onShadowing;
 
   static const _topBarHeight = 56.0;
-  static const _sheetGuide = 96.0;
 
   /// A light touch for right, a stronger one for wrong (S §7.2).
   void _feel(Evaluation? evaluation) {
@@ -79,10 +79,8 @@ class ExercisePage extends StatelessWidget {
     if (!context.mounted) return;
     final choice = await showActionSheet(
       context,
-      illustration: const Mascot(
-        expression: MascotExpression.encourage,
-        size: _sheetGuide,
-      ),
+      guide: MascotExpression.hopeful,
+      primaryStays: true,
       title: 'lesson_exit_title'.tr(),
       body: 'lesson_exit_body'.tr(),
       primaryLabel: 'lesson_exit_stay'.tr(),
@@ -127,6 +125,8 @@ class ExercisePage extends StatelessWidget {
                     hasHint: state.question?.hint != null,
                     hintOpen: state.hintOpen,
                     hintUsed: state.hintUsed,
+                    cheerRun: state.cheerRun,
+                    checked: state.checked,
                     onExit: () => _askToLeave(context),
                     onHint: context.read<ExerciseCubit>().toggleHint,
                   ),
@@ -239,7 +239,8 @@ class _Footer extends StatelessWidget {
           ),
         ),
         child: AppButton(
-          label: 'lesson_check'.tr(),
+          // With the context, as nothing else here follows the language.
+          label: 'lesson_check'.tr(context: context),
           size: AppButtonSize.large,
           onPressed: state.canCheck ? cubit.check : null,
         ),
@@ -281,7 +282,6 @@ class _Question extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final cubit = context.read<ExerciseCubit>();
     final reference = question.bookReference;
     final clip = BodyClip(
@@ -296,14 +296,7 @@ class _Question extends StatelessWidget {
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            question.instruction,
-            textDirection: TextDirection.rtl,
-            style: context.texts.bodyStrong.copyWith(color: colors.textPrimary),
-          ),
-        ),
+        QuestionTitle(question.instruction, textDirection: TextDirection.rtl),
         if (reference != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Align(
@@ -352,10 +345,9 @@ class _Question extends StatelessWidget {
           _padding,
           AppSpacing.lg,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [head, body],
-        ),
+        middle: question is MatchingExercise,
+        head: head,
+        child: body,
       );
     }
     return CustomScrollView(
