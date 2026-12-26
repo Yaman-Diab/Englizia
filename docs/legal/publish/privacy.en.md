@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Engleazia app** · Last updated: 22 December 2026
+**Engleazia app** · Last updated: 24 December 2026
 
 ## 1. Who we are and what this policy covers
 
@@ -103,17 +103,20 @@ Notifications are **all or nothing**: one switch in Settings. They include study
 - **Your account and progress:** while your account exists.
 - **After a deletion request:** a wait (currently 7 days) that signing back in cancels, then your personal data is deleted.
 - **After deletion:** your attempts remain **de-identified** for statistics, with no name, email or identifier that could link them back to you.
-- **Guest account:** it has no way to sign in again, so whoever signs out loses access to it. If you ask to delete it, it is deleted at once, with no wait.
+- **Guest account:** it has no way to sign in again, so whoever signs out loses access to it. If you ask to delete it, it is deleted at once, with no wait. One not used for 90 days is deleted automatically.
 - **Trial account:** valid for a limited time; its answers and progress stay on the server for our educational reports and its holder does not return to them.
 - **Suspended account:** its data is kept; if it is pending deletion it is deleted on schedule.
-- **Technical logs and backups:** no longer than needed for security, fault diagnosis and disaster recovery, then deleted or de-identified.
+- **The text of an AI conversation:** deleted 30 days after the conversation starts.
+- **Problem reports:** kept after the account is deleted with no name or email, as they are about the content and we need them to fix it.
+- **Server logs:** 14 days, with the IP address and the account identifier in them.
+- **Database backups:** 7 days, and a weekly copy at our host that is replaced in its cycle.
 - **What the law requires us to keep:** for the period it requires.
 
 ## 11. Deleting your account
 - **In the app:** Me → Settings → **Delete account**. A step shows what will be deleted (your progress in all tracks, your saved words, your test results), then a step confirms with a way you sign in: your password, a code sent to your email, Google, or Telegram.
 - **The wait:** the account is deleted after currently 7 days, the date is shown when you ask, and **signing back in during that time cancels the deletion**.
 - **Outside the app:** at https://engleazia.com/delete-account or by writing to support@engleazia.com from your account's email.
-- **What is deleted:** all your personal data. **What remains:** your de-identified attempts (section 10).
+- **What is deleted:** all your personal data. **What remains:** your de-identified attempts and reports (section 10).
 - A suspended account that is pending deletion is deleted on schedule and signing in does not cancel it.
 
 ## 12. Security

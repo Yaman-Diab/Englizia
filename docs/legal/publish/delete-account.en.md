@@ -33,13 +33,15 @@ All your **personal** data:
 - Your progress in **all tracks**, your points and streaks.
 - Your saved words and mistake bank.
 - Placement-test and unit-test results.
-- Your questions to the teacher and the replies, and your reports.
+- Your questions to the teacher and the replies.
 - Notification token and device identifier.
 
 ## What may remain
 - **Your de-identified attempts:** answers to questions with no name, email or identifier linking them to you, kept for statistics and to improve questions.
+- **Your reports about the content:** with no name or email, as we need them to fix it.
+- **Server logs:** deleted after 14 days.
 - **What the law requires us to keep** (if anything), for the period it requires.
-- **Backups,** which are replaced on a cycle, so your data leaves them within a reasonable time.
+- **Backups:** deleted after 7 days, and a weekly copy at our host that is replaced in its cycle.
 - **What you sent to others before deletion,** such as a WhatsApp message to support, which is governed by their policies.
 
 ## Help
