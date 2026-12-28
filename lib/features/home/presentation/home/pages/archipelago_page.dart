@@ -16,7 +16,7 @@ import 'package:englizia/features/home/presentation/home/geometry/map_layout.dar
 import 'package:englizia/features/home/presentation/home/motion/choreographer.dart';
 import 'package:englizia/features/home/presentation/home/motion/flight_layer.dart';
 import 'package:englizia/features/home/presentation/home/motion/loop_budget.dart';
-import 'package:englizia/features/home/presentation/home/motion/pull_guide.dart';
+import 'package:englizia/features/home/presentation/home/motion/pull_spinner.dart';
 import 'package:englizia/features/home/presentation/home/motion/skip_layer.dart';
 import 'package:englizia/features/home/presentation/home/pages/home_flows.dart';
 import 'package:englizia/features/home/presentation/home/pages/path_page.dart';
@@ -104,7 +104,6 @@ class _ArchipelagoPageState extends State<ArchipelagoPage>
   bool _returning = false;
 
   bool _collapsed = false;
-  bool _hanging = false;
   String? _glinted;
 
   /// The map's motions, the loops that run and the guide's tap; a flight
@@ -184,11 +183,9 @@ class _ArchipelagoPageState extends State<ArchipelagoPage>
   void _onStage() {
     final metrics = _stage.metrics;
     final collapsed = metrics.collapsed;
-    final hanging = metrics.pull >= AppMotion.homePullGuideAt;
-    if (collapsed == _collapsed && hanging == _hanging) return;
+    if (collapsed == _collapsed) return;
     if (collapsed && !_collapsed) _guideTap.clear();
     _collapsed = collapsed;
-    _hanging = hanging;
     if (mounted) setState(() {});
   }
 
@@ -765,7 +762,6 @@ class _ArchipelagoPageState extends State<ArchipelagoPage>
     collapsed: metrics.collapsed,
     hasCurrentIsland: scene.island != null,
     backButton: _backDir != null,
-    pull: metrics.pull,
     levelCardShown: levelCard,
     card: slot,
     current: scene.reviewFirst ? -1 : scene.current,
@@ -944,9 +940,8 @@ class _ArchipelagoPageState extends State<ArchipelagoPage>
           progress: m.progress,
           onUnits: home.kids ? null : () => unawaited(_openUnits()),
         ),
-        // Mounted only while it shows: one guide, from the ring's threshold.
-        pullGuide: (context, m) => PullGuide.shows(m.pull)
-            ? PullGuide(pull: m.pull, spinning: _choreo.pullSpinning)
+        pullSpinner: (context, m) => PullSpinner.shows(m.pull)
+            ? PullSpinner(pull: m.pull, spinning: _choreo.pullSpinning)
             : const SizedBox.shrink(),
         topBar: (context, m) => TopBar(
           trackTitle: home.enrollment.title,

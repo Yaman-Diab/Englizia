@@ -29,7 +29,7 @@ class HomeStage extends StatelessWidget {
     required this.scrollView,
     required this.dayHeader,
     required this.levelHeader,
-    required this.pullGuide,
+    required this.pullSpinner,
     required this.topBar,
     required this.ring,
     required this.say,
@@ -52,7 +52,7 @@ class HomeStage extends StatelessWidget {
 
   /// The pull's guide, the ring and the guide's words fill the main area
   /// and place themselves.
-  final StageLayerBuilder pullGuide;
+  final StageLayerBuilder pullSpinner;
   final StageLayerBuilder topBar;
 
   final StageLayerBuilder ring;
@@ -145,7 +145,7 @@ class HomeStage extends StatelessWidget {
         child: IgnorePointer(
           child: ListenableBuilder(
             listenable: stage,
-            builder: (context, _) => pullGuide(context, stage.metrics),
+            builder: (context, _) => pullSpinner(context, stage.metrics),
           ),
         ),
       ),

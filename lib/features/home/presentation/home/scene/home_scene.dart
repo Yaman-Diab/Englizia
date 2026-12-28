@@ -1,5 +1,4 @@
 import 'package:englizia/core/design_system/mascot/mascot_expression.dart';
-import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/home/presentation/home/scene/stage_metrics.dart';
@@ -64,11 +63,6 @@ final class GuideOnCard extends GuidePlacement {
   const GuideOnCard();
 }
 
-/// Hanging from the top bar while the map is pulled.
-final class GuideHanging extends GuidePlacement {
-  const GuideHanging();
-}
-
 /// In the back-to-lesson button.
 final class GuideInBackButton extends GuidePlacement {
   const GuideInBackButton();
@@ -85,7 +79,6 @@ GuidePlacement resolveGuide({
   required bool collapsed,
   required bool hasCurrentIsland,
   required bool backButton,
-  required double pull,
   required bool levelCardShown,
   required HomeCardNotice card,
   required int current,
@@ -96,7 +89,6 @@ GuidePlacement resolveGuide({
   if (collapsed && hasCurrentIsland) {
     return backButton ? const GuideInBackButton() : GuideBesideStone(current);
   }
-  if (pull >= AppMotion.homePullGuideAt) return const GuideHanging();
   if (levelCardShown ||
       card == HomeCardNotice.freeze ||
       card == HomeCardNotice.broke ||

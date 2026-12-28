@@ -6,7 +6,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
 import 'package:englizia/features/home/presentation/home/motion/container_reveal.dart';
 import 'package:englizia/features/home/presentation/home/motion/flight_layer.dart';
-import 'package:englizia/features/home/presentation/home/motion/pull_guide.dart';
+import 'package:englizia/features/home/presentation/home/motion/pull_spinner.dart';
 import 'package:englizia/features/home/presentation/home/motion/skip_layer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,63 +26,53 @@ Widget _stage(Widget child, {bool reduceMotion = false}) => Builder(
 void main() {
   setUpAll(initLocalizationForTests);
 
-  group('the hanging guide (M12)', () {
-    testLayouts('it hangs centred under the top bar, stretched', (
+  group('the pull\'s spinner (M12)', () {
+    double? value(WidgetTester tester) => tester
+        .widget<RefreshProgressIndicator>(find.byType(RefreshProgressIndicator))
+        .value;
+
+    testLayouts('it stands centred in what the pull opens', (
       tester,
       layout,
     ) async {
       await tester.pumpLocalized(
-        _stage(const PullGuide(pull: 100, spinning: false)),
+        _stage(const PullSpinner(pull: 100, spinning: false)),
         locale: layout.locale,
         themeMode: layout.themeMode,
         size: layout.size,
       );
       expect(tester.takeException(), isNull);
-      final stretch = PullGuide.stretch(100);
-      final guide = tester.getRect(find.byType(Mascot));
-      expect(guide.center.dx, closeTo(layout.size.width / 2, .01));
-      expect(guide.top, closeTo(56 + PullGuide.thread(100) * stretch.y, .01));
-      expect(guide.height, closeTo(PullGuide.size * stretch.y, .01));
-      expect(guide.width, closeTo(PullGuide.size * stretch.x, .01));
-      expect(
-        find.ancestor(
-          of: find.byType(Mascot),
-          matching: find.byType(ExcludeSemantics),
-        ),
-        findsWidgets,
-      );
-    });
-
-    testWidgets('it shows from 30, where the ring lets it go', (tester) async {
-      await tester.pumpLocalized(
-        _stage(const PullGuide(pull: 29, spinning: false)),
-      );
+      final spinner = tester.getRect(find.byType(RefreshProgressIndicator));
+      expect(spinner.center.dx, closeTo(layout.size.width / 2, .01));
+      expect(spinner.center.dy, closeTo(56 + 50, .01));
       expect(find.byType(Mascot), findsNothing);
-      await tester.pumpLocalized(
-        _stage(const PullGuide(pull: 30, spinning: false)),
-      );
-      expect(find.byType(Mascot), findsOneWidget);
-      expect(PullGuide.thread(30), 0);
     });
 
-    for (final reduce in [false, true]) {
-      testWidgets('let go past the threshold it turns once'
-          '${reduce ? ', not under reduce motion' : ''}', (tester) async {
-        Widget at({required bool spinning}) => _stage(
-          PullGuide(pull: AppMotion.homePullHoldAt, spinning: spinning),
-          reduceMotion: reduce,
-        );
-        await tester.pumpLocalized(at(spinning: false));
-        await tester.pumpLocalized(at(spinning: true));
-        await tester.pump(_ms(325));
-        final turns = tester
-            .widget<RotationTransition>(find.byType(RotationTransition))
-            .turns
-            .value;
-        expect(turns, reduce ? 0 : inExclusiveRange(.2, .8));
-        await tester.pump(AppMotion.homePullSpin);
-      });
-    }
+    testWidgets('it shows from 30, its arc growing to the threshold', (
+      tester,
+    ) async {
+      await tester.pumpLocalized(
+        _stage(const PullSpinner(pull: 29, spinning: false)),
+      );
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+      await tester.pumpLocalized(
+        _stage(const PullSpinner(pull: 35, spinning: false)),
+      );
+      expect(value(tester), .5);
+      await tester.pumpLocalized(
+        _stage(const PullSpinner(pull: 90, spinning: false)),
+      );
+      expect(value(tester), 1);
+    });
+
+    testWidgets('it turns while the refresh is on', (tester) async {
+      await tester.pumpLocalized(
+        _stage(
+          const PullSpinner(pull: AppMotion.homePullHoldAt, spinning: true),
+        ),
+      );
+      expect(value(tester), isNull);
+    });
   });
 
   group('the skip layer (M6)', () {

@@ -435,15 +435,14 @@ abstract final class AppMotion {
   static const homeSwitchIn = Duration(milliseconds: 300);
 
   /// Pull to refresh (M12): the pull follows the finger at [homePullFactor]
-  /// up to [homePullMax]; the hanging guide shows from [homePullGuideAt];
-  /// letting go past [homePullThreshold] holds at [homePullHoldAt], spins,
-  /// holds and goes back.
-  static const homePullSpin = Duration(milliseconds: 650);
+  /// up to [homePullMax]; the spinner shows from [homePullSpinnerAt]; letting
+  /// go past [homePullThreshold] holds at [homePullHoldAt] while it turns,
+  /// and goes back.
   static const homePullHold = Duration(milliseconds: 900);
   static const homePullBack = Duration(milliseconds: 350);
   static const homePullMax = 110.0;
   static const homePullFactor = 0.55;
-  static const homePullGuideAt = 30.0;
+  static const homePullSpinnerAt = 30.0;
   static const homePullThreshold = 70.0;
   static const homePullHoldAt = 72.0;
 

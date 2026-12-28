@@ -108,7 +108,6 @@ class _StageState extends State<_Stage> {
       collapsed: m.collapsed,
       hasCurrentIsland: true,
       backButton: false,
-      pull: 0,
       levelCardShown: false,
       card: card,
       current: 0,
@@ -745,7 +744,6 @@ void main() {
       bool collapsed = false,
       bool hasCurrentIsland = true,
       bool backButton = false,
-      double pull = 0,
       bool levelCardShown = false,
       HomeCardNotice card = HomeCardNotice.none,
       GuidePlacement? forced,
@@ -754,7 +752,6 @@ void main() {
       collapsed: collapsed,
       hasCurrentIsland: hasCurrentIsland,
       backButton: backButton,
-      pull: pull,
       levelCardShown: levelCardShown,
       card: card,
       current: 3,
@@ -769,7 +766,7 @@ void main() {
       expect(guide(flying: true, collapsed: true), const GuideFlying());
       expect(guide(collapsed: true), const GuideBesideStone(3));
       expect(
-        guide(collapsed: true, backButton: true, pull: 40),
+        guide(collapsed: true, backButton: true),
         const GuideInBackButton(),
       );
     });
@@ -786,14 +783,6 @@ void main() {
       expect(
         guide(collapsed: true, hasCurrentIsland: false),
         const GuideInRing(),
-      );
-    });
-
-    test('hanging from the pull\'s threshold, over a card', () {
-      expect(guide(pull: AppMotion.homePullGuideAt - .1), const GuideInRing());
-      expect(
-        guide(pull: AppMotion.homePullGuideAt, card: HomeCardNotice.freeze),
-        const GuideHanging(),
       );
     });
 

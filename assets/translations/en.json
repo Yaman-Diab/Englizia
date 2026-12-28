@@ -1619,6 +1619,7 @@
   "home_word_10": "ten",
   "home_word_numeral": "{}",
   "home_minutes_unit": "{min}/{goal} min",
+  "home_refreshing": "Refreshing",
   "home_today_minutes": {
     "one": "{min} of 1 minute today",
     "other": "{min} of {} minutes today"

@@ -166,7 +166,7 @@ class HomeChoreographer extends ChangeNotifier {
   /// Kids: the guide says the unit's name (M14): show its bubble, play it.
   bool get kidSaying => _kidSaying;
 
-  /// The refresh started: the hanging guide turns once.
+  /// The refresh is on: the spinner turns.
   bool get pullSpinning => _spinning;
 
   /// The at-risk flame's wobble for the top bar (M10).
@@ -518,9 +518,9 @@ class HomeChoreographer extends ChangeNotifier {
     _pullSeen = pull;
   }
 
-  /// Let go at [pull] (M12): past the threshold it holds, refreshes, spins
-  /// the guide and goes back after [AppMotion.homePullHold]; short of it, it
-  /// just goes back. [onPull] moves the stage.
+  /// Let go at [pull] (M12): past the threshold it holds and refreshes, the
+  /// spinner turning, and goes back after [AppMotion.homePullHold]; short of
+  /// it, it just goes back. [onPull] moves the stage.
   Future<void> pullReleased(
     double pull, {
     required ValueChanged<double> onPull,
@@ -531,19 +531,12 @@ class HomeChoreographer extends ChangeNotifier {
       from = AppMotion.homePullHoldAt;
       onPull(from);
       unawaited(cubit.refresh(byUser: true));
-      if (!reduceMotion()) {
-        _spinning = true;
-        _rebuild();
-        _run(
-          _Track(
-            length: AppMotion.homePullSpin,
-            onFrame: (_) {},
-            onEnd: () => _spinning = false,
-          ),
-        );
-      }
+      _spinning = true;
+      _rebuild();
       await _wait(AppMotion.homePullHold);
       if (_disposed) return;
+      _spinning = false;
+      _rebuild();
     }
     if (reduceMotion()) {
       onPull(0);

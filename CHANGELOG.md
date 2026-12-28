@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.
 
 ### Changed
+- Pulling a child's home down to refresh shows a plain spinner instead of the guide's head turning over.
 - Home, for everyone but a child, is one path: the unit's name stays at the top, its lessons are big stops down a winding line, and «تابع» stands over the one to do now. Touching any lesson tells what it is, and lets you do it again or says when it opens. The top line keeps the level, the streak and today's minutes.
 - A child's home islands: today's holds all its lessons on the grass, each island has its palm, hut or hills, the bridges are of planks, and a unit's name stands on a plate with its picture clear before it opens. «راجع اليوم» no longer covers the unit's name.
 - A matching's cards stand on a thick edge and go down under the finger; a right pair throws a few green sparks, then turns grey with its check, so what stays bright is what is left. With the phone's motion reduced nothing moves.

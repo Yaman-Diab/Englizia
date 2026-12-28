@@ -943,8 +943,9 @@ void main() {
       expect(subject.pullSpinning, isTrue);
       await tester.pump();
       await tester.pump(_ms(700));
-      expect(subject.pullSpinning, isFalse);
+      expect(subject.pullSpinning, isTrue, reason: 'as long as it holds');
       await tester.pump(_ms(300));
+      expect(subject.pullSpinning, isFalse);
       await tester.pump(_ms(16));
       await tester.pump(_ms(200));
       expect(pulls.last, inExclusiveRange(0, AppMotion.homePullHoldAt));
