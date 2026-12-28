@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -9,43 +8,13 @@ import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
-import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
-import 'package:englizia/features/home/domain/services/home_rules.dart';
-import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
 import 'package:englizia/features/home/presentation/home/geometry/island_layout.dart';
 import 'package:englizia/features/home/presentation/home/scene/home_scene.dart';
 import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
-import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
+import 'package:englizia/features/home/presentation/home/widgets/map/bubble_content.dart';
+import 'package:englizia/features/home/presentation/home/widgets/text_measure.dart';
 import 'package:flutter/material.dart';
-
-/// What the bubble says.
-enum BubbleMode { next, first, resume, suggested, extra, reviewFirst, kids }
-
-/// The bubble's mode for [state], first match: kids, the review first (back
-/// after a while), the first day, a lesson left half done, a suggested one
-/// (a track whose lessons are all open), today's goal already reached, and
-/// otherwise the next lesson.
-BubbleMode bubbleModeOf(HomeState state) {
-  final home = state.home;
-  if (home == null) return BubbleMode.next;
-  if (home.kids) return BubbleMode.kids;
-  if (HomeRules.reviewFirst(home)) return BubbleMode.reviewFirst;
-  if (home.learner.lessonsDone == 0) return BubbleMode.first;
-  if (_currentLesson(home)?.resume != null) return BubbleMode.resume;
-  if (!home.enrollment.ordered) return BubbleMode.suggested;
-  if (!home.v01 && state.status.kind == HomeStatusKind.goalReached) {
-    return BubbleMode.extra;
-  }
-  return BubbleMode.next;
-}
-
-HomeLesson? _currentLesson(HomeSnapshot home) {
-  final unit = home.currentUnit;
-  if (unit == null) return null;
-  final index = unit.currentLesson;
-  return index < unit.lessons.length ? unit.lessons[index] : null;
-}
 
 /// The next lesson's card on the map, the one saturated block, its tail
 /// towards the current stone: what the lesson is, where in the
@@ -115,10 +84,10 @@ class LessonBubble extends StatelessWidget {
     required HomeSnapshot home,
     required double width,
   }) {
-    final content = _Content.of(mode: mode, lesson: lesson, home: home);
+    final content = BubbleContent.of(mode: mode, lesson: lesson, home: home);
     if (content == null) return 0;
     final styles = _Styles.of(context, content, width);
-    final measure = _Measure(context);
+    final measure = TextMeasure(context);
     final inner = width - 2 * _Bubble.padX;
     if (content.kids) {
       final textWidth = inner - _Bubble.gap - _Bubble.picture;
@@ -185,7 +154,7 @@ class LessonBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!overrides.bubbleVisible) return const SizedBox.shrink();
-    final content = _Content.of(mode: mode, lesson: lesson, home: home);
+    final content = BubbleContent.of(mode: mode, lesson: lesson, home: home);
     if (content == null) return const SizedBox.shrink();
     final bubble = _Bubble(
       content: content,
@@ -247,172 +216,6 @@ class _Placement extends SingleChildLayoutDelegate {
       oldDelegate.rtl != rtl;
 }
 
-/// The bubble's words and marks for one mode.
-final class _Content {
-  const _Content({
-    required this.kids,
-    required this.label,
-    required this.title,
-    required this.meta,
-    required this.unitLine,
-    required this.cta,
-    required this.semantics,
-    required this.icon,
-    this.ai = false,
-    this.question,
-    this.share = 0,
-    this.partial = false,
-    this.picture = '',
-    this.lesson,
-  });
-
-  static _Content? of({
-    required BubbleMode mode,
-    required HomeLesson? lesson,
-    required HomeSnapshot home,
-  }) {
-    if (mode == BubbleMode.kids) {
-      if (lesson == null) return null;
-      return _Content(
-        kids: true,
-        label: 'home_bubble_next'.tr(),
-        title: shownTitle(lesson.title, lesson.kind),
-        meta: '',
-        unitLine: '',
-        cta: '',
-        semantics: 'home_kid_bubble_semantics'.tr(
-          args: [shownTitle(lesson.title, lesson.kind)],
-        ),
-        icon: null,
-        picture: lesson.base.imageUrl ?? '',
-        lesson: lesson,
-      );
-    }
-    final unit = home.currentUnit;
-    final unitLine = unit == null
-        ? ''
-        : 'home_bubble_unit'.tr(
-            namedArgs: {
-              'number': '${unit.number}',
-              'name': contentText(unit.title),
-            },
-          );
-    if (mode == BubbleMode.reviewFirst) {
-      final review = home.review;
-      if (review == null) return null;
-      final label = 'home_bubble_review'.tr();
-      final title = 'home_review_title'.tr();
-      final meta = reviewLine(review);
-      final cta = 'home_review_action'.tr();
-      return _Content(
-        kids: false,
-        label: label,
-        title: title,
-        meta: meta,
-        unitLine: unitLine,
-        cta: cta,
-        semantics: 'home_bubble_semantics'.tr(
-          namedArgs: {
-            'label': label,
-            'title': title,
-            'meta': meta,
-            'action': cta,
-          },
-        ),
-        icon: AppIcon.reviewCycle,
-      );
-    }
-    if (lesson == null) return null;
-    final label = switch (mode) {
-      BubbleMode.first => 'home_bubble_first'.tr(),
-      BubbleMode.resume => 'home_bubble_resume'.tr(),
-      BubbleMode.suggested => 'home_bubble_suggested'.tr(),
-      BubbleMode.extra => 'home_bubble_extra'.tr(),
-      _ => 'home_bubble_next'.tr(),
-    };
-    final cta = mode == BubbleMode.first
-        ? 'unit_start'.tr()
-        : 'unit_continue'.tr();
-    final meta = lessonMeta(lesson);
-    final page = lesson.page;
-    final resume = lesson.resume;
-    final questions = lesson.questions;
-    return _Content(
-      kids: false,
-      label: label,
-      title: shownTitle(lesson.title, lesson.kind),
-      meta: meta,
-      unitLine: unit != null && page != null
-          ? 'home_bubble_unit_page'.tr(
-              namedArgs: {
-                'number': '${unit.number}',
-                'name': contentText(unit.title),
-                'page': '$page',
-              },
-            )
-          : unitLine,
-      cta: cta,
-      semantics: page != null
-          ? 'home_bubble_semantics_page'.tr(
-              namedArgs: {
-                'label': label,
-                'title': shownTitle(lesson.title, lesson.kind),
-                'meta': meta,
-                'page': '$page',
-                'action': cta,
-              },
-            )
-          : 'home_bubble_semantics'.tr(
-              namedArgs: {
-                'label': label,
-                'title': shownTitle(lesson.title, lesson.kind),
-                'meta': meta,
-                'action': cta,
-              },
-            ),
-      icon: null,
-      ai: lesson.ai,
-      partial: resume != null,
-      question: resume != null && questions != null
-          ? 'home_question_of'.tr(
-              namedArgs: {'q': '${resume.question}', 'n': '$questions'},
-            )
-          : null,
-      share: resume == null
-          ? 0
-          : questions != null && questions > 0
-          ? resume.question / questions
-          : resume.share,
-      lesson: lesson,
-    );
-  }
-
-  final bool kids;
-  final String label;
-  final String title;
-  final String meta;
-  final String unitLine;
-  final String cta;
-  final String semantics;
-
-  /// The disk's icon when it isn't the lesson's kind (the review).
-  final AppIcon? icon;
-  final bool ai;
-
-  /// «السؤال 3 من 6», when the lesson's questions are known.
-  final String? question;
-
-  /// How much of a lesson left half done is behind, for the thin bar.
-  final double share;
-  final bool partial;
-
-  /// Kids: the lesson's picture.
-  final String picture;
-
-  /// The lesson whose kind the disk shows.
-  final HomeLesson? lesson;
-}
-
 /// The bubble's text roles: white on the strong blue.
 final class _Styles {
   const _Styles({
@@ -429,7 +232,11 @@ final class _Styles {
   /// The roles for [content] in a bubble [width] wide. The label and the
   /// meta keep the design's line on one line, so the design's 170 holds the
   /// bubble, and the running floor where large text wraps them.
-  factory _Styles.of(BuildContext context, _Content content, double width) {
+  factory _Styles.of(
+    BuildContext context,
+    BubbleContent content,
+    double width,
+  ) {
     final texts = context.texts;
     final colors = context.colors;
     final white = colors.onPrimaryStrong;
@@ -442,7 +249,7 @@ final class _Styles {
     final asked = content.question;
     final unitWidth = asked == null
         ? inner
-        : inner - _Measure(context).width(asked, question) - AppSpacing.sm;
+        : inner - TextMeasure(context).width(asked, question) - AppSpacing.sm;
     TextStyle fitted(String text, double size, double line, double width) =>
         texts
             .sizedFor(
@@ -490,58 +297,6 @@ final class _Styles {
   final TextStyle kidTitle;
 }
 
-/// Lays text out as a [Text] in the same place would.
-final class _Measure {
-  _Measure(BuildContext context)
-    : _direction = Directionality.of(context),
-      _scaler = MediaQuery.textScalerOf(context),
-      _locale = Localizations.maybeLocaleOf(context),
-      _base = DefaultTextStyle.of(context).style,
-      _heights = DefaultTextHeightBehavior.maybeOf(context);
-
-  final TextDirection _direction;
-  final TextScaler _scaler;
-  final Locale? _locale;
-  final TextStyle _base;
-  final TextHeightBehavior? _heights;
-
-  TextPainter _lay(
-    String text,
-    TextStyle style,
-    double width,
-    int? lines, {
-    bool ltr = false,
-  }) => TextPainter(
-    text: TextSpan(text: text, style: _base.merge(style)),
-    textDirection: ltr ? TextDirection.ltr : _direction,
-    textScaler: _scaler,
-    maxLines: lines,
-    ellipsis: lines == null ? null : '…',
-    locale: _locale,
-    textHeightBehavior: _heights,
-  )..layout(maxWidth: math.max(0, width));
-
-  double height(
-    String text,
-    TextStyle style,
-    double width,
-    int lines, {
-    bool ltr = false,
-  }) {
-    final painter = _lay(text, style, width, lines, ltr: ltr);
-    final height = painter.height;
-    painter.dispose();
-    return height;
-  }
-
-  double width(String text, TextStyle style) {
-    final painter = _lay(text, style, double.infinity, 1);
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
-}
-
 /// The card itself: the fill, its four tails (one shown), the content.
 class _Bubble extends StatelessWidget {
   const _Bubble({
@@ -552,7 +307,7 @@ class _Bubble extends StatelessWidget {
     required this.onPressed,
   });
 
-  final _Content content;
+  final BubbleContent content;
   final BubbleFrame frame;
   final MapOverrides overrides;
   final double opacity;

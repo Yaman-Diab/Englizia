@@ -17,6 +17,7 @@ import 'package:englizia/features/home/presentation/home/paint/waves_layer.dart'
 import 'package:englizia/features/home/presentation/home/scene/home_scene.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/level_complete_card.dart';
+import 'package:englizia/features/home/presentation/home/widgets/map/bubble_content.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/island_banner.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/kid_say_bubble.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/lesson_bubble.dart';

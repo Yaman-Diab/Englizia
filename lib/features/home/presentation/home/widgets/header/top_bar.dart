@@ -104,7 +104,7 @@ class TopBar extends StatelessWidget {
                   child: !kids && title != null
                       ? Semantics(
                           sortKey: HomeReadOrder.capsule,
-                          child: _Capsule(
+                          child: TrackCapsule(
                             title: contentText(title),
                             onPressed: onTracks,
                           ),
@@ -115,12 +115,12 @@ class TopBar extends StatelessWidget {
               if (flame && emar)
                 Semantics(
                   sortKey: HomeReadOrder.search,
-                  child: _PageSearch(onPressed: onPageSearch),
+                  child: HomePageSearch(onPressed: onPageSearch),
                 ),
               if (flame) ...[
                 Semantics(
                   sortKey: HomeReadOrder.flame,
-                  child: _Flame(
+                  child: HomeFlame(
                     streak: streak,
                     freezes: freezes,
                     maxFreezes: maxFreezes,
@@ -159,8 +159,8 @@ class TopBar extends StatelessWidget {
 }
 
 /// «الإنجليزية العامة ⌄»: opens the tracks sheet.
-class _Capsule extends StatelessWidget {
-  const _Capsule({required this.title, required this.onPressed});
+class TrackCapsule extends StatelessWidget {
+  const TrackCapsule({required this.title, required this.onPressed, super.key});
 
   final String title;
   final VoidCallback onPressed;
@@ -213,8 +213,8 @@ class _Capsule extends StatelessWidget {
 }
 
 /// The streak's days beside its flame: opens the streak sheet.
-class _Flame extends StatelessWidget {
-  const _Flame({
+class HomeFlame extends StatelessWidget {
+  const HomeFlame({
     required this.streak,
     required this.freezes,
     required this.maxFreezes,
@@ -222,6 +222,7 @@ class _Flame extends StatelessWidget {
     required this.wobble,
     required this.overrides,
     required this.onPressed,
+    super.key,
   });
 
   final int streak;
@@ -341,7 +342,7 @@ class _StreakNumber extends StatelessWidget {
     return Opacity(
       opacity: k.clamp(0.0, 1.0),
       child: Transform.translate(
-        offset: Offset(0, (1 - k) * _Flame._number),
+        offset: Offset(0, (1 - k) * HomeFlame._number),
         child: Text('${rolling.to}', style: style),
       ),
     );
@@ -382,8 +383,8 @@ class _Glint extends StatelessWidget {
 }
 
 /// Emar: «ابحث برقم الصفحة».
-class _PageSearch extends StatelessWidget {
-  const _PageSearch({required this.onPressed});
+class HomePageSearch extends StatelessWidget {
+  const HomePageSearch({required this.onPressed, super.key});
 
   final VoidCallback onPressed;
 

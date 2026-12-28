@@ -58,6 +58,20 @@ class StoneCard extends StatelessWidget {
 
   static const width = 224.0;
 
+  /// «يُفتح بعد «…»»; null for a lesson that opens.
+  static String? lockLineOf(
+    HomeLesson lesson, {
+    required StoneState state,
+    required String? lockedAfter,
+    required bool reviewFirst,
+  }) => reviewFirst && state == StoneState.current
+      ? 'home_opens_after_lesson'.tr(args: ['home_review_title'.tr()])
+      : state != StoneState.locked
+      ? null
+      : lesson.kind == LessonKind.unitReview || lockedAfter == null
+      ? 'unit_review_after'.tr()
+      : 'home_opens_after_lesson'.tr(args: [lockedAfter]);
+
   /// The room [place] gives the card: more than it needs at large text.
   static const box = 300.0;
 
@@ -89,14 +103,12 @@ class StoneCard extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final done = state == StoneState.done;
-    final waitsForReview = reviewFirst && state == StoneState.current;
-    final lockLine = waitsForReview
-        ? 'home_opens_after_lesson'.tr(args: ['home_review_title'.tr()])
-        : state == StoneState.locked
-        ? (lesson.kind == LessonKind.unitReview || lockedAfter == null
-              ? 'unit_review_after'.tr()
-              : 'home_opens_after_lesson'.tr(args: [lockedAfter!]))
-        : null;
+    final lockLine = lockLineOf(
+      lesson,
+      state: state,
+      lockedAfter: lockedAfter,
+      reviewFirst: reviewFirst,
+    );
     final action = done
         ? (label: 'unit_redo'.tr(), onPressed: onReplay)
         : state == StoneState.open

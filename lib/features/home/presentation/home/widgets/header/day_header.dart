@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
-import 'package:englizia/core/audio/app_sound.dart';
-import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -14,13 +12,11 @@ import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
 import 'package:englizia/features/home/presentation/home/scene/home_scene.dart';
+import 'package:englizia/features/home/presentation/home/widgets/header/day_notice.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/goal_ring.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/kid_week.dart';
-import 'package:englizia/features/home/presentation/home/widgets/header/level_complete_card.dart';
-import 'package:englizia/features/home/presentation/home/widgets/header/notice_cards.dart';
 import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/read_order.dart';
-import 'package:englizia/features/lessons/presentation/unit_test/pages/unit_test_page.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -217,7 +213,20 @@ class DayHeader extends StatelessWidget {
                           sortKey: HomeReadOrder.card,
                           container: true,
                           explicitChildNodes: true,
-                          child: _card(home, slot),
+                          child: DayNotice(
+                            slot: slot,
+                            state: state,
+                            home: home,
+                            event: notices.event,
+                            guide: cardGuide,
+                            guideKey: cardGuideKey,
+                            freezeSounds: freezeSounds,
+                            onClose: onCloseEvent,
+                            onLevelCheck: onLevelCheck,
+                            onPlacement: onPlacement,
+                            onStartLevel: onStartLevel,
+                            onChooseLevel: onChooseLevel,
+                          ),
                         ),
                       ),
                   ],
@@ -228,46 +237,6 @@ class DayHeader extends StatelessWidget {
       ),
     );
   }
-
-  Widget _freeze(HomeSnapshot home) => NoticeCard.freeze(
-    event: notices.event!,
-    streak: home.streak!,
-    perWeek: home.freezesPerWeek,
-    showGuide: cardGuide,
-    guideKey: cardGuideKey,
-    onClose: onCloseEvent,
-  );
-
-  Widget _card(HomeSnapshot home, HomeCardNotice slot) => switch (slot) {
-    HomeCardNotice.freeze when freezeSounds => SoundOnShow(
-      sound: AppSound.freeze,
-      child: _freeze(home),
-    ),
-    HomeCardNotice.freeze => _freeze(home),
-    HomeCardNotice.broke => NoticeCard.broke(
-      event: notices.event!,
-      showGuide: cardGuide,
-      guideKey: cardGuideKey,
-      onClose: onCloseEvent,
-    ),
-    HomeCardNotice.levelDone => LevelCompleteCard(
-      home: home,
-      showGuide: cardGuide,
-      guideKey: cardGuideKey,
-      onStart: onStartLevel,
-    ),
-    HomeCardNotice.levelCheck => NoticeCard.levelCheck(onStart: onLevelCheck),
-    HomeCardNotice.levelSuggestion => LevelSuggestionCard(
-      suggestion: home.cards.levelSuggestion!,
-      busy: state.choosingLevel,
-      onChoose: (move) => onChooseLevel?.call(move),
-    ),
-    HomeCardNotice.placement => NoticeCard.placement(
-      minutes: home.cards.placementMinutes!,
-      onStart: onPlacement,
-    ),
-    HomeCardNotice.none => const SizedBox.shrink(),
-  };
 }
 
 /// The general and Emar greeting, v0.1's too.

@@ -463,7 +463,7 @@ class _TapState extends State<_Tap> {
 
 /// The M5 pop: .7 → 1.12 at .6 → 1, eased out over the whole (keyframes are
 /// linear in the eased time).
-double _popScale(double t) {
+double stonePopScale(double t) {
   if (t >= 1) return 1;
   final e = AppMotion.out.transform(t.clamp(0.0, 1.0));
   const peakAt = .6;
@@ -545,12 +545,13 @@ class _Disk extends StatelessWidget {
 }
 
 /// A round badge on a stone's edge.
-class _Badge extends StatelessWidget {
-  const _Badge({
+class StoneBadge extends StatelessWidget {
+  const StoneBadge({
     required this.size,
     required this.fill,
     required this.child,
     this.bordered = false,
+    super.key,
   });
 
   final double size;
@@ -580,6 +581,47 @@ class _Badge extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// ✦ on an AI conversation, at its stone's top.
+class AiBadge extends StatelessWidget {
+  const AiBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ai = context.colors.ai;
+    return PositionedDirectional(
+      top: -4,
+      end: -4,
+      child: StoneBadge(
+        size: 22,
+        fill: ai.surface,
+        child: AiSpark(size: 12, color: ai.fill),
+      ),
+    );
+  }
+}
+
+/// A lesson that isn't on the phone, while there is no connection.
+class OfflineBadge extends StatelessWidget {
+  const OfflineBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => PositionedDirectional(
+    bottom: -4,
+    start: -4,
+    child: StoneBadge(
+      size: 20,
+      fill: context.colors.surface,
+      bordered: true,
+      child: AppIconView(
+        AppIcon.cloudOff,
+        color: context.colors.textSecondary,
+        size: 12,
+        stroke: 2.4,
+      ),
+    ),
+  );
 }
 
 class _LessonStone extends StatelessWidget {
@@ -663,37 +705,13 @@ class _LessonStone extends StatelessWidget {
             ),
           ),
         Center(child: icon),
-        if (lesson.ai)
-          PositionedDirectional(
-            top: -4,
-            end: -4,
-            child: _Badge(
-              size: 22,
-              fill: colors.ai.surface,
-              child: AiSpark(size: 12, color: colors.ai.fill),
-            ),
-          ),
-        if (dimmed)
-          PositionedDirectional(
-            bottom: -4,
-            start: -4,
-            child: _Badge(
-              size: 20,
-              fill: colors.surface,
-              bordered: true,
-              child: AppIconView(
-                AppIcon.cloudOff,
-                color: colors.textSecondary,
-                size: 12,
-                stroke: 2.4,
-              ),
-            ),
-          ),
+        if (lesson.ai) const AiBadge(),
+        if (dimmed) const OfflineBadge(),
         if (state == StoneState.locked)
           PositionedDirectional(
             bottom: -4,
             end: -4,
-            child: _Badge(
+            child: StoneBadge(
               size: 20,
               fill: colors.surface,
               bordered: true,
@@ -708,13 +726,13 @@ class _LessonStone extends StatelessWidget {
       ],
     );
     return Transform.scale(
-      scale: _popScale(stone.pop),
+      scale: stonePopScale(stone.pop),
       child: Opacity(
         opacity: dimmed ? .45 : 1,
         child: _breathing(
           pulse: stone.pulse,
           child: _Tap(
-            label: _lessonLabel(
+            label: lessonStoneLabel(
               lesson,
               stone.index,
               state,
@@ -731,7 +749,7 @@ class _LessonStone extends StatelessWidget {
   }
 }
 
-String _lessonLabel(
+String lessonStoneLabel(
   HomeLesson lesson,
   int index,
   StoneState state, {
@@ -791,7 +809,7 @@ class _LastStone extends StatelessWidget {
       StoneState.locked => 'home_last_locked'.tr(),
     };
     final badge = switch (state) {
-      StoneState.done => _Badge(
+      StoneState.done => StoneBadge(
         size: 22,
         fill: colors.success.fill,
         child: AppIconView(
@@ -801,7 +819,7 @@ class _LastStone extends StatelessWidget {
           stroke: 3,
         ),
       ),
-      StoneState.locked => _Badge(
+      StoneState.locked => StoneBadge(
         size: 22,
         fill: colors.surface,
         bordered: true,
@@ -903,7 +921,7 @@ class _KidStone extends StatelessWidget {
           PositionedDirectional(
             top: -4,
             end: -4,
-            child: _Badge(
+            child: StoneBadge(
               size: 26,
               fill: colors.reward.surface,
               child: const KidStar(size: 16),
@@ -913,7 +931,7 @@ class _KidStone extends StatelessWidget {
           PositionedDirectional(
             top: -4,
             end: -4,
-            child: _Badge(
+            child: StoneBadge(
               size: 26,
               fill: colors.surface,
               bordered: true,

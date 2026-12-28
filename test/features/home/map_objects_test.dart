@@ -8,6 +8,7 @@ import 'package:englizia/features/home/presentation/home/geometry/island_layout.
 import 'package:englizia/features/home/presentation/home/scene/home_scene.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/back_to_lesson_button.dart';
+import 'package:englizia/features/home/presentation/home/widgets/map/bubble_content.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/island_banner.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/kid_say_bubble.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/lesson_bubble.dart';

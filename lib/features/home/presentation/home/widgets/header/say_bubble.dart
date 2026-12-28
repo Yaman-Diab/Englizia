@@ -56,7 +56,7 @@ class SayBubble extends StatelessWidget {
                       child: child,
                     ),
                   ),
-                  child: _Bubble(text: text),
+                  child: GuideWords(text: text),
                 ),
               ),
             ),
@@ -66,8 +66,9 @@ class SayBubble extends StatelessWidget {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text});
+/// The guide's words in their box, said as they show.
+class GuideWords extends StatelessWidget {
+  const GuideWords({required this.text, super.key});
 
   final String text;
 
