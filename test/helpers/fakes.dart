@@ -7,6 +7,7 @@ import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/audio/speech_listener.dart';
 import 'package:englizia/core/di/service_locator.dart';
+import 'package:englizia/core/media/screen_awake.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
 import 'package:englizia/core/network/token_refresh_service.dart';
 import 'package:englizia/core/notifications/notification_permission.dart';
@@ -122,6 +123,18 @@ class FakeNotificationPermission implements NotificationPermission {
   Future<bool> openSettings() async {
     settingsOpened++;
     return true;
+  }
+}
+
+/// Counts who keeps the screen on.
+class FakeScreenAwake implements ScreenAwake {
+  /// How many keep it on now.
+  var holds = 0;
+
+  @override
+  void Function() hold() {
+    holds++;
+    return () => holds--;
   }
 }
 

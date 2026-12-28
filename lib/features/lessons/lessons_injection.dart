@@ -140,7 +140,11 @@ void registerLessonDependencies(GetIt sl) {
       () => TeacherQuestionRepositoryImpl(sl()),
     )
     ..registerFactory<VideoEngine>(
-      () => VideoPlayerEngine(sounds: sl(), kept: sl<MediaVault>().playable),
+      () => VideoPlayerEngine(
+        sounds: sl(),
+        screen: sl(),
+        kept: sl<MediaVault>().playable,
+      ),
     )
     ..registerFactoryParam<GrammarLessonCubit, String, void>(
       (lessonId, _) => GrammarLessonCubit(sl(), sl(), sl(), lessonId: lessonId),
@@ -171,7 +175,8 @@ void registerLessonDependencies(GetIt sl) {
       ),
     )
     ..registerFactoryParam<VocabLessonCubit, String, void>(
-      (lessonId, _) => VocabLessonCubit(sl(), sl(), sl(), lessonId: lessonId),
+      (lessonId, _) =>
+          VocabLessonCubit(sl(), sl(), sl(), screen: sl(), lessonId: lessonId),
     )
     // With a shadowing question's own sentences or the saved ones, or the
     // lesson's.

@@ -37,15 +37,23 @@ void main() {
   late FakeLessonRepository lessons;
   late FakeClipPlayer player;
   late FakeDeviceVolume volume;
+  late FakeScreenAwake screen;
 
   setUp(() {
     lessons = FakeLessonRepository(exercises: const [])..vocabulary = _content;
     player = FakeClipPlayer(length: const Duration(milliseconds: 900));
     volume = FakeDeviceVolume();
+    screen = FakeScreenAwake();
   });
 
   VocabLessonCubit cubit() {
-    final subject = VocabLessonCubit(lessons, player, volume, lessonId: 'les');
+    final subject = VocabLessonCubit(
+      lessons,
+      player,
+      volume,
+      screen: screen,
+      lessonId: 'les',
+    );
     addTearDown(subject.close);
     return subject;
   }
@@ -197,6 +205,7 @@ void main() {
         lessons,
         player,
         volume,
+        screen: screen,
         lessonId: 'les',
       );
       await subject.start();
@@ -265,6 +274,7 @@ void main() {
       unawaited(subject.startHandsFree());
       await tester.pump();
       expect(player.loaded, [_content.words.first.audioUrl]);
+      expect(screen.holds, 1, reason: 'nobody touches it meanwhile');
       await tester.pump(word);
       await tester.pump(VocabLessonCubit.handsFreeRest);
       expect(player.loaded.last, _content.words.first.example!.audioUrl);
@@ -277,6 +287,7 @@ void main() {
       }
       expect(subject.state.review, isTrue);
       expect(subject.state.handsFree, isFalse);
+      expect(screen.holds, 0);
       expect(lessons.contentDone, 1);
       unawaited(subject.close());
     });
@@ -289,6 +300,7 @@ void main() {
       unawaited(subject.startHandsFree());
       await tester.pump();
       subject.stopHandsFree();
+      expect(screen.holds, 0);
       final said = player.loaded.length;
       await tester.pump(const Duration(seconds: 20));
       expect(subject.state.handsFree, isFalse);
@@ -299,7 +311,13 @@ void main() {
       await subject.startHandsFree();
       expect(subject.state.handsFree, isFalse);
       expect(subject.state.audioFailed, isTrue);
+      expect(screen.holds, 0);
+
+      unawaited(subject.startHandsFree());
+      await tester.pump();
+      expect(screen.holds, 1);
       unawaited(subject.close());
+      expect(screen.holds, 0, reason: 'left meanwhile');
     });
 
     testWidgets('a card gone to: those passed over come before the review', (

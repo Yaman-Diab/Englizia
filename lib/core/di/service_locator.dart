@@ -22,6 +22,7 @@ import 'package:englizia/core/mail/mail_app.dart';
 import 'package:englizia/core/media/device_storage.dart';
 import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/core/media/media_vault.dart';
+import 'package:englizia/core/media/screen_awake.dart';
 import 'package:englizia/core/media/vault_cipher.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/app_headers_interceptor.dart';
@@ -153,6 +154,7 @@ Future<void> setupCoreDependencies(GetIt sl) async {
     ..registerLazySingleton<MicPermission>(() => const PlatformMicPermission())
     ..registerFactory(() => MicCubit(sl(), sl(), sounds: sl()))
     ..registerLazySingleton<DeviceVolume>(PlatformDeviceVolume.new)
+    ..registerLazySingleton<ScreenAwake>(PlatformScreenAwake.new)
     ..registerLazySingleton<MailApp>(() => const PlatformMailApp())
     // A lesson's video out of screenshots and recordings (ADR 18).
     ..registerLazySingleton<ScreenProtection>(PlatformScreenProtection.new)

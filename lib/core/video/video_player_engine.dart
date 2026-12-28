@@ -2,33 +2,34 @@ import 'dart:async';
 
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/logging/app_logger.dart';
+import 'package:englizia/core/media/screen_awake.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 /// [VideoEngine] on Flutter's own `video_player`. While it plays the screen stays
-/// on (S §8.1), through a small native channel: no keep-awake package fits the
-/// Flutter pin (ADR 15). While it plays, the app's sounds keep quiet (ADR 9).
+/// on (S §8.1, [ScreenAwake]) and the app's sounds keep quiet (ADR 9).
 final class VideoPlayerEngine implements VideoEngine {
   VideoPlayerEngine({
     SoundPlayer sounds = const SilentSoundPlayer(),
+    ScreenAwake? screen,
     Future<Uri?> Function(String url)? kept,
     VideoPlayerController Function(Uri uri) controllerFor =
         VideoPlayerController.networkUrl,
   }) : _sounds = sounds,
+       _screen = screen ?? PlatformScreenAwake(),
        _kept = kept,
        _controllerFor = controllerFor;
 
-  static const _screen = MethodChannel('englizia/screen_awake');
-
   final SoundPlayer _sounds;
+  final ScreenAwake _screen;
 
   /// A video kept on the phone (`MediaVault.playable`) plays with no
   /// connection.
   final Future<Uri?> Function(String url)? _kept;
   final VideoPlayerController Function(Uri uri) _controllerFor;
   VoidCallback? _quiet;
+  VoidCallback? _lit;
 
   /// Counts the calls to [open]: only the last one may show its video, as a
   /// quality change or a retry can start one while another still loads.
@@ -105,15 +106,13 @@ final class VideoPlayerEngine implements VideoEngine {
     _awake = on;
     if (on) {
       _quiet ??= _sounds.holdQuiet();
+      _lit ??= _screen.hold();
     } else {
       _quiet?.call();
       _quiet = null;
+      _lit?.call();
+      _lit = null;
     }
-    unawaited(
-      _screen.invokeMethod<void>('set', on).catchError((Object error) {
-        AppLogger.error(error, StackTrace.current, 'Keeping the screen on');
-      }),
-    );
   }
 
   @override

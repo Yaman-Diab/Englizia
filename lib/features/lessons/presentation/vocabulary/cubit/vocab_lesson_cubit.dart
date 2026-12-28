@@ -4,6 +4,7 @@ import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/audio/clip_player.dart';
 import 'package:englizia/core/audio/device_volume.dart';
 import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/media/screen_awake.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
@@ -141,8 +142,10 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
     this._lessons,
     ClipPlayer player,
     this._volume, {
+    required ScreenAwake screen,
     required this.lessonId,
   }) : _clip = ClipPlayback(player),
+       _screen = screen,
        super(const VocabLessonState());
 
   static const slowSpeed = .75;
@@ -156,6 +159,7 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
   final LessonRepository _lessons;
   final ClipPlayback _clip;
   final DeviceVolume _volume;
+  final ScreenAwake _screen;
   final String lessonId;
   int _lessonVersion = 0;
   var _runs = 0;
@@ -169,6 +173,9 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
   /// What the cards going by themselves wait for: a sound's end, or a rest.
   Completer<void>? _wait;
   Timer? _rest;
+
+  /// Lets the screen go off again.
+  void Function()? _lit;
   StreamSubscription<bool>? _volumeChanges;
 
   Future<void> start() async {
@@ -354,11 +361,12 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
   void again() => goTo(0);
 
   /// «استمع بلا يدين»: each word, a moment to think, its example, then the
-  /// next card, to the last one. Any touch stops it.
+  /// next card, to the last one, the screen kept on. Any touch stops it.
   Future<void> startHandsFree() async {
     if (state.handsFree || state.words.isEmpty) return;
     _stopSounds();
     emit(state.copyWith(handsFree: true, audioFailed: false));
+    _lit ??= _screen.hold();
     bool going() => !isClosed && state.handsFree;
     var more = true;
     while (more) {
@@ -383,11 +391,20 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
       }
       more = _advance();
     }
-    if (going()) emit(state.copyWith(handsFree: false));
+    if (going()) {
+      _dim();
+      emit(state.copyWith(handsFree: false));
+    }
+  }
+
+  void _dim() {
+    _lit?.call();
+    _lit = null;
   }
 
   void stopHandsFree() {
     if (!state.handsFree) return;
+    _dim();
     emit(state.copyWith(handsFree: false));
     _stopSounds();
     _letGo();
@@ -445,10 +462,10 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
 
   @override
   Future<void> close() async {
+    stopHandsFree();
     _notice?.cancel();
     _guess?.cancel();
     _clip.stop();
-    _letGo();
     await _volumeChanges?.cancel();
     return super.close();
   }
