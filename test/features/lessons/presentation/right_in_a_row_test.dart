@@ -477,7 +477,7 @@ void main() {
     });
 
     testWidgets('says how many, and the guide answers each', (tester) async {
-      lessons.exercises = _choices(12);
+      lessons.exercises = _choices(13);
       final subject = await pump(tester);
       final faces = <MascotExpression>[];
       final lines = <String?>[];
@@ -536,16 +536,14 @@ void main() {
       await leave(tester);
     });
 
-    testWidgets('nothing keeps moving while a question is answered', (
-      tester,
-    ) async {
+    testWidgets('it keeps still while a question is answered', (tester) async {
       final subject = await pump(tester);
       for (var i = 0; i < 3; i++) {
         await step(tester, subject, right: true);
       }
 
       expect(guide, findsOneWidget);
-      expect(tester.hasRunningAnimations, isFalse);
+      expect(tester.widget<Mascot>(guide).animate, isFalse);
       await leave(tester);
     });
 

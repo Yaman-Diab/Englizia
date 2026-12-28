@@ -6,12 +6,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- After a lesson's last question, going over the ones you got wrong, only them, before the result; or later, from the mistake bank. It is practice: the result doesn't change.
+- The guide says a line with every answer, right or wrong, its words lighting up as it speaks; and when you stay still at a question for a while, a calm word, then what can help.
+- Ordering words, sentences and letters: a long press lifts a piece to put it anywhere in the answer. Tapping works as before.
+- The last question has a flag at the end of the bar and «السؤال الأخير · أوشكت على الوصول!».
 - A screen of its own, with its motion and sounds, when your streak grows by a day (a flame that gathers, leaps and catches, with the week's coin dropping in), when a freeze keeps it (the flame closed in ice) and when you win a new medal (it flips, stamps down and opens). A touch hurries it; then touch the flame, the ice or the medal to play with it.
 - Every unit of the level in a list, from the unit's bar on home: which are done, where you are and when each opens; pressing one goes to it.
 - A vocabulary lesson's cards: «خمّن أولًا» shows the word alone for a moment before its meaning, the word said slower by its own button or always, «استمع بلا يدين» goes through the cards by itself, the phone's screen kept on, until it is touched, and the counter opens every word to go to its card.
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.
 
 ### Changed
+- Exercises are bigger and closer: the question stands large on a stage of sky and sea with the guide, over options, words and letters that are bigger and go down under the finger. The placement test and a unit's test too.
+- Speaking has a bigger button, with the time and your voice's wave while it listens.
 - Pulling a child's home down to refresh shows a plain spinner instead of the guide's head turning over.
 - Home, for everyone but a child, is one path: the unit's name stays at the top, its lessons are big stops down a winding line, and «تابع» stands over the one to do now. Touching any lesson tells what it is, and lets you do it again or says when it opens. The top line keeps the level, the streak and today's minutes.
 - A child's home islands: today's holds all its lessons on the grass, each island has its palm, hut or hills, the bridges are of planks, and a unit's name stands on a plate with its picture clear before it opens. «راجع اليوم» no longer covers the unit's name.

@@ -89,7 +89,7 @@ class PlacementTestPage extends StatelessWidget {
                   Padding(
                     padding: context.contentPadding(
                       const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpacing.xl,
+                        horizontal: AppSpacing.lg,
                       ),
                     ),
                     child: StageBar(
@@ -132,7 +132,7 @@ class PlacementTestPage extends StatelessWidget {
               const EdgeInsetsDirectional.fromSTEB(
                 AppSpacing.sm,
                 0,
-                AppSpacing.xl,
+                AppSpacing.lg,
                 0,
               ),
             ),
@@ -191,9 +191,9 @@ class PlacementTestPage extends StatelessWidget {
           footer: Padding(
             padding: context.contentPadding(
               const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl,
+                AppSpacing.lg,
                 AppSpacing.sm,
-                AppSpacing.xl,
+                AppSpacing.lg,
                 AppSpacing.md,
               ),
             ),

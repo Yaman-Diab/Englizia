@@ -28,6 +28,37 @@ class SpeechBubble extends StatelessWidget {
   /// In place of what [strong] chooses.
   final TextStyle? style;
 
+  @override
+  Widget build(BuildContext context) => BubbleShell(
+    child: Semantics(
+      liveRegion: true,
+      child: SizedBox(
+        width: double.infinity,
+        child: Swap(
+          child: Text(
+            text,
+            key: ValueKey(text),
+            textDirection: textDirection,
+            style:
+                style ??
+                (strong
+                    ? context.texts.bodyStrong
+                    : context.texts.body.copyWith(
+                        color: context.colors.textPrimary,
+                      )),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The bubble around [child], as big as it, its tail at the start side.
+class BubbleShell extends StatelessWidget {
+  const BubbleShell({required this.child, super.key});
+
+  final Widget child;
+
   static const _radius = 18.0;
   static const _tailSize = 12.0;
 
@@ -39,7 +70,6 @@ class SpeechBubble extends StatelessWidget {
     final colors = context.colors;
     final edge = BorderSide(color: context.scheme.outlineVariant);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -54,26 +84,7 @@ class SpeechBubble extends StatelessWidget {
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.md + AppSpacing.xxs,
             ),
-            child: Semantics(
-              liveRegion: true,
-              child: SizedBox(
-                width: double.infinity,
-                child: Swap(
-                  child: Text(
-                    text,
-                    key: ValueKey(text),
-                    textDirection: textDirection,
-                    style:
-                        style ??
-                        (strong
-                            ? context.texts.bodyStrong
-                            : context.texts.body.copyWith(
-                                color: colors.textPrimary,
-                              )),
-                  ),
-                ),
-              ),
-            ),
+            child: child,
           ),
         ),
         PositionedDirectional(

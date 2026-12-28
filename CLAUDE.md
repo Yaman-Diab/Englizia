@@ -56,6 +56,7 @@ Dependency direction: `presentation → domain ← data`.
 - An update is asked for by the version policy alone (owner, 2026-11-29; ADR 24): the reminder on home and the update screen, from `system/config`; no lesson says what it hides from an older version.
 - The app is always upright, on tablets too (owner, 2026-12-24; ADR 28); a tablet gets a column (`ContentWidth`, `context.contentPadding`), never a stretched phone.
 - A grown learner's home is one path, unit under unit; a child's stays the islands (owner, 2026-12-29; ADR 30, overrides ADR 17).
+- A question stands big on a stage with the guide, its answers as keys; a lesson's mistakes can be gone over before its result, with nothing sent or counted (owner, 2026-12-29; ADR 31).
 - Guest mode is back (owner, 2026-10-27; ADR 10, overrides S §4.3): «لاحقًا» on "save progress" creates a **server-side guest account** tied to the phone; a full account later must upgrade it. Onboarding answers travel on `OnboardingPath` and are sent with the account.
 
 ---

@@ -12,7 +12,8 @@ import 'package:flutter/material.dart';
 /// The questions' progress. With a [run] of right answers the filled part turns
 /// to the color of a right answer, the guide looks out from behind its end and
 /// moves along with it, and how many are right in a row stands under the bar
-/// with a word of praise. All of it is drawn in the top bar's own empty room,
+/// with a word of praise. The [last] question raises a flag over the bar's end
+/// and says so, and [note] is a word of the guide's own. All of it is drawn in the top bar's own empty room,
 /// so nothing moves to make place for it.
 // ASSUMPTION(design): not in the approved exercise screens; the colors, the
 // guide and the text styles are the identity's own.
@@ -22,6 +23,8 @@ class CheeringProgressBar extends StatelessWidget {
     required this.total,
     required this.run,
     required this.checked,
+    this.last = false,
+    this.note,
     super.key,
   });
 
@@ -34,12 +37,20 @@ class CheeringProgressBar extends StatelessWidget {
   /// The question on the screen has its verdict.
   final bool checked;
 
+  /// No question comes after this one.
+  final bool last;
+
+  /// What the guide has to say, before anything else.
+  final String? note;
+
   static const _wordsGap = 3.0;
   static const _wordsHeight = 20.0;
 
   @override
   Widget build(BuildContext context) {
     final run = this.run;
+    final note = this.note;
+    final atLast = last && !checked;
     return LayoutBuilder(
       builder: (context, box) {
         final tip = LessonProgressBar.tip(box.maxWidth, position, total);
@@ -56,12 +67,21 @@ class CheeringProgressBar extends StatelessWidget {
               bottom: _Guide.behind,
               width: _Guide.width,
               height: _Guide.height,
-              child: _Guide(run: run, checked: checked),
+              child: _Guide(
+                run: run,
+                checked: checked,
+                called: atLast || note != null,
+              ),
             ),
             LessonProgressBar(
               position: position,
               total: total,
               color: run != null ? context.colors.success.fill : null,
+            ),
+            PositionedDirectional(
+              end: -_Flag.out,
+              bottom: LessonProgressBar.height / 2,
+              child: _Flag(up: last),
             ),
             PositionedDirectional(
               start: 0,
@@ -83,9 +103,15 @@ class CheeringProgressBar extends StatelessWidget {
                     child: child,
                   ),
                 ),
-                child: run == null
-                    ? const SizedBox.shrink()
-                    : _Words(key: ValueKey(run), run: run),
+                child: switch (run) {
+                  _ when note != null => _Line(note, key: ValueKey(note)),
+                  _ when atLast => _Line(
+                    'lesson_last_question'.tr(),
+                    key: const ValueKey('last'),
+                  ),
+                  final run? => _Words(key: ValueKey(run), run: run),
+                  _ => const SizedBox.shrink(),
+                },
               ),
             ),
           ],
@@ -93,6 +119,57 @@ class CheeringProgressBar extends StatelessWidget {
       },
     );
   }
+}
+
+/// The last question's flag, which pops up over the bar's end.
+class _Flag extends StatelessWidget {
+  const _Flag({required this.up});
+
+  final bool up;
+
+  static const _size = 24.0;
+
+  /// Past the bar's end, clear of the guide beside it.
+  static const out = 10.0;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: AnimatedScale(
+      scale: up ? 1 : 0,
+      alignment: AlignmentDirectional.bottomCenter.resolve(
+        Directionality.of(context),
+      ),
+      duration: AppMotion.resolve(context, AppMotion.slow),
+      curve: up ? AppMotion.bounce : AppMotion.out,
+      child: Icon(
+        Icons.flag_rounded,
+        size: _size,
+        color: context.colors.primaryStrong,
+      ),
+    ),
+  );
+}
+
+/// A few words under the bar, never taller than their room.
+class _Line extends StatelessWidget {
+  const _Line(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        text,
+        maxLines: 1,
+        style: context.texts.captionStrong.copyWith(
+          color: context.colors.primary.text,
+        ),
+      ),
+    ),
+  );
 }
 
 /// «5 على التوالي · مذهل!»: what is happening, then a word for it that changes
@@ -141,10 +218,17 @@ class _Words extends StatelessWidget {
 /// face at each right answer after, watches while a question is answered, and
 /// feels for a wrong one before it goes back down. Still between those.
 class _Guide extends StatelessWidget {
-  const _Guide({required this.run, required this.checked});
+  const _Guide({
+    required this.run,
+    required this.checked,
+    required this.called,
+  });
 
   final int? run;
   final bool checked;
+
+  /// Up whatever the run: there is something to say.
+  final bool called;
 
   /// As tall as the top bar's room over the bar.
   static const _size = 25.0;
@@ -158,6 +242,7 @@ class _Guide extends StatelessWidget {
   static const behind = LessonProgressBar.height - 1;
 
   MascotExpression get _face => switch (run) {
+    _ when called => MascotExpression.encourage,
     null => MascotExpression.understand,
     _ when !checked => MascotExpression.focused,
     final run => switch ((run - ExerciseState.cheerFrom) % 3) {
@@ -169,7 +254,7 @@ class _Guide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final up = run != null;
+    final up = run != null || called;
     return ClipRect(
       child: TweenAnimationBuilder(
         tween: Tween<double>(end: up ? 1 : 0),

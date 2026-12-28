@@ -5,11 +5,19 @@ import 'package:flutter/material.dart';
 
 /// A word card going from one place to another.
 final class ChipMove {
-  const ChipMove({required this.from, required this.to, required this.face});
+  const ChipMove({
+    required this.to,
+    required this.face,
+    this.from,
+    this.fromRect,
+  });
 
   /// Slot ids, as given to [ChipStageState.slot].
-  final String from;
+  final String? from;
   final String to;
+
+  /// Where on the screen it leaves from, when a finger let it go there.
+  final Rect? fromRect;
 
   /// What flies, drawn to fill whatever size it has on the way.
   final Widget face;
@@ -100,7 +108,7 @@ class ChipStageState extends State<ChipStage> with TickerProviderStateMixin {
           for (final flight in _flights)
             if (flight.id == move.from) flight,
         ]) {
-          before[move.from] = flight.rect;
+          before[flight.id] = flight.rect;
           _hidden.remove(flight.id);
           _flights.remove(flight);
           flight.dispose();
@@ -133,7 +141,7 @@ class ChipStageState extends State<ChipStage> with TickerProviderStateMixin {
         flight.to = after[flight.id] ?? flight.to;
       }
       for (final move in moves) {
-        final from = before[move.from];
+        final from = _local(move.fromRect) ?? before[move.from];
         final to = after[move.to];
         if (from == null || to == null) {
           _hidden.remove(move.to);
@@ -178,6 +186,31 @@ class ChipStageState extends State<ChipStage> with TickerProviderStateMixin {
     });
   }
 
+  Rect? _local(Rect? rect) {
+    final stage = context.findRenderObject();
+    if (rect == null || stage is! RenderBox) return null;
+    return stage.globalToLocal(rect.topLeft) & rect.size;
+  }
+
+  /// Where in a row of the placed cards [ids], which wraps from the left, a
+  /// finger at [global] would put one more: before the first it hasn't
+  /// passed.
+  int placeAt(Offset global, List<String> ids) {
+    final stage = context.findRenderObject();
+    if (stage is! RenderBox) return ids.length;
+    final finger = stage.globalToLocal(global);
+    final rects = _rects();
+    for (final (i, id) in ids.indexed) {
+      final rect = rects[id];
+      if (rect == null) continue;
+      if (finger.dy < rect.top ||
+          (finger.dy <= rect.bottom && finger.dx < rect.center.dx)) {
+        return i;
+      }
+    }
+    return ids.length;
+  }
+
   Map<String, Rect> _rects() {
     final stage = context.findRenderObject();
     if (stage is! RenderBox) return const {};
@@ -202,6 +235,8 @@ class ChipStageState extends State<ChipStage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => Stack(
     clipBehavior: Clip.none,
+    // The question's scene takes the height the stage is given.
+    fit: StackFit.passthrough,
     children: [
       widget.builder(context, this),
       for (final flight in _flights)

@@ -149,6 +149,15 @@ abstract final class AppMotion {
   static const voiceRing = Duration(milliseconds: 350);
   static const micRing = Duration(milliseconds: 1100);
   static const bubbleIn = Duration(milliseconds: 200);
+
+  /// How long a piece of an answer is held before the finger carries it.
+  static const pickUp = Duration(milliseconds: 280);
+
+  /// A bar of the voice being recorded.
+  static const waveBar = Duration(milliseconds: 80);
+
+  /// A word of what the guide says, at the pace of speech.
+  static const spokenWord = Duration(milliseconds: 230);
   static const taskPanelHold = Duration(milliseconds: 1900);
 
   /// A done task's circle pops after the panel opens, its check after it, and

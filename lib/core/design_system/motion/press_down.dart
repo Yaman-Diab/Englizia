@@ -35,7 +35,8 @@ class _PressDownState extends State<PressDown> {
   bool _pressed = false;
 
   void _set(bool pressed) {
-    if (pressed != _pressed) setState(() => _pressed = pressed);
+    // A long press may have taken it off the screen before the finger is up.
+    if (mounted && pressed != _pressed) setState(() => _pressed = pressed);
   }
 
   @override

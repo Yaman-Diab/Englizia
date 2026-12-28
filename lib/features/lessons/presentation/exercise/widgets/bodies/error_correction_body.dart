@@ -1,18 +1,21 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/motion/shake.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/word_line.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/chip_stage.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/scene_question.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/word_chip.dart';
 import 'package:flutter/material.dart';
 
@@ -77,53 +80,57 @@ class _ErrorCorrectionBodyState extends State<ErrorCorrectionBody> {
     final exercise = widget.exercise;
     final draft = _draft;
     final evaluation = widget.answer.evaluation;
+    final letters = QuestionScene.sentence(
+      context,
+      [for (final token in exercise.tokens) token.text].join(' '),
+    );
     return ChipStage(
       key: _stage,
-      builder: (context, stage) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Wrap(
-              children: [
-                for (final token in exercise.tokens)
-                  stage.slot(
-                    ChipStageState.placed(token.id),
-                    _SentenceWord(
-                      text: draft?.tokenId == token.id
-                          ? draft?.replacement ?? token.text
-                          : token.text,
-                      replaced:
-                          draft?.tokenId == token.id &&
-                          draft?.replacement != null,
-                      selected: draft?.tokenId == token.id,
-                      mark: draft?.tokenId == token.id && evaluation != null
-                          ? evaluation.correct
-                                ? ChoiceMark.correct
-                                : ChoiceMark.wrong
-                          : null,
-                      onTap: _locked ? null : () => _pickWord(token.id),
-                    ),
+      builder: (context, stage) => SceneQuestion(
+        face: MascotExpression.curious,
+        markedInScene: true,
+        scene: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              for (final token in exercise.tokens)
+                stage.slot(
+                  ChipStageState.placed(token.id),
+                  _SentenceWord(
+                    text: draft?.tokenId == token.id
+                        ? draft?.replacement ?? token.text
+                        : token.text,
+                    replaced:
+                        draft?.tokenId == token.id &&
+                        draft?.replacement != null,
+                    selected: draft?.tokenId == token.id,
+                    mark: draft?.tokenId == token.id && evaluation != null
+                        ? evaluation.correct
+                              ? ChoiceMark.correct
+                              : ChoiceMark.wrong
+                        : null,
+                    style: letters,
+                    onTap: _locked ? null : () => _pickWord(token.id),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-          if (draft != null && !_locked) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Entrance(
-              motion: EntranceMotion.down,
-              delay: Duration.zero,
-              duration: AppMotion.closeUp,
-              distance: AppMotion.distanceSmall,
-              child: _CorrectionCard(
-                stage: stage,
-                chips: exercise.corrections,
-                chosen: draft.replacement,
-                onTap: _pickCorrection,
+        ),
+        answers: draft == null || _locked
+            ? null
+            : Entrance(
+                motion: EntranceMotion.down,
+                delay: Duration.zero,
+                duration: AppMotion.closeUp,
+                distance: AppMotion.distanceSmall,
+                child: _CorrectionCard(
+                  stage: stage,
+                  chips: exercise.corrections,
+                  chosen: draft.replacement,
+                  onTap: _pickCorrection,
+                ),
               ),
-            ),
-          ],
-        ],
       ),
     );
   }
@@ -136,10 +143,12 @@ class _SentenceWord extends StatelessWidget {
     required this.replaced,
     required this.selected,
     required this.mark,
+    required this.style,
     required this.onTap,
   });
 
   final String text;
+  final TextStyle style;
   final bool replaced;
   final bool selected;
   final ChoiceMark? mark;
@@ -211,7 +220,7 @@ class _SentenceWord extends StatelessWidget {
                           child: Text(
                             text,
                             locale: const Locale('en'),
-                            style: texts.reading.copyWith(
+                            style: style.copyWith(
                               fontFamily: replaced
                                   ? texts.bodyStrong.fontFamily
                                   : null,

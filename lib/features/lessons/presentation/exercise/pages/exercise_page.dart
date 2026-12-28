@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/clip_playback.dart';
+import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
@@ -10,6 +11,7 @@ import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -24,6 +26,9 @@ import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/b
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/exercise_body.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/session/exercise_top_bar.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/session/feedback_sheet.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/session/guide_lines.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/session/idle_watch.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/session/mistakes_offer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/session/session_notes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -32,7 +37,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// "Exercise"): the top bar, the instruction, the hint and «تحقق» belong here;
 /// each template brings only its question and answers (`exerciseBody`), and the
 /// feedback takes «تحقق»'s place. No hearts, timer or points on the screen.
-class ExercisePage extends StatelessWidget {
+class ExercisePage extends StatefulWidget {
   const ExercisePage({
     required this.onExit,
     required this.onFinished,
@@ -56,6 +61,117 @@ class ExercisePage extends StatelessWidget {
 
   static const _topBarHeight = 56.0;
 
+  @override
+  State<ExercisePage> createState() => _ExercisePageState();
+}
+
+class _ExercisePageState extends State<ExercisePage> {
+  late final SceneGuide _guide;
+  late final IdleWatch _idle;
+
+  /// What the guide says under the bar, where the question has no scene for
+  /// it to stand in.
+  String? _note;
+
+  /// It has just offered the hint.
+  bool _hintCalls = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _guide = SceneGuide();
+    _idle = IdleWatch(onStill: _still);
+  }
+
+  @override
+  void dispose() {
+    _idle.stop();
+    _guide.dispose();
+    super.dispose();
+  }
+
+  /// Another question, or the offer to go over the mistakes.
+  void _changed(ExerciseState state) {
+    _hush();
+    _guide.setAway(away: false);
+    if (state.part == SittingPart.offer) {
+      _guide.say('lesson_mistakes_say'.tr());
+    }
+    if (state.question == null || state.finished) {
+      _idle.stop();
+    } else {
+      _idle.start();
+    }
+    if (state.last) AppHaptics.lightImpact();
+  }
+
+  void _judged(ExerciseState state) {
+    final evaluation = state.evaluation;
+    _feel(evaluation);
+    // The sheet has the guide then, and one is enough.
+    _guide.setAway(away: evaluation != null && isVerdict(evaluation));
+    if (evaluation == null) {
+      _idle.stir();
+    } else {
+      _hush();
+      _idle.stop();
+    }
+  }
+
+  /// The learner did something: whatever the guide said has been heard.
+  void _stirred() {
+    if (context.read<ExerciseCubit>().state.part == SittingPart.offer) return;
+    _hush();
+    _idle.stir();
+  }
+
+  void _hush() {
+    _guide.quiet();
+    if (_note != null || _hintCalls) {
+      setState(() {
+        _note = null;
+        _hintCalls = false;
+      });
+    }
+  }
+
+  /// Nothing has moved for a while at a question.
+  void _still(int time) {
+    if (!mounted) return;
+    final state = context.read<ExerciseCubit>().state;
+    final question = state.question;
+    if (question == null || state.checked) return;
+    if (_occupied(state)) return _idle.stir();
+    final hint = question.hint != null && !state.hintUsed;
+    final line = stillLine(
+      state.reviewing ? state.mistake : state.index,
+      time: time,
+      hint: hint,
+      sound: question.clipUrl != null,
+    );
+    final inScene = exerciseFills(question) && _guide.shown;
+    if (inScene) _guide.say(line);
+    setState(() {
+      _note = inScene ? null : line;
+      _hintCalls = hint && time > 0;
+    });
+    _idle.said();
+  }
+
+  /// Still, but not stuck: listening, speaking, away from this screen, or
+  /// with a screen reader that would be spoken over.
+  bool _occupied(ExerciseState state) {
+    final mic = context.read<MicCubit?>()?.state.phase;
+    final app = WidgetsBinding.instance.lifecycleState;
+    return state.audio == ClipStatus.playing ||
+        state.audio == ClipStatus.loading ||
+        mic == MicPhase.listening ||
+        mic == MicPhase.thinking ||
+        (app != null && app != AppLifecycleState.resumed) ||
+        !(ModalRoute.of(context)?.isCurrent ?? true) ||
+        MediaQuery.accessibleNavigationOf(context);
+  }
+
   /// A light touch for right, a stronger one for wrong (S §7.2).
   void _feel(Evaluation? evaluation) {
     switch (evaluation) {
@@ -73,10 +189,12 @@ class ExercisePage extends StatelessWidget {
     }
   }
 
-  Future<void> _askToLeave(BuildContext context) async {
+  Future<void> _askToLeave() async {
     final cubit = context.read<ExerciseCubit>();
+    // The lesson is over: there is only its result to go to.
+    if (cubit.state.part != SittingPart.questions) return cubit.finish();
     await cubit.stopAudio();
-    if (!context.mounted) return;
+    if (!mounted) return;
     final choice = await showActionSheet(
       context,
       guide: MascotExpression.hopeful,
@@ -87,7 +205,7 @@ class ExercisePage extends StatelessWidget {
       secondaryLabel: 'lesson_exit_leave'.tr(),
       outlinedSecondary: true,
     );
-    if (choice == SheetAction.secondary) onExit();
+    if (choice == SheetAction.secondary) widget.onExit();
   }
 
   @override
@@ -96,51 +214,72 @@ class ExercisePage extends StatelessWidget {
       BlocListener<ExerciseCubit, ExerciseState>(
         listenWhen: (before, now) => now.finished && !before.finished,
         listener: (context, _) =>
-            onFinished(context.read<ExerciseCubit>().summary),
+            widget.onFinished(context.read<ExerciseCubit>().summary),
       ),
       BlocListener<ExerciseCubit, ExerciseState>(
         listenWhen: (before, now) => before.evaluation != now.evaluation,
-        listener: (_, state) => _feel(state.evaluation),
+        listener: (_, state) => _judged(state),
+      ),
+      BlocListener<ExerciseCubit, ExerciseState>(
+        listenWhen: (before, now) =>
+            before.question?.id != now.question?.id ||
+            before.part != now.part ||
+            before.finished != now.finished,
+        listener: (_, state) => _changed(state),
+      ),
+      BlocListener<ExerciseCubit, ExerciseState>(
+        listenWhen: (before, now) =>
+            before.draft != now.draft || before.audio != now.audio,
+        listener: (_, state) => _stirred(),
       ),
     ],
     child: BlocBuilder<ExerciseCubit, ExerciseState>(
       builder: (context, state) => PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _askToLeave(context);
+          if (!didPop) _askToLeave();
         },
-        child: Scaffold(
-          body: SafeArea(
-            // The sheet's color reaches the phone's edge; each footer
-            // keeps its own distance from it.
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: _topBarHeight,
-                  child: ExerciseTopBar(
-                    position: state.position,
-                    total: state.lessonCount,
-                    hasHint: state.question?.hint != null,
-                    hintOpen: state.hintOpen,
-                    hintUsed: state.hintUsed,
-                    cheerRun: state.cheerRun,
-                    checked: state.checked,
-                    onExit: () => _askToLeave(context),
-                    onHint: context.read<ExerciseCubit>().toggleHint,
-                  ),
+        child: Listener(
+          onPointerDown: (_) => _stirred(),
+          child: SceneGuideScope(
+            guide: _guide,
+            child: Scaffold(
+              body: SafeArea(
+                // The sheet's color reaches the phone's edge; each footer
+                // keeps its own distance from it.
+                bottom: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: ExercisePage._topBarHeight,
+                      child: ExerciseTopBar(
+                        position: state.position,
+                        total: state.total,
+                        last: state.last,
+                        note: _note,
+                        hintCalls: _hintCalls,
+                        hasHint: state.question?.hint != null,
+                        hintOpen: state.hintOpen,
+                        hintUsed: state.hintUsed,
+                        cheerRun: state.cheerRun,
+                        checked: state.checked,
+                        onExit: () => _askToLeave(),
+                        onHint: context.read<ExerciseCubit>().toggleHint,
+                      ),
+                    ),
+                    SmoothSize(
+                      duration: AppMotion.fast,
+                      curve: AppMotion.out,
+                      alignment: AlignmentDirectional.topStart,
+                      child: state.online
+                          ? const SizedBox(width: double.infinity)
+                          : const OfflineBand(),
+                    ),
+                    Expanded(child: _body(context, state)),
+                  ],
                 ),
-                SmoothSize(
-                  duration: AppMotion.fast,
-                  curve: AppMotion.out,
-                  alignment: AlignmentDirectional.topStart,
-                  child: state.online
-                      ? const SizedBox(width: double.infinity)
-                      : const OfflineBand(),
-                ),
-                Expanded(child: _body(context, state)),
-              ],
+              ),
             ),
           ),
         ),
@@ -157,23 +296,34 @@ class ExercisePage extends StatelessWidget {
         message: state.failure.messageOrUnknown,
         onRetry: cubit.start,
       ),
-      LoadStatus.ready when question == null => const SizedBox.shrink(),
+      LoadStatus.ready
+          when question == null && state.part != SittingPart.offer =>
+        const SizedBox.shrink(),
       LoadStatus.ready => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: SlideSwap(
-              child: KeyedSubtree(
-                key: ValueKey(question!.stayKey),
-                child: _Question(
-                  state: state,
-                  question: question,
-                  onShadowing: onShadowing,
-                ),
-              ),
+              child: question == null
+                  ? MistakesOffer(
+                      key: const ValueKey(SittingPart.offer),
+                      count: state.mistakes.length,
+                    )
+                  : KeyedSubtree(
+                      key: ValueKey((state.part, question.stayKey)),
+                      child: _Question(
+                        state: state,
+                        question: question,
+                        onShadowing: widget.onShadowing,
+                      ),
+                    ),
             ),
           ),
-          _Footer(state: state, question: question, onExplain: onExplain),
+          _Footer(
+            state: state,
+            question: question,
+            onExplain: widget.onExplain,
+          ),
         ],
       ),
     };
@@ -190,7 +340,9 @@ class _Footer extends StatelessWidget {
   });
 
   final ExerciseState state;
-  final Exercise question;
+
+  /// None at the offer to go over the mistakes.
+  final Exercise? question;
   final ValueChanged<ExplainRequest> onExplain;
 
   @override
@@ -198,8 +350,15 @@ class _Footer extends StatelessWidget {
     final cubit = context.read<ExerciseCubit>();
     final inset = MediaQuery.paddingOf(context).bottom;
     final evaluation = state.evaluation;
+    final question = this.question;
     final Widget child;
-    if (evaluation != null) {
+    if (question == null) {
+      child = MistakesOfferActions(
+        key: const ValueKey('offer'),
+        onReview: cubit.reviewMistakes,
+        onLater: cubit.finish,
+      );
+    } else if (evaluation != null) {
       child = FeedbackSheet(
         key: ValueKey('feedback:${question.id}'),
         exercise: question,
@@ -224,6 +383,7 @@ class _Footer extends StatelessWidget {
         onReport: state.reports ? cubit.report : null,
         onRetry: cubit.retrySpeech,
         onSkip: cubit.skipQuestion,
+        turn: state.reviewing ? state.mistake : state.index,
       );
     } else if (!state.showsCheck) {
       child = SizedBox(key: const ValueKey('none'), height: inset);
@@ -232,9 +392,9 @@ class _Footer extends StatelessWidget {
         key: const ValueKey('check'),
         padding: context.contentPadding(
           EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.xl,
+            AppSpacing.lg,
             AppSpacing.md,
-            AppSpacing.xl,
+            AppSpacing.lg,
             AppSpacing.md + inset,
           ),
         ),
@@ -278,7 +438,8 @@ class _Question extends StatelessWidget {
   final Future<ExerciseDraft?> Function(ShadowingExercise question)?
   onShadowing;
 
-  static const _padding = AppSpacing.xl;
+  static const _padding = AppSpacing.lg;
+  static const _over = AppSpacing.sm;
 
   @override
   Widget build(BuildContext context) {
@@ -296,6 +457,13 @@ class _Question extends StatelessWidget {
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (state.reviewing)
+          Text(
+            'lesson_mistakes_label'.tr(),
+            style: context.texts.captionStrong.copyWith(
+              color: context.colors.primary.text,
+            ),
+          ),
         QuestionTitle(question.instruction, textDirection: TextDirection.rtl),
         if (reference != null) ...[
           const SizedBox(height: AppSpacing.sm),
@@ -341,11 +509,13 @@ class _Question extends StatelessWidget {
       return QuestionScroll(
         padding: const EdgeInsetsDirectional.fromSTEB(
           _padding,
-          _padding,
+          _over,
           _padding,
           AppSpacing.lg,
         ),
         middle: question is MatchingExercise,
+        fills: exerciseFills(question),
+        answered: state.evaluation != null,
         head: head,
         child: body,
       );
@@ -354,12 +524,7 @@ class _Question extends StatelessWidget {
       slivers: [
         SliverPadding(
           padding: context.contentPadding(
-            const EdgeInsetsDirectional.fromSTEB(
-              _padding,
-              _padding,
-              _padding,
-              0,
-            ),
+            const EdgeInsetsDirectional.fromSTEB(_padding, _over, _padding, 0),
           ),
           sliver: SliverToBoxAdapter(child: head),
         ),

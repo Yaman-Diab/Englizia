@@ -298,6 +298,9 @@ void main() {
       await subject.check();
 
       await subject.next();
+      expect(subject.state.part, SittingPart.offer);
+      expect(lessons.cleared, 0);
+      await subject.finish();
 
       expect(subject.state.finished, isTrue);
       expect(subject.state.position, 4);
@@ -843,6 +846,8 @@ void main() {
       await subject.check();
       await subject.next();
       await tester.settleEntrance(const Duration(seconds: 1));
+      await tester.tap(find.text('lesson_mistakes_later'.tr()));
+      await tester.settleEntrance(const Duration(seconds: 1));
 
       expect(finished, 1);
       await leaveClean(tester, subject);
@@ -868,7 +873,7 @@ void main() {
         expect(find.text('lesson_exit_title'.tr()), findsOneWidget);
         expect(find.text('lesson_exit_body'.tr()), findsOneWidget);
         expect(
-          tester.widget<Mascot>(find.byType(Mascot)).expression,
+          tester.widget<Mascot>(find.byType(Mascot).last).expression,
           MascotExpression.hopeful,
         );
         await leaveClean(tester, subject);

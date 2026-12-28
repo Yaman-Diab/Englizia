@@ -10,6 +10,7 @@ import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/core/l10n/content_text.dart';
@@ -22,6 +23,7 @@ import 'package:englizia/features/lessons/presentation/concepts/widgets/concept_
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/exercise_body.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/session/feedback_sheet.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/session/guide_lines.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -437,92 +439,93 @@ class _Question extends StatelessWidget {
       onSlow: cubit.playSlow,
       onStop: cubit.stopAudio,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: QuestionScroll(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              AppSpacing.lg,
-              AppSpacing.xl,
-              AppSpacing.lg,
-            ),
-            middle: question is MatchingExercise,
-            head: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ConceptChip(name: concept.arabic),
-                const SizedBox(height: AppSpacing.md),
-                QuestionTitle(
-                  question.instruction,
-                  textDirection: TextDirection.rtl,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-            ),
-            child: exerciseBody(
-              question,
-              BodyAnswer(
-                draft: state.draft,
-                evaluation: evaluation,
-                onDraft: cubit.updateDraft,
-                onSubmit: cubit.check,
+    return SceneGuideHost(
+      away: evaluation != null && isVerdict(evaluation),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: QuestionScroll(
+              padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+              middle: question is MatchingExercise,
+              fills: exerciseFills(question),
+              answered: state.evaluation != null,
+              head: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ConceptChip(name: concept.arabic),
+                  const SizedBox(height: AppSpacing.md),
+                  QuestionTitle(
+                    question.instruction,
+                    textDirection: TextDirection.rtl,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
               ),
-              clip,
-              onSkipSpeech: cubit.skip,
+              child: exerciseBody(
+                question,
+                BodyAnswer(
+                  draft: state.draft,
+                  evaluation: evaluation,
+                  onDraft: cubit.updateDraft,
+                  onSubmit: cubit.check,
+                ),
+                clip,
+                onSkipSpeech: cubit.skip,
+              ),
             ),
           ),
-        ),
-        AnimatedSwitcher(
-          duration: AppMotion.resolve(context, AppMotion.quick),
-          child: evaluation != null
-              ? FeedbackSheet(
-                  key: ValueKey('feedback:${question.id}'),
-                  exercise: question,
-                  evaluation: evaluation,
-                  draft: state.draft,
-                  hinted: false,
-                  xp: null,
-                  explainEnabled:
-                      concept.explainEnabled && question.explainable,
-                  clip: FeedbackClip(
-                    playing: state.audio == ClipStatus.playing,
-                    onToggle: cubit.toggleAnswerClip,
-                  ),
-                  onNext: cubit.answered,
-                  onExplain: () => onExplain(
-                    ExplainRequest(
-                      questionId: question.id,
-                      conceptId: concept.id,
-                      draft: state.draft!,
-                      lessonExplanation: question.explanation,
+          AnimatedSwitcher(
+            duration: AppMotion.resolve(context, AppMotion.quick),
+            child: evaluation != null
+                ? FeedbackSheet(
+                    key: ValueKey('feedback:${question.id}'),
+                    exercise: question,
+                    evaluation: evaluation,
+                    draft: state.draft,
+                    hinted: false,
+                    xp: null,
+                    explainEnabled:
+                        concept.explainEnabled && question.explainable,
+                    clip: FeedbackClip(
+                      playing: state.audio == ClipStatus.playing,
+                      onToggle: cubit.toggleAnswerClip,
+                    ),
+                    onNext: cubit.answered,
+                    onExplain: () => onExplain(
+                      ExplainRequest(
+                        questionId: question.id,
+                        conceptId: concept.id,
+                        draft: state.draft!,
+                        lessonExplanation: question.explanation,
+                      ),
+                    ),
+                    onReport: state.reports ? cubit.report : null,
+                    onRetry: cubit.retry,
+                    onSkip: cubit.skip,
+                    turn: state.index,
+                  )
+                : question.checksItself
+                ? const SizedBox.shrink()
+                : Padding(
+                    key: const ValueKey('check'),
+                    padding: context.contentPadding(
+                      const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                      ),
+                    ),
+                    child: AppButton(
+                      label: 'lesson_check'.tr(),
+                      size: AppButtonSize.large,
+                      onPressed: state.canCheck ? cubit.check : null,
                     ),
                   ),
-                  onReport: state.reports ? cubit.report : null,
-                  onRetry: cubit.retry,
-                  onSkip: cubit.skip,
-                )
-              : question.checksItself
-              ? const SizedBox.shrink()
-              : Padding(
-                  key: const ValueKey('check'),
-                  padding: context.contentPadding(
-                    const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.xl,
-                      AppSpacing.md,
-                      AppSpacing.xl,
-                      AppSpacing.md,
-                    ),
-                  ),
-                  child: AppButton(
-                    label: 'lesson_check'.tr(),
-                    size: AppButtonSize.large,
-                    onPressed: state.canCheck ? cubit.check : null,
-                  ),
-                ),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }

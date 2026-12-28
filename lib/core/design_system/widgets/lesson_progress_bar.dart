@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
@@ -51,11 +53,18 @@ class LessonProgressBar extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) => Align(
               alignment: AlignmentDirectional.centerStart,
-              child: AnimatedContainer(
+              child: TweenAnimationBuilder(
+                tween: Tween<double>(
+                  end: tip(constraints.maxWidth, position, total),
+                ),
                 duration: AppMotion.resolve(context, stretch),
                 curve: stretchCurve,
-                width: tip(constraints.maxWidth, position, total),
-                height: height,
+                // The overshoot of a bar going back to its start stops there.
+                builder: (context, width, child) => SizedBox(
+                  width: math.max(height, width),
+                  height: height,
+                  child: child,
+                ),
                 // Its own, so the color doesn't pass its mark as the width.
                 child: AnimatedContainer(
                   duration: AppMotion.resolve(context, AppMotion.slow),

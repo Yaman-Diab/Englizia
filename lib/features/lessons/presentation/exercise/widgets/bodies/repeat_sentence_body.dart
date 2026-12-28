@@ -5,16 +5,18 @@ import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/said_word.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/core/text/plain_words.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
-import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/clip_button.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/mic_block.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/scene_question.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -42,10 +44,6 @@ class RepeatSentenceBody extends StatefulWidget {
 
 class _RepeatSentenceBodyState extends State<RepeatSentenceBody>
     with WidgetsBindingObserver {
-  static const _clipBox = 56.0;
-  static const _clipButton = 48.0;
-  static const _clipIcon = 24.0;
-
   /// From the last word's turn to the sheet.
   static const _toSheet = Duration(milliseconds: 600);
 
@@ -122,61 +120,58 @@ class _RepeatSentenceBodyState extends State<RepeatSentenceBody>
       listenWhen: (before, now) =>
           before.phase != now.phase && now.phase == MicPhase.heard,
       listener: (_, state) => _onHeard(state.transcript),
-      builder: (context, state) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Row(
-              children: [
-                ClipButton(
-                  clip: widget.clip,
-                  box: _clipBox,
-                  button: _clipButton,
-                  icon: _clipIcon,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                SlowButton(
-                  on: widget.clip.playingSlow,
-                  onTap: widget.clip.onSlow,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Wrap(
-              spacing: AppSpacing.sm - 1,
-              runSpacing: AppSpacing.lg,
-              children: [
-                for (final (i, word) in exercise.words.indexed)
-                  SaidWord(word: word, index: i, heard: heard?[i]),
-              ],
-            ),
-          ),
-          if (heard != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                'lesson_heard_count'.plural(
-                  exercise.words.length,
-                  namedArgs: {'heard': '$caught'},
-                ),
-                style: texts.captionStrong.copyWith(color: colors.textPrimary),
+      builder: (context, state) => SceneQuestion(
+        face: MascotExpression.listen,
+        markedInScene: true,
+        scene: Column(
+          children: [
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.sm - 1,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final (i, word) in exercise.words.indexed)
+                    SaidWord(
+                      word: word,
+                      index: i,
+                      heard: heard?[i],
+                      style: QuestionScene.sentence(
+                        context,
+                        exercise.words.join(' '),
+                      ),
+                    ),
+                ],
               ),
             ),
+            if (heard != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  'lesson_heard_count'.plural(
+                    exercise.words.length,
+                    namedArgs: {'heard': '$caught'},
+                  ),
+                  style: texts.captionStrong.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            SceneClipRow(clip: widget.clip),
           ],
-          MicBlock(
-            state: state,
-            levels: _mic.levels,
-            locked: heard != null,
-            onTap: _tapMic,
-            onOpenSettings: _mic.openSettings,
-            onSkip: widget.onSkipSpeech,
-          ),
-        ],
+        ),
+        answers: MicBlock(
+          state: state,
+          levels: _mic.levels,
+          locked: heard != null,
+          onTap: _tapMic,
+          onOpenSettings: _mic.openSettings,
+          onSkip: widget.onSkipSpeech,
+        ),
       ),
     );
   }

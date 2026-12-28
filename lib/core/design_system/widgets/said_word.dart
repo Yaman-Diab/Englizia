@@ -12,12 +12,16 @@ class SaidWord extends StatelessWidget {
     required this.word,
     required this.index,
     required this.heard,
+    this.style,
     super.key,
   });
 
   final String word;
   final int index;
   final bool? heard;
+
+  /// Its letters; the reading text's by default.
+  final TextStyle? style;
 
   static const _checkSize = 14.0;
   static const _checkAbove = 15.0;
@@ -49,7 +53,7 @@ class SaidWord extends StatelessWidget {
             child: Text(
               word,
               locale: const Locale('en'),
-              style: context.texts.reading.copyWith(color: color),
+              style: (style ?? context.texts.reading).copyWith(color: color),
             ),
           ),
         ),

@@ -511,8 +511,8 @@ class _Label extends StatelessWidget {
   final bool english;
   final double size;
 
-  // ASSUMPTION(design): the biggest is a step over the options' 16.
-  static const sizes = [18.0, 17.0, 16.0, 15.0, 14.0];
+  // ASSUMPTION(design): the biggest is a tile's own (TextAnswer).
+  static const sizes = [20.0, 18.0, 17.0, 16.0, 15.0, 14.0];
   static const _bodySize = 16.0;
   static const _line = 1.45;
 

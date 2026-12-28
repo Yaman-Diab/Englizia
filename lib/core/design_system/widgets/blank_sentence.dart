@@ -13,6 +13,7 @@ class BlankSentence extends StatelessWidget {
     this.word,
     this.blankColor,
     this.style,
+    this.textAlign,
     super.key,
   });
 
@@ -25,6 +26,7 @@ class BlankSentence extends StatelessWidget {
 
   /// The sentence's letters; the reading text's by default.
   final TextStyle? style;
+  final TextAlign? textAlign;
 
   static const _blankWidth = 64.0;
   static const _blankHeight = 26.0;
@@ -43,7 +45,12 @@ class BlankSentence extends StatelessWidget {
     if (after == null) {
       return Directionality(
         textDirection: TextDirection.ltr,
-        child: Text(before, locale: const Locale('en'), style: style),
+        child: Text(
+          before,
+          locale: const Locale('en'),
+          textAlign: textAlign,
+          style: style,
+        ),
       );
     }
     // Punctuation sits against a chosen word, but leaves the blank room.
@@ -52,6 +59,7 @@ class BlankSentence extends StatelessWidget {
       textDirection: TextDirection.ltr,
       child: Text.rich(
         locale: const Locale('en'),
+        textAlign: textAlign,
         TextSpan(
           style: style,
           children: [

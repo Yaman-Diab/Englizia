@@ -1,9 +1,13 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/blank_sentence.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
 import 'package:englizia/core/design_system/widgets/fading_scroll.dart';
+import 'package:englizia/core/design_system/widgets/fill_column.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/features/placement/domain/entities/placement_test.dart';
@@ -36,9 +40,6 @@ class QuestionContent extends StatelessWidget {
             PlacementQuestionKind.reading => 'placement_q_reading'.tr(),
             PlacementQuestionKind.listening => 'placement_q_listening'.tr(),
           };
-    final sentence =
-        question.kind == PlacementQuestionKind.vocabulary ||
-        question.kind == PlacementQuestionKind.grammar;
     final heading = 'placement_question_of'.tr(
       namedArgs: {
         'n': '${state.index + 1}',
@@ -46,65 +47,98 @@ class QuestionContent extends StatelessWidget {
         'instruction': instruction,
       },
     );
-    return QuestionScroll(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.md,
+    final options = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final option in question.options) ...[
+          _Option(
+            text: option.text,
+            selected: state.optionId == option.id,
+            onTap: () => cubit.choose(option.id),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        const SizedBox(height: AppSpacing.xxs),
+        _DontKnow(selected: state.dontKnow, onTap: cubit.chooseDontKnow),
+      ],
+    );
+    // What it asks, big in a scene; a text to read keeps its own card.
+    final scene = switch (question.kind) {
+      PlacementQuestionKind.vocabulary ||
+      PlacementQuestionKind.grammar => BlankSentence(
+        before: question.before,
+        after: question.after,
+        blankColor: colors.textPrimary,
+        textAlign: TextAlign.center,
+        style: QuestionScene.sentence(
+          context,
+          '${question.before}${question.after}',
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      PlacementQuestionKind.listening => Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          QuestionTitle(instruction, semanticLabel: heading),
-          if (sentence) ...[
-            const SizedBox(height: AppSpacing.md),
-            BlankSentence(
-              before: question.before,
-              after: question.after,
-              blankColor: colors.textPrimary,
-            ),
-          ],
-          if (question.kind == PlacementQuestionKind.reading) ...[
-            const SizedBox(height: AppSpacing.md),
-            _PassageCard(key: ValueKey(question.id), text: question.passage),
-            const SizedBox(height: AppSpacing.lg),
-            _Ask(question.ask),
-          ],
-          if (question.kind == PlacementQuestionKind.listening) ...[
-            const SizedBox(height: AppSpacing.lg),
-            ListeningBlock(
-              audio: state.audio,
-              playsLeft: state.playsLeft,
-              maxPlays: question.maxPlays,
-              clipLength: state.clipLength,
-              playCount: state.playCount,
-              onToggle: cubit.togglePlay,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            _Ask(question.ask),
-          ],
-          SizedBox(height: sentence ? AppSpacing.xl : AppSpacing.lg),
-          for (final option in question.options) ...[
-            _Option(
-              text: option.text,
-              selected: state.optionId == option.id,
-              onTap: () => cubit.choose(option.id),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          const SizedBox(height: AppSpacing.xxs),
-          _DontKnow(selected: state.dontKnow, onTap: cubit.chooseDontKnow),
+          ListeningBlock(
+            audio: state.audio,
+            playsLeft: state.playsLeft,
+            maxPlays: question.maxPlays,
+            clipLength: state.clipLength,
+            playCount: state.playCount,
+            onToggle: cubit.togglePlay,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _Ask(question.ask, center: true),
         ],
       ),
+      PlacementQuestionKind.reading => null,
+    };
+    return QuestionScroll(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      fills: scene != null,
+      head: Padding(
+        padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+        child: QuestionTitle(instruction, semanticLabel: heading),
+      ),
+      child: scene != null
+          ? FillColumn(
+              over: QuestionScene(
+                face: question.kind == PlacementQuestionKind.listening
+                    ? MascotExpression.listen
+                    : MascotExpression.focused,
+                child: scene,
+              ),
+              under: options,
+              fills: FillPart.over,
+              gap: AppSpacing.lg,
+              maxFill: QuestionScene.maxHeight,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _PassageCard(
+                  key: ValueKey(question.id),
+                  text: question.passage,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                _Ask(question.ask),
+                const SizedBox(height: AppSpacing.lg),
+                options,
+              ],
+            ),
     );
   }
 }
 
 class _Ask extends StatelessWidget {
-  const _Ask(this.text);
+  const _Ask(this.text, {this.center = false});
 
   final String text;
+  final bool center;
 
   @override
   Widget build(BuildContext context) => Directionality(
@@ -112,6 +146,7 @@ class _Ask extends StatelessWidget {
     child: Text(
       text,
       locale: _english,
+      textAlign: center ? TextAlign.center : null,
       style: context.texts.bodyStrong.copyWith(
         color: context.colors.textPrimary,
       ),
@@ -176,39 +211,40 @@ class _Option extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.ltr,
-    child: ChoiceSurface(
-      selected: selected,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _minHeight),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          child: Row(
-            children: [
-              ChoiceRadio(selected: selected),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  text,
-                  locale: _english,
-                  style: context.texts.body.copyWith(
-                    color: context.colors.textPrimary,
+    child: PressDown(
+      edge: ChoiceSurface.borderOf(context, selected: selected),
+      radius: AppRadius.lg,
+      child: ChoiceSurface(
+        selected: selected,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _minHeight),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            child: Row(
+              children: [
+                ChoiceRadio(selected: selected),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    text,
+                    locale: _english,
+                    style: context.texts
+                        .sized(context.texts.body, size: 18, line: 28)
+                        .copyWith(color: context.colors.textPrimary),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     ),
   );
 }
-
-/// A ring whose dot pops in when chosen. Selection is blue only: nothing here
-/// says right or wrong.
 
 /// «لا أعرف»: a choice like the others, dashed until chosen.
 class _DontKnow extends StatelessWidget {

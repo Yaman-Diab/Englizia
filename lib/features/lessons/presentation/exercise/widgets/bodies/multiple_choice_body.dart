@@ -1,9 +1,12 @@
-import 'package:englizia/core/design_system/app_spacing.dart';
+import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/widgets/blank_sentence.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/answer_card.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/scene_question.dart';
 import 'package:flutter/widgets.dart';
 
 /// A sentence with its blank, where the word chosen shows before checking; or
@@ -28,16 +31,19 @@ class MultipleChoiceBody extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      BlankSentence(
-        before: exercise.before,
-        after: exercise.after,
-        word: _word,
+  Widget build(BuildContext context) => SceneQuestion(
+    face: MascotExpression.curious,
+    scene: BlankSentence(
+      before: exercise.before,
+      after: exercise.after,
+      word: _word,
+      blankColor: context.colors.primaryStrong,
+      textAlign: TextAlign.center,
+      style: QuestionScene.sentence(
+        context,
+        '${exercise.before}${exercise.after ?? ''}',
       ),
-      const SizedBox(height: AppSpacing.xl),
-      TextAnswers(options: exercise.options, answer: answer),
-    ],
+    ),
+    answers: TextAnswers(options: exercise.options, answer: answer),
   );
 }

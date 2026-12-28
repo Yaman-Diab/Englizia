@@ -108,6 +108,13 @@ Widget exerciseBody(
   ),
 };
 
+/// The template's question is in a scene, which takes the height its answers
+/// leave (`QuestionScroll.fills`).
+bool exerciseFills(Exercise exercise) => switch (exercise) {
+  MatchingExercise() || ReadingExercise() || SentenceOrderExercise() => false,
+  _ => true,
+};
+
 /// What stays on screen while the question under it scrolls, and how tall it is.
 ({Widget child, double height})? exercisePinned(
   Exercise exercise,

@@ -1,7 +1,7 @@
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/motion/shake.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
@@ -12,6 +12,9 @@ import 'package:flutter/material.dart';
 
 const _wordLocale = Locale('en');
 const _chipHeight = 48.0;
+
+/// A card and the edge it stands on.
+const chipExtent = _chipHeight + PressDown.depth;
 const _chipRadius = AppRadius.md;
 const _pop = .03;
 
@@ -24,24 +27,36 @@ class ChipFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final radius = BorderRadius.circular(_chipRadius);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(_chipRadius),
-        border: Border.all(color: context.scheme.outline),
+        color: ChoiceSurface.borderOf(context, selected: false),
+        borderRadius: radius,
       ),
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.sm,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(bottom: PressDown.depth),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: radius,
+            border: Border.all(
+              color: ChoiceSurface.borderOf(context, selected: false),
             ),
-            child: Text(
-              text,
-              locale: _wordLocale,
-              maxLines: 1,
-              style: context.texts.button.copyWith(color: colors.textPrimary),
+          ),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.sm,
+                ),
+                child: Text(
+                  text,
+                  locale: _wordLocale,
+                  maxLines: 1,
+                  style: chipText(context),
+                ),
+              ),
             ),
           ),
         ),
@@ -49,6 +64,11 @@ class ChipFace extends StatelessWidget {
     );
   }
 }
+
+/// A word card's letters.
+TextStyle chipText(BuildContext context) => context.texts
+    .sized(context.texts.button, size: 18, line: 26, running: false)
+    .copyWith(color: context.colors.textPrimary);
 
 /// A word card to tap. After checking it carries the [mark], by color and icon
 /// together, and stops answering.
@@ -86,7 +106,9 @@ class WordChipButton extends StatelessWidget {
       child: Pulse(
         trigger: mark == ChoiceMark.correct,
         growth: _pop,
-        child: PressScale(
+        child: PressDown(
+          edge: ChoiceSurface.borderOf(context, selected: chosen, mark: mark),
+          radius: _chipRadius,
           enabled: onTap != null,
           child: Semantics(
             button: true,
@@ -102,11 +124,11 @@ class WordChipButton extends StatelessWidget {
                       (chosen ? colors.primary.surface : colors.surface),
                   borderRadius: radius,
                   border: Border.all(
-                    color:
-                        tone?.fill ??
-                        (chosen
-                            ? colors.primaryStrong
-                            : context.scheme.outline),
+                    color: ChoiceSurface.borderOf(
+                      context,
+                      selected: chosen,
+                      mark: mark,
+                    ),
                     width: tone == null && !chosen ? 1 : 2,
                   ),
                 ),
@@ -127,9 +149,7 @@ class WordChipButton extends StatelessWidget {
                           Text(
                             text,
                             locale: _wordLocale,
-                            style: context.texts.button.copyWith(
-                              color: colors.textPrimary,
-                            ),
+                            style: chipText(context),
                           ),
                           if (mark case final mark?) ...[
                             const SizedBox(width: AppSpacing.xs),
@@ -165,6 +185,7 @@ class WordBank extends StatelessWidget {
     required this.onTap,
     required this.labelOf,
     this.inHand,
+    this.drag,
     super.key,
   });
 
@@ -181,6 +202,11 @@ class WordBank extends StatelessWidget {
   final ValueChanged<WordChip>? onTap;
   final String Function(WordChip chip) labelOf;
 
+  /// Lets a long press carry a word where it is wanted.
+  final Widget Function(WordChip chip, Widget child)? drag;
+
+  Widget _held(WordChip chip, Widget child) => drag?.call(chip, child) ?? child;
+
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.ltr,
@@ -194,12 +220,15 @@ class WordBank extends StatelessWidget {
             ChipStageState.bank(chip.id),
             used.contains(chip.id) ||
                     stage.isHidden(ChipStageState.bank(chip.id))
-                ? _ChipShadow(text: chip.text)
-                : WordChipButton(
-                    text: chip.text,
-                    semanticLabel: labelOf(chip),
-                    chosen: chip.id == inHand,
-                    onTap: onTap == null ? null : () => onTap!(chip),
+                ? ChipShadow(text: chip.text)
+                : _held(
+                    chip,
+                    WordChipButton(
+                      text: chip.text,
+                      semanticLabel: labelOf(chip),
+                      chosen: chip.id == inHand,
+                      onTap: onTap == null ? null : () => onTap!(chip),
+                    ),
                   ),
             hideContent: false,
           ),
@@ -210,8 +239,8 @@ class WordBank extends StatelessWidget {
 
 /// Keeps a word's place: its size, with its text hidden, and hidden from screen
 /// readers too.
-class _ChipShadow extends StatelessWidget {
-  const _ChipShadow({required this.text});
+class ChipShadow extends StatelessWidget {
+  const ChipShadow({required this.text, super.key});
 
   final String text;
 
@@ -221,7 +250,7 @@ class _ChipShadow extends StatelessWidget {
       color: context.scheme.outline,
       radius: _chipRadius,
       child: SizedBox(
-        height: _chipHeight,
+        height: chipExtent,
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(
             horizontal: AppSpacing.lg,
@@ -230,11 +259,7 @@ class _ChipShadow extends StatelessWidget {
             widthFactor: 1,
             child: Opacity(
               opacity: 0,
-              child: Text(
-                text,
-                locale: _wordLocale,
-                style: context.texts.button,
-              ),
+              child: Text(text, locale: _wordLocale, style: chipText(context)),
             ),
           ),
         ),

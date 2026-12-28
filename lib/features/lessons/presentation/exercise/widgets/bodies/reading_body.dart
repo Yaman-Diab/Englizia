@@ -38,11 +38,11 @@ class ReadingBody extends StatelessWidget {
             exercise.ask,
             locale: const Locale('en'),
             textDirection: TextDirection.ltr,
-            style: context.texts.bodyStrong.copyWith(
-              color: context.colors.textPrimary,
-            ),
+            style: context.texts
+                .sized(context.texts.bodyStrong, size: 20, line: 32)
+                .copyWith(color: context.colors.textPrimary),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.lg),
           TextAnswers(options: exercise.options, answer: answer),
         ],
       ),

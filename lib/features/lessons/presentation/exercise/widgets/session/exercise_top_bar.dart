@@ -3,6 +3,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/session/cheering_progress_bar.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,9 @@ class ExerciseTopBar extends StatelessWidget {
     required this.onHint,
     this.cheerRun,
     this.checked = false,
+    this.last = false,
+    this.note,
+    this.hintCalls = false,
     super.key,
   });
 
@@ -37,6 +41,17 @@ class ExerciseTopBar extends StatelessWidget {
 
   /// The question on the screen has its verdict.
   final bool checked;
+
+  /// No question comes after this one.
+  final bool last;
+
+  /// What the guide says under the bar, where the question has no scene.
+  final String? note;
+
+  /// The hint has just been offered: its button beats once.
+  final bool hintCalls;
+
+  static const _call = .35;
 
   static const _endInset = 20.0;
   static const _hintCircle = 40.0;
@@ -64,6 +79,8 @@ class ExerciseTopBar extends StatelessWidget {
               total: total,
               run: cheerRun,
               checked: checked,
+              last: last,
+              note: note,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -81,23 +98,27 @@ class ExerciseTopBar extends StatelessWidget {
                 padding: EdgeInsetsDirectional.zero,
                 fixedSize: const Size.square(AppSizes.minTapTarget),
               ),
-              icon: AnimatedContainer(
-                duration: AppMotion.resolve(context, AppMotion.quick),
-                width: _hintCircle,
-                height: _hintCircle,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: hintUsed ? colors.info.surface : Colors.transparent,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: hintUsed ? Colors.transparent : colors.info.fill,
-                    width: 1.5,
+              icon: Pulse(
+                trigger: hintCalls,
+                growth: hintCalls ? _call : 0,
+                child: AnimatedContainer(
+                  duration: AppMotion.resolve(context, AppMotion.quick),
+                  width: _hintCircle,
+                  height: _hintCircle,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: hintUsed ? colors.info.surface : Colors.transparent,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: hintUsed ? Colors.transparent : colors.info.fill,
+                      width: 1.5,
+                    ),
                   ),
-                ),
-                child: AppIconView(
-                  AppIcon.lightbulb,
-                  size: _hintIcon,
-                  color: colors.info.fill,
+                  child: AppIconView(
+                    AppIcon.lightbulb,
+                    size: _hintIcon,
+                    color: colors.info.fill,
+                  ),
                 ),
               ),
             ),

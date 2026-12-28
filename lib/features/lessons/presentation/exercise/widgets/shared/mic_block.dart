@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
+import 'package:englizia/core/design_system/widgets/wave_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -71,7 +72,7 @@ class MicBlock extends StatelessWidget {
     );
     return Column(
       children: [
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         if (onType case final onType?)
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -87,21 +88,30 @@ class MicBlock extends StatelessWidget {
           )
         else
           mic,
-        const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
-        if (listening)
-          _RecordingTime(seconds: state.seconds)
-        else
-          Text(
-            state.phase == MicPhase.thinking
-                ? 'lesson_mic_thinking'.tr()
-                : caption ?? 'lesson_mic_press'.tr(),
-            style: context.texts.caption.copyWith(color: colors.textSecondary),
+        const SizedBox(height: AppSpacing.lg),
+        // One height for both, so nothing moves as it starts to listen.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _Recording.height),
+          child: Center(
+            heightFactor: 1,
+            child: listening
+                ? _Recording(seconds: state.seconds, levels: levels)
+                : Text(
+                    state.phase == MicPhase.thinking
+                        ? 'lesson_mic_thinking'.tr()
+                        : caption ?? 'lesson_mic_press'.tr(),
+                    textAlign: TextAlign.center,
+                    style: context.texts.bodyStrong.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
           ),
+        ),
         if (state.phase == MicPhase.notHeard) ...[
           const SizedBox(height: AppSpacing.md),
           const _NotHeardNote(),
         ],
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: AppSpacing.sm),
         TextButton(
           onPressed: locked ? null : onSkip,
           style: TextButton.styleFrom(foregroundColor: colors.textSecondary),
@@ -146,8 +156,8 @@ class _MicButton extends StatelessWidget {
   final Stream<double> levels;
   final VoidCallback? onTap;
 
-  static const _size = 88.0;
-  static const _iconSize = 40.0;
+  static const _size = 96.0;
+  static const _iconSize = 46.0;
   static const _halo = 8.0;
   static const _spinner = 32.0;
 
@@ -296,24 +306,40 @@ class _LevelRingsState extends State<_LevelRings>
   );
 }
 
-class _RecordingTime extends StatelessWidget {
-  const _RecordingTime({required this.seconds});
+/// «جاري التسجيل», for how long, and the voice as it comes in.
+class _Recording extends StatelessWidget {
+  const _Recording({required this.seconds, required this.levels});
 
   final int seconds;
+  final Stream<double> levels;
 
+  static const height = 52.0;
+  static const _maxWidth = 320.0;
   static const _dot = 8.0;
+  static const _wave = 32.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final texts = context.texts;
     return Semantics(
       liveRegion: true,
       label: 'lesson_mic_listening'.tr(),
       child: ExcludeSemantics(
-        child: Directionality(
-          textDirection: TextDirection.ltr,
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: height,
+            maxWidth: _maxWidth,
+          ),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: colors.primary.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 width: _dot,
@@ -324,9 +350,26 @@ class _RecordingTime extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text(
+                  'lesson_mic_listening'.tr(),
+                  style: texts.captionStrong.copyWith(
+                    color: colors.primary.text,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: SizedBox(
+                  height: _wave,
+                  child: VoiceWave(levels: levels, color: colors.primary.fill),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
               Text(
                 '0:${seconds.toString().padLeft(2, '0')}',
-                style: context.texts.captionStrong.copyWith(
+                textDirection: TextDirection.ltr,
+                style: texts.captionStrong.copyWith(
                   color: colors.primary.text,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),

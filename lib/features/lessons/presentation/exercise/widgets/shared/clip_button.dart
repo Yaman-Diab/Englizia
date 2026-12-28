@@ -19,6 +19,7 @@ class ClipButton extends StatelessWidget {
     required this.button,
     required this.icon,
     this.waves = false,
+    this.label,
     super.key,
   });
 
@@ -27,6 +28,9 @@ class ClipButton extends StatelessWidget {
   final double button;
   final double icon;
   final bool waves;
+
+  /// What a press plays, in place of «استمع».
+  final String? label;
 
   static const _spinnerShare = .72;
 
@@ -59,7 +63,9 @@ class ClipButton extends StatelessWidget {
             ),
           IconButton(
             onPressed: loading ? null : clip.onToggle,
-            tooltip: playing ? 'lesson_stop_audio'.tr() : 'lesson_listen'.tr(),
+            tooltip: playing
+                ? 'lesson_stop_audio'.tr()
+                : label ?? 'lesson_listen'.tr(),
             isSelected: playing,
             style: IconButton.styleFrom(
               padding: EdgeInsetsDirectional.zero,

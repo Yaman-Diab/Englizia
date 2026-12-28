@@ -257,7 +257,7 @@ class _Questions extends StatelessWidget {
   final UnitTestViewState state;
   final VoidCallback onExit;
 
-  static const _padding = AppSpacing.xl;
+  static const _padding = AppSpacing.lg;
 
   @override
   Widget build(BuildContext context) {
@@ -308,6 +308,7 @@ class _Questions extends StatelessWidget {
                   AppSpacing.lg,
                 ),
                 middle: question is MatchingExercise,
+                fills: exerciseFills(question),
                 head: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -341,9 +342,9 @@ class _Questions extends StatelessWidget {
         Padding(
           padding: context.contentPadding(
             const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
+              AppSpacing.lg,
               AppSpacing.md,
-              AppSpacing.xl,
+              AppSpacing.lg,
               AppSpacing.md,
             ),
           ),

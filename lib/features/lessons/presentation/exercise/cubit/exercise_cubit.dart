@@ -18,6 +18,10 @@ import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dar
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+/// Where a sitting is: at the lesson's questions, offered the ones answered
+/// wrong once they are over, or going over those.
+enum SittingPart { questions, offer, review }
+
 final class ExerciseState extends Equatable {
   const ExerciseState({
     this.load = LoadStatus.loading,
@@ -47,6 +51,10 @@ final class ExerciseState extends Equatable {
     this.finished = false,
     this.speechOff = false,
     this.rightInARow = 0,
+    this.last = false,
+    this.part = SittingPart.questions,
+    this.mistakes = const [],
+    this.mistake = 0,
   });
 
   final LoadStatus load;
@@ -113,6 +121,19 @@ final class ExerciseState extends Equatable {
   /// Questions right one after the other, up to now, in this sitting.
   final int rightInARow;
 
+  /// No other question comes after this one.
+  final bool last;
+  final SittingPart part;
+
+  /// The lesson's questions answered wrong at first, to go over again before
+  /// its end: practice alone, as nothing of it is sent or counted.
+  final List<Exercise> mistakes;
+
+  /// Which of [mistakes] is on the screen.
+  final int mistake;
+
+  bool get reviewing => part == SittingPart.review;
+
   /// How many of them light the bar up.
   // ASSUMPTION(design): a lesson has 4 to 8 questions (S §7), so three can be
   // reached and still mean something; the panel has no setting for it.
@@ -123,7 +144,11 @@ final class ExerciseState extends Equatable {
   /// The run to say, once it lights the bar up.
   int? get cheerRun => cheering ? rightInARow : null;
 
-  Exercise? get question => index < questions.length ? questions[index] : null;
+  Exercise? get question => switch (part) {
+    SittingPart.questions when index < questions.length => questions[index],
+    SittingPart.review when mistake < mistakes.length => mistakes[mistake],
+    _ => null,
+  };
 
   bool get hintUsed => hinted.contains(question?.id);
 
@@ -135,7 +160,7 @@ final class ExerciseState extends Equatable {
   int? get earned {
     final xp = this.xp;
     final id = question?.id;
-    if (xp == null || id == null) return null;
+    if (xp == null || id == null || reviewing) return null;
     final points = switch (evaluation) {
       _ when right.contains(id) => hinted.contains(id) ? xp.later : xp.firstTry,
       PairsEvaluation(:final mistakes) when mistakes.isNotEmpty && !atSilent =>
@@ -145,8 +170,11 @@ final class ExerciseState extends Equatable {
     return points > 0 ? points : null;
   }
 
-  /// The lesson's own questions, the bar's length.
+  /// The lesson's own questions.
   int get lessonCount => questions.length - silent.length;
+
+  /// The bar's length: the lesson's questions, or the mistakes gone over.
+  int get total => reviewing ? mistakes.length : lessonCount;
 
   /// Showing a silent question.
   bool get atSilent => silent.contains(question?.id);
@@ -170,7 +198,12 @@ final class ExerciseState extends Equatable {
 
   /// How far along the bar: this question counts once moved past, not when it
   /// is merely answered. The silent questions keep it full.
-  int get position => finished || index > lessonCount ? lessonCount : index;
+  int get position => switch (part) {
+    SittingPart.review => finished ? mistakes.length : mistake,
+    SittingPart.offer => lessonCount,
+    SittingPart.questions =>
+      finished || index > lessonCount ? lessonCount : index,
+  };
 
   ExerciseState copyWith({
     LoadStatus? load,
@@ -200,6 +233,10 @@ final class ExerciseState extends Equatable {
     bool? finished,
     bool? speechOff,
     int? rightInARow,
+    bool? last,
+    SittingPart? part,
+    List<Exercise>? mistakes,
+    int? mistake,
   }) => ExerciseState(
     load: load ?? this.load,
     failure: failure != null ? failure() : this.failure,
@@ -228,6 +265,10 @@ final class ExerciseState extends Equatable {
     finished: finished ?? this.finished,
     speechOff: speechOff ?? this.speechOff,
     rightInARow: rightInARow ?? this.rightInARow,
+    last: last ?? this.last,
+    part: part ?? this.part,
+    mistakes: mistakes ?? this.mistakes,
+    mistake: mistake ?? this.mistake,
   );
 
   @override
@@ -259,6 +300,10 @@ final class ExerciseState extends Equatable {
     finished,
     speechOff,
     rightInARow,
+    last,
+    part,
+    mistakes,
+    mistake,
   ];
 }
 
@@ -385,30 +430,106 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   /// The first question from [from] not done yet, then the silent ones, or
   /// the lesson's end.
   Future<void> _showFrom(int from) async {
+    final at = _nextFrom(from);
+    if (at != null) {
+      return _show(
+        index: at,
+        last:
+            state.questions.length > 1 &&
+            _nextFrom(at + 1) == null &&
+            (_silentAdded || _silentWaiting.isEmpty),
+      );
+    }
+    if (_addSilent()) return _showFrom(state.lessonCount);
+    _clock.stop();
+    final mistakes = _mistakes;
+    if (mistakes.isEmpty) return finish();
+    emit(
+      state.copyWith(
+        part: SittingPart.offer,
+        mistakes: mistakes,
+        draft: () => null,
+        evaluation: () => null,
+        hintOpen: false,
+        last: false,
+        rightInARow: 0,
+      ),
+    );
+  }
+
+  /// The first question from [from] still to answer.
+  int? _nextFrom(int from) {
     for (var i = from; i < state.questions.length; i++) {
       final candidate = state.questions[i];
       if (!state.done.contains(candidate.id) &&
           !state.silentDone.contains(candidate.id) &&
           !(state.speechOff && candidate.isSpeech)) {
-        emit(
-          state.copyWith(
-            index: i,
-            draft: () => null,
-            evaluation: () => null,
-            hintOpen: false,
-            audio: ClipStatus.idle,
-            slow: false,
-          ),
-        );
-        if (state.question?.autoplays ?? false) {
-          unawaited(_play(slow: false));
-        }
-        return;
+        return i;
       }
     }
-    if (_addSilent()) return _showFrom(state.lessonCount);
+    return null;
+  }
+
+  Future<void> _show({int? index, int? mistake, bool last = false}) async {
+    emit(
+      state.copyWith(
+        index: index,
+        mistake: mistake,
+        last: last,
+        draft: () => null,
+        evaluation: () => null,
+        hintOpen: false,
+        audio: ClipStatus.idle,
+        slow: false,
+      ),
+    );
+    if (state.question?.autoplays ?? false) unawaited(_play(slow: false));
+  }
+
+  /// The lesson's questions counted wrong. Speaking isn't among them: what
+  /// wasn't heard isn't a mistake (S §7.5).
+  List<Exercise> get _mistakes => [
+    for (final question in state.questions)
+      if (state.done.contains(question.id) &&
+          !question.isSpeech &&
+          !state.right.contains(question.id) &&
+          !state.uncounted.contains(question.id) &&
+          !state.pending.contains(question.id))
+        question,
+  ];
+
+  /// «راجعها الآن»: the mistakes again, one after the other.
+  Future<void> reviewMistakes() async {
+    if (state.part != SittingPart.offer) return;
+    emit(state.copyWith(part: SittingPart.review, hinted: const {}));
+    await _showMistake(0);
+  }
+
+  Future<void> _showMistake(int at) async {
+    if (at >= state.mistakes.length) return finish();
+    final count = state.mistakes.length;
+    await _show(mistake: at, last: count > 1 && at == count - 1);
+  }
+
+  /// To the lesson's end, whatever is left of the mistakes: the server's
+  /// mistake bank has them from the answers sent. Until here what was done
+  /// stays kept, so a lesson closed at its mistakes opens at them again.
+  Future<void> finish() async {
+    if (state.finished) return;
+    await stopAudio();
     await _lessons.clearProgress(lessonId);
     if (!isClosed) emit(state.copyWith(finished: true));
+  }
+
+  List<SilentQuestion> get _silentWaiting {
+    final track = _lessonTrack ?? _trackId?.call();
+    final concepts = _concepts;
+    if (track == null || concepts == null) return const [];
+    final known = {for (final question in state.questions) question.id};
+    return [
+      for (final silent in concepts.silentFor(track))
+        if (!known.contains(silent.question.id)) silent,
+    ];
   }
 
   /// Once, after the lesson's own questions: the silent ones of its track,
@@ -416,14 +537,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   bool _addSilent() {
     if (_silentAdded) return false;
     _silentAdded = true;
-    final track = _lessonTrack ?? _trackId?.call();
-    final concepts = _concepts;
-    if (track == null || concepts == null) return false;
-    final known = {for (final question in state.questions) question.id};
-    final added = [
-      for (final silent in concepts.silentFor(track))
-        if (!known.contains(silent.question.id)) silent,
-    ];
+    final added = _silentWaiting;
     if (added.isEmpty) return false;
     for (final silent in added) {
       _silentById[silent.question.id] = silent;
@@ -460,7 +574,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
         hinted: opening ? {...state.hinted, id} : null,
       ),
     );
-    if (opening) await _saveProgress();
+    if (opening && !state.reviewing) await _saveProgress();
   }
 
   /// «تحقق»: marks the answer, and keeps it. Leaving now returns to the next
@@ -473,6 +587,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     await stopAudio();
     // A second press meanwhile has checked it: one answer, counted once.
     if (!state.canCheck) return;
+    if (state.reviewing) return _checkAgain(question, draft);
     if (_silentById[question.id] case final silent?) {
       return _checkSilent(silent, draft);
     }
@@ -526,6 +641,20 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     );
     if (judged is! ReviewLater) _sayVerdict(judged);
     await _saveProgress();
+  }
+
+  /// A mistake gone over is marked on the phone alone. An order only the
+  /// server can judge shows the right one, as nothing is sent here.
+  void _checkAgain(Exercise question, ExerciseDraft draft) {
+    final found = switch (evaluate(question, draft)) {
+      SequenceEvaluation(needsReview: true, :final words) => SequenceEvaluation(
+        words: words,
+        correct: false,
+      ),
+      final found => found,
+    };
+    emit(state.copyWith(evaluation: () => found, rightInARow: _inARow(found)));
+    _sayVerdict(found);
   }
 
   /// A silent question is marked as any, and its answer goes to the mistake
@@ -732,6 +861,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
   Future<void> next() async {
     if (!state.checked) return;
     await stopAudio();
+    if (state.reviewing) return _showMistake(state.mistake + 1);
     await _showFrom(state.index + 1);
   }
 

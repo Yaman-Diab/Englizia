@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
@@ -14,10 +15,13 @@ import 'package:englizia/core/design_system/widgets/ai_dots.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/speech_bubble.dart';
+import 'package:englizia/core/design_system/widgets/spoken_line.dart';
 import 'package:englizia/core/design_system/widgets/xp_amount.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/services/feedback_content.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/session/guide_lines.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/session/report_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -50,6 +54,7 @@ class FeedbackSheet extends StatefulWidget {
     required this.onReport,
     required this.onRetry,
     required this.onSkip,
+    this.turn = 0,
     super.key,
   });
 
@@ -72,6 +77,9 @@ class FeedbackSheet extends StatefulWidget {
   /// A sentence not heard well enough: try again, or move on uncounted.
   final VoidCallback onRetry;
   final VoidCallback onSkip;
+
+  /// The question's place in the sitting, which the guide's words follow.
+  final int turn;
 
   static const _maxShare = .6;
 
@@ -183,9 +191,9 @@ class _FeedbackSheetState extends State<FeedbackSheet>
                   child: SingleChildScrollView(
                     padding: context.contentPadding(
                       const EdgeInsetsDirectional.fromSTEB(
-                        AppSpacing.xl,
+                        AppSpacing.lg,
                         AppSpacing.xl - _Content.titleSlack,
-                        AppSpacing.xl,
+                        AppSpacing.lg,
                         0,
                       ),
                     ),
@@ -198,6 +206,7 @@ class _FeedbackSheetState extends State<FeedbackSheet>
                       explainEnabled: widget.explainEnabled,
                       clip: widget.clip,
                       tone: tone,
+                      turn: widget.turn,
                       onExplain: widget.onExplain,
                       onReport: widget.onReport == null ? null : _report,
                     ),
@@ -210,9 +219,9 @@ class _FeedbackSheetState extends State<FeedbackSheet>
                 Padding(
                   padding: context.contentPadding(
                     EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.xl,
+                      AppSpacing.lg,
                       AppSpacing.lg + AppSpacing.xs,
-                      AppSpacing.xl,
+                      AppSpacing.lg,
                       AppSpacing.xs + inset,
                     ),
                   ),
@@ -243,9 +252,9 @@ class _FeedbackSheetState extends State<FeedbackSheet>
                   child: Padding(
                     padding: context.contentPadding(
                       EdgeInsetsDirectional.fromSTEB(
-                        AppSpacing.xl,
+                        AppSpacing.lg,
                         AppSpacing.lg + AppSpacing.xs,
-                        AppSpacing.xl,
+                        AppSpacing.lg,
                         AppSpacing.md + inset,
                       ),
                     ),
@@ -306,6 +315,7 @@ class _Content extends StatelessWidget {
     required this.explainEnabled,
     required this.clip,
     required this.tone,
+    required this.turn,
     required this.onExplain,
     required this.onReport,
   });
@@ -318,12 +328,19 @@ class _Content extends StatelessWidget {
   final bool explainEnabled;
   final FeedbackClip clip;
   final ToneColors tone;
+  final int turn;
   final VoidCallback onExplain;
   final VoidCallback? onReport;
 
   /// The report button is taller than the title row by this much on each side;
   /// the gaps around the row allow for it.
   static const titleSlack = AppSpacing.sm;
+
+  MascotExpression _face({required bool correct}) => switch (turn % 3) {
+    0 => correct ? MascotExpression.happy : MascotExpression.encourage,
+    1 => correct ? MascotExpression.confident : MascotExpression.understand,
+    _ => correct ? MascotExpression.excited : MascotExpression.hopeful,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -410,46 +427,51 @@ class _Content extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          liveRegion: true,
-          label: correct
-              ? title
-              : 'lesson_fb_wrong_said'.tr(
-                  namedArgs: {
-                    'answer': parts
-                        .where((p) => !p.struck)
-                        .map((p) => p.text)
-                        .join(),
-                  },
-                ),
-          child: Row(
-            children: [
-              _Mark(correct: correct),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: ExcludeSemantics(
-                  child: Text(
-                    title,
-                    style: context.texts.title.copyWith(color: tone.text),
+        _GuideSays(
+          line: verdictLine(turn, correct: correct),
+          face: _face(correct: correct),
+          color: tone.text,
+          title: Semantics(
+            liveRegion: true,
+            label: correct
+                ? title
+                : 'lesson_fb_wrong_said'.tr(
+                    namedArgs: {
+                      'answer': parts
+                          .where((p) => !p.struck)
+                          .map((p) => p.text)
+                          .join(),
+                    },
+                  ),
+            child: Row(
+              children: [
+                _Mark(correct: correct),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      title,
+                      style: context.texts.title.copyWith(color: tone.text),
+                    ),
                   ),
                 ),
-              ),
-              if (onReport != null)
-                IconButton(
-                  onPressed: onReport,
-                  tooltip: 'lesson_report'.tr(),
-                  color: context.colors.textSecondary,
-                  style: IconButton.styleFrom(
-                    padding: EdgeInsetsDirectional.zero,
-                    fixedSize: const Size.square(AppSizes.minTapTarget),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                if (onReport != null)
+                  IconButton(
+                    onPressed: onReport,
+                    tooltip: 'lesson_report'.tr(),
+                    color: context.colors.textSecondary,
+                    style: IconButton.styleFrom(
+                      padding: EdgeInsetsDirectional.zero,
+                      fixedSize: const Size.square(AppSizes.minTapTarget),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(
+                      Icons.outlined_flag_rounded,
+                      size: _Mark.size - 12,
+                    ),
                   ),
-                  icon: const Icon(
-                    Icons.outlined_flag_rounded,
-                    size: _Mark.size - 12,
-                  ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         if (correct && hinted) ...[const _Assisted()],
@@ -530,6 +552,56 @@ class _Content extends StatelessWidget {
 
 /// Not heard well enough, or an answer to something else: neutral, as speech
 /// can't be wrong (S §7.5). No red, no cross, nothing counted.
+/// The guide beside [title], saying [line] with its words lighting up as they
+/// are said.
+class _GuideSays extends StatelessWidget {
+  const _GuideSays({
+    required this.line,
+    required this.face,
+    required this.color,
+    required this.title,
+  });
+
+  final String line;
+  final MascotExpression face;
+  final Color color;
+  final Widget title;
+
+  static const _size = 84.0;
+
+  /// On a screen under [_narrow], which has the words to fit beside it.
+  static const _smallSize = 64.0;
+  static const _narrow = 360.0;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      ExcludeSemantics(
+        child: Mascot(
+          expression: face,
+          size: MediaQuery.sizeOf(context).width < _narrow ? _smallSize : _size,
+          sparkles: false,
+          shadow: false,
+        ),
+      ),
+      const SizedBox(width: AppSpacing.sm),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            title,
+            // The verdict is what a screen reader says.
+            ExcludeSemantics(
+              child: BubbleShell(child: SpokenLine(line, color: color)),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 class _SpeechRetry extends StatelessWidget {
   const _SpeechRetry({
     required this.tone,

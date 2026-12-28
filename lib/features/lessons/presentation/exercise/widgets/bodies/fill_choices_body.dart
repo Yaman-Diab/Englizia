@@ -3,17 +3,20 @@ import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/motion/shake.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
 import 'package:englizia/core/design_system/widgets/dashed_border.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/chip_stage.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/scene_question.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/slot_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/word_chip.dart';
 import 'package:flutter/material.dart';
@@ -40,7 +43,7 @@ class FillChoicesBody extends StatefulWidget {
 }
 
 class _FillChoicesBodyState extends State<FillChoicesBody> with SlotAnswer {
-  static const _lineHeight = 56.0;
+  static const _lineHeight = 60.0;
 
   final _stage = GlobalKey<ChipStageState>();
   int? _active = 0;
@@ -123,8 +126,7 @@ class _FillChoicesBodyState extends State<FillChoicesBody> with SlotAnswer {
   @override
   Widget build(BuildContext context) {
     final exercise = widget.exercise;
-    final texts = context.texts;
-    final reading = texts.reading;
+    final letters = QuestionScene.sentence(context, exercise.segments.join());
     final slots = this.slots;
     final used = {
       for (final chip in slots)
@@ -132,43 +134,39 @@ class _FillChoicesBodyState extends State<FillChoicesBody> with SlotAnswer {
     };
     return ChipStage(
       key: _stage,
-      builder: (context, stage) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text.rich(
-              locale: const Locale('en'),
-              TextSpan(
-                // A blank is taller than a line of reading text.
-                style: reading.copyWith(
-                  color: context.colors.textPrimary,
-                  height: _lineHeight / reading.fontSize!,
-                ),
-                children: [
-                  for (final (i, segment) in exercise.segments.indexed) ...[
-                    TextSpan(text: segment),
-                    if (i < exercise.blanks.length)
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: _blankAt(i, slots[i], stage),
-                      ),
-                  ],
+      builder: (context, stage) => SceneQuestion(
+        face: MascotExpression.curious,
+        markedInScene: true,
+        scene: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text.rich(
+            textAlign: TextAlign.center,
+            locale: const Locale('en'),
+            TextSpan(
+              // A blank is taller than a line of reading text.
+              style: letters.copyWith(height: _lineHeight / letters.fontSize!),
+              children: [
+                for (final (i, segment) in exercise.segments.indexed) ...[
+                  TextSpan(text: segment),
+                  if (i < exercise.blanks.length)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: _blankAt(i, slots[i], stage),
+                    ),
                 ],
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          WordBank(
-            stage: stage,
-            chips: exercise.bank,
-            used: used,
-            inHand: inHandId,
-            onTap: locked ? null : _choose,
-            labelOf: (chip) =>
-                'lesson_chip_add'.tr(namedArgs: {'word': chip.text}),
-          ),
-        ],
+        ),
+        answers: WordBank(
+          stage: stage,
+          chips: exercise.bank,
+          used: used,
+          inHand: inHandId,
+          onTap: locked ? null : _choose,
+          labelOf: (chip) =>
+              'lesson_chip_add'.tr(namedArgs: {'word': chip.text}),
+        ),
       ),
     );
   }
@@ -217,7 +215,7 @@ class _BlankBox extends StatelessWidget {
   final VoidCallback? onTap;
 
   static const _minWidth = 88.0;
-  static const _height = 44.0;
+  static const _height = AppSizes.minTapTarget;
   static const _radius = AppRadius.md;
   static const _iconSize = 14.0;
   static const _ring = 8.0;
@@ -227,7 +225,6 @@ class _BlankBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final texts = context.texts;
     final word = this.word;
     final tone = switch (mark) {
       ChoiceMark.correct => colors.success,
@@ -249,11 +246,7 @@ class _BlankBox extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (word != null)
-              Text(
-                word,
-                style: texts.button.copyWith(color: colors.textPrimary),
-              ),
+            if (word != null) Text(word, style: chipText(context)),
             if (mark case final mark?) ...[
               const SizedBox(width: AppSpacing.xs),
               Icon(

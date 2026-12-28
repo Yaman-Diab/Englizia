@@ -18,7 +18,7 @@ class PassageCard extends StatefulWidget {
   final ReadingExercise exercise;
   final BodyClip clip;
 
-  static const _screenShare = .4;
+  static const _screenShare = .32;
   static const _maxHeight = 320.0;
 
   /// A share of the screen, so the question under it always has room.

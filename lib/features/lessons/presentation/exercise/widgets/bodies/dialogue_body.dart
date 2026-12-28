@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
@@ -12,12 +13,16 @@ import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/b
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/answer_card.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/chip_stage.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/lesson_picture.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/scene_question.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/word_chip.dart';
 import 'package:flutter/material.dart';
 
 const _bubbleRadius = AppRadius.lg;
 const _tightCorner = AppSpacing.xs;
 const _replySlot = 'reply';
+
+TextStyle _lineText(BuildContext context) =>
+    context.texts.sized(context.texts.body, size: 18, line: 28);
 
 /// A conversation with a place for the learner's line, and the replies for it.
 /// The character sits at the start and the learner at the end, as in the
@@ -63,50 +68,54 @@ class _DialogueBodyState extends State<DialogueBody> {
     final answer = widget.answer;
     return ChipStage(
       key: _stage,
-      builder: (context, stage) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            container: true,
-            label: 'lesson_dialogue'.tr(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, line) in exercise.lines.indexed) ...[
-                  if (i > 0) const SizedBox(height: AppSpacing.md),
-                  Entrance(
-                    motion: EntranceMotion.up,
-                    delay: DialogueEntrance.line(i),
-                    duration: AppMotion.fast,
-                    distance: AppMotion.distanceBase,
-                    child: line.isBlank
-                        ? _LearnerBubble(stage: stage, text: _chosenText)
-                        : line.isLearner
-                        ? _LearnerBubble(text: line.text)
-                        : _CharacterBubble(
-                            name: exercise.characterName,
-                            avatar: exercise.characterAvatar,
-                            text: line.text,
-                          ),
-                  ),
-                ],
+      builder: (context, stage) => SceneQuestion(
+        face: MascotExpression.talk,
+        scene: Semantics(
+          container: true,
+          label: 'lesson_dialogue'.tr(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, line) in exercise.lines.indexed) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.md),
+                Entrance(
+                  motion: EntranceMotion.up,
+                  delay: DialogueEntrance.line(i),
+                  duration: AppMotion.fast,
+                  distance: AppMotion.distanceBase,
+                  child: line.isBlank
+                      ? _LearnerBubble(stage: stage, text: _chosenText)
+                      : line.isLearner
+                      ? _LearnerBubble(text: line.text)
+                      : _CharacterBubble(
+                          name: exercise.characterName,
+                          avatar: exercise.characterAvatar,
+                          text: line.text,
+                        ),
+                ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.xl),
-          for (final (i, option) in exercise.options.indexed) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.md),
-            stage.slot(
-              ChipStageState.bank(option.id),
-              TextAnswer(
-                text: option.text,
-                look: answer.lookOf(option.id),
-                onTap: answer.evaluation != null ? null : () => _choose(option),
+        ),
+        answers: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, option) in exercise.options.indexed) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.md),
+              stage.slot(
+                ChipStageState.bank(option.id),
+                TextAnswer(
+                  text: option.text,
+                  look: answer.lookOf(option.id),
+                  onTap: answer.evaluation != null
+                      ? null
+                      : () => _choose(option),
+                ),
+                hideContent: false,
               ),
-              hideContent: false,
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -195,9 +204,9 @@ class _CharacterBubble extends StatelessWidget {
                         text,
                         locale: const Locale('en'),
                         textDirection: TextDirection.ltr,
-                        style: context.texts.body.copyWith(
-                          color: colors.textPrimary,
-                        ),
+                        style: _lineText(
+                          context,
+                        ).copyWith(color: colors.textPrimary),
                       ),
                     ),
                   ),
@@ -273,7 +282,7 @@ class _LearnerBubble extends StatelessWidget {
                 text,
                 locale: const Locale('en'),
                 textDirection: TextDirection.ltr,
-                style: context.texts.body.copyWith(color: colors.textPrimary),
+                style: _lineText(context).copyWith(color: colors.textPrimary),
               ),
       ),
     );

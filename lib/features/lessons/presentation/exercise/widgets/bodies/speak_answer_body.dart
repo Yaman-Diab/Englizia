@@ -5,17 +5,19 @@ import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/answer_text_field.dart';
-import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/clip_button.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/mic_block.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/scene_question.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -42,10 +44,6 @@ class SpeakAnswerBody extends StatefulWidget {
 
 class _SpeakAnswerBodyState extends State<SpeakAnswerBody>
     with WidgetsBindingObserver {
-  static const _clipBox = 56.0;
-  static const _clipButton = 48.0;
-  static const _clipIcon = 24.0;
-
   late final MicCubit _mic = context.read<MicCubit>();
   final _controller = TextEditingController();
   final _focus = FocusNode();
@@ -139,76 +137,57 @@ class _SpeakAnswerBodyState extends State<SpeakAnswerBody>
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final said = _said;
-    final locked = said != null;
     return BlocConsumer<MicCubit, MicState>(
       listenWhen: (before, now) =>
           before.phase != now.phase && now.phase == MicPhase.heard,
       listener: (_, state) => _onHeard(state.transcript),
-      builder: (context, state) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipButton(
-                  clip: widget.clip,
-                  box: _clipBox,
-                  button: _clipButton,
-                  icon: _clipIcon,
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      top: AppSpacing.md,
-                    ),
-                    child: Text(
-                      widget.exercise.ask,
-                      locale: const Locale('en'),
-                      style: context.texts.reading.copyWith(
-                        fontFamily: context.texts.bodyStrong.fontFamily,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (said != null) ...[
-            const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
-            _SaidBubble(text: said),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          if (_typing && !locked) ...[
-            AnswerTextField(
-              controller: _controller,
-              focusNode: _focus,
-              onChanged: (text) =>
-                  widget.answer.onDraft(SpokenDraft(text, typed: true)),
+      builder: (context, state) => SceneQuestion(
+        face: MascotExpression.listen,
+        scene: Column(
+          children: [
+            Text(
+              widget.exercise.ask,
+              locale: const Locale('en'),
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.ltr,
+              style: QuestionScene.sentence(context, widget.exercise.ask),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Center(
-              child: TextButton.icon(
-                onPressed: _toMic,
-                icon: const Icon(Icons.mic_rounded, size: AppSizes.iconSm),
-                label: Text('lesson_speak_instead'.tr()),
+            SceneClipRow(clip: widget.clip),
+          ],
+        ),
+        answers: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (said != null)
+              _SaidBubble(text: said)
+            else if (_typing) ...[
+              AnswerTextField(
+                controller: _controller,
+                focusNode: _focus,
+                onChanged: (text) =>
+                    widget.answer.onDraft(SpokenDraft(text, typed: true)),
               ),
-            ),
-          ] else if (!locked)
-            MicBlock(
-              state: state,
-              levels: _mic.levels,
-              onTap: _tapMic,
-              onOpenSettings: _mic.openSettings,
-              onSkip: widget.onSkipSpeech,
-              onType: widget.exercise.canType ? _toTyping : null,
-            ),
-        ],
+              const SizedBox(height: AppSpacing.sm),
+              Center(
+                child: TextButton.icon(
+                  onPressed: _toMic,
+                  icon: const Icon(Icons.mic_rounded, size: AppSizes.iconSm),
+                  label: Text('lesson_speak_instead'.tr()),
+                ),
+              ),
+            ] else
+              MicBlock(
+                state: state,
+                levels: _mic.levels,
+                onTap: _tapMic,
+                onOpenSettings: _mic.openSettings,
+                onSkip: widget.onSkipSpeech,
+                onType: widget.exercise.canType ? _toTyping : null,
+              ),
+          ],
+        ),
       ),
     );
   }

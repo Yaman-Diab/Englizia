@@ -1,6 +1,7 @@
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/drag_piece.dart';
 import 'package:flutter/widgets.dart';
 
 /// An answer of cards put one to a slot, each in one slot at most: a
@@ -64,12 +65,18 @@ mixin SlotAnswer<T extends StatefulWidget> on State<T> {
     if (chip != null) _change(at, null, inHand: (chip: chip, from: at));
   }
 
+  /// Puts a piece carried by the finger in the slot [at], empty or not.
+  void putPiece(HeldPiece piece, int at) {
+    if (!locked) _set(slotsWith(slots, piece, at));
+  }
+
   void _change(
     int at,
     WordChip? chip, {
     required ({WordChip chip, int from})? inHand,
-  }) {
-    final next = [...slots]..[at] = chip;
+  }) => _set([...slots]..[at] = chip, inHand: inHand);
+
+  void _set(List<WordChip?> next, {({WordChip chip, int from})? inHand}) {
     setState(() {
       _ahead = next;
       _inHand = inHand;

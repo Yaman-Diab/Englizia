@@ -168,77 +168,151 @@ class AnswerMark extends StatelessWidget {
 }
 
 /// A text answer: its English text, left to right in any app language, and its
-/// mark at the end. Grows for long options.
+/// mark at the end. Grows for long options. As a [tile] it is a big key, its
+/// text in the middle and its mark over the corner.
 class TextAnswer extends StatelessWidget {
   const TextAnswer({
     required this.text,
     required this.look,
     required this.onTap,
+    this.tile = false,
     super.key,
   });
 
   final String text;
   final AnswerLook look;
   final VoidCallback? onTap;
+  final bool tile;
 
-  static const _minHeight = 56.0;
+  static const _minHeight = 60.0;
+  static const _tileHeight = 84.0;
+  static const _tileInset = AppSpacing.sm;
+  static const _badge = 26.0;
+
+  static TextStyle _style(BuildContext context, {required bool tile}) {
+    final texts = context.texts;
+    return (tile
+            ? texts.sized(texts.button, size: 20, line: 30, running: false)
+            : texts.sized(texts.body, size: 18, line: 28))
+        .copyWith(color: context.colors.textPrimary);
+  }
+
+  /// [text] fits a tile [width] wide on one line.
+  static bool fitsTile(BuildContext context, String text, double width) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: _style(context, tile: true)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final fits = painter.width <= width - _tileInset * 2;
+    painter.dispose();
+    return fits;
+  }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: AnswerCard(
-      look: look,
-      onTap: onTap,
-      radius: AppRadius.md,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _minHeight),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.md,
+  Widget build(BuildContext context) {
+    final words = Text(
+      text,
+      locale: const Locale('en'),
+      textAlign: tile ? TextAlign.center : null,
+      style: _style(context, tile: tile),
+    );
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: AnswerCard.raised(
+        look: look,
+        onTap: onTap,
+        radius: AppRadius.lg,
+        badge: tile && look.mark != null
+            ? AnswerMark(look: look, showRing: false, size: _badge)
+            : null,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: tile ? _tileHeight : _minHeight,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  text,
-                  locale: const Locale('en'),
-                  style: context.texts.body.copyWith(
-                    color: context.colors.textPrimary,
+          child: tile
+              ? Center(
+                  heightFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.all(_tileInset),
+                    child: words,
+                  ),
+                )
+              : Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(child: words),
+                      const SizedBox(width: AppSpacing.md),
+                      AnswerMark(look: look),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              AnswerMark(look: look),
-            ],
-          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// The options of a choice, one under the other.
+/// The options of a choice: short ones side by side as big keys, and the
+/// others one under the other.
 class TextAnswers extends StatelessWidget {
   const TextAnswers({required this.options, required this.answer, super.key});
 
   final List<ExerciseOption> options;
   final BodyAnswer answer;
 
+  static const _gap = AppSpacing.md;
+
+  /// Two or three in a row, four in two rows; 1 where a text is too long.
+  int _columns(BuildContext context, double width) {
+    final columns = options.length > 3 ? 2 : options.length;
+    final cell = (width - _gap * (columns - 1)) / columns;
+    return options.every(
+          (option) => TextAnswer.fitsTile(context, option.text, cell),
+        )
+        ? columns
+        : 1;
+  }
+
+  Widget _answer(ExerciseOption option, {required bool tile}) => TextAnswer(
+    text: option.text,
+    look: answer.lookOf(option.id),
+    onTap: answer.chooser(option.id),
+    tile: tile,
+  );
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (i, option) in options.indexed) ...[
-        if (i > 0) const SizedBox(height: AppSpacing.md),
-        TextAnswer(
-          text: option.text,
-          look: answer.lookOf(option.id),
-          onTap: answer.chooser(option.id),
-        ),
-      ],
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = _columns(context, box.maxWidth);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < options.length; i += columns) ...[
+            if (i > 0) const SizedBox(height: _gap),
+            if (columns == 1)
+              _answer(options[i], tile: false)
+            else
+              Row(
+                children: [
+                  for (var j = i; j < i + columns; j++) ...[
+                    if (j > i) const SizedBox(width: _gap),
+                    Expanded(
+                      child: j < options.length
+                          ? _answer(options[j], tile: true)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+          ],
+        ],
+      );
+    },
   );
 }

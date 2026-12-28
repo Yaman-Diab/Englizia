@@ -1,12 +1,11 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/app_sound.dart';
-import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
-import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/motion/shake.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
@@ -15,18 +14,21 @@ import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/drag_piece.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/lesson_picture.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/scene_question.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/slot_answer.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/word_chip.dart';
 import 'package:flutter/material.dart';
 
-/// The word's picture and sound, a place for each letter, and letters with two
-/// extra among them. A tap sends a letter to the first empty place, or to the
-/// empty one tapped; a tap on a placed one sends it back to where it was, and
-/// one on another empty place then puts it there ([SlotAnswer]). Nothing
-/// travels: the letter fades
-/// into its place as its key fades out, and a letter taken back leaves its
-/// place at once while its key fades back in (the owner's reference,
-/// 2026-12-18).
+/// The word's picture and sound in the scene, a place for each letter, and
+/// letters with two extra among them. A tap sends a letter to the first empty
+/// place, or to the empty one tapped; a tap on a placed one sends it back to
+/// where it was, and one on another empty place then puts it there
+/// ([SlotAnswer]). Nothing travels: the letter fades into its place as its key
+/// fades out, and a letter taken back leaves its place at once while its key
+/// fades back in (the owner's reference, 2026-12-18). A long press carries a
+/// letter to the place it is let go over, and what was there takes its place.
 class SpellingBody extends StatefulWidget {
   const SpellingBody({
     required this.exercise,
@@ -44,10 +46,7 @@ class SpellingBody extends StatefulWidget {
 }
 
 class _SpellingBodyState extends State<SpellingBody> with SlotAnswer {
-  static const _picture = 120.0;
-  static const _circle = 40.0;
-  static const _iconSize = 20.0;
-  static const _ring = 4.0;
+  static const _picture = 136.0;
 
   @override
   BodyAnswer get answer => widget.answer;
@@ -77,6 +76,30 @@ class _SpellingBodyState extends State<SpellingBody> with SlotAnswer {
     _chosen = after < 0 ? null : after;
   }
 
+  void _drop(HeldPiece piece, int at) {
+    AppHaptics.selectionClick();
+    playSound(AppSound.letterIn, step: at);
+    putPiece(piece, at);
+    _chosen = null;
+  }
+
+  Widget _piece(
+    WordChip? chip,
+    Widget child, {
+    required Widget away,
+    int? from,
+    bool free = true,
+  }) => DragPiece(
+    chip: chip,
+    from: from,
+    enabled: free && !locked,
+    face: ChipFace(text: chip?.text ?? ''),
+    away: away,
+    onPicked: (_) {},
+    onMissed: (_, _) {},
+    child: child,
+  );
+
   void _tapPlace(int index) {
     if (slots[index] == null) {
       if (inHandFor(index) case final held?) return _put(held, index);
@@ -98,8 +121,6 @@ class _SpellingBodyState extends State<SpellingBody> with SlotAnswer {
   @override
   Widget build(BuildContext context) {
     final exercise = widget.exercise;
-    final colors = context.colors;
-    final clip = widget.clip;
     final slots = this.slots;
     final next = _next;
     final inHand = inHandId;
@@ -107,90 +128,80 @@ class _SpellingBodyState extends State<SpellingBody> with SlotAnswer {
       for (final chip in slots)
         if (chip != null) chip.id,
     };
-    return Column(
-      children: [
-        // A word with no picture is spelled from its sound alone.
-        if (exercise.image.isNotEmpty) ...[
-          Semantics(
-            image: true,
-            label: exercise.alt,
-            child: SizedBox.square(
-              dimension: _picture,
-              child: LessonPicture(url: exercise.image),
+    Widget place(int i, WordChip? chip, {required bool over}) => _LetterPlace(
+      number: i + 1,
+      letter: chip?.text,
+      active: !locked && (over || i == next),
+      takes: inHandFor(i)?.text,
+      mark: _markOf(i),
+      onTap: locked ? null : () => _tapPlace(i),
+    );
+    Widget letterKey(WordChip chip, {required bool used}) => _LetterKey(
+      letter: chip.text,
+      used: used,
+      inHand: chip.id == inHand,
+      onTap: locked ? null : () => _put(chip, _next),
+    );
+    return SceneQuestion(
+      face: MascotExpression.curious,
+      scene: Column(
+        children: [
+          // A word with no picture is spelled from its sound alone.
+          if (exercise.image.isNotEmpty) ...[
+            Semantics(
+              image: true,
+              label: exercise.alt,
+              child: SizedBox.square(
+                dimension: _picture,
+                child: LessonPicture(url: exercise.image),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+          SceneClipRow(clip: widget.clip, label: 'lesson_listen_word'.tr()),
         ],
-        IconButton(
-          onPressed: clip.onToggle,
-          tooltip: 'lesson_listen_word'.tr(),
-          style: IconButton.styleFrom(
-            padding: EdgeInsetsDirectional.zero,
-            fixedSize: const Size.square(AppSizes.minTapTarget),
-          ),
-          icon: AnimatedContainer(
-            duration: AppMotion.resolve(context, AppMotion.quick),
-            width: _circle,
-            height: _circle,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.info.fill,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: clip.status == ClipStatus.playing
-                      ? colors.info.surface
-                      : Colors.transparent,
-                  spreadRadius: _ring,
-                ),
+      ),
+      answers: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final (i, chip) in slots.indexed)
+                  DropPlace(
+                    key: ValueKey(i),
+                    enabled: !locked,
+                    onDropped: (piece, _) => _drop(piece, i),
+                    builder: (context, over) => _piece(
+                      chip,
+                      from: i,
+                      away: place(i, null, over: over),
+                      place(i, chip, over: over),
+                    ),
+                  ),
               ],
             ),
-            child: AppIconView(
-              AppIcon.volume,
-              size: _iconSize,
-              color: colors.surface,
+            const SizedBox(height: AppSpacing.xl),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final chip in exercise.bank)
+                  _piece(
+                    chip,
+                    free: !used.contains(chip.id),
+                    away: letterKey(chip, used: true),
+                    letterKey(chip, used: used.contains(chip.id)),
+                  ),
+              ],
             ),
-          ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.xl),
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final (i, chip) in slots.indexed)
-                _LetterPlace(
-                  number: i + 1,
-                  letter: chip?.text,
-                  active: !locked && i == next,
-                  takes: inHandFor(i)?.text,
-                  mark: _markOf(i),
-                  onTap: locked ? null : () => _tapPlace(i),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final chip in exercise.bank)
-                _LetterKey(
-                  letter: chip.text,
-                  used: used.contains(chip.id),
-                  inHand: chip.id == inHand,
-                  onTap: locked ? null : () => _put(chip, _next),
-                ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -216,8 +227,8 @@ class _LetterPlace extends StatelessWidget {
   final ChoiceMark? mark;
   final VoidCallback? onTap;
 
-  static const _width = 44.0;
-  static const _height = 52.0;
+  static const _width = 48.0;
+  static const _height = 58.0;
   static const _iconSize = 12.0;
   static const _iconInset = 3.0;
   static const _pop = .06;
@@ -340,7 +351,7 @@ class _LetterKey extends StatelessWidget {
   final bool inHand;
   final VoidCallback? onTap;
 
-  static const _size = AppSizes.minTapTarget;
+  static const _size = 52.0;
 
   @override
   Widget build(BuildContext context) {
@@ -352,7 +363,10 @@ class _LetterKey extends StatelessWidget {
           child: DashedBorder(
             color: outline,
             radius: AppRadius.md,
-            child: const SizedBox.square(dimension: _size),
+            child: const SizedBox(
+              width: _size,
+              height: _size + PressDown.depth,
+            ),
           ),
         ),
         AnimatedOpacity(
@@ -366,7 +380,9 @@ class _LetterKey extends StatelessWidget {
             ignoring: used,
             child: ExcludeSemantics(
               excluding: used,
-              child: PressScale(
+              child: PressDown(
+                edge: ChoiceSurface.borderOf(context, selected: inHand),
+                radius: AppRadius.md,
                 enabled: onTap != null && !used,
                 child: Semantics(
                   button: true,
@@ -379,7 +395,12 @@ class _LetterKey extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.md),
                         side: inHand
                             ? BorderSide(color: colors.primaryStrong, width: 2)
-                            : BorderSide(color: outline),
+                            : BorderSide(
+                                color: ChoiceSurface.borderOf(
+                                  context,
+                                  selected: false,
+                                ),
+                              ),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(

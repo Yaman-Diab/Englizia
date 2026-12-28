@@ -4,6 +4,7 @@ import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/motion/shake.dart';
@@ -14,14 +15,16 @@ import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/chip_stage.dart';
+import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/drag_piece.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/word_chip.dart';
 import 'package:flutter/material.dart';
 
-const _rowHeight = 56.0;
+const _rowHeight = 60.0;
 
 /// Numbered places for sentences, and the sentences under them. A tap sends one
 /// to the first empty place, whose number says so; a tap on a placed one sends
-/// it back.
+/// it back. A long press carries one to the place it is let go over, and what
+/// was there takes its place.
 class SentenceOrderBody extends StatefulWidget {
   const SentenceOrderBody({
     required this.exercise,
@@ -76,6 +79,57 @@ class _SentenceOrderBodyState extends State<SentenceOrderBody> {
     ], () => widget.answer.onDraft(SlotsDraft(slots)));
   }
 
+  void _drop(int index, HeldPiece piece, Offset topLeft) {
+    final before = _slots[index];
+    final slots = slotsWith(_slots, piece, index);
+    AppHaptics.selectionClick();
+    playSound(AppSound.tap);
+    _stage.currentState!.move([
+      _landing(piece, topLeft, ChipStageState.placed(piece.chip.id)),
+      if (before != null && before.id != piece.chip.id)
+        ChipMove(
+          from: ChipStageState.placed(before.id),
+          to: piece.from == null
+              ? ChipStageState.bank(before.id)
+              : ChipStageState.placed(before.id),
+          face: ChipFace(text: before.text),
+        ),
+    ], () => widget.answer.onDraft(SlotsDraft(slots)));
+  }
+
+  /// Let go off the places: it goes back to where it was.
+  void _miss(HeldPiece piece, Offset topLeft) => _stage.currentState?.move([
+    _landing(
+      piece,
+      topLeft,
+      piece.from == null
+          ? ChipStageState.bank(piece.chip.id)
+          : ChipStageState.placed(piece.chip.id),
+    ),
+  ], () {});
+
+  ChipMove _landing(HeldPiece piece, Offset topLeft, String to) => ChipMove(
+    to: to,
+    fromRect: piece.drawn(topLeft),
+    face: ChipFace(text: piece.chip.text),
+  );
+
+  Widget _piece(
+    WordChip chip,
+    Widget child, {
+    required Widget away,
+    int? from,
+  }) => DragPiece(
+    chip: chip,
+    from: from,
+    enabled: !_locked,
+    face: ChipFace(text: chip.text),
+    away: away,
+    onPicked: (_) {},
+    onMissed: _miss,
+    child: child,
+  );
+
   ChoiceMark? _markOf(int index) => switch (widget.answer.evaluation) {
     SlotsEvaluation(:final slots) =>
       slots[index] ? ChoiceMark.correct : ChoiceMark.wrong,
@@ -106,13 +160,22 @@ class _SentenceOrderBodyState extends State<SentenceOrderBody> {
               if (i > 0) const SizedBox(height: AppSpacing.sm),
               stage.slot(
                 ChipStageState.bank(chip.id),
-                _BankRow(
-                  text: chip.text,
-                  used:
-                      used.contains(chip.id) ||
-                      stage.isHidden(ChipStageState.bank(chip.id)),
-                  onTap: _locked ? null : () => _place(chip),
-                ),
+                used.contains(chip.id) ||
+                        stage.isHidden(ChipStageState.bank(chip.id))
+                    ? _BankRow(text: chip.text, used: true, onTap: null)
+                    : _piece(
+                        chip,
+                        away: _BankRow(
+                          text: chip.text,
+                          used: true,
+                          onTap: null,
+                        ),
+                        _BankRow(
+                          text: chip.text,
+                          used: false,
+                          onTap: _locked ? null : () => _place(chip),
+                        ),
+                      ),
                 hideContent: false,
               ),
             ],
@@ -130,16 +193,29 @@ class _SentenceOrderBodyState extends State<SentenceOrderBody> {
   ) {
     final hidden =
         chip != null && stage.isHidden(ChipStageState.placed(chip.id));
-    final row = _PlaceRow(
+    Widget row({required bool filled, required bool over}) => _PlaceRow(
       number: index + 1,
-      text: chip == null || hidden ? null : chip.text,
-      active: !_locked && (index == firstEmpty || hidden),
+      text: filled ? chip?.text : null,
+      active: !_locked && (over || index == firstEmpty || hidden),
       mark: _markOf(index),
       onTap: chip == null || _locked ? null : () => _takeBack(index, chip),
     );
-    return chip == null
-        ? row
-        : stage.slot(ChipStageState.placed(chip.id), row, hideContent: false);
+    return DropPlace(
+      enabled: !_locked,
+      onDropped: (piece, topLeft) => _drop(index, piece, topLeft),
+      builder: (context, over) => chip == null
+          ? row(filled: false, over: over)
+          : stage.slot(
+              ChipStageState.placed(chip.id),
+              _piece(
+                chip,
+                from: index,
+                away: row(filled: false, over: over),
+                row(filled: !hidden, over: over),
+              ),
+              hideContent: false,
+            ),
+    );
   }
 }
 
@@ -218,7 +294,9 @@ class _PlaceRow extends StatelessWidget {
                   ? Text(
                       text,
                       locale: const Locale('en'),
-                      style: texts.body.copyWith(color: colors.textPrimary),
+                      style: texts
+                          .sized(texts.body, size: 18, line: 28)
+                          .copyWith(color: colors.textPrimary),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -298,7 +376,6 @@ class _BankRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final outline = context.scheme.outline;
     final radius = BorderRadius.circular(AppRadius.md);
     final body = ConstrainedBox(
       constraints: const BoxConstraints(
@@ -317,7 +394,9 @@ class _BankRow extends StatelessWidget {
             child: Text(
               text,
               locale: const Locale('en'),
-              style: context.texts.body.copyWith(color: colors.textPrimary),
+              style: context.texts
+                  .sized(context.texts.body, size: 18, line: 28)
+                  .copyWith(color: colors.textPrimary),
             ),
           ),
         ),
@@ -325,10 +404,20 @@ class _BankRow extends StatelessWidget {
     );
     if (used) {
       return ExcludeSemantics(
-        child: DashedBorder(color: outline, radius: AppRadius.md, child: body),
+        child: DashedBorder(
+          color: context.scheme.outline,
+          radius: AppRadius.md,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: PressDown.depth),
+            child: body,
+          ),
+        ),
       );
     }
-    return PressScale(
+    final edge = ChoiceSurface.borderOf(context, selected: false);
+    return PressDown(
+      edge: edge,
+      radius: AppRadius.md,
       enabled: onTap != null,
       child: Semantics(
         button: true,
@@ -338,7 +427,7 @@ class _BankRow extends StatelessWidget {
             color: colors.surface,
             shape: RoundedRectangleBorder(
               borderRadius: radius,
-              side: BorderSide(color: outline),
+              side: BorderSide(color: edge),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(onTap: onTap, child: body),
