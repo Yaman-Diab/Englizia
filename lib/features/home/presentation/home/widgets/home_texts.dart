@@ -155,3 +155,9 @@ String statusText(HomeStatus status) => switch (status.kind) {
 String riskText(int minutesLeft, int streak) => 'home_risk'.tr(
   namedArgs: {'minutes': minutesText(minutesLeft), 'days': yourDays(streak)},
 );
+
+/// «المستوى التالي: B1», «الصف التالي: الصف 8».
+String nextLevelText(HomeSnapshot home, HomeLevelRef next) =>
+    home.enrollment.levelLabel == HomeLevelLabel.grade
+    ? 'home_next_grade'.tr(args: [next.label])
+    : 'home_next_level'.tr(args: [next.label]);

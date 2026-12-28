@@ -15,6 +15,7 @@ import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
 import 'package:englizia/features/home/presentation/home/geometry/island_layout.dart';
 import 'package:englizia/features/home/presentation/home/geometry/map_layout.dart';
+import 'package:englizia/features/home/presentation/home/pages/archipelago_page.dart';
 import 'package:englizia/features/home/presentation/home/pages/home_page.dart';
 import 'package:englizia/features/home/presentation/home/paint/fog_layer.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
@@ -88,7 +89,7 @@ Future<void> _finishUnit(
   HomeSnapshot after,
 ) async {
   final repository = FakeHomeRepository(before);
-  await pumpHome(tester, before, size: _design, repository: repository);
+  await pumpIslands(tester, before, size: _design, repository: repository);
   final navigator = await _pushLesson(tester);
   repository.home = after;
   navigator.pop();
@@ -165,7 +166,7 @@ void main() {
         ) async {
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          await pumpHome(
+          await pumpIslands(
             tester,
             home(),
             locale: layout.locale,
@@ -186,7 +187,7 @@ void main() {
     testWidgets('the server’s week with no streak: the ring and today’s '
         'minutes, and no flame', (tester) async {
       final home = _home();
-      await pumpHome(
+      await pumpIslands(
         tester,
         HomeSnapshot(
           learner: home.learner,
@@ -204,14 +205,14 @@ void main() {
       expect(find.byType(GoalRing), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
-      await pumpHome(tester, home, size: _design);
+      await pumpIslands(tester, home, size: _design);
       expect(find.byType(StreakFlame), findsOneWidget);
     });
 
     testWidgets('the review box shows in the server’s frame, and opens the '
         'review', (tester) async {
       final actions = RecordedActions();
-      await pumpHome(
+      await pumpIslands(
         tester,
         _home(
           scenario: HomeMockScenario.v01,
@@ -229,7 +230,7 @@ void main() {
     testWidgets('opens on today\'s island with the header open', (
       tester,
     ) async {
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       // The design's worked anchor: the island at 374, the box at its exit,
       // rel 44.
       expect(_map(tester).pixels, 418);
@@ -242,7 +243,7 @@ void main() {
     testWidgets('one row of stones: the bubble under them', (tester) async {
       final home = _threeLessons();
       expect(home.currentUnit!.currentLesson, 1);
-      await pumpHome(tester, home, size: _design);
+      await pumpIslands(tester, home, size: _design);
       expect(tester.takeException(), isNull);
       final stones = find.byWidgetPredicate((w) => w is Stone);
       final bottom = [
@@ -258,7 +259,7 @@ void main() {
     testWidgets('folds as the map scrolls; the level header sticks', (
       tester,
     ) async {
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       await _scroll(tester, 300);
       final ring = tester.widget<GoalRingOverlay>(find.byType(GoalRingOverlay));
       expect(ring.metrics.collapse, 114);
@@ -275,7 +276,7 @@ void main() {
     ]) {
       testWidgets('places the current stone at $x in '
           '${locale.languageCode}', (tester) async {
-        await pumpHome(tester, _home(), size: _design, locale: locale);
+        await pumpIslands(tester, _home(), size: _design, locale: locale);
         final stone = tester.getCenter(_currentStone());
         expect(stone.dx, closeTo(x, .5));
         // The English header wraps: measured taller, the map is anchored
@@ -318,7 +319,7 @@ void main() {
 
       testWidgets('the banner sits by its end edge in '
           '${locale.languageCode}', (tester) async {
-        await pumpHome(tester, _home(), size: _design, locale: locale);
+        await pumpIslands(tester, _home(), size: _design, locale: locale);
         final banner = tester.getRect(find.byType(IslandBanner));
         expect(end(banner), 104);
         expect(banner.width, lessThanOrEqualTo(236));
@@ -326,7 +327,7 @@ void main() {
 
       testWidgets('Emar\'s book line grows its banner on toward the end in '
           '${locale.languageCode}', (tester) async {
-        await pumpHome(
+        await pumpIslands(
           tester,
           _home(emar: true),
           size: _design,
@@ -345,7 +346,7 @@ void main() {
     testWidgets('the back button shows when today\'s stone is off screen', (
       tester,
     ) async {
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       expect(find.byType(BackToLessonButton), findsNothing);
       await _scroll(tester, 900);
       final button = tester.widget<BackToLessonButton>(
@@ -373,7 +374,7 @@ void main() {
     ]) {
       testWidgets('the back button points down from the map\'s top, by the '
           'start edge (${locale.languageCode})', (tester) async {
-        await pumpHome(tester, _home(), size: _design, locale: locale);
+        await pumpIslands(tester, _home(), size: _design, locale: locale);
         await _scroll(tester, -2000);
         expect(_map(tester).pixels, 0);
         expect(_backDirection(tester), BackDirection.down);
@@ -390,7 +391,7 @@ void main() {
 
     testWidgets('the back button hides while a moment plays', (tester) async {
       final repository = FakeHomeRepository(_home());
-      final cubit = await pumpHome(
+      final cubit = await pumpIslands(
         tester,
         _home(),
         size: _design,
@@ -417,7 +418,7 @@ void main() {
     ) async {
       final home = _home(scenario: HomeMockScenario.welcomeBack);
       expect(HomeRules.reviewFirst(home), isTrue);
-      await pumpHome(tester, home, size: _design);
+      await pumpIslands(tester, home, size: _design);
       expect(_backDirection(tester), isNull);
       await _scroll(tester, 900);
       expect(_backDirection(tester), BackDirection.up);
@@ -428,7 +429,7 @@ void main() {
     });
 
     testWidgets('the back button pressed twice goes once', (tester) async {
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       await _scroll(tester, 900);
       BackDirection? direction() => tester
           .widget<BackToLessonButton>(find.byType(BackToLessonButton))
@@ -452,7 +453,7 @@ void main() {
 
     testWidgets('a pull at the top asks the server again', (tester) async {
       final repository = FakeHomeRepository(_home());
-      await pumpHome(tester, _home(), size: _design, repository: repository);
+      await pumpIslands(tester, _home(), size: _design, repository: repository);
       final before = repository.fetches;
       await _scroll(tester, -2000);
       expect(_map(tester).pixels, 0);
@@ -467,7 +468,7 @@ void main() {
       tester,
     ) async {
       final repository = FakeHomeRepository(_home());
-      await pumpHome(tester, _home(), size: _design, repository: repository);
+      await pumpIslands(tester, _home(), size: _design, repository: repository);
       repository.failure = const ServerFailure(statusCode: 500);
       await _scroll(tester, -2000);
       await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
@@ -496,7 +497,7 @@ void main() {
         BlocProvider.value(
           value: cubit,
           child: Scaffold(
-            body: HomePage(
+            body: ArchipelagoPage(
               actions: RecordedActions().actions,
               pages: RouteObserver<PageRoute<dynamic>>(),
             ),
@@ -530,7 +531,7 @@ void main() {
 
     testWidgets('back from a lesson, what it changed plays', (tester) async {
       final repository = FakeHomeRepository(_home());
-      final cubit = await pumpHome(
+      final cubit = await pumpIslands(
         tester,
         _home(),
         size: _design,
@@ -557,7 +558,7 @@ void main() {
       tester,
     ) async {
       final repository = FakeHomeRepository(_home());
-      final cubit = await pumpHome(
+      final cubit = await pumpIslands(
         tester,
         _home(),
         size: _design,
@@ -581,7 +582,7 @@ void main() {
 
     testWidgets('closing a sheet over home is no return', (tester) async {
       final repository = FakeHomeRepository(_home());
-      await pumpHome(tester, _home(), size: _design, repository: repository);
+      await pumpIslands(tester, _home(), size: _design, repository: repository);
       await _scroll(tester, 500);
       final before = repository.fetches;
       await tester.tap(
@@ -596,7 +597,7 @@ void main() {
     });
 
     testWidgets('a track switch says so for a while (M11)', (tester) async {
-      final cubit = await pumpHome(tester, _home(), size: _design);
+      final cubit = await pumpIslands(tester, _home(), size: _design);
       final emar = mockProfile().tracks.firstWhere((t) => t.isSchool);
       await cubit.switchTrack(emar);
       await tester.pump();
@@ -624,7 +625,10 @@ void main() {
         BlocProvider.value(
           value: cubit,
           child: Scaffold(
-            body: HomePage(actions: RecordedActions().actions, pages: pages),
+            body: ArchipelagoPage(
+              actions: RecordedActions().actions,
+              pages: pages,
+            ),
           ),
         ),
         size: _design,
@@ -676,7 +680,7 @@ void main() {
       final actions = RecordedActions();
       final before = _home(scenario: HomeMockScenario.lastUnit);
       final repository = FakeHomeRepository(before);
-      await pumpHome(
+      await pumpIslands(
         tester,
         before,
         size: _design,
@@ -726,7 +730,7 @@ void main() {
     testWidgets('a done island opens its unit', (tester) async {
       final actions = RecordedActions();
       final home = _home();
-      await pumpHome(tester, home, size: _design, actions: actions);
+      await pumpIslands(tester, home, size: _design, actions: actions);
       await _scroll(tester, -2000);
       await tester.tap(find.byType(CompactIsland).first);
       await tester.pump();
@@ -736,7 +740,7 @@ void main() {
     testWidgets('a locked island shakes, says when it opens, then previews', (
       tester,
     ) async {
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       await _scroll(tester, 500);
       final locked = find.byWidgetPredicate(
         (w) => w is CompactIsland && w.unit.number == 4,
@@ -773,7 +777,7 @@ void main() {
     testWidgets('a locked island\'s sheet goes to today\'s island', (
       tester,
     ) async {
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       await _scroll(tester, 500);
       await tester.tap(
         find.byWidgetPredicate((w) => w is CompactIsland && w.unit.number == 4),
@@ -789,7 +793,7 @@ void main() {
     testWidgets('a locked island\'s sheet opens its unit', (tester) async {
       final actions = RecordedActions();
       final home = _home();
-      await pumpHome(tester, home, size: _design, actions: actions);
+      await pumpIslands(tester, home, size: _design, actions: actions);
       await _scroll(tester, 500);
       await tester.tap(
         find.byWidgetPredicate((w) => w is CompactIsland && w.unit.number == 4),
@@ -808,7 +812,7 @@ void main() {
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       await _scroll(tester, 500);
       await tester.tap(
         find.byWidgetPredicate((w) => w is CompactIsland && w.unit.number == 4),
@@ -824,7 +828,7 @@ void main() {
       ('10', 0.0, null),
     ]) {
       testWidgets('a page found scrolls to it: $page', (tester) async {
-        await pumpHome(tester, _home(emar: true), size: _design);
+        await pumpIslands(tester, _home(emar: true), size: _design);
         expect(_map(tester).pixels, 418);
         await tester.tap(find.bySemanticsLabel('ابحث برقم الصفحة'));
         await _steps(tester, const Duration(milliseconds: 600));
@@ -849,7 +853,7 @@ void main() {
       tester,
     ) async {
       final actions = RecordedActions();
-      await pumpHome(tester, _home(), size: _design, actions: actions);
+      await pumpIslands(tester, _home(), size: _design, actions: actions);
       Future<void> pick(String text) async {
         await tester.tap(find.byType(LevelHeader));
         await _steps(tester, const Duration(milliseconds: 600));
@@ -874,7 +878,7 @@ void main() {
     });
 
     testWidgets('a child\'s header has no list', (tester) async {
-      await pumpHome(tester, _home(kids: true), size: _design);
+      await pumpIslands(tester, _home(kids: true), size: _design);
       await tester.tap(find.byType(LevelHeader));
       await _steps(tester, const Duration(milliseconds: 600));
       expect(find.byType(BottomSheet), findsNothing);
@@ -883,7 +887,7 @@ void main() {
     testWidgets('a done stone opens its card; a scroll closes it', (
       tester,
     ) async {
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       final done = find.byWidgetPredicate(
         (w) => w is Stone && w.state == StoneState.done,
       );
@@ -897,7 +901,7 @@ void main() {
     testWidgets('Back closes an open card, and only then leaves', (
       tester,
     ) async {
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       bool leaves() => tester
           .widgetList<PopScope<Object?>>(
             find.ancestor(
@@ -924,7 +928,7 @@ void main() {
     testWidgets('«تابع» opens today\'s lesson', (tester) async {
       final actions = RecordedActions();
       final home = _home();
-      await pumpHome(tester, home, size: _design, actions: actions);
+      await pumpIslands(tester, home, size: _design, actions: actions);
       await tester.tap(find.bySemanticsLabel(RegExp('تابع')).first);
       await _steps(tester, const Duration(seconds: 1));
       final current = home.currentUnit!;
@@ -935,7 +939,7 @@ void main() {
   for (final locale in const [Locale('ar'), Locale('en')]) {
     testWidgets('a stone\'s chips stay on screen at 320dp '
         '(${locale.languageCode})', (tester) async {
-      await pumpHome(
+      await pumpIslands(
         tester,
         _home(emar: true),
         locale: locale,
@@ -955,7 +959,7 @@ void main() {
 
     testWidgets('at 320dp the labels are drawn over every island '
         '(${locale.languageCode})', (tester) async {
-      await pumpHome(tester, _home(), locale: locale, size: narrowViewport);
+      await pumpIslands(tester, _home(), locale: locale, size: narrowViewport);
       // Painted in the tree's order: every island's labels after all clouds.
       final order = [
         for (final element in tester.allElements)
@@ -973,7 +977,7 @@ void main() {
   group('the screen reader', () {
     testWidgets('reads the map, the level and the horizon', (tester) async {
       final handle = tester.ensureSemantics();
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       expect(find.bySemanticsLabel('خريطة المستوى A2'), findsOneWidget);
       expect(
         tester.getSemantics(find.bySemanticsLabel('2 من 8 وحدات')),
@@ -998,7 +1002,7 @@ void main() {
       testWidgets('reads the header first, then the level and the map '
           '(${locale.languageCode})', (tester) async {
         final handle = tester.ensureSemantics();
-        await pumpHome(
+        await pumpIslands(
           tester,
           _home(scenario: HomeMockScenario.freezeUsed),
           size: _design,
@@ -1039,7 +1043,7 @@ void main() {
         BlocProvider.value(
           value: cubit,
           child: Scaffold(
-            body: HomePage(actions: actions.actions, pages: pages),
+            body: ArchipelagoPage(actions: actions.actions, pages: pages),
           ),
         ),
         size: _design,
@@ -1068,7 +1072,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       SemanticsData data(Pattern label) =>
           tester.getSemantics(find.bySemanticsLabel(label)).getSemanticsData();
       expect(
@@ -1084,7 +1088,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       final read = [
         for (final node in tester.semantics.simulatedAccessibilityTraversal())
           if (node.label.isNotEmpty) node.label,
@@ -1100,7 +1104,7 @@ void main() {
 
     testWidgets('meets the tap target and label guidelines', (tester) async {
       final handle = tester.ensureSemantics();
-      await pumpHome(tester, _home(), size: _design);
+      await pumpIslands(tester, _home(), size: _design);
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       handle.dispose();
@@ -1125,7 +1129,7 @@ void main() {
         BlocProvider.value(
           value: cubit,
           child: Scaffold(
-            body: HomePage(
+            body: ArchipelagoPage(
               actions: RecordedActions().actions,
               pages: RouteObserver<PageRoute<dynamic>>(),
             ),

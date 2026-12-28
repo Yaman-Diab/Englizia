@@ -55,6 +55,7 @@ Dependency direction: `presentation → domain ← data`.
 - An account signed in with no track joined goes through onboarding's steps, without "save progress" (owner, 2026-11-29; ADR 23). «تابع عبر Google» there never sends a learner back through the steps.
 - An update is asked for by the version policy alone (owner, 2026-11-29; ADR 24): the reminder on home and the update screen, from `system/config`; no lesson says what it hides from an older version.
 - The app is always upright, on tablets too (owner, 2026-12-24; ADR 28); a tablet gets a column (`ContentWidth`, `context.contentPadding`), never a stretched phone.
+- A grown learner's home is one path, unit under unit; a child's stays the islands (owner, 2026-12-29; ADR 30, overrides ADR 17).
 - Guest mode is back (owner, 2026-10-27; ADR 10, overrides S §4.3): «لاحقًا» on "save progress" creates a **server-side guest account** tied to the phone; a full account later must upgrade it. Onboarding answers travel on `OnboardingPath` and are sent with the account.
 
 ---

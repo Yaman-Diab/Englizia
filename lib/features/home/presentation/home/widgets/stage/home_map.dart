@@ -17,6 +17,7 @@ import 'package:englizia/features/home/presentation/home/paint/waves_layer.dart'
 import 'package:englizia/features/home/presentation/home/scene/home_scene.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/level_complete_card.dart';
+import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/bubble_content.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/island_banner.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/kid_say_bubble.dart';
@@ -890,7 +891,6 @@ class HomeMap extends StatelessWidget {
     final home = scene.home;
     final next = home.level.next;
     final map = scene.map;
-    final grade = home.enrollment.levelLabel == HomeLevelLabel.grade;
     return [
       if (!scene.kids && next != null && open < 1)
         PositionedDirectional(
@@ -902,11 +902,7 @@ class HomeMap extends StatelessWidget {
             child: Opacity(
               opacity: 1 - open.clamp(0.0, 1.0),
               child: Center(
-                child: HorizonFlag(
-                  text: grade
-                      ? 'home_next_grade'.tr(args: [next.label])
-                      : 'home_next_level'.tr(args: [next.label]),
-                ),
+                child: HorizonFlag(text: nextLevelText(scene.home, next)),
               ),
             ),
           ),

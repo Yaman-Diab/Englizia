@@ -1,5 +1,7 @@
 # 17. Home as a map: one stage, one frame, one choreographer
 
+A grown learner's home is a path since ADR 30; this one draws a child's.
+
 ## Context
 Design `Home Archipelago` draws the «تعلّم» tab as a sea that scrolls, one island per unit and the current unit's lessons as stones on a trail. A day header (greeting, goal ring, notices) folds away as the map scrolls and comes back on the first scroll up, and the level's header sticks under the top bar. The design is drawn at 360 wide, right to left, and its returns from a lesson are long timelines (the stone fills, the guide hops, the trail draws, a unit's island shrinks and the next one grows) that move pieces belonging to the header, the map and the bubble at once. «تابع» opens the lesson by growing the bubble into the screen, while CLAUDE.md fixes page transitions in the theme.
 

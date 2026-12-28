@@ -186,7 +186,6 @@ class StoneCard extends StatelessWidget {
         ],
       ),
     );
-    final reduce = AppMotion.reduceMotion(context);
     final fromStart = width - (originX ?? width / 2);
     final origin = AlignmentDirectional(
       2 * fromStart / width - 1,
@@ -200,22 +199,35 @@ class StoneCard extends StatelessWidget {
         container: true,
         explicitChildNodes: true,
         label: shownTitle(lesson.title, lesson.kind),
-        child: TweenAnimationBuilder<double>(
-          key: ValueKey(lesson.id),
-          tween: Tween(begin: 0, end: 1),
-          duration: reduce ? AppMotion.quick : AppMotion.homeCardPop,
-          curve: reduce ? AppMotion.linear : AppMotion.homeEmphasis,
-          builder: (context, t, child) => Opacity(
-            opacity: t.clamp(0.0, 1.0),
-            child: Transform.scale(
-              scale: reduce ? 1 : lerpDouble(AppMotion.homeCardFrom, 1, t)!,
-              alignment: origin,
-              child: child,
-            ),
-          ),
-          child: card,
+        child: CardPop(key: ValueKey(lesson.id), origin: origin, child: card),
+      ),
+    );
+  }
+}
+
+/// A lesson's card grows out of its stone, from [origin].
+class CardPop extends StatelessWidget {
+  const CardPop({required this.origin, required this.child, super.key});
+
+  final Alignment origin;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = AppMotion.reduceMotion(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: reduce ? AppMotion.quick : AppMotion.homeCardPop,
+      curve: reduce ? AppMotion.linear : AppMotion.homeEmphasis,
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.scale(
+          scale: reduce ? 1 : lerpDouble(AppMotion.homeCardFrom, 1, t)!,
+          alignment: origin,
+          child: child,
         ),
       ),
+      child: child,
     );
   }
 }

@@ -2,9 +2,11 @@ import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/entities/level_end.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
 import 'package:englizia/features/home/presentation/home/pages/archipelago_page.dart';
+import 'package:englizia/features/home/presentation/home/pages/path_page.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Where home's taps lead; the router gives them.
 final class HomeActions {
@@ -48,7 +50,8 @@ final class HomeActions {
   final VoidCallback? openDev;
 }
 
-/// The «تعلّم» tab (S §6.1), drawn by [ArchipelagoPage].
+/// The «تعلّم» tab (S §6.1): a grown learner's lessons on one path
+/// ([PathPage], ADR 30), a child's on islands ([ArchipelagoPage], ADR 17).
 class HomePage extends StatelessWidget {
   const HomePage({
     required this.actions,
@@ -72,9 +75,16 @@ class HomePage extends StatelessWidget {
   static bool isKids(HomeState state) => state.kids;
 
   @override
-  Widget build(BuildContext context) => ArchipelagoPage(
-    actions: actions,
-    pages: pages,
-    openNextLesson: openNextLesson,
-  );
+  Widget build(BuildContext context) =>
+      context.select((HomeCubit cubit) => isKids(cubit.state))
+      ? ArchipelagoPage(
+          actions: actions,
+          pages: pages,
+          openNextLesson: openNextLesson,
+        )
+      : PathPage(
+          actions: actions,
+          pages: pages,
+          openNextLesson: openNextLesson,
+        );
 }

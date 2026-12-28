@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/color_mix.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/features/home/presentation/home/path/unit_path_geometry.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
 import 'package:flutter/material.dart';
 
@@ -17,7 +18,12 @@ import 'package:flutter/material.dart';
 ///
 /// Flutter has no "busy" flag, so the label, a live region, says it loads.
 class HomeSkeleton extends StatefulWidget {
-  const HomeSkeleton({super.key});
+  const HomeSkeleton({super.key}) : _path = false;
+
+  /// The path's: a unit's bar and its lessons under it.
+  const HomeSkeleton.path({super.key}) : _path = true;
+
+  final bool _path;
 
   @override
   State<HomeSkeleton> createState() => _HomeSkeletonState();
@@ -63,7 +69,10 @@ class _HomeSkeletonState extends State<HomeSkeleton>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                _Shapes(tone: tone),
+                if (widget._path)
+                  _PathShapes(tone: tone)
+                else
+                  _Shapes(tone: tone),
                 _Sheen(
                   progress: _sheen,
                   still: AppMotion.reduceMotion(context),
@@ -150,6 +159,48 @@ class _Shapes extends StatelessWidget {
       },
     );
   }
+}
+
+/// The path's first unit where it will stand.
+class _PathShapes extends StatelessWidget {
+  const _PathShapes({required this.tone});
+
+  final Color tone;
+
+  static const _bar = 64.0;
+  static const _room = UnitPathGeometry.reach * 2;
+
+  @override
+  Widget build(BuildContext context) => ContentWidth(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final geometry = UnitPathGeometry.compute(
+          width: box.maxWidth,
+          stops: 6,
+          current: null,
+        );
+        return Stack(
+          children: [
+            PositionedDirectional(
+              start: AppSpacing.lg,
+              end: AppSpacing.lg,
+              top: AppSpacing.xs,
+              height: _bar,
+              child: _Fill(color: tone, radius: AppRadius.xl),
+            ),
+            for (final stop in geometry.stops)
+              PositionedDirectional(
+                start: stop.dx - _room / 2,
+                top: _bar + stop.dy - _room / 2 + AppSpacing.md,
+                width: _room,
+                height: _room,
+                child: _Fill(color: tone, radius: _room / 2),
+              ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 /// The sea (the skeleton tone, lighter), one island, and three stones and

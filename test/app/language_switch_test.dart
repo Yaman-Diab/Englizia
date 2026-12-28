@@ -18,7 +18,7 @@ import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/settings/settings_cubit.dart';
 import 'package:englizia/features/account/presentation/sign_in/pages/sign_in_page.dart';
 import 'package:englizia/features/home/domain/repositories/home_repository.dart';
-import 'package:englizia/features/home/presentation/home/pages/archipelago_page.dart';
+import 'package:englizia/features/home/presentation/home/pages/path_page.dart';
 import 'package:englizia/features/lessons/data/datasources/learning_time_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/repositories/learning_time_repository_impl.dart';
 import 'package:englizia/features/lessons/domain/repositories/learning_time_repository.dart';
@@ -376,14 +376,14 @@ void main() {
       GoRouter.of(page(tester)).go(tab);
       await tester.settleFrames();
     }
-    final home = tester.state(find.byType(ArchipelagoPage));
+    final home = tester.state(find.byType(PathPage));
 
     await expectCleanSwitch(
       tester,
       AppLocales.english,
       () async => unawaited(page(tester).setLocale(AppLocales.english)),
     );
-    expect(tester.state(find.byType(ArchipelagoPage)), same(home));
+    expect(tester.state(find.byType(PathPage)), same(home));
   });
 
   testWidgets('a lesson’s question and its answer stay', (tester) async {

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
@@ -160,10 +161,18 @@ class TopBar extends StatelessWidget {
 
 /// «الإنجليزية العامة ⌄»: opens the tracks sheet.
 class TrackCapsule extends StatelessWidget {
-  const TrackCapsule({required this.title, required this.onPressed, super.key});
+  const TrackCapsule({
+    required this.title,
+    required this.onPressed,
+    this.level,
+    super.key,
+  });
 
   final String title;
   final VoidCallback onPressed;
+
+  /// Shown bare in the track's place, «A2 ⌄»; both are read.
+  final String? level;
 
   static const _height = 36.0;
   static const _chevron = 14.0;
@@ -171,32 +180,50 @@ class TrackCapsule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final level = this.level;
     return HeaderTap(
-      label: 'home_capsule_semantics'.tr(args: [title]),
+      label: 'home_capsule_semantics'.tr(
+        args: [
+          if (level == null)
+            title
+          else
+            'home_level_title'.tr(namedArgs: {'label': level, 'name': title}),
+        ],
+      ),
       onTap: onPressed,
       margin: const EdgeInsetsDirectional.symmetric(vertical: 6),
       pressScale: AppMotion.scaleMedium,
       builder: (context, _) => Container(
         height: _height,
-        padding: const EdgeInsetsDirectional.only(start: 12, end: 10),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(_height / 2),
-          border: Border.all(color: context.scheme.outline),
-        ),
+        constraints: const BoxConstraints(minWidth: AppSizes.minTapTarget),
+        padding: level != null
+            ? EdgeInsetsDirectional.zero
+            : const EdgeInsetsDirectional.only(start: 12, end: 10),
+        decoration: level != null
+            ? null
+            : BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(_height / 2),
+                border: Border.all(color: context.scheme.outline),
+              ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
               child: Text(
-                title,
+                level ?? title,
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
-                style: context.texts.captionStrong.copyWith(
-                  height: 1,
-                  color: colors.textPrimary,
-                ),
+                style: level != null
+                    ? context.texts.bodyStrong.copyWith(
+                        height: 1.2,
+                        color: colors.primary.text,
+                      )
+                    : context.texts.captionStrong.copyWith(
+                        height: 1,
+                        color: colors.textPrimary,
+                      ),
               ),
             ),
             const SizedBox(width: 6),

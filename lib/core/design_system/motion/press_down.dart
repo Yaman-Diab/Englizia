@@ -2,7 +2,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:flutter/widgets.dart';
 
 /// A card standing on a thick bottom [edge]: a press puts [child] down over
-/// it, as a key goes down, and [down] keeps it there. Takes [depth] under
+/// it, as a key goes down, and [down] keeps it there. Takes [thickness] under
 /// [child]. Under reduce motion a press moves nothing.
 class PressDown extends StatefulWidget {
   const PressDown({
@@ -11,6 +11,7 @@ class PressDown extends StatefulWidget {
     required this.child,
     this.enabled = true,
     this.down = false,
+    this.thickness = depth,
     super.key,
   });
 
@@ -18,6 +19,9 @@ class PressDown extends StatefulWidget {
   final double radius;
   final bool enabled;
   final bool down;
+
+  /// How thick the edge is.
+  final double thickness;
   final Widget child;
 
   // ASSUMPTION(design): the owner's reference, in our own spacing.
@@ -46,7 +50,7 @@ class _PressDownState extends State<PressDown> {
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
-            top: PressDown.depth,
+            top: widget.thickness,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: widget.edge,
@@ -58,8 +62,8 @@ class _PressDownState extends State<PressDown> {
             duration: AppMotion.resolve(context, AppMotion.micro),
             curve: AppMotion.out,
             padding: EdgeInsetsDirectional.only(
-              top: down ? PressDown.depth : 0,
-              bottom: down ? 0 : PressDown.depth,
+              top: down ? widget.thickness : 0,
+              bottom: down ? 0 : widget.thickness,
             ),
             child: widget.child,
           ),

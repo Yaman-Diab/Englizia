@@ -63,23 +63,13 @@ class BackToLessonButton extends StatefulWidget {
 
 class _BackToLessonButtonState extends State<BackToLessonButton>
     with TickerProviderStateMixin {
-  late final _presence = AnimationController(vsync: this)
-    ..addStatusListener(_presenceChanged);
-  late final _press = AnimationController(
-    vsync: this,
-    duration: AppMotion.homeBackPress,
-  );
+  late final AnimationController _presence;
+  late final AnimationController _press;
 
   /// 0 looking up, 1 down.
-  late final _turn = AnimationController(
-    vsync: this,
-    duration: AppMotion.homeBackTurn,
-  );
-  late final _glance = AnimationController(vsync: this);
-  late final _blink = AnimationController(
-    vsync: this,
-    duration: AppMotion.homeBlink,
-  );
+  late final AnimationController _turn;
+  late final AnimationController _glance;
+  late final AnimationController _blink;
   final _random = math.Random();
   final _timers = <Timer>[];
 
@@ -93,6 +83,20 @@ class _BackToLessonButtonState extends State<BackToLessonButton>
   static const _glancesAfterLanding = 3;
 
   bool get _reduce => AppMotion.reduceMotion(context);
+
+  @override
+  void initState() {
+    super.initState();
+    _presence = AnimationController(vsync: this)
+      ..addStatusListener(_presenceChanged);
+    _press = AnimationController(
+      vsync: this,
+      duration: AppMotion.homeBackPress,
+    );
+    _turn = AnimationController(vsync: this, duration: AppMotion.homeBackTurn);
+    _glance = AnimationController(vsync: this);
+    _blink = AnimationController(vsync: this, duration: AppMotion.homeBlink);
+  }
 
   @override
   void didChangeDependencies() {

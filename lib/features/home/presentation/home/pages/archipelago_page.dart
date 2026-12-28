@@ -19,6 +19,7 @@ import 'package:englizia/features/home/presentation/home/motion/loop_budget.dart
 import 'package:englizia/features/home/presentation/home/motion/pull_guide.dart';
 import 'package:englizia/features/home/presentation/home/motion/skip_layer.dart';
 import 'package:englizia/features/home/presentation/home/pages/home_flows.dart';
+import 'package:englizia/features/home/presentation/home/pages/path_page.dart';
 import 'package:englizia/features/home/presentation/home/paint/island_art.dart';
 import 'package:englizia/features/home/presentation/home/scene/home_scene.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
@@ -44,12 +45,15 @@ import 'package:englizia/features/home/presentation/home/widgets/states/switch_s
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:flutter/material.dart';
 
-/// The «تعلّم» tab (S §6.1, design "Home Archipelago", ADR 17): the
+/// A child's «تعلّم» tab (S §6.1, design "Home Archipelago", ADR 17): the
 /// level as an archipelago, one island per unit, today's island open with its
 /// stones and the next lesson's bubble, under a day header that folds as the
 /// map scrolls. It opens pinned on today's island with the header open,
 /// plays the day's opening once, and on coming back from a lesson celebrates
 /// what changed.
+///
+/// It still draws a grown learner's track too, which [PathPage] replaced
+/// (STATUS D-184).
 class ArchipelagoPage extends HomeView {
   const ArchipelagoPage({
     required super.actions,

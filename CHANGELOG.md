@@ -7,12 +7,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ### Added
 - A screen of its own, with its motion and sounds, when your streak grows by a day (a flame that gathers, leaps and catches, with the week's coin dropping in), when a freeze keeps it (the flame closed in ice) and when you win a new medal (it flips, stamps down and opens). A touch hurries it; then touch the flame, the ice or the medal to play with it.
-- Every unit of the level in a list, from the level's line on home: which are done, where you are and when each opens; pressing one goes to it.
+- Every unit of the level in a list, from the unit's bar on home: which are done, where you are and when each opens; pressing one goes to it.
 - A vocabulary lesson's cards: «خمّن أولًا» shows the word alone for a moment before its meaning, the word said slower by its own button or always, «استمع بلا يدين» goes through the cards by itself, the phone's screen kept on, until it is touched, and the counter opens every word to go to its card.
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.
 
 ### Changed
-- Home's islands: today's holds all its lessons on the grass, each island has its palm, hut or hills, the bridges are of planks, and a unit's name stands on a plate with its picture clear before it opens. «راجع اليوم» no longer covers the unit's name.
+- Home, for everyone but a child, is one path: the unit's name stays at the top, its lessons are big stops down a winding line, and «تابع» stands over the one to do now. Touching any lesson tells what it is, and lets you do it again or says when it opens. The top line keeps the level, the streak and today's minutes.
+- A child's home islands: today's holds all its lessons on the grass, each island has its palm, hut or hills, the bridges are of planks, and a unit's name stands on a plate with its picture clear before it opens. «راجع اليوم» no longer covers the unit's name.
 - A matching's cards stand on a thick edge and go down under the finger; a right pair throws a few green sparks, then turns grey with its check, so what stays bright is what is left. With the phone's motion reduced nothing moves.
 - What a question asks for is bigger (20 instead of 16), in the lessons, a unit's test, the mistakes' review and the placement test.
 - Matching pairs: bigger cards, in the middle of the screen under the question, in the lessons, a unit's test and the mistakes' review. Every card has its words in one size, over two lines or more when they need them, instead of each shrinking its own to one line; the check and a link's number sit on the card's corner.

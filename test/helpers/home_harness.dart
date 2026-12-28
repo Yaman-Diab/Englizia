@@ -1,6 +1,7 @@
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/entities/level_end.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
+import 'package:englizia/features/home/presentation/home/pages/archipelago_page.dart';
 import 'package:englizia/features/home/presentation/home/pages/home_page.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:flutter/material.dart';
@@ -54,6 +55,7 @@ final class RecordedActions {
 Future<HomeCubit> loadedHomeCubit(
   HomeSnapshot home, {
   FakeHomeRepository? repository,
+  DateTime? now,
 }) async {
   final cubit = HomeCubit(
     repository ?? FakeHomeRepository(home),
@@ -61,7 +63,7 @@ Future<HomeCubit> loadedHomeCubit(
     FakeLessonRepository(),
     FakeConnectivityService(),
     FakeSoundPlayer(),
-    now: () => homeMorning,
+    now: () => now ?? homeMorning,
   );
   await cubit.refresh();
   return cubit;
@@ -77,18 +79,25 @@ Future<HomeCubit> pumpHome(
   Size size = defaultViewport,
   RecordedActions? actions,
   FakeHomeRepository? repository,
+  bool islands = false,
+  DateTime? now,
 }) async {
-  final cubit = await loadedHomeCubit(home, repository: repository);
+  final cubit = await loadedHomeCubit(home, repository: repository, now: now);
   addTearDown(cubit.close);
   final pages = RouteObserver<PageRoute<dynamic>>();
   await tester.pumpLocalized(
     BlocProvider.value(
       value: cubit,
       child: Scaffold(
-        body: HomePage(
-          actions: (actions ?? RecordedActions()).actions,
-          pages: pages,
-        ),
+        body: islands
+            ? ArchipelagoPage(
+                actions: (actions ?? RecordedActions()).actions,
+                pages: pages,
+              )
+            : HomePage(
+                actions: (actions ?? RecordedActions()).actions,
+                pages: pages,
+              ),
       ),
     ),
     locale: locale,
@@ -99,6 +108,27 @@ Future<HomeCubit> pumpHome(
   await settleHome(tester);
   return cubit;
 }
+
+/// [pumpHome] on the islands whoever learns: a grown learner's too, which the
+/// page still draws (STATUS D-184).
+Future<HomeCubit> pumpIslands(
+  WidgetTester tester,
+  HomeSnapshot home, {
+  Locale locale = const Locale('ar'),
+  ThemeMode themeMode = ThemeMode.light,
+  Size size = defaultViewport,
+  RecordedActions? actions,
+  FakeHomeRepository? repository,
+}) => pumpHome(
+  tester,
+  home,
+  locale: locale,
+  themeMode: themeMode,
+  size: size,
+  actions: actions,
+  repository: repository,
+  islands: true,
+);
 
 /// Lets the first layout anchor the map and the header measure itself.
 Future<void> settleHome(WidgetTester tester) async {

@@ -92,10 +92,6 @@ class DayHeader extends StatelessWidget {
   /// The notice card's gap under the greeting.
   static const cardGap = 6.0;
 
-  static const _stripSide = 16.0;
-  static const _stripTop = 4.0;
-  static const _stripBottom = 8.0;
-
   /// The top slot in the design: a strip and its margins.
   static double topSlotOf(HomeTopNotice top) => switch (top) {
     HomeTopNotice.none => 0,
@@ -158,23 +154,7 @@ class DayHeader extends StatelessWidget {
               onSize: onTopSlot,
               child: strip == null
                   ? const SizedBox(width: double.infinity)
-                  : Padding(
-                      padding: context.contentPadding(
-                        EdgeInsetsDirectional.fromSTEB(
-                          _stripSide,
-                          _stripTop,
-                          _stripSide,
-                          email ? 0 : _stripBottom,
-                        ),
-                        maxWidth: AppSizes.overviewMaxWidth,
-                      ),
-                      child: Semantics(
-                        sortKey: HomeReadOrder.strip,
-                        container: true,
-                        explicitChildNodes: true,
-                        child: strip,
-                      ),
-                    ),
+                  : StripSlot(email: email, child: strip),
             ),
             // The design's slack sits under the content, as its flex column
             // leaves it: the greeting row is 112 and the card follows it.
@@ -347,7 +327,7 @@ class _Greeting extends StatelessWidget {
                   Semantics(
                     container: true,
                     child: risk
-                        ? _RiskLine(
+                        ? RiskLine(
                             text: riskText(
                               status.minutesLeft,
                               home.streak?.current ?? 0,
@@ -417,8 +397,8 @@ class _Greeting extends StatelessWidget {
 
 /// «5 دقائق تحافظ على أيامك السبعة», in the streak's colour, after its
 /// flame.
-class _RiskLine extends StatelessWidget {
-  const _RiskLine({required this.text});
+class RiskLine extends StatelessWidget {
+  const RiskLine({required this.text, super.key});
 
   final String text;
 
@@ -613,4 +593,31 @@ class _RenderMeasured extends RenderProxyBox {
       if (attached) onSize(height);
     });
   }
+}
+
+/// The strip under the top bar in its margins: 4 above, 8 below, 16 from the
+/// screen's sides; the [email] reminder brings its own space below.
+class StripSlot extends StatelessWidget {
+  const StripSlot({required this.email, required this.child, super.key});
+
+  final bool email;
+  final Widget child;
+
+  static const _side = 16.0;
+  static const _top = 4.0;
+  static const _bottom = 8.0;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: context.contentPadding(
+      EdgeInsetsDirectional.fromSTEB(_side, _top, _side, email ? 0 : _bottom),
+      maxWidth: AppSizes.overviewMaxWidth,
+    ),
+    child: Semantics(
+      sortKey: HomeReadOrder.strip,
+      container: true,
+      explicitChildNodes: true,
+      child: child,
+    ),
+  );
 }
