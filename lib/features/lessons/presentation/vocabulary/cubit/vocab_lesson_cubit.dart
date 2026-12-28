@@ -27,6 +27,9 @@ final class VocabLessonState extends Equatable {
     this.exampleRun,
     this.audioFailed = false,
     this.muted = false,
+    this.prefs = const VocabPrefs(),
+    this.uncovered = const {},
+    this.handsFree = false,
   });
 
   final LoadStatus load;
@@ -57,6 +60,18 @@ final class VocabLessonState extends Equatable {
   /// The phone's volume is down: the first card asks to turn it up.
   final bool muted;
 
+  /// How the learner has the cards show.
+  final VocabPrefs prefs;
+
+  /// Cards whose meaning has been shown, when it is guessed first.
+  final Set<int> uncovered;
+
+  /// The cards go by themselves, said one after another.
+  final bool handsFree;
+
+  /// The card at [index] shows its word alone, its meaning still to guess.
+  bool covered(int index) => prefs.guessFirst && !uncovered.contains(index);
+
   VocabWord? get word => words.isEmpty ? null : words[index];
 
   bool get isLast => index == words.length - 1;
@@ -75,6 +90,9 @@ final class VocabLessonState extends Equatable {
     SoundRun? Function()? exampleRun,
     bool? audioFailed,
     bool? muted,
+    VocabPrefs? prefs,
+    Set<int>? uncovered,
+    bool? handsFree,
   }) => VocabLessonState(
     load: load ?? this.load,
     failure: failure != null ? failure() : this.failure,
@@ -89,6 +107,9 @@ final class VocabLessonState extends Equatable {
     exampleRun: exampleRun != null ? exampleRun() : this.exampleRun,
     audioFailed: audioFailed ?? this.audioFailed,
     muted: muted ?? this.muted,
+    prefs: prefs ?? this.prefs,
+    uncovered: uncovered ?? this.uncovered,
+    handsFree: handsFree ?? this.handsFree,
   );
 
   @override
@@ -106,6 +127,9 @@ final class VocabLessonState extends Equatable {
     exampleRun,
     audioFailed,
     muted,
+    prefs,
+    uncovered,
+    handsFree,
   ];
 }
 
@@ -121,7 +145,13 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
   }) : _clip = ClipPlayback(player),
        super(const VocabLessonState());
 
+  static const slowSpeed = .75;
   static const _noticeHold = Duration(seconds: 3);
+
+  // ASSUMPTION(design): how long a word stays alone to be guessed, and the
+  // rest between two sounds when the cards go by themselves.
+  static const guessHold = Duration(seconds: 3);
+  static const handsFreeRest = Duration(milliseconds: 1200);
 
   final LessonRepository _lessons;
   final ClipPlayback _clip;
@@ -131,6 +161,14 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
   var _runs = 0;
   bool _endSent = false;
   Timer? _notice;
+  Timer? _guess;
+
+  /// Cards that have been on top: all of them are before the review.
+  final _seen = <int>{};
+
+  /// What the cards going by themselves wait for: a sound's end, or a rest.
+  Completer<void>? _wait;
+  Timer? _rest;
   StreamSubscription<bool>? _volumeChanges;
 
   Future<void> start() async {
@@ -160,6 +198,7 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
             words: content.words,
             saved: _lessons.savedWords(lessonId),
             muted: muted,
+            prefs: _lessons.vocabPrefs,
           ),
         );
         _appear();
@@ -173,10 +212,32 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
     emit(state.copyWith(muted: muted));
   }
 
-  /// A card shows: its word is said once, unless the sound can't be heard.
+  /// A card shows: its word is said once, unless the sound can't be heard, and
+  /// a meaning to guess shows after a moment.
   void _appear() {
+    _show();
     if (state.muted || state.audioFailed) return;
-    unawaited(sayWord());
+    unawaited(_sayWordOf(state.index, ring: true));
+  }
+
+  void _show() {
+    _seen.add(state.index);
+    _guess?.cancel();
+    if (state.covered(state.index)) _guess = Timer(guessHold, uncover);
+  }
+
+  /// «أظهر المعنى», or the moment to guess is over.
+  void uncover() {
+    _guess?.cancel();
+    if (isClosed) return;
+    emit(state.copyWith(uncovered: {...state.uncovered, state.index}));
+  }
+
+  /// The card in sight keeps its meaning: it has been read already.
+  Future<void> setPrefs(VocabPrefs prefs) async {
+    if (prefs.guessFirst && !state.prefs.guessFirst) uncover();
+    emit(state.copyWith(prefs: prefs));
+    await _lessons.setVocabPrefs(prefs);
   }
 
   void _stopSounds() {
@@ -187,79 +248,168 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
   /// The word itself, or its button.
   Future<void> sayWord() => _sayWordOf(state.index, ring: true);
 
+  /// The word said slower, once.
+  Future<void> sayWordSlowly() =>
+      _sayWordOf(state.index, ring: true, speed: slowSpeed);
+
   /// A word of the review's grid.
   Future<void> sayWordAt(int index) => _sayWordOf(index, ring: false);
 
-  Future<void> _sayWordOf(int index, {required bool ring}) async {
-    final url = state.words[index].audioUrl;
-    if (url == null) return;
-    _stopSounds();
-    final outcome = await _clip.start(
-      url,
-      onEnd: () {
-        if (!isClosed) emit(state.copyWith(wordRun: () => null));
-      },
-    );
-    if (isClosed) return;
-    switch (outcome) {
-      case ClipPlaying(:final length) when ring:
-        emit(state.copyWith(wordRun: () => SoundRun(++_runs, length)));
-      case ClipUnavailable():
-        emit(state.copyWith(audioFailed: true));
-      case ClipPlaying() || ClipCancelled():
-        break;
-    }
-  }
+  double get _speed => state.prefs.slow ? slowSpeed : 1;
+
+  Future<void> _sayWordOf(
+    int index, {
+    required bool ring,
+    double? speed,
+    void Function()? onEnd,
+  }) => _say(
+    state.words[index].audioUrl,
+    speed: speed ?? _speed,
+    onEnd: onEnd,
+    show: (run) => ring ? state.copyWith(wordRun: () => run) : state,
+  );
 
   /// The example said, its words marked as they go.
-  Future<void> sayExample() async {
-    final url = state.word?.example?.audioUrl;
-    if (url == null) return;
+  Future<void> sayExample({void Function()? onEnd}) => _say(
+    state.word?.example?.audioUrl,
+    speed: _speed,
+    onEnd: onEnd,
+    show: (run) => state.copyWith(exampleRun: () => run),
+  );
+
+  /// Says [url], [show]ing its run while it lasts. With no sound, or one that
+  /// fails, [onEnd] is called at once.
+  Future<void> _say(
+    String? url, {
+    required double speed,
+    required VocabLessonState Function(SoundRun? run) show,
+    void Function()? onEnd,
+  }) async {
+    if (url == null) {
+      onEnd?.call();
+      return;
+    }
     _stopSounds();
     final outcome = await _clip.start(
       url,
+      speed: speed,
       onEnd: () {
-        if (!isClosed) emit(state.copyWith(exampleRun: () => null));
+        if (isClosed) return;
+        emit(show(null));
+        onEnd?.call();
       },
     );
     if (isClosed) return;
     switch (outcome) {
       case ClipPlaying(:final length):
-        emit(state.copyWith(exampleRun: () => SoundRun(++_runs, length)));
+        emit(show(SoundRun(++_runs, length, speed: speed)));
       case ClipUnavailable():
         emit(state.copyWith(audioFailed: true));
+        onEnd?.call();
       case ClipCancelled():
         break;
     }
   }
 
-  /// «التالي», or the card sent on by hand. After the last, the review.
+  /// «التالي», or the card sent on by hand.
   void next() {
+    stopHandsFree();
     _stopSounds();
-    if (state.isLast) {
-      emit(state.copyWith(review: true));
-      if (!_endSent) {
-        _endSent = true;
-        unawaited(_lessons.sendContentDone(lessonId, _lessonVersion));
-      }
-      return;
+    if (_advance()) _appear();
+  }
+
+  /// To the card after this one, or after the last to the first not seen yet;
+  /// with none left, the review. Whether there was a card.
+  bool _advance() {
+    final unseen = Iterable<int>.generate(
+      state.words.length,
+    ).where((i) => !_seen.contains(i)).firstOrNull;
+    final to = state.isLast ? unseen : state.index + 1;
+    if (to != null) {
+      emit(state.copyWith(index: to));
+      return true;
     }
-    emit(state.copyWith(index: state.index + 1));
-    _appear();
+    _guess?.cancel();
+    emit(state.copyWith(review: true));
+    if (!_endSent) {
+      _endSent = true;
+      unawaited(_lessons.sendContentDone(lessonId, _lessonVersion));
+    }
+    return false;
   }
 
   void previous() {
-    if (state.index == 0) return;
+    if (state.index > 0) goTo(state.index - 1);
+  }
+
+  /// A card chosen among them all.
+  void goTo(int index) {
+    stopHandsFree();
     _stopSounds();
-    emit(state.copyWith(index: state.index - 1));
+    emit(state.copyWith(review: false, index: index));
     _appear();
   }
 
   /// «راجع البطاقات مرة أخرى».
-  void again() {
+  void again() => goTo(0);
+
+  /// «استمع بلا يدين»: each word, a moment to think, its example, then the
+  /// next card, to the last one. Any touch stops it.
+  Future<void> startHandsFree() async {
+    if (state.handsFree || state.words.isEmpty) return;
     _stopSounds();
-    emit(state.copyWith(review: false, index: 0));
-    _appear();
+    emit(state.copyWith(handsFree: true, audioFailed: false));
+    bool going() => !isClosed && state.handsFree;
+    var more = true;
+    while (more) {
+      _guess?.cancel();
+      _seen.add(state.index);
+      await _waitFor(
+        (done) => unawaited(_sayWordOf(state.index, ring: true, onEnd: done)),
+      );
+      if (!going() || state.audioFailed) break;
+      if (state.covered(state.index)) {
+        await _pause(guessHold);
+        if (!going()) return;
+        uncover();
+      }
+      await _pause(handsFreeRest);
+      if (!going()) return;
+      if (state.word?.example?.audioUrl != null) {
+        await _waitFor((done) => unawaited(sayExample(onEnd: done)));
+        if (!going() || state.audioFailed) break;
+        await _pause(handsFreeRest);
+        if (!going()) return;
+      }
+      more = _advance();
+    }
+    if (going()) emit(state.copyWith(handsFree: false));
+  }
+
+  void stopHandsFree() {
+    if (!state.handsFree) return;
+    emit(state.copyWith(handsFree: false));
+    _stopSounds();
+    _letGo();
+    // A meaning still to guess has its moment as before.
+    if (!state.review) _show();
+  }
+
+  Future<void> _waitFor(void Function(void Function() done) start) {
+    final wait = _wait = Completer<void>();
+    start(() {
+      if (!wait.isCompleted) wait.complete();
+    });
+    return wait.future;
+  }
+
+  Future<void> _pause(Duration length) =>
+      _waitFor((done) => _rest = Timer(length, done));
+
+  void _letGo() {
+    _rest?.cancel();
+    if (_wait case final wait? when !wait.isCompleted) wait.complete();
+    _wait = null;
   }
 
   void reveal() =>
@@ -296,7 +446,9 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
   @override
   Future<void> close() async {
     _notice?.cancel();
+    _guess?.cancel();
     _clip.stop();
+    _letGo();
     await _volumeChanges?.cancel();
     return super.close();
   }

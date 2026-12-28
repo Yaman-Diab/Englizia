@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A vocabulary lesson's cards: «خمّن أولًا» shows the word alone for a moment before its meaning, the word said slower by its own button or always, «استمع بلا يدين» goes through the cards by itself until the screen is touched, and the counter opens every word to go to its card.
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them.
 
 ### Changed

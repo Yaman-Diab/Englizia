@@ -154,6 +154,12 @@ class FakeLessonRepository implements LessonRepository {
   Future<void> setReaderPrefs(ReaderPrefs prefs) async => this.prefs = prefs;
 
   @override
+  VocabPrefs vocabPrefs = const VocabPrefs();
+
+  @override
+  Future<void> setVocabPrefs(VocabPrefs prefs) async => vocabPrefs = prefs;
+
+  @override
   bool get readerTipSeen => tipSeen;
 
   @override

@@ -7,13 +7,16 @@ import 'package:flutter/material.dart';
 /// One playing of a sound: its [length], and an [id] so the same sound played
 /// again starts its marks over.
 final class SoundRun extends Equatable {
-  const SoundRun(this.id, this.length);
+  const SoundRun(this.id, this.length, {this.speed = 1});
 
   final int id;
+
+  /// How long it takes, its [speed] allowed for.
   final Duration length;
+  final double speed;
 
   @override
-  List<Object?> get props => [id, length];
+  List<Object?> get props => [id, length, speed];
 }
 
 /// English words in a row, and a mark sliding along them as a sound of [run]'s

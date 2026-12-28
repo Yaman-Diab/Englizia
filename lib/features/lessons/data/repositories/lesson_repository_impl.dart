@@ -868,6 +868,16 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       _settings.setReaderPrefs(jsonEncode(readerPrefsToJson(prefs)));
 
   @override
+  VocabPrefs get vocabPrefs => VocabPrefs(
+    guessFirst: _settings.cardsGuessFirst,
+    slow: _settings.cardsSlow,
+  );
+
+  @override
+  Future<void> setVocabPrefs(VocabPrefs prefs) =>
+      _settings.setCardPrefs(guessFirst: prefs.guessFirst, slow: prefs.slow);
+
+  @override
   bool get readerTipSeen => _settings.readerTipSeen;
 
   @override

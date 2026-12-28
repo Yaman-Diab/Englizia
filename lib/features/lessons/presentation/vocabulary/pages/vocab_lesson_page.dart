@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
@@ -49,6 +50,21 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
 
   late final _cubit = context.read<VocabLessonCubit>();
 
+  /// Cards don't go on by themselves with nobody looking.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: _cubit.stopHandsFree);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   Future<void> _showWords() async {
     await widget.onShowWords();
     if (mounted) _cubit.wordsShown();
@@ -80,7 +96,9 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
                   before.load != now.load ||
                   before.index != now.index ||
                   before.review != now.review ||
-                  before.words != now.words,
+                  before.words != now.words ||
+                  before.handsFree != now.handsFree ||
+                  before.prefs != now.prefs,
               builder: (context, state) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -102,7 +120,20 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
         ),
       );
 
-  Widget _ready(VocabLessonState loaded) => Column(
+  Widget _ready(VocabLessonState loaded) => loaded.handsFree
+      ? Semantics(
+          button: true,
+          label: 'vocab_hands_free_stop'.tr(),
+          excludeSemantics: true,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (_) => _cubit.stopHandsFree(),
+            child: AbsorbPointer(child: _body(loaded)),
+          ),
+        )
+      : _body(loaded);
+
+  Widget _body(VocabLessonState loaded) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Expanded(
@@ -128,7 +159,12 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
                   onPrevious: _cubit.previous,
                   cardAt: (index, {required top}) => top
                       ? _TopCard(index: index)
-                      : VocabCard(word: loaded.words[index]),
+                      : VocabCard(
+                          word: loaded.words[index],
+                          view: VocabCardView(
+                            covered: _cubit.state.covered(index),
+                          ),
+                        ),
                 ),
               ),
             PositionedDirectional(
@@ -156,7 +192,9 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
             AppSpacing.md,
           ),
         ),
-        child: loaded.review
+        child: loaded.handsFree
+            ? const _HandsFreeNote()
+            : loaded.review
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -212,7 +250,7 @@ class _TopBar extends StatelessWidget {
         padding: context.contentPadding(
           const EdgeInsetsDirectional.only(
             start: AppSpacing.md,
-            end: AppSpacing.xl - AppSpacing.xs,
+            end: AppSpacing.xs,
           ),
         ),
         child: Row(
@@ -231,26 +269,237 @@ class _TopBar extends StatelessWidget {
                   total: count,
                 ),
               ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: _counter),
-                child: Text(
-                  state.review
-                      ? 'vocab_review_counter'.tr()
-                      : 'vocab_counter'.tr(
-                          namedArgs: {
-                            'at': '${state.index + 1}',
-                            'of': '$count',
-                          },
-                        ),
-                  textAlign: TextAlign.end,
-                  style: context.texts.caption.copyWith(
-                    color: colors.textSecondary,
+              if (state.review)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: _counter),
+                  child: Text(
+                    'vocab_review_counter'.tr(),
+                    textAlign: TextAlign.end,
+                    style: context.texts.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
+                )
+              else
+                _Counter(at: state.index + 1, of: count),
+              IconButton(
+                onPressed: state.handsFree
+                    ? context.read<VocabLessonCubit>().stopHandsFree
+                    : context.read<VocabLessonCubit>().startHandsFree,
+                tooltip: state.handsFree
+                    ? 'vocab_hands_free_stop'.tr()
+                    : 'vocab_hands_free'.tr(),
+                isSelected: state.handsFree,
+                icon: AppIconView(
+                  AppIcon.headphones,
+                  color: state.handsFree
+                      ? colors.info.fill
+                      : colors.textSecondary,
                 ),
+              ),
+              IconButton(
+                onPressed: () => _showCardSettings(context),
+                tooltip: 'vocab_settings'.tr(),
+                color: colors.textSecondary,
+                icon: const Icon(Icons.tune_rounded),
               ),
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// «2 من 8», which opens every word of the lesson to go to.
+class _Counter extends StatelessWidget {
+  const _Counter({required this.at, required this.of});
+
+  final int at;
+  final int of;
+
+  @override
+  Widget build(BuildContext context) {
+    final quiet = context.colors.textSecondary;
+    final text = 'vocab_counter'.tr(namedArgs: {'at': '$at', 'of': '$of'});
+    return TextButton(
+      onPressed: () => _showAllWords(context),
+      style: TextButton.styleFrom(
+        foregroundColor: quiet,
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.sm,
+        ),
+        minimumSize: const Size(0, AppSizes.minTapTarget),
+        textStyle: context.texts.caption,
+      ),
+      child: Text(
+        text,
+        semanticsLabel: 'vocab_all_open'.tr(namedArgs: {'at': text}),
+      ),
+    );
+  }
+}
+
+/// A sheet over the cards, with the lesson's cubit in it. The cards stop going
+/// by themselves meanwhile.
+Future<void> _showOver(BuildContext context, Widget child) {
+  final cubit = context.read<VocabLessonCubit>()..stopHandsFree();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    sheetAnimationStyle: sheetAnimation(context),
+    builder: (_) => BlocProvider.value(
+      value: cubit,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.lg + AppSpacing.xs,
+            0,
+            AppSpacing.lg + AppSpacing.xs,
+            AppSpacing.md,
+          ),
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _showCardSettings(BuildContext context) =>
+    _showOver(context, const _CardSettings());
+
+Future<void> _showAllWords(BuildContext context) =>
+    _showOver(context, const _AllWords());
+
+/// «كيف تظهر البطاقات»: both choices stay on the phone.
+class _CardSettings extends StatelessWidget {
+  const _CardSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final texts = context.texts;
+    final cubit = context.read<VocabLessonCubit>();
+    Widget choice(
+      String title,
+      String detail, {
+      required bool value,
+      required ValueChanged<bool> onChanged,
+    }) => SwitchListTile(
+      contentPadding: EdgeInsetsDirectional.zero,
+      value: value,
+      onChanged: onChanged,
+      title: Text(
+        title,
+        style: texts.bodyStrong.copyWith(color: colors.textPrimary),
+      ),
+      subtitle: Text(
+        detail,
+        style: texts.caption.copyWith(color: colors.textSecondary),
+      ),
+    );
+    return BlocSelector<VocabLessonCubit, VocabLessonState, VocabPrefs>(
+      selector: (state) => state.prefs,
+      builder: (context, prefs) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text('vocab_settings'.tr(), style: texts.title),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          choice(
+            'vocab_guess_first'.tr(),
+            'vocab_guess_first_detail'.tr(),
+            value: prefs.guessFirst,
+            onChanged: (on) => cubit.setPrefs(prefs.copyWith(guessFirst: on)),
+          ),
+          choice(
+            'vocab_slow'.tr(),
+            'vocab_slow_detail'.tr(),
+            value: prefs.slow,
+            onChanged: (on) => cubit.setPrefs(prefs.copyWith(slow: on)),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppButton(
+            label: 'reader_settings_done'.tr(),
+            size: AppButtonSize.large,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every word of the lesson, to go to its card.
+class _AllWords extends StatelessWidget {
+  const _AllWords();
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<VocabLessonCubit>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text('vocab_all'.tr(), style: context.texts.title),
+        ),
+        Text(
+          'vocab_all_hint'.tr(),
+          style: context.texts.caption.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _WordGrid(
+          said: (word) => 'vocab_card_said_plain'.tr(
+            namedArgs: {'word': word.word, 'meaning': word.arabic},
+          ),
+          onTap: (i) {
+            Navigator.of(context).pop();
+            cubit.goTo(i);
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// In place of the buttons while the cards go by themselves.
+class _HandsFreeNote extends StatelessWidget {
+  const _HandsFreeNote();
+
+  static const _height = 56.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final info = context.colors.info;
+    return Container(
+      constraints: const BoxConstraints(minHeight: _height),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: info.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AppIconView(AppIcon.headphones, color: info.text),
+          const SizedBox(width: AppSpacing.md),
+          Flexible(
+            child: Text(
+              'vocab_hands_free_hint'.tr(),
+              style: context.texts.captionStrong.copyWith(color: info.text),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -272,6 +521,9 @@ class _TopCard extends StatelessWidget {
         wordRun: state.index == index ? state.wordRun : null,
         exampleRun: state.index == index ? state.exampleRun : null,
         audioFailed: state.audioFailed,
+        covered: state.covered(index),
+        slow: state.prefs.slow,
+        handsFree: state.handsFree,
       ),
       builder: (context, view) => VocabCard(
         word: cubit.state.words[index],
@@ -280,6 +532,8 @@ class _TopCard extends StatelessWidget {
         onSayWord: cubit.sayWord,
         onSayExample: cubit.sayExample,
         onReveal: cubit.reveal,
+        onSayWordSlowly: cubit.sayWordSlowly,
+        onUncover: view.handsFree ? null : cubit.uncover,
       ),
     );
   }
@@ -339,7 +593,8 @@ class _Notices extends StatelessWidget {
             before.muted != now.muted ||
             before.index != now.index ||
             before.review != now.review ||
-            before.savedNotice != now.savedNotice,
+            before.savedNotice != now.savedNotice ||
+            before.handsFree != now.handsFree,
         builder: (context, state) {
           final cubit = context.read<VocabLessonCubit>();
           final cards = !state.review;
@@ -352,7 +607,9 @@ class _Notices extends StatelessWidget {
                   text: 'vocab_audio_failed'.tr(),
                   onRetry: cubit.retryAudio,
                 )
-              else if (cards && state.muted && state.index == 0)
+              else if (cards &&
+                  state.muted &&
+                  (state.index == 0 || state.handsFree))
                 _SoundNote(text: 'vocab_muted'.tr()),
               if (state.savedNotice) ...[
                 const SizedBox(height: AppSpacing.sm),
@@ -425,71 +682,92 @@ class _Review extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    return BlocBuilder<VocabLessonCubit, VocabLessonState>(
-      buildWhen: (before, now) => before.saved != now.saved,
-      builder: (context, state) => CustomScrollView(
-        slivers: [
-          SliverPadding(
-            padding: context.contentPadding(
-              const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.md,
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.xl - AppSpacing.xs,
-              ),
-            ),
-            sliver: SliverList.list(
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'vocab_review_title'.tr(),
-                    style: texts.title.copyWith(color: colors.textPrimary),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  'vocab_review_hint'.tr(),
-                  style: texts.caption.copyWith(color: colors.textSecondary),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                LayoutBuilder(
-                  builder: (context, box) {
-                    final width = (box.maxWidth - AppSpacing.md) / 2;
-                    return Wrap(
-                      spacing: AppSpacing.md,
-                      runSpacing: AppSpacing.md,
-                      children: [
-                        for (final (i, word) in state.words.indexed)
-                          SizedBox(
-                            width: width,
-                            child: _ReviewTile(
-                              word: word,
-                              saved: state.saved.contains(word.id),
-                              onTap: () => onSay(i),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ],
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.xl - AppSpacing.xs,
+              AppSpacing.xl - AppSpacing.xs,
             ),
           ),
-        ],
-      ),
+          sliver: SliverList.list(
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  'vocab_review_title'.tr(),
+                  style: texts.title.copyWith(color: colors.textPrimary),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                'vocab_review_hint'.tr(),
+                style: texts.caption.copyWith(color: colors.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              _WordGrid(
+                said: (word) => 'vocab_review_tile_said'.tr(
+                  namedArgs: {'word': word.word, 'meaning': word.arabic},
+                ),
+                onTap: onSay,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
+}
+
+/// The lesson's words two in a row, a star on those saved.
+class _WordGrid extends StatelessWidget {
+  const _WordGrid({required this.said, required this.onTap});
+
+  /// What a screen reader says of a word.
+  final String Function(VocabWord word) said;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<VocabLessonCubit, VocabLessonState>(
+        buildWhen: (before, now) => before.saved != now.saved,
+        builder: (context, state) => LayoutBuilder(
+          builder: (context, box) {
+            final width = (box.maxWidth - AppSpacing.md) / 2;
+            return Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
+              children: [
+                for (final (i, word) in state.words.indexed)
+                  SizedBox(
+                    width: width,
+                    child: _ReviewTile(
+                      word: word,
+                      said: said(word),
+                      saved: state.saved.contains(word.id),
+                      onTap: () => onTap(i),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      );
 }
 
 class _ReviewTile extends StatelessWidget {
   const _ReviewTile({
     required this.word,
+    required this.said,
     required this.saved,
     required this.onTap,
   });
 
   final VocabWord word;
+  final String said;
   final bool saved;
   final VoidCallback onTap;
 
@@ -504,9 +782,7 @@ class _ReviewTile extends StatelessWidget {
     return PressScale(
       child: Semantics(
         button: true,
-        label: 'vocab_review_tile_said'.tr(
-          namedArgs: {'word': word.word, 'meaning': word.arabic},
-        ),
+        label: said,
         excludeSemantics: true,
         child: Material(
           color: colors.surface,

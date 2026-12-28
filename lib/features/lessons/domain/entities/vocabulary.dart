@@ -118,6 +118,27 @@ final class VocabWord extends Equatable {
   ];
 }
 
+/// How the learner has the cards show, kept on the phone. Both are off until
+/// chosen: a card shows its meaning from the start, as it teaches and doesn't
+/// test (S §8.5).
+final class VocabPrefs extends Equatable {
+  const VocabPrefs({this.guessFirst = false, this.slow = false});
+
+  /// The word comes alone for a moment, for the meaning to be remembered.
+  final bool guessFirst;
+
+  /// The word and its example are said slower.
+  final bool slow;
+
+  VocabPrefs copyWith({bool? guessFirst, bool? slow}) => VocabPrefs(
+    guessFirst: guessFirst ?? this.guessFirst,
+    slow: slow ?? this.slow,
+  );
+
+  @override
+  List<Object?> get props => [guessFirst, slow];
+}
+
 /// The cards of a vocabulary lesson, browsed before its exercises (S §8.5).
 final class VocabContent extends Equatable {
   const VocabContent({required this.words});

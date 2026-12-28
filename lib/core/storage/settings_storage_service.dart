@@ -24,6 +24,8 @@ final class SettingsStorageService {
   static const _videoWatchKey = 'account.video_watch';
   static const _videoQualityKey = 'settings.video_quality';
   static const _readerPrefsKey = 'settings.reader_prefs';
+  static const _cardsGuessKey = 'settings.cards_guess_first';
+  static const _cardsSlowKey = 'settings.cards_slow';
   static const _readerTipKey = 'settings.reader_tip_seen';
   static const _soundEffectsKey = 'settings.sound_effects';
   static const _vibrationKey = 'settings.vibration';
@@ -173,6 +175,19 @@ final class SettingsStorageService {
 
   Future<void> setReaderPrefs(String json) async {
     await _prefs.setString(_readerPrefsKey, json);
+  }
+
+  /// How a vocabulary lesson's cards show and are said, for this phone.
+  bool get cardsGuessFirst => _prefs.getBool(_cardsGuessKey) ?? false;
+
+  bool get cardsSlow => _prefs.getBool(_cardsSlowKey) ?? false;
+
+  Future<void> setCardPrefs({
+    required bool guessFirst,
+    required bool slow,
+  }) async {
+    await _prefs.setBool(_cardsGuessKey, guessFirst);
+    await _prefs.setBool(_cardsSlowKey, slow);
   }
 
   /// The reader's first-time tip has been seen.

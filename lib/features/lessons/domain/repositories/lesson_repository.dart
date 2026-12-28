@@ -77,6 +77,10 @@ abstract interface class LessonRepository {
 
   Future<void> setReaderPrefs(ReaderPrefs prefs);
 
+  VocabPrefs get vocabPrefs;
+
+  Future<void> setVocabPrefs(VocabPrefs prefs);
+
   bool get readerTipSeen;
 
   Future<void> setReaderTipSeen();

@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/dashed_border.dart';
 import 'package:englizia/core/design_system/widgets/letter_panel.dart';
 import 'package:englizia/core/media/kept_media.dart';
@@ -36,6 +37,9 @@ final class VocabCardView {
     this.wordRun,
     this.exampleRun,
     this.audioFailed = false,
+    this.covered = false,
+    this.slow = false,
+    this.handsFree = false,
   });
 
   final bool saved;
@@ -43,6 +47,13 @@ final class VocabCardView {
   final SoundRun? wordRun;
   final SoundRun? exampleRun;
   final bool audioFailed;
+
+  /// The word alone, its meaning still to guess.
+  final bool covered;
+
+  /// Everything is said slower already, so there is no button for it.
+  final bool slow;
+  final bool handsFree;
 }
 
 /// One card: the picture, the word with its sound, its kind and meaning, and the
@@ -55,6 +66,8 @@ class VocabCard extends StatelessWidget {
     this.onSayWord,
     this.onSayExample,
     this.onReveal,
+    this.onSayWordSlowly,
+    this.onUncover,
     super.key,
   });
 
@@ -64,6 +77,11 @@ class VocabCard extends StatelessWidget {
   final VoidCallback? onSayWord;
   final VoidCallback? onSayExample;
   final VoidCallback? onReveal;
+  final VoidCallback? onSayWordSlowly;
+
+  /// «أظهر المعنى», on a covered card; none while the cards go by
+  /// themselves, where a touch only stops them.
+  final VoidCallback? onUncover;
 
   static const radius = AppRadius.xl;
 
@@ -73,7 +91,10 @@ class VocabCard extends StatelessWidget {
     final texts = context.texts;
     final kind = word.kind;
     final onSave = this.onSave;
-    final label = kind == null
+    final covered = view.covered;
+    final label = covered
+        ? 'vocab_card_covered_said'.tr(namedArgs: {'word': word.word})
+        : kind == null
         ? 'vocab_card_said_plain'.tr(
             namedArgs: {'word': word.word, 'meaning': word.arabic},
           )
@@ -104,6 +125,12 @@ class VocabCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   _Picture(word: word),
+                  AnimatedSwitcher(
+                    duration: AppMotion.resolve(context, AppMotion.medium),
+                    child: covered
+                        ? _Guess(onUncover: onUncover)
+                        : const SizedBox.shrink(),
+                  ),
                   if (onSave != null)
                     PositionedDirectional(
                       end: AppSpacing.md,
@@ -162,6 +189,10 @@ class VocabCard extends StatelessWidget {
                             failed: view.audioFailed,
                             onTap: onSayWord,
                           ),
+                          if (onSayWordSlowly != null && !view.slow) ...[
+                            const SizedBox(width: AppSpacing.xs),
+                            _SlowButton(onTap: onSayWordSlowly!),
+                          ],
                         ],
                       ],
                     ),
@@ -172,13 +203,16 @@ class VocabCard extends StatelessWidget {
                   ],
                   const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
                   ExcludeSemantics(
-                    child: Text(
-                      word.arabic,
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      style: texts.body.copyWith(
-                        fontSize: texts.title.fontSize,
-                        color: colors.textPrimary,
+                    child: _Uncovering(
+                      covered: covered,
+                      child: Text(
+                        word.arabic,
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                        style: texts.body.copyWith(
+                          fontSize: texts.title.fontSize,
+                          color: colors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -186,82 +220,157 @@ class VocabCard extends StatelessWidget {
               ),
             ),
             // «في جملة», for a card that has an example.
-            if (word.example case final example?) ...[
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.lg,
-                  AppSpacing.xl - AppSpacing.xs,
-                  0,
-                ),
-                child: Divider(height: 1, color: context.scheme.outlineVariant),
-              ),
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.md + AppSpacing.xxs,
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.xl - AppSpacing.xs,
-                ),
+            if (word.example case final example?)
+              _Uncovering(
+                covered: covered,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'vocab_in_sentence'.tr(),
-                      style: texts.caption.copyWith(
-                        color: colors.textSecondary,
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.xl - AppSpacing.xs,
+                        AppSpacing.lg,
+                        AppSpacing.xl - AppSpacing.xs,
+                        0,
+                      ),
+                      child: Divider(
+                        height: 1,
+                        color: context.scheme.outlineVariant,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Row(
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.xl - AppSpacing.xs,
+                        AppSpacing.md + AppSpacing.xxs,
+                        AppSpacing.xl - AppSpacing.xs,
+                        AppSpacing.xl - AppSpacing.xs,
+                      ),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: VocabExampleText(
-                              example: example,
-                              run: view.exampleRun,
+                          Text(
+                            'vocab_in_sentence'.tr(),
+                            style: texts.caption.copyWith(
+                              color: colors.textSecondary,
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          if (example.audioUrl != null)
-                            _SayExampleButton(
-                              playing: view.exampleRun != null,
-                              failed: view.audioFailed,
-                              onTap: onSayExample,
+                          const SizedBox(height: AppSpacing.xxs),
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: VocabExampleText(
+                                    example: example,
+                                    run: view.exampleRun,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                if (example.audioUrl != null)
+                                  _SayExampleButton(
+                                    playing: view.exampleRun != null,
+                                    failed: view.audioFailed,
+                                    onTap: onSayExample,
+                                  ),
+                              ],
                             ),
+                          ),
+                          SmoothSize(
+                            child: view.revealed
+                                ? Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      top: AppSpacing.sm + AppSpacing.xxs,
+                                    ),
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: Text(
+                                        example.arabic ?? '',
+                                        textDirection: TextDirection.rtl,
+                                        style: texts.body.copyWith(
+                                          color: colors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox(width: double.infinity),
+                          ),
+                          // An example with no translation offers none.
+                          if (!view.revealed &&
+                              onReveal != null &&
+                              example.arabic != null) ...[
+                            const SizedBox(
+                              height: AppSpacing.sm + AppSpacing.xxs,
+                            ),
+                            _RevealButton(onTap: onReveal!),
+                          ],
                         ],
                       ),
                     ),
-                    SmoothSize(
-                      child: view.revealed
-                          ? Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                top: AppSpacing.sm + AppSpacing.xxs,
-                              ),
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: Text(
-                                  example.arabic ?? '',
-                                  textDirection: TextDirection.rtl,
-                                  style: texts.body.copyWith(
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : const SizedBox(width: double.infinity),
-                    ),
-                    // An example with no translation offers none.
-                    if (!view.revealed &&
-                        onReveal != null &&
-                        example.arabic != null) ...[
-                      const SizedBox(height: AppSpacing.sm + AppSpacing.xxs),
-                      _RevealButton(onTap: onReveal!),
-                    ],
                   ],
                 ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What waits, in its place, for the meaning to show.
+class _Uncovering extends StatelessWidget {
+  const _Uncovering({required this.covered, required this.child});
+
+  final bool covered;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: covered,
+    child: ExcludeSemantics(
+      excluding: covered,
+      child: AnimatedOpacity(
+        opacity: covered ? 0 : 1,
+        duration: AppMotion.resolve(context, AppMotion.medium),
+        curve: AppMotion.out,
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// Over the picture, which would give the meaning away: «ما معناها؟» and the
+/// way to see it now.
+class _Guess extends StatelessWidget {
+  const _Guess({required this.onUncover});
+
+  final VoidCallback? onUncover;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final onUncover = this.onUncover;
+    return ColoredBox(
+      color: colors.primary.surface,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.xxl,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'vocab_guess'.tr(),
+              textAlign: TextAlign.center,
+              style: context.texts.title.copyWith(color: colors.textPrimary),
+            ),
+            if (onUncover != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
+                label: 'vocab_guess_show'.tr(),
+                variant: AppButtonVariant.secondary,
+                onPressed: onUncover,
               ),
             ],
           ],
@@ -269,6 +378,52 @@ class VocabCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The word once more, slower.
+class _SlowButton extends StatelessWidget {
+  const _SlowButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  static const _height = 32.0;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'vocab_listen_slowly'.tr(),
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        height: AppSizes.minTapTarget,
+        child: Center(
+          widthFactor: 1,
+          child: Container(
+            height: _height,
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.sm + AppSpacing.xxs,
+            ),
+            decoration: BoxDecoration(
+              color: context.colors.info.surface,
+              borderRadius: BorderRadius.circular(_height / 2),
+            ),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                'vocab_slow_mark'.tr(),
+                style: context.texts.captionStrong.copyWith(
+                  color: context.colors.info.text,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The word's picture, or its first letter on a soft panel.
@@ -661,7 +816,9 @@ class VocabExampleText extends StatelessWidget {
     return KaraokeText(
       count: tokens.length,
       run: run,
-      saidAt: example.tokenAt,
+      // The words' times are the file's own, whatever speed it is said at.
+      saidAt: (at, length) =>
+          example.tokenAt(at * (run?.speed ?? 1), length * (run?.speed ?? 1)),
       spacing:
           MediaQuery.textScalerOf(context).scale(style.fontSize ?? 20) * .28,
       word: (context, i) => Text(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -187,6 +188,141 @@ void main() {
     });
   });
 
+  group('how the cards show', () {
+    const word = Duration(milliseconds: 900);
+
+    Future<VocabLessonCubit> open([VocabPrefs? prefs]) async {
+      if (prefs != null) lessons.vocabPrefs = prefs;
+      final subject = VocabLessonCubit(
+        lessons,
+        player,
+        volume,
+        lessonId: 'les',
+      );
+      await subject.start();
+      return subject;
+    }
+
+    testWidgets('a meaning to guess shows after a moment, or when asked', (
+      tester,
+    ) async {
+      final subject = await open(const VocabPrefs(guessFirst: true));
+      expect(subject.state.covered(0), isTrue);
+      await tester.pump(VocabLessonCubit.guessHold);
+      expect(subject.state.covered(0), isFalse);
+
+      subject.next();
+      expect(subject.state.covered(1), isTrue);
+      subject.uncover();
+      expect(subject.state.covered(1), isFalse);
+
+      subject.previous();
+      expect(subject.state.covered(0), isFalse, reason: 'shown already');
+      unawaited(subject.close());
+    });
+
+    testWidgets('chosen while a card is read, it starts with the next', (
+      tester,
+    ) async {
+      final subject = await open();
+      await subject.setPrefs(const VocabPrefs(guessFirst: true));
+
+      expect(lessons.vocabPrefs.guessFirst, isTrue, reason: 'kept');
+      expect(subject.state.covered(0), isFalse);
+      expect(subject.state.covered(1), isTrue);
+      unawaited(subject.close());
+    });
+
+    testWidgets('slower: once by its button, or always', (tester) async {
+      final subject = await open();
+      await tester.pump();
+      expect(player.lastSpeed, 1);
+
+      await subject.sayWordSlowly();
+      expect(player.lastSpeed, VocabLessonCubit.slowSpeed);
+      expect(
+        subject.state.wordRun?.length,
+        const Duration(milliseconds: 1200),
+        reason: 'the ring takes as long as the sound',
+      );
+      await subject.sayWord();
+      expect(player.lastSpeed, 1);
+
+      await subject.setPrefs(const VocabPrefs(slow: true));
+      await subject.sayExample();
+      expect(player.lastSpeed, VocabLessonCubit.slowSpeed);
+      expect(subject.state.exampleRun?.speed, VocabLessonCubit.slowSpeed);
+      unawaited(subject.close());
+    });
+
+    testWidgets('hands-free: each word and its example, to the review', (
+      tester,
+    ) async {
+      final subject = await open();
+      await tester.pump();
+      player.loaded.clear();
+
+      unawaited(subject.startHandsFree());
+      await tester.pump();
+      expect(player.loaded, [_content.words.first.audioUrl]);
+      await tester.pump(word);
+      await tester.pump(VocabLessonCubit.handsFreeRest);
+      expect(player.loaded.last, _content.words.first.example!.audioUrl);
+      await tester.pump(word);
+      await tester.pump(VocabLessonCubit.handsFreeRest);
+      expect(subject.state.index, 1);
+
+      for (var i = 0; i < 200 && !subject.state.review; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(subject.state.review, isTrue);
+      expect(subject.state.handsFree, isFalse);
+      expect(lessons.contentDone, 1);
+      unawaited(subject.close());
+    });
+
+    testWidgets('hands-free stops at once, and a failed sound stops it', (
+      tester,
+    ) async {
+      final subject = await open();
+      await tester.pump();
+      unawaited(subject.startHandsFree());
+      await tester.pump();
+      subject.stopHandsFree();
+      final said = player.loaded.length;
+      await tester.pump(const Duration(seconds: 20));
+      expect(subject.state.handsFree, isFalse);
+      expect(subject.state.index, 0);
+      expect(player.loaded, hasLength(said));
+
+      player.fails = 1;
+      await subject.startHandsFree();
+      expect(subject.state.handsFree, isFalse);
+      expect(subject.state.audioFailed, isTrue);
+      unawaited(subject.close());
+    });
+
+    testWidgets('a card gone to: those passed over come before the review', (
+      tester,
+    ) async {
+      final subject = await open();
+      final last = _content.words.length - 1;
+      subject
+        ..goTo(last)
+        ..next();
+      expect(subject.state.review, isFalse);
+      expect(subject.state.index, 1, reason: 'the first not seen yet');
+      for (var i = 1; i < last; i++) {
+        expect(lessons.contentDone, 0);
+        subject.next();
+      }
+      subject.next();
+      expect(subject.state.review, isTrue);
+      expect(lessons.contentDone, 1);
+      unawaited(subject.close());
+    });
+  });
+
   group('page', () {
     var exits = 0;
     var started = 0;
@@ -252,6 +388,104 @@ void main() {
       expect(find.text('vocab_reveal'.tr()), findsNothing);
       expect(find.byTooltip('vocab_listen_word'.tr()), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('guess first: the word alone, then its meaning', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      lessons.vocabPrefs = const VocabPrefs(guessFirst: true);
+      await pump(tester);
+      final word = _content.words.first;
+      Finder told(String text) =>
+          find.bySemanticsLabel(RegExp(RegExp.escape(text)));
+
+      expect(find.text('vocab_guess_show'.tr()), findsOneWidget);
+      expect(
+        told('vocab_card_covered_said'.tr(namedArgs: {'word': word.word})),
+        findsOneWidget,
+      );
+      expect(told(word.arabic), findsNothing, reason: 'nor read out');
+
+      await tester.tap(find.text('vocab_guess_show'.tr()));
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      expect(find.text('vocab_guess_show'.tr()), findsNothing);
+      expect(told(word.arabic), findsWidgets);
+      semantics.dispose();
+    });
+
+    testWidgets('hands-free: a touch anywhere stops it, and does no more', (
+      tester,
+    ) async {
+      final subject = await pump(tester);
+      await tester.tap(find.byTooltip('vocab_hands_free'.tr()));
+      await tester.pump();
+      expect(subject.state.handsFree, isTrue);
+      expect(find.text('vocab_hands_free_hint'.tr()), findsOneWidget);
+
+      await tester.tapAt(tester.getCenter(find.byType(VocabLessonPage)));
+      await tester.pump();
+      expect(subject.state.handsFree, isFalse);
+      expect(subject.state.index, 0);
+      expect(find.text('vocab_next'.tr()), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('the counter opens every word, to go to its card', (
+      tester,
+    ) async {
+      final subject = await pump(tester);
+      await tester.tap(
+        find.text(
+          'vocab_counter'.tr(
+            namedArgs: {'at': '1', 'of': '${_content.words.length}'},
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      expect(find.text('vocab_all'.tr()), findsOneWidget);
+
+      await tester.tap(find.text(_content.words[1].word).last);
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      expect(find.text('vocab_all'.tr()), findsNothing);
+      expect(subject.state.index, 1);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testLayouts('the choices, a covered card and hands-free fit', (
+      tester,
+      layout,
+    ) async {
+      lessons.vocabPrefs = const VocabPrefs(guessFirst: true);
+      final subject = await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byTooltip('vocab_settings'.tr()));
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      expect(find.text('vocab_guess_first'.tr()), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('reader_settings_done'.tr()));
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+
+      await tester.tap(find.byTooltip('vocab_hands_free'.tr()));
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+      expect(tester.takeException(), isNull);
+      subject.stopHandsFree();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
     });
 
     testWidgets('an example with no translation offers none', (tester) async {

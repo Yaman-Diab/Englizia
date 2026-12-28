@@ -126,6 +126,12 @@ final class PreviewingLessonRepository
       _lessons.setReaderPrefs(prefs);
 
   @override
+  VocabPrefs get vocabPrefs => _lessons.vocabPrefs;
+
+  @override
+  Future<void> setVocabPrefs(VocabPrefs prefs) => _lessons.setVocabPrefs(prefs);
+
+  @override
   bool get readerTipSeen => _lessons.readerTipSeen;
 
   @override
