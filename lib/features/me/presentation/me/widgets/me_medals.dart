@@ -247,9 +247,9 @@ class Medal extends StatelessWidget {
       color: won ? tone.text : colors.textSecondary,
     );
     return Semantics(
-      label: (won ? 'me_medal_won' : 'me_medal_ahead').tr(
-        args: [_said(kind, step)],
-      ),
+      label: won
+          ? 'me_medal_won'.tr(args: [_said(kind, step)])
+          : 'me_medal_ahead'.tr(args: [_said(kind, step)]),
       excludeSemantics: true,
       child: SizedBox(
         width: size,
