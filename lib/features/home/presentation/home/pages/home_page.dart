@@ -37,6 +37,7 @@ import 'package:englizia/features/home/presentation/home/widgets/map/lesson_bubb
 import 'package:englizia/features/home/presentation/home/widgets/map/stone.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/locked_unit_sheet.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/page_search_sheet.dart';
+import 'package:englizia/features/home/presentation/home/widgets/sheets/units_sheet.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/home_map.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/home_stage.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/level_header.dart';
@@ -713,6 +714,24 @@ class _HomePageState extends State<HomePage>
     unawaited(_choreo.pulseStone(scene.current));
   }
 
+  /// Every unit of the level, from its header: the one being learned is
+  /// scrolled to, a locked one shows its preview, the rest open.
+  Future<void> _openUnits() async {
+    final home = _cubit.state.home;
+    if (home == null || home.units.isEmpty) return;
+    _closeCard();
+    final index = await showUnitsSheet(context, home: home);
+    if (index == null || !mounted) return;
+    switch (home.units[index].status) {
+      case UnitLessonStatus.current:
+        await _goToCurrent();
+      case UnitLessonStatus.locked:
+        await _preview(index);
+      case UnitLessonStatus.done || UnitLessonStatus.open:
+        widget.actions.openUnit(home.units[index].id);
+    }
+  }
+
   Future<void> _openPageSearch() async {
     final home = _cubit.state.home;
     if (home == null) return;
@@ -1216,8 +1235,11 @@ class _HomePageState extends State<HomePage>
           cardGuide: _guideFor(m, scene, slot, levelCard) is GuideOnCard,
           cardGuideKey: _cardGuideKey,
         ),
-        levelHeader: (context, m) =>
-            LevelHeader(home: drawn, progress: m.progress),
+        levelHeader: (context, m) => LevelHeader(
+          home: drawn,
+          progress: m.progress,
+          onUnits: home.kids ? null : () => unawaited(_openUnits()),
+        ),
         // Mounted only while it shows: one guide, from the ring's threshold.
         pullGuide: (context, m) => PullGuide.shows(m.pull)
             ? PullGuide(pull: m.pull, spinning: _choreo.pullSpinning)

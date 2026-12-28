@@ -229,9 +229,9 @@ void main() {
       tester,
     ) async {
       await pumpHome(tester, _home(), size: _design);
-      // The design's worked anchor: the island at 310, the box at its exit,
-      // rel 42.
-      expect(_map(tester).pixels, 352);
+      // The design's worked anchor: the island at 374, the box at its exit,
+      // rel 44.
+      expect(_map(tester).pixels, 418);
       final ring = tester.widget<GoalRingOverlay>(find.byType(GoalRingOverlay));
       expect(ring.metrics.collapse, 0);
       expect(ring.metrics.head, 114);
@@ -300,9 +300,9 @@ void main() {
           bubbleHeight: tester.getSize(find.byType(LessonBubble)).height,
         );
         final pixels = _map(tester).pixels;
-        expect(pixels, 310 + anchor.rel);
-        // Row 1 at 354 of the island at 310, under the header.
-        expect(stone.dy, closeTo(56 + m.pt + 310 + 354 - pixels, .5));
+        expect(pixels, 374 + anchor.rel);
+        // Row 1 at 354 of the island at 374, under the header.
+        expect(stone.dy, closeTo(56 + m.pt + 374 + 354 - pixels, .5));
       });
     }
 
@@ -356,8 +356,8 @@ void main() {
       await tester.tap(find.byType(BackToLessonButton));
       await _steps(tester, const Duration(milliseconds: 1200));
       // Today's island just under the folded header: its top
-      // 310 at the header's 114 less 10.
-      expect(_map(tester).pixels, 114 + 310 - 10);
+      // 374 at the header's 114 less 10.
+      expect(_map(tester).pixels, 114 + 374 - 10);
       expect(
         tester
             .widget<BackToLessonButton>(find.byType(BackToLessonButton))
@@ -367,8 +367,8 @@ void main() {
     });
 
     for (final (locale, rect, pixels) in [
-      (const Locale('ar'), const Rect.fromLTRB(18, 604, 74, 660), 414.0),
-      (const Locale('en'), const Rect.fromLTRB(286, 604, 342, 660), 437.0),
+      (const Locale('ar'), const Rect.fromLTRB(18, 604, 74, 660), 478.0),
+      (const Locale('en'), const Rect.fromLTRB(286, 604, 342, 660), 501.0),
     ]) {
       testWidgets('the back button points down from the map\'s top, by the '
           'start edge (${locale.languageCode})', (tester) async {
@@ -422,7 +422,7 @@ void main() {
       expect(_backDirection(tester), BackDirection.up);
       await tester.tap(find.byType(BackToLessonButton));
       await _steps(tester, const Duration(milliseconds: 1200));
-      expect(_map(tester).pixels, 114 + 310 - 10);
+      expect(_map(tester).pixels, 114 + 374 - 10);
       expect(_backDirection(tester), isNull);
     });
 
@@ -445,7 +445,7 @@ void main() {
         expect(ring.metrics.collapse, 114, reason: 'folded on the way');
       }
       await _steps(tester, const Duration(milliseconds: 1200));
-      expect(_map(tester).pixels, 114 + 310 - 10);
+      expect(_map(tester).pixels, 114 + 374 - 10);
       expect(direction(), isNull);
     });
 
@@ -782,7 +782,7 @@ void main() {
       await _steps(tester, const Duration(milliseconds: 1500));
       expect(find.byType(BottomSheet), findsNothing);
       // As the back button goes: the island just under the folded header.
-      expect(_map(tester).pixels, 114 + 310 - 10);
+      expect(_map(tester).pixels, 114 + 374 - 10);
     });
 
     testWidgets('a locked island\'s sheet opens its unit', (tester) async {
@@ -818,13 +818,13 @@ void main() {
     });
 
     for (final (page, pixels, stone) in [
-      ('39', 478.0, 4),
-      ('45', 786.0, null),
+      ('39', 542.0, 4),
+      ('45', 860.0, null),
       ('10', 0.0, null),
     ]) {
       testWidgets('a page found scrolls to it: $page', (tester) async {
         await pumpHome(tester, _home(emar: true), size: _design);
-        expect(_map(tester).pixels, 352);
+        expect(_map(tester).pixels, 418);
         await tester.tap(find.bySemanticsLabel('ابحث برقم الصفحة'));
         await _steps(tester, const Duration(milliseconds: 600));
         await tester.enterText(find.byType(TextField), page);
@@ -843,6 +843,41 @@ void main() {
         await _steps(tester, const Duration(seconds: 3));
       });
     }
+
+    testWidgets('the level\'s header lists its units, each going to its own', (
+      tester,
+    ) async {
+      final actions = RecordedActions();
+      await pumpHome(tester, _home(), size: _design, actions: actions);
+      Future<void> pick(String text) async {
+        await tester.tap(find.byType(LevelHeader));
+        await _steps(tester, const Duration(milliseconds: 600));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(text),
+          ),
+        );
+        await _steps(tester, const Duration(seconds: 1));
+      }
+
+      await pick('عائلتي');
+      expect(actions.units, [_home().units[1].id]);
+      await _scroll(tester, -2000);
+      await pick('يوم في المزرعة');
+      expect(_map(tester).pixels, 114 + 374 - 10);
+      expect(actions.units, hasLength(1));
+      await pick('في السوق');
+      expect(find.bySemanticsLabel(RegExp('^معاينة الوحدة 4')), findsOneWidget);
+      await _steps(tester, const Duration(seconds: 3));
+    });
+
+    testWidgets('a child\'s header has no list', (tester) async {
+      await pumpHome(tester, _home(kids: true), size: _design);
+      await tester.tap(find.byType(LevelHeader));
+      await _steps(tester, const Duration(milliseconds: 600));
+      expect(find.byType(BottomSheet), findsNothing);
+    });
 
     testWidgets('a done stone opens its card; a scroll closes it', (
       tester,
@@ -917,23 +952,9 @@ void main() {
       }
     });
 
-    testWidgets('at 320dp a locked island\'s line is drawn over the next '
-        'island (${locale.languageCode})', (tester) async {
+    testWidgets('at 320dp the labels are drawn over every island '
+        '(${locale.languageCode})', (tester) async {
       await pumpHome(tester, _home(), locale: locale, size: narrowViewport);
-      final line = tester.getRect(
-        find.text(
-          locale.languageCode == 'ar'
-              ? 'تُفتح بعد الوحدة 3'
-              : 'Opens after unit 3',
-        ),
-      );
-      final next = find.byWidgetPredicate(
-        (w) => w is CompactIsland && w.unit.number == 5,
-      );
-      final clouds = tester.getRect(
-        find.descendant(of: next, matching: find.byType(FogLayer)),
-      );
-      expect(line.overlaps(clouds), isTrue, reason: 'the columns overlap');
       // Painted in the tree's order: every island's labels after all clouds.
       final order = [
         for (final element in tester.allElements)

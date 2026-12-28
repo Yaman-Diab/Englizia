@@ -195,7 +195,8 @@ void main() {
       final handle = tester.ensureSemantics();
       var taps = 0;
       await _pump(tester, _island(done, onPressed: () => taps++));
-      expect(find.text('الوحدة 1 · التحيات والتعارف'), findsOneWidget);
+      expect(find.text('التحيات والتعارف'), findsOneWidget);
+      expect(find.text('الوحدة 1'), findsOneWidget);
       expect(find.text('أعد'), findsOneWidget);
       const label = 'الوحدة 1، التحيات والتعارف، مكتملة. أعد';
       expect(
@@ -224,7 +225,7 @@ void main() {
     testWidgets('locked: when it opens, and a lock', (tester) async {
       final handle = tester.ensureSemantics();
       await _pump(tester, _island(locked));
-      expect(find.text('تُفتح بعد الوحدة 3'), findsOneWidget);
+      expect(find.text('الوحدة 4 · تُفتح بعد الوحدة 3'), findsOneWidget);
       expect(
         find.bySemanticsLabel('الوحدة 4، في السوق، مقفلة. تُفتح بعد الوحدة 3'),
         findsOneWidget,
@@ -235,7 +236,7 @@ void main() {
     testWidgets('Emar\'s open one: its pages', (tester) async {
       final handle = tester.ensureSemantics();
       await _pump(tester, _island(open));
-      expect(find.text('الصفحات 42 إلى 53'), findsOneWidget);
+      expect(find.text('الوحدة 4 · الصفحات 42 إلى 53'), findsOneWidget);
       expect(
         find.bySemanticsLabel(
           'الوحدة 4، في السوق، الصفحات 42 إلى 53. افتح الوحدة',

@@ -10,6 +10,7 @@ import 'package:englizia/features/home/presentation/home/geometry/island_layout.
 import 'package:englizia/features/home/presentation/home/geometry/map_layout.dart';
 import 'package:englizia/features/home/presentation/home/geometry/path_commands.dart';
 import 'package:englizia/features/home/presentation/home/paint/island_colors.dart';
+import 'package:englizia/features/home/presentation/home/paint/scenery.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
@@ -18,6 +19,11 @@ import 'package:flutter/widgets.dart';
 
 /// What the current island's last stone is drawn as.
 enum LastStone { lighthouse, gate, none }
+
+/// Half the current island's grass, on the 360 frame and in its height: every
+/// stone and label of [IslandLayout] stands inside it.
+const coastHalfWidth = 164.0;
+double coastHalfHeight(double height) => height / 2 - 7;
 
 /// The last stone of [unit]: a gate for the level check, a lighthouse for a
 /// unit review, otherwise a plain stone; kids never get either.
@@ -117,11 +123,16 @@ class IslandArt extends StatelessWidget {
   /// motion).
   final bool flagWave;
 
+  static const _leastLiving = .6;
+
   double get _saturation => switch (status) {
     UnitLessonStatus.done => 1,
-    UnitLessonStatus.locked => 0,
-    UnitLessonStatus.open => .15,
-    UnitLessonStatus.current => saturation,
+    // ASSUMPTION(design): the design greys them out; a hint of its colour
+    // lets each island be told apart.
+    UnitLessonStatus.locked => .3,
+    UnitLessonStatus.open => .45,
+    // It still fills with the lessons done, from a living green.
+    UnitLessonStatus.current => _leastLiving + (1 - _leastLiving) * saturation,
   };
 
   @override
@@ -349,16 +360,21 @@ final class _ArtSpec {
     _ground(
       canvas,
       cx: frame.scaled(180),
-      cy: h / 2 - 10,
-      rx: 164,
-      ry: h / 2 - 18,
+      cy: h / 2 - 1,
+      rx: coastHalfWidth,
+      ry: coastHalfHeight(h),
+      coast: true,
       lx: frame.scaled(180 + (_odd ? 92 : -92)),
-      ly: h - 22,
-      lrx: 66,
-      lry: 34,
+      ly: h - 24,
+      lrx: 62,
+      lry: 26,
       sx: sx,
     );
     _tufts(canvas, layout.tufts);
+    final scenery = _scenery(canvas);
+    for (final (i, at) in layout.scenery.indexed) {
+      (i + unitIndex).isEven ? scenery.bush(at) : scenery.rocks(at);
+    }
     _trail(canvas, layout);
     switch (last) {
       case LastStone.gate:
@@ -384,18 +400,29 @@ final class _ArtSpec {
       lrx: 30,
       lry: 24,
     );
-    _tufts(canvas, const [Offset(30, 44), Offset(144, 58), Offset(60, 76)]);
+    _tufts(canvas, const [Offset(60, 82), Offset(118, 84)]);
+    // The landmark on one side, a bush or rocks on the other; a done island's
+    // flag stands on the right.
+    final scenery = _scenery(canvas);
+    final done = status == UnitLessonStatus.done;
+    final left = done || !_odd;
+    final mark = Landmark.of(unitIndex);
+    if (!done) {
+      final small = Offset(left ? 140 : 36, 76);
+      _odd ? scenery.rocks(small) : scenery.bush(small, size: .8);
+    }
+    scenery.landmark(mark, Offset(left ? 38 : 138, 74));
     // The medallion's post, its foot and its ring; the cover is a widget.
     canvas
       ..drawRect(
-        const Rect.fromLTWH(86.5, 62, 3, 14),
+        const Rect.fromLTWH(86.5, 66, 3, 14),
         Paint()..color = ink.outline,
       )
       ..drawOval(
-        Rect.fromCenter(center: const Offset(88, 77), width: 18, height: 6),
+        Rect.fromCenter(center: const Offset(88, 81), width: 18, height: 6),
         Paint()..color = shades.sandEdge,
       )
-      ..drawCircle(const Offset(88, 42), 25, Paint()..color = ink.surface);
+      ..drawCircle(const Offset(88, 42), 29, Paint()..color = ink.surface);
     if (status == UnitLessonStatus.done) {
       canvas.drawLine(
         const Offset(150, 80),
@@ -405,8 +432,11 @@ final class _ArtSpec {
     }
   }
 
+  Scenery _scenery(Canvas canvas) => Scenery(canvas, shades, snow: ink.surface);
+
   /// Shallows, sand edge, sand and grass, each a spit then the island.
-  /// Horizontal radii scale with the frame ([sx]).
+  /// Horizontal radii scale with the frame ([sx]). A [coast] holds rows of
+  /// stones; without it the island is a round blob.
   void _ground(
     Canvas canvas, {
     required double cx,
@@ -418,7 +448,9 @@ final class _ArtSpec {
     required double lrx,
     required double lry,
     double sx = 1,
+    bool coast = false,
   }) {
+    final shape = coast ? islandCoast : islandBlob;
     for (final (grow, rise, color, dy) in [
       (18.0, 16.0, shades.shallow, 6.0),
       (8.0, 8.0, shades.sandEdge, 6.0),
@@ -438,7 +470,7 @@ final class _ArtSpec {
           paint,
         )
         ..drawPath(
-          islandBlob(cx, cy + dy, (rx + grow) * sx, ry + rise, _seed),
+          shape(cx, cy + dy, (rx + grow) * sx, ry + rise, _seed),
           paint,
         );
     }

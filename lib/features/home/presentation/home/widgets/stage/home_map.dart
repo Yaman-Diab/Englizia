@@ -510,8 +510,8 @@ class HomeMap extends StatelessWidget {
     ({double min, double max}) within(Rect rect) {
       final left = ltr ? frame.width - rect.right : rect.left;
       return (
-        min: frame.left + _labelMargin - left,
-        max: frame.left + frame.frame - _labelMargin - left,
+        min: frame.scaled(_grassEdge) - left,
+        max: frame.scaled(360 - _grassEdge) - left,
       );
     }
 
@@ -575,7 +575,8 @@ class HomeMap extends StatelessWidget {
     ];
   }
 
-  static const _labelMargin = 4.0;
+  /// The labels keep to the island's grass, this far in on the 360 frame.
+  static const _grassEdge = 22.0;
 
   /// Stones this close in y have their labels on one row.
   static const _sameRow = 24.0;
@@ -837,34 +838,44 @@ class HomeMap extends StatelessWidget {
     );
   }
 
+  /// The tallest the review box grows, its words on more lines.
+  static const _boxRoom = 160.0;
+
   List<Widget> _reviewBox(BuildContext context) {
     final rect = scene.map.reviewBox;
     final review = scene.home.review;
     if (!scene.reviewBox || rect == null || review == null) return const [];
     final t = AppMotion.homeEmphasis.transform(overrides.boxIn.clamp(0, 1));
+    final above = scene.map.anchor.box == BoxPlace.top;
     return [
       PositionedDirectional(
         start: scene.frame.startOf(rect),
-        top: rect.top,
+        // Over the island it grows upwards, off the unit's banner.
+        top: above ? rect.bottom - _boxRoom : rect.top,
         width: rect.width,
-        child: Semantics(
-          sortKey: const OrdinalSortKey(_boxOrder),
-          child: Opacity(
-            opacity: t,
-            child: Transform.translate(
-              offset: Offset(0, AppMotion.homeBoxRise * (1 - t)),
-              child: AnimatedBuilder(
-                animation: loops.boxFloat,
-                child: ReviewBox(
-                  review: review,
-                  onPressed: actions.onReviewBox,
-                ),
-                builder: (context, box) => Transform.translate(
-                  offset: Offset(
-                    0,
-                    -AppMotion.homeBoxFloatDistance * loops.boxFloat.value,
+        height: above ? _boxRoom : null,
+        child: Align(
+          alignment: above ? Alignment.bottomCenter : Alignment.topCenter,
+          heightFactor: above ? null : 1,
+          child: Semantics(
+            sortKey: const OrdinalSortKey(_boxOrder),
+            child: Opacity(
+              opacity: t,
+              child: Transform.translate(
+                offset: Offset(0, AppMotion.homeBoxRise * (1 - t)),
+                child: AnimatedBuilder(
+                  animation: loops.boxFloat,
+                  child: ReviewBox(
+                    review: review,
+                    onPressed: actions.onReviewBox,
                   ),
-                  child: box,
+                  builder: (context, box) => Transform.translate(
+                    offset: Offset(
+                      0,
+                      -AppMotion.homeBoxFloatDistance * loops.boxFloat.value,
+                    ),
+                    child: box,
+                  ),
                 ),
               ),
             ),

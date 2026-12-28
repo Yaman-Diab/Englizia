@@ -5,8 +5,8 @@ import 'package:englizia/features/home/presentation/home/geometry/map_layout.dar
 import 'package:englizia/features/home/presentation/home/geometry/path_commands.dart';
 import 'package:flutter/widgets.dart';
 
-/// The dotted bridges between islands, under them: grey dots the
-/// whole way, white dots over the part reached. [fills] overrides how much
+/// The bridges between islands, under them: planks over the part reached and
+/// grey dots the rest of the way. [fills] overrides how much
 /// of bridge k is built, 0 to 1, by the curve's parameter (M6 draws one).
 /// Physical space of the right-to-left layout, mirrored in left-to-right.
 class BridgesLayer extends StatelessWidget {
@@ -37,6 +37,7 @@ class BridgesLayer extends StatelessWidget {
                 ],
                 todo: sea.bridgeTodo,
                 done: sea.bridge,
+                ropes: sea.bridgeTodo,
                 mirrored: Directionality.of(context) == TextDirection.ltr,
               ),
             ),
@@ -52,25 +53,28 @@ class _BridgesPainter extends CustomPainter {
     required this.bridges,
     required this.todo,
     required this.done,
+    required this.ropes,
     required this.mirrored,
   });
 
   final List<({BridgeCurve curve, double built})> bridges;
   final Color todo;
   final Color done;
+  final Color ropes;
   final bool mirrored;
 
   /// A dash of `0 10` with round caps: a dot every 10 along the way.
   static const _gap = 10.0;
   static const _todoDot = 4.0;
-  static const _builtDot = 6.5;
 
-  static void _dots(
-    Canvas canvas,
-    List<PathCommand> commands,
-    double diameter,
-    Color color,
-  ) {
+  // ASSUMPTION(design): the design's bridge is white dots; after the owner's
+  // reference it is of planks between two ropes.
+  static const _plankStep = 8.0;
+  static const _plank = 5.0;
+  static const _halfWidth = 7.0;
+  static const _rope = 1.5;
+
+  static void _dots(Canvas canvas, List<PathCommand> commands, Color color) {
     final points = <Offset>[
       for (final metric in toPath(commands).computeMetrics())
         for (var at = 0.0; at <= metric.length; at += _gap)
@@ -81,9 +85,39 @@ class _BridgesPainter extends CustomPainter {
       points,
       Paint()
         ..color = color
-        ..strokeWidth = diameter
+        ..strokeWidth = _todoDot
         ..strokeCap = StrokeCap.round,
     );
+  }
+
+  void _planks(Canvas canvas, List<PathCommand> commands) {
+    final wood = Paint()
+      ..color = done
+      ..strokeWidth = _plank;
+    final rope = Paint()
+      ..color = ropes
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _rope;
+    final left = Path();
+    final right = Path();
+    for (final metric in toPath(commands).computeMetrics()) {
+      var first = true;
+      for (var at = _plank / 2; at <= metric.length; at += _plankStep) {
+        final tangent = metric.getTangentForOffset(at);
+        if (tangent == null) continue;
+        final across =
+            Offset(-tangent.vector.dy, tangent.vector.dx) * _halfWidth;
+        final a = tangent.position - across;
+        final b = tangent.position + across;
+        canvas.drawLine(a, b, wood);
+        first ? left.moveTo(a.dx, a.dy) : left.lineTo(a.dx, a.dy);
+        first ? right.moveTo(b.dx, b.dy) : right.lineTo(b.dx, b.dy);
+        first = false;
+      }
+    }
+    canvas
+      ..drawPath(left, rope)
+      ..drawPath(right, rope);
   }
 
   @override
@@ -95,18 +129,22 @@ class _BridgesPainter extends CustomPainter {
         ..scale(-1, 1);
     }
     for (final bridge in bridges) {
-      _dots(canvas, bridge.curve.whole, _todoDot, todo);
+      if (bridge.built >= 1) continue;
+      _dots(canvas, bridge.curve.whole, todo);
     }
     for (final bridge in bridges) {
       if (bridge.built <= 0) continue;
-      _dots(canvas, bridge.curve.part(bridge.built), _builtDot, done);
+      _planks(canvas, bridge.curve.part(bridge.built));
     }
     if (mirrored) canvas.restore();
   }
 
   @override
   bool shouldRepaint(_BridgesPainter old) {
-    if (old.todo != todo || old.done != done || old.mirrored != mirrored) {
+    if (old.todo != todo ||
+        old.done != done ||
+        old.ropes != ropes ||
+        old.mirrored != mirrored) {
       return true;
     }
     if (old.bridges.length != bridges.length) return true;

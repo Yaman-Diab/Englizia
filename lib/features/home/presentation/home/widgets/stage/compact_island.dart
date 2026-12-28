@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
@@ -21,7 +22,7 @@ import 'package:flutter/material.dart';
 /// A done, open or locked island as one button (design "Home Archipelago"): its
 /// drawing, the unit's cover in the medallion, clouds and a lock while locked,
 /// and under it the unit's name with «أعد», its pages, or when it opens. 176 ×
-/// 162, the drawing in its top 112.
+/// 178, the drawing in its top 112.
 class CompactIsland extends StatelessWidget {
   const CompactIsland({
     required this.unit,
@@ -62,7 +63,7 @@ class CompactIsland extends StatelessWidget {
   final bool labels;
 
   /// The whole button, and the drawing's box in its top.
-  static const size = Size(176, 162);
+  static const size = Size(176, 178);
   static const art = MapLayout.compactSize;
 
   /// The labels' top, under the drawing.
@@ -70,19 +71,23 @@ class CompactIsland extends StatelessWidget {
 
   /// The medallion's centre in the drawing, and its cover's radius.
   static const medal = Offset(88, 42);
-  static const coverRadius = 22.0;
+  // ASSUMPTION(design): the design's 22 under the clouds and the lock; bigger
+  // here and over them, so a unit's picture shows before it opens.
+  static const coverRadius = 26.0;
 
-  /// The lock badge, 36, centred on (88, 52).
-  static const lockSize = 36.0;
-  static const lockTop = 34.0;
+  /// The lock's badge, on the medallion's lower edge.
+  static const lockSize = 26.0;
+  static const lockAt = Offset(108, 60);
 
   /// M6: the lock lifts and turns away as it opens.
   static const lockLift = 6.0;
   static const lockTurn = -12.0;
 
-  /// A locked cover: saturation .1, opacity .7.
-  static const _lockedSaturation = .1;
-  static const _lockedOpacity = .7;
+  /// A locked cover, a little faded.
+  static const _lockedSaturation = .6;
+  static const _lockedOpacity = .9;
+
+  static const _medalRing = coverRadius + 3;
 
   bool get _locked => unit.status == UnitLessonStatus.locked;
   bool get _open => unit.status == UnitLessonStatus.open;
@@ -176,18 +181,6 @@ class CompactIsland extends StatelessWidget {
                         flagWave: flagWave,
                       ),
                     ),
-                    PositionedDirectional(
-                      start: medal.dx - coverRadius,
-                      top: medal.dy - coverRadius,
-                      width: coverRadius * 2,
-                      height: coverRadius * 2,
-                      child: UnitMedal(
-                        url: unit.coverUrl,
-                        size: coverRadius * 2,
-                        saturation: _locked ? _lockedSaturation : 1,
-                        opacity: _locked ? _lockedOpacity : 1,
-                      ),
-                    ),
                     if (_locked)
                       PositionedDirectional(
                         start: 0,
@@ -196,10 +189,30 @@ class CompactIsland extends StatelessWidget {
                         height: art.height,
                         child: FogLayer(clear: clear, running: fogRunning),
                       ),
+                    PositionedDirectional(
+                      start: medal.dx - _medalRing,
+                      top: medal.dy - _medalRing,
+                      width: _medalRing * 2,
+                      height: _medalRing * 2,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: context.colors.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: UnitMedal(
+                            url: unit.coverUrl,
+                            size: coverRadius * 2,
+                            saturation: _locked ? _lockedSaturation : 1,
+                            opacity: _locked ? _lockedOpacity : 1,
+                          ),
+                        ),
+                      ),
+                    ),
                     if (!_done && lockOpacity > 0)
                       PositionedDirectional(
-                        start: medal.dx - lockSize / 2,
-                        top: lockTop,
+                        start: lockAt.dx - lockSize / 2,
+                        top: lockAt.dy - lockSize / 2,
                         width: lockSize,
                         height: lockSize,
                         child: _LockBadge(
@@ -297,7 +310,7 @@ class _LockBadge extends StatelessWidget {
               child: AppIconView(
                 AppIcon.lock,
                 color: colors.textSecondary,
-                size: 16,
+                size: 13,
               ),
             ),
           ),
@@ -326,17 +339,16 @@ class _Labels extends StatelessWidget {
     final texts = context.texts;
     final done = unit.status == UnitLessonStatus.done;
     final pages = unit.bookPages;
-    // Straight on the sea with no chip: the secondary text colour is under
-    // 4.5:1 on the light seas, so these lines take the primary one.
     final sub = texts
         .sized(texts.caption, size: 12, line: 16, running: false)
-        .copyWith(color: colors.textPrimary);
+        .copyWith(color: colors.textSecondary);
     final english = unit.titleEn;
-    return Column(
+    final number = 'home_unit_number'.tr(args: ['${unit.number}']);
+    final lines = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          kids ? contentText(unit.title) : unitTitle(unit),
+          contentText(unit.title),
           style: texts
               .sized(texts.captionStrong, size: 13, line: 18, running: false)
               .copyWith(color: colors.textPrimary),
@@ -360,22 +372,57 @@ class _Labels extends StatelessWidget {
           const SizedBox(height: _gap),
           KidStarRow(halves: unit.starHalves ?? 0, size: _star, gap: _starGap),
         ],
-        if (!kids && done) ...[const SizedBox(height: _gap), const _RedoChip()],
-        if (!kids && !done) ...[
+        if (!kids && done) ...[
           const SizedBox(height: _gap),
-          Text(
-            unit.status == UnitLessonStatus.open && pages != null
-                ? 'home_pages'.tr(
-                    namedArgs: {'from': '${pages.from}', 'to': '${pages.to}'},
-                  )
-                : 'home_opens_after_unit'.tr(args: ['$before']),
-            style: sub,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(number, style: sub),
+              const SizedBox(width: AppSpacing.sm),
+              const _RedoChip(),
+            ],
           ),
         ],
+        if (!kids && !done)
+          // Whole, a little smaller where the number runs long.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'home_isle_line'.tr(
+                namedArgs: {
+                  'unit': number,
+                  'line': unit.status == UnitLessonStatus.open && pages != null
+                      ? 'home_pages'.tr(
+                          namedArgs: {
+                            'from': '${pages.from}',
+                            'to': '${pages.to}',
+                          },
+                        )
+                      : 'home_opens_after_unit'.tr(args: ['$before']),
+                },
+              ),
+              style: sub,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+            ),
+          ),
       ],
+    );
+    // ASSUMPTION(design): the design has the words straight on the sea; on a
+    // plate they read over its waves and a neighbour's shore.
+    return Center(
+      child: Container(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.sm + AppSpacing.xxs,
+          vertical: AppSpacing.xs + 1,
+        ),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: context.scheme.outlineVariant),
+        ),
+        child: lines,
+      ),
     );
   }
 }

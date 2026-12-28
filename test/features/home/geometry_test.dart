@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/sea/island_blob.dart';
 import 'package:englizia/features/home/presentation/home/geometry/island_layout.dart';
 import 'package:englizia/features/home/presentation/home/geometry/map_layout.dart';
 import 'package:englizia/features/home/presentation/home/geometry/path_commands.dart';
+import 'package:englizia/features/home/presentation/home/paint/island_art.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/home_map.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
@@ -382,6 +383,40 @@ void main() {
       );
     });
 
+    test('every stone stands whole on the grass', () {
+      for (final width in [320.0, 360.0, 480.0]) {
+        final frame = MapFrame(width);
+        for (final kids in [false, true]) {
+          for (var n = 1; n <= 12; n++) {
+            final l = lay(n, n ~/ 2, kids: kids, frame: frame);
+            for (var unit = 0; unit < 8; unit++) {
+              final grass = islandCoast(
+                frame.scaled(180),
+                l.height / 2 - 5,
+                coastHalfWidth * frame.sx,
+                coastHalfHeight(l.height),
+                7 + unit * 53,
+              );
+              for (final stone in l.stones) {
+                for (final side in const [
+                  Offset(-24, 0),
+                  Offset(24, 0),
+                  Offset(0, -24),
+                  Offset(0, 24),
+                ]) {
+                  expect(
+                    grass.contains(stone + side),
+                    isTrue,
+                    reason: '$n lessons, unit $unit, $width wide: $stone',
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
     test('tufts stand at the design points', () {
       final l = lay(6, 3);
       expect(l.tufts.first, const Offset(44, 176));
@@ -390,7 +425,7 @@ void main() {
   });
 
   group('anchor', () {
-    test('the default island: box at the exit, rel 42 at VIEW 624', () {
+    test('the default island: box at the exit, rel 44 at VIEW 624', () {
       final island = IslandLayout.compute(
         lessons: 6,
         current: 3,
@@ -409,7 +444,7 @@ void main() {
         bubbleHeight: 170,
       );
       expect(anchor.box, BoxPlace.exit);
-      expect(anchor.rel, 42);
+      expect(anchor.rel, 44);
     });
 
     test('a tall screen puts the box on top', () {
@@ -432,7 +467,7 @@ void main() {
       );
       expect(anchor.box, BoxPlace.top);
       // The box's top 20 under the header.
-      expect(anchor.rel, -58 - 20);
+      expect(anchor.rel, -74 - 20);
     });
 
     test('a short screen hides the box and keeps the bubble 20 under', () {
@@ -502,10 +537,10 @@ void main() {
       }
 
       // A one-row island is short enough for the box on top.
-      expect(anchor(3, 1), (box: BoxPlace.top, rel: -58 - 20));
+      expect(anchor(3, 1), (box: BoxPlace.top, rel: -74 - 20));
       expect(anchor(3, 1, box: false), (box: null, rel: -10));
-      expect(anchor(4, 2), (box: BoxPlace.exit, rel: 42));
-      expect(anchor(10, 8), (box: BoxPlace.exit, rel: 222));
+      expect(anchor(4, 2), (box: BoxPlace.exit, rel: 44));
+      expect(anchor(10, 8), (box: BoxPlace.exit, rel: 236));
       expect(anchor(10, 8, box: false), (box: null, rel: 215));
     });
 
@@ -568,38 +603,38 @@ void main() {
     test('the stack of the worked example', () {
       expect(
         [for (final slot in map.islands) slot.rect.top],
-        [26, 150, 310, 832, 956, 1080, 1204, 1328],
+        [26, 182, 374, 906, 1062, 1218, 1374, 1530],
       );
-      expect(map.horizonY, 1498);
-      expect(map.height, 1748);
+      expect(map.horizonY, 1732);
+      expect(map.height, 1982);
       expect(map.currentIndex, 2);
-      expect(map.islands[2].rect, const Rect.fromLTWH(0, 310, 360, 440));
+      expect(map.islands[2].rect, const Rect.fromLTWH(0, 374, 360, 440));
       expect(map.islands[0].rect, const Rect.fromLTWH(164, 26, 176, 112));
-      expect(map.islands[1].rect, const Rect.fromLTWH(20, 150, 176, 112));
-      expect(map.initialScroll(pt: 154, view: 624), 310 + 42);
+      expect(map.islands[1].rect, const Rect.fromLTWH(20, 182, 176, 112));
+      expect(map.initialScroll(pt: 154, view: 624), 374 + 44);
     });
 
     test('the bridge into the current island', () {
       _expectPath(
         svgOf(map.bridges[1].whole),
-        'M180 220 C180 267.3 312 258.7 312 306',
+        'M180 252 C180 316.9 312 305.1 312 370',
       );
       expect(map.bridges[0].built, isTrue);
       expect(map.bridges[1].built, isTrue);
       expect(map.bridges[2].built, isFalse);
       expect(map.bridges.length, 8);
       // The last runs into the horizon.
-      expect(map.bridges.last.p3, const Offset(180, 1498 + 6));
+      expect(map.bridges.last.p3, const Offset(180, 1732 + 6));
       // Out of the current island from its exit.
-      expect(map.bridges[2].p0, const Offset(312, 310 + 434));
+      expect(map.bridges[2].p0, const Offset(312, 374 + 434));
     });
 
     test(
       'M6: the guide flies from beside the last stone to the next island',
       () {
-        expect(map.landing(3), const Offset(20 + 88, 832 + 30));
+        expect(map.landing(3), const Offset(20 + 88, 906 + 30));
         expect(map.landing(8), isNull);
-        final parked = island.spot(5).translate(0, 310);
+        final parked = island.spot(5).translate(0, 374);
         expect(HomeMap.crossingAt(map, island, 2, 0), parked);
         expect(HomeMap.crossingAt(map, island, 2, 1), map.landing(3));
         // Over the higher end halfway.
@@ -617,12 +652,19 @@ void main() {
       final end = (half.last as CubicTo).end;
       // The curve's point at t = .5.
       expect(end.dx, closeTo((180 + 3 * 180 + 3 * 312 + 312) / 8, 1e-9));
-      expect(end.dy, closeTo((220 + 3 * 267.3 + 3 * 258.7 + 306) / 8, 1e-9));
+      expect(end.dy, closeTo((252 + 370) / 2, 1e-9));
     });
 
     test('the review box at the exit, opposite the trail', () {
       // The last stone is on the start side: the box on the end side.
-      expect(map.reviewBox, const Rect.fromLTWH(10, 310 + 440 - 22, 198, 68));
+      expect(map.reviewBox, const Rect.fromLTWH(10, 374 + 440 - 8, 198, 68));
+    });
+
+    test('the review box on top clears the island', () {
+      expect(
+        MapAnchor.reviewBoxTop + MapLayout.reviewBoxSize.height,
+        lessThan(0),
+      );
     });
 
     test('the box on top adds its room above the island', () {
@@ -646,9 +688,9 @@ void main() {
         reviewBox: true,
         frame: design,
       );
-      expect(layout.islands[2].rect.top, 310 + 64);
-      expect(layout.islands[3].rect.top, 310 + 64 + 440 + 30);
-      expect(layout.reviewBox, const Rect.fromLTWH(10, 374 - 58, 198, 68));
+      expect(layout.islands[2].rect.top, 374 + 96);
+      expect(layout.islands[3].rect.top, 374 + 96 + 440 + 40);
+      expect(layout.reviewBox, const Rect.fromLTWH(10, 470 - 74, 198, 68));
     });
 
     test('Emar bridges every island; all done ends at the bottom', () {
@@ -681,7 +723,7 @@ void main() {
       );
       expect(done.currentIndex, isNull);
       expect(done.bridges.every((b) => b.built), isTrue);
-      expect(done.height, 26 + 4 * 124 + 46 + 250);
+      expect(done.height, 26 + 4 * 156 + 46 + 250);
       expect(done.initialScroll(pt: 154, view: 624), 154 + done.height - 624);
     });
 

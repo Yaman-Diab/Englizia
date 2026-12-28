@@ -35,7 +35,41 @@ List<Offset> islandBlobPoints(
         cy + math.sin(i / count * math.pi * 2) * ry * jitter[i],
       ),
   ];
-  // A closed Catmull-Rom curve through the points, as cubic Béziers.
+  return _closedCurve(points);
+}
+
+/// The outline of a coast that holds what stands in rows: a rounded box
+/// [rx] and [ry] to each side of ([cx], [cy]) with full corners, each point
+/// pushed out a little, never in. As [islandBlobPoints] otherwise.
+List<Offset> islandCoastPoints(
+  double cx,
+  double cy,
+  double rx,
+  double ry,
+  int seed, {
+  double wobble = .02,
+}) {
+  // A superellipse: the higher the power, the fuller the corners.
+  const count = 20;
+  const power = 2 / 6;
+  double full(double part) => part.sign * math.pow(part.abs(), power);
+  final jitter = [
+    for (final j in blobJitter(seed, wobble: wobble, count: count))
+      1 + (j - 1).abs(),
+  ];
+  return _closedCurve([
+    for (var i = 0; i < count; i++)
+      Offset(
+        cx + full(math.cos(i / count * math.pi * 2)) * rx * jitter[i],
+        cy + full(math.sin(i / count * math.pi * 2)) * ry * jitter[i],
+      ),
+  ]);
+}
+
+/// A closed Catmull-Rom curve through [points], as cubic Béziers: the start,
+/// then two controls and an end for each.
+List<Offset> _closedCurve(List<Offset> points) {
+  final count = points.length;
   return [
     points[0],
     for (var i = 0; i < count; i++) ...[
@@ -67,6 +101,14 @@ Path islandBlob(
     wobble: wobble,
     count: count,
   );
+  return _pathOf(points);
+}
+
+/// [islandCoastPoints] as a closed path.
+Path islandCoast(double cx, double cy, double rx, double ry, int seed) =>
+    _pathOf(islandCoastPoints(cx, cy, rx, ry, seed));
+
+Path _pathOf(List<Offset> points) {
   final path = Path()..moveTo(points[0].dx, points[0].dy);
   for (var i = 1; i + 2 < points.length; i += 3) {
     path.cubicTo(

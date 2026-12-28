@@ -5,6 +5,7 @@ import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/locked_unit_sheet.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/page_search_sheet.dart';
+import 'package:englizia/features/home/presentation/home/widgets/sheets/units_sheet.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
@@ -190,6 +191,43 @@ void main() {
       expect(find.text('6 lessons · about 40 minutes'), findsOneWidget);
       expect(find.text('Finish unit 3 to open this unit'), findsOneWidget);
       expect(find.text('Go to unit 3'), findsOneWidget);
+    });
+  });
+
+  group('the level\'s units', () {
+    testWidgets('each with where it stands; the pressed one is returned', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final results = await host(
+        tester,
+        (context) => showUnitsSheet(context, home: mockHome(now: today)),
+      );
+      await openSheet(tester);
+      expect(find.text('وحدات A2، ما قبل المتوسط'), findsOneWidget);
+      expect(find.text('الوحدة 1 · مكتملة'), findsOneWidget);
+      expect(find.text('الوحدة 3 · 3 من 6 دروس'), findsOneWidget);
+      expect(find.text('أنت هنا'), findsOneWidget);
+      expect(find.text('الوحدة 4 · تُفتح بعد الوحدة 3'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await tester.tap(find.text('في السوق'));
+      await settle(tester);
+      expect(results, [3]);
+      handle.dispose();
+    });
+
+    testLayouts('fits', (tester, layout) async {
+      await host(
+        tester,
+        (context) =>
+            showUnitsSheet(context, home: mockHome(now: today, emar: true)),
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      await openSheet(tester);
+      expect(tester.takeException(), isNull);
     });
   });
 

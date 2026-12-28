@@ -64,8 +64,17 @@ final class MapAnchor {
 
     var (lo, hi) = range(top, bottom);
     if (reviewBox) {
-      final (lo2, hi2) = range(math.min(top, -58), math.max(bottom, 8));
-      final (lo3, hi3) = range(top, math.max(bottom, island.height + 48));
+      final (lo2, hi2) = range(
+        math.min(top, reviewBoxTop),
+        math.max(bottom, reviewBoxTop + MapLayout.reviewBoxSize.height),
+      );
+      final (lo3, hi3) = range(
+        top,
+        math.max(
+          bottom,
+          island.height + _boxExitRel + MapLayout.reviewBoxSize.height + 2,
+        ),
+      );
       if (lo2 <= hi2) {
         (lo, hi) = (lo2, hi2);
         box = BoxPlace.top;
@@ -84,7 +93,12 @@ final class MapAnchor {
     // review box when it can't fit, and the rows done above the current one.
     final blocks = <({double a, double b, bool mustHide})>[
       (a: 2, b: kids ? 66 : 50, mustHide: false),
-      if (box == BoxPlace.hide) (a: -58, b: 8, mustHide: true),
+      if (box == BoxPlace.hide)
+        (
+          a: reviewBoxTop,
+          b: reviewBoxTop + MapLayout.reviewBoxSize.height,
+          mustHide: true,
+        ),
       for (var q = 0; q < island.rowOf(k); q++)
         (
           a: island.rowY[q] - rr,
@@ -111,8 +125,16 @@ final class MapAnchor {
     return MapAnchor(box: box, rel: best ?? preferred.clamp(lo, hi).toDouble());
   }
 
-  static const _boxTopRel = -62.0;
+  /// The review box's top over the island's: it clears the island and its
+  /// banner by 6.
+  // ASSUMPTION(design): the design's −58 laid it over the banner.
+  static const reviewBoxTop = -74.0;
+  static const _boxTopRel = reviewBoxTop - 4;
   static const _plainRel = -10.0;
+
+  /// The review box at the exit: its top from the island's end, on the beach.
+  // ASSUMPTION(design): the design's −22 is on the grass of the fuller coast.
+  static const _boxExitRel = -8.0;
 
   final BoxPlace? box;
 
@@ -217,7 +239,7 @@ final class MapLayout {
     for (final (i, status) in units.indexed) {
       if (i == currentUnit && current != null) {
         if (i > 0) y += 36;
-        if (reviewBox && !exitBox) y += 64;
+        if (reviewBox && !exitBox) y += -MapAnchor.reviewBoxTop + _boxGap;
         currentIndex = i;
         islands.add(
           IslandSlot(
@@ -227,7 +249,7 @@ final class MapLayout {
             right: i.isEven,
           ),
         );
-        y += current.height + 30 + (exitBox ? 52 : 0);
+        y += current.height + 40 + (exitBox ? 52 : 0);
       } else {
         final right = i.isEven;
         islands.add(
@@ -243,7 +265,7 @@ final class MapLayout {
             right: right,
           ),
         );
-        y += 124;
+        y += _compactStep;
       }
     }
     final horizonY = y + 46;
@@ -288,7 +310,7 @@ final class MapLayout {
       if (anchor.box == BoxPlace.top) {
         box = Rect.fromLTWH(
           frame.fromEnd(10),
-          island.top - 58,
+          island.top + MapAnchor.reviewBoxTop,
           reviewBoxSize.width,
           reviewBoxSize.height,
         );
@@ -299,7 +321,7 @@ final class MapLayout {
           exitOnEnd
               ? frame.fromStart(10) - reviewBoxSize.width
               : frame.fromEnd(10),
-          island.top + current.height - 22,
+          island.top + current.height + MapAnchor._boxExitRel,
           reviewBoxSize.width,
           reviewBoxSize.height,
         );
@@ -318,8 +340,15 @@ final class MapLayout {
   }
 
   /// A compact island's drawing (0.75 of a standard 236 × 150); its button
-  /// adds the labels under it, 176 × 162.
+  /// adds the labels under it, 176 × 178.
   static const compactSize = Size(176, 112);
+
+  /// From one small island to the next: its drawing, its plate and some sea.
+  // ASSUMPTION(design): the design's 124 had the words on the next shore.
+  static const _compactStep = 156.0;
+
+  /// The sea over the review box: it grows upwards on more lines.
+  static const _boxGap = 22.0;
 
   /// The review box as placed. ASSUMPTION(design): it is content-sized, about
   /// 68 high; the anchor keeps the design's room for it.

@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsRole;
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
@@ -19,9 +20,17 @@ import 'package:flutter/material.dart';
 /// ([maxTextScale]); the title then ends in «…», and the screen reader still
 /// has all of it.
 class LevelHeader extends StatelessWidget {
-  const LevelHeader({required this.home, required this.progress, super.key});
+  const LevelHeader({
+    required this.home,
+    required this.progress,
+    this.onUnits,
+    super.key,
+  });
 
   final HomeSnapshot home;
+
+  /// Opens the list of the level's units; null has none.
+  final VoidCallback? onUnits;
 
   /// How far the day header has folded, 0 to 1. The header looks the same at
   /// any fold; the stage moves it.
@@ -34,6 +43,7 @@ class LevelHeader extends StatelessWidget {
   static const _top = 5.0;
   static const _side = 20.0;
   static const _gap = 8.0;
+  static const _chevron = 14.0;
   static const _barGap = 4.0;
   static const _bar = 4.0;
   static const _barRadius = Radius.circular(2);
@@ -71,103 +81,147 @@ class LevelHeader extends StatelessWidget {
     final title = home.kids
         ? texts.title.copyWith(fontSize: 17, height: _kidLine / 17)
         : texts.title.copyWith(fontSize: 15, height: _line / 15);
+    final onUnits = this.onUnits;
     return Semantics(
       container: true,
       explicitChildNodes: true,
       sortKey: HomeReadOrder.level,
-      child: SizedBox(
-        height: height + shore,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ColoredBox(
-              color: colors.background,
-              child: SizedBox(
-                height: height,
-                child: Padding(
-                  padding: context.contentPadding(
-                    const EdgeInsetsDirectional.only(
-                      top: _top,
-                      start: _side,
-                      end: _side,
-                    ),
-                    maxWidth: AppSizes.overviewMaxWidth,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Never taller than its room: the two texts' baselines
-                      // can ask a fraction more than the title's line.
-                      Flexible(
-                        child: MediaQuery.withClampedTextScaling(
-                          maxScaleFactor: maxTextScale(kids: home.kids),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Expanded(
-                                child: Semantics(
-                                  header: true,
-                                  child: Text(
-                                    levelTitle(home),
-                                    style: title.copyWith(
-                                      color: colors.textPrimary,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: _gap),
-                              ExcludeSemantics(
-                                child: Text(
-                                  count,
-                                  style: texts
-                                      .sized(
-                                        texts.caption,
-                                        size: 13,
-                                        line: 20,
-                                        running: false,
-                                      )
-                                      .copyWith(color: colors.textSecondary),
-                                  maxLines: 1,
-                                  softWrap: false,
-                                ),
-                              ),
-                            ],
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: onUnits,
+        child: SizedBox(
+          height: height + shore,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // The whole header is the button, under the title and the bar it
+              // reads apart.
+              if (onUnits != null)
+                Semantics(
+                  container: true,
+                  button: true,
+                  label: 'home_units_open'.tr(),
+                  onTap: onUnits,
+                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ColoredBox(
+                    color: colors.background,
+                    child: SizedBox(
+                      height: height,
+                      child: Padding(
+                        padding: context.contentPadding(
+                          const EdgeInsetsDirectional.only(
+                            top: _top,
+                            start: _side,
+                            end: _side,
                           ),
+                          maxWidth: AppSizes.overviewMaxWidth,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Never taller than its room: the two texts' baselines
+                            // can ask a fraction more than the title's line.
+                            Flexible(
+                              child: MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: maxTextScale(kids: home.kids),
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Expanded(
+                                      child: Semantics(
+                                        header: true,
+                                        child: Text(
+                                          levelTitle(home),
+                                          style: title.copyWith(
+                                            color: colors.textPrimary,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: _gap),
+                                    ExcludeSemantics(
+                                      child: Text.rich(
+                                        TextSpan(
+                                          text: count,
+                                          children: [
+                                            if (onUnits != null)
+                                              WidgetSpan(
+                                                alignment:
+                                                    PlaceholderAlignment.middle,
+                                                child: Padding(
+                                                  padding:
+                                                      const EdgeInsetsDirectional.only(
+                                                        start: AppSpacing.xs,
+                                                      ),
+                                                  child: AppIconView(
+                                                    AppIcon.chevronDown,
+                                                    size: _chevron,
+                                                    color: colors.textSecondary,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        style: texts
+                                            .sized(
+                                              texts.caption,
+                                              size: 13,
+                                              line: 20,
+                                              running: false,
+                                            )
+                                            .copyWith(
+                                              color: colors.textSecondary,
+                                            ),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: _barGap),
+                            Semantics(
+                              role: SemanticsRole.progressBar,
+                              label: count,
+                              value: '$done',
+                              minValue: '0',
+                              maxValue: '$total',
+                              child: _Bar(
+                                share: share,
+                                fill: complete
+                                    ? colors.success.fill
+                                    : colors.primary.fill,
+                                track: colors.primary.surface,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: _barGap),
-                      Semantics(
-                        role: SemanticsRole.progressBar,
-                        label: count,
-                        value: '$done',
-                        minValue: '0',
-                        maxValue: '$total',
-                        child: _Bar(
-                          share: share,
-                          fill: complete
-                              ? colors.success.fill
-                              : colors.primary.fill,
-                          track: colors.primary.surface,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                  ExcludeSemantics(
+                    child: CustomPaint(
+                      size: const Size.fromHeight(shore),
+                      painter: ShorePainter(
+                        color: colors.background,
+                        mirrored:
+                            Directionality.of(context) == TextDirection.ltr,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            ExcludeSemantics(
-              child: CustomPaint(
-                size: const Size.fromHeight(shore),
-                painter: ShorePainter(
-                  color: colors.background,
-                  mirrored: Directionality.of(context) == TextDirection.ltr,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

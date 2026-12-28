@@ -36,6 +36,7 @@ final class IslandShades {
     required this.grass,
     required this.grassDeep,
     required this.shallow,
+    required this.trunk,
   });
 
   /// [tone]'s island at [sat]: sand 14%, its edge 26%, grass 40% and the
@@ -57,6 +58,7 @@ final class IslandShades {
       grass: shade(island.grass, 40),
       grassDeep: shade(island.grassDeep, 60),
       shallow: sea.shallow,
+      trunk: mixOklab(shade(island.sandEdge, 26), outline, .55),
     );
   }
 
@@ -66,6 +68,9 @@ final class IslandShades {
   final Color grassDeep;
   final Color shallow;
 
+  /// Wood and stone: trunks, roofs and rocks.
+  final Color trunk;
+
   @override
   bool operator ==(Object other) =>
       other is IslandShades &&
@@ -73,8 +78,10 @@ final class IslandShades {
       other.sandEdge == sandEdge &&
       other.grass == grass &&
       other.grassDeep == grassDeep &&
-      other.shallow == shallow;
+      other.shallow == shallow &&
+      other.trunk == trunk;
 
   @override
-  int get hashCode => Object.hash(sand, sandEdge, grass, grassDeep, shallow);
+  int get hashCode =>
+      Object.hash(sand, sandEdge, grass, grassDeep, shallow, trunk);
 }

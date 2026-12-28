@@ -67,6 +67,7 @@ final class IslandLayout {
     required this.exit,
     required this.station,
     required this.tufts,
+    required this.scenery,
     required this.banner,
     required this.bannerRoom,
   });
@@ -233,6 +234,17 @@ final class IslandLayout {
         ])
           Offset(frame.scaled(x), y),
       ]),
+      // Between two columns and two rows, off the trail, the labels and the
+      // bubble: one side, then the other.
+      scenery: List.unmodifiable([
+        for (var r = 0; r + 1 < rows; r++)
+          if (r != clear)
+            Offset(
+              frame.scaled(r.isEven ? 138 : 254),
+              (rowY[r] + rowY[r + 1]) / 2 + 8,
+            ),
+        if (sizes.last < 3) Offset(frame.scaled(196), height - 40),
+      ]),
       banner: kids
           ? Rect.fromLTRB(bannerStart, 2, bannerEnd, 66)
           : Rect.fromLTWH(
@@ -298,6 +310,9 @@ final class IslandLayout {
 
   /// Where the grass tufts stand.
   final List<Offset> tufts;
+
+  /// Where a bush or some rocks stand, where there is room for them.
+  final List<Offset> scenery;
 
   /// The island's banner box: its left edge is the end inset, its width the
   /// most it may take.
