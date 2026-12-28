@@ -1320,6 +1320,7 @@
   "me_medals_all": "See all",
   "me_medals_all_semantics": "Your medals, see all",
   "me_medals_note": "Earned with your days in a row, lessons, words and points.",
+  "me_medals_note_kids": "Earned with your lessons, words and stars.",
   "me_medal_next": "Next medal: {}",
   "me_medal_none_left": "You have all of these medals",
   "me_medal_won": "Medal won: {}",

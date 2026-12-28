@@ -59,8 +59,7 @@ class MePage extends StatelessWidget {
   /// «أسئلتي للمدرس», above an adult's settings row.
   final Widget? questions;
 
-  static bool isKids(MeState state) =>
-      state.profile?.active?.audience == TrackAudience.child;
+  static bool isKids(MeState state) => state.isKids;
 
   @override
   Widget build(BuildContext context) => BlocConsumer<MeCubit, MeState>(
@@ -448,6 +447,24 @@ class _KidMeState extends State<_KidMe> {
                   ],
                 ),
               ),
+              if (state.medals case final medals when medals.isNotEmpty)
+                Padding(
+                  padding: context.contentPadding(
+                    const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.xl - AppSpacing.xs,
+                      AppSpacing.lg,
+                      AppSpacing.xl - AppSpacing.xs,
+                      0,
+                    ),
+                    maxWidth: AppSizes.overviewMaxWidth,
+                  ),
+                  child: MedalsCard(
+                    medals: medals,
+                    grow: state.firstView,
+                    kids: true,
+                    onAll: () => showMedalsSheet(context, medals, kids: true),
+                  ),
+                ),
               const Spacer(),
               const SizedBox(height: AppSpacing.xl),
               Padding(

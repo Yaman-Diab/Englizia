@@ -61,8 +61,11 @@ final class MeState extends Equatable {
   final int gate;
   final bool parentOpen;
 
+  /// The active track is a child's.
+  bool get isKids => profile?.active?.audience == TrackAudience.child;
+
   List<MedalLine> get medals => switch (profile) {
-    final profile? => MedalLine.of(profile, medalSettings),
+    final profile? => MedalLine.of(profile, medalSettings, kids: isKids),
     null => const [],
   };
 

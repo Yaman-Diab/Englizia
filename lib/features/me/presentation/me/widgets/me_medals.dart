@@ -40,21 +40,24 @@ Widget _iconOf(MedalKind kind, {required double size, required Color color}) =>
       MedalKind.points => Icon(Icons.star_rounded, size: size, color: color),
     };
 
-/// «7 أيام متتالية», «25 درسًا مكتملًا»: [count] of [kind] in words.
-String _said(MedalKind kind, int count) => switch (kind) {
+/// «7 أيام متتالية», «25 درسًا مكتملًا»: [count] of [kind] in words. A child's
+/// points are stars.
+String _said(MedalKind kind, int count, {bool kids = false}) => switch (kind) {
   MedalKind.streak => 'me_streak_count'.plural(count),
   MedalKind.lessons => 'me_lessons_semantics'.plural(count),
   MedalKind.words => 'me_words_semantics'.plural(count),
+  MedalKind.points when kids => 'me_kid_stars'.plural(count),
   MedalKind.points => 'me_medal_xp'.tr(args: [MeNumber.format(count)]),
 };
 
 /// How far the learner is; the streak by its longest, which its medals count.
-String _soFar(MedalLine line) => line.kind == MedalKind.streak
+String _soFar(MedalLine line, {required bool kids}) =>
+    line.kind == MedalKind.streak
     ? 'me_streak_longest'.tr(args: ['${line.value}'])
-    : _said(line.kind, line.value);
+    : _said(line.kind, line.value, kids: kids);
 
-String _nextSaid(MedalLine line) => switch (line.next) {
-  final next? => 'me_medal_next'.tr(args: [_said(line.kind, next)]),
+String _nextSaid(MedalLine line, {required bool kids}) => switch (line.next) {
+  final next? => 'me_medal_next'.tr(args: [_said(line.kind, next, kids: kids)]),
   null => 'me_medal_none_left'.tr(),
 };
 
@@ -64,16 +67,23 @@ class MedalsCard extends StatelessWidget {
     required this.medals,
     required this.grow,
     required this.onAll,
+    this.kids = false,
     super.key,
   });
 
   final List<MedalLine> medals;
+
+  /// A child's: bigger medals, stars for points, no numbers to read.
+  final bool kids;
 
   /// The day's first view: the medals arrive and the bars grow.
   final bool grow;
   final VoidCallback onAll;
 
   static const _gap = AppSpacing.lg;
+
+  Widget _tile(MedalLine line) =>
+      _MedalTile(line: line, grow: grow, kids: kids);
 
   @override
   Widget build(BuildContext context) => Column(
@@ -104,20 +114,24 @@ class MedalsCard extends StatelessWidget {
           children: [
             for (var i = 0; i < medals.length; i += 2) ...[
               if (i > 0) const SizedBox(height: _gap),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _MedalTile(line: medals[i], grow: grow),
-                  ),
-                  const SizedBox(width: _gap),
-                  Expanded(
-                    child: i + 1 < medals.length
-                        ? _MedalTile(line: medals[i + 1], grow: grow)
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
+              if (i + 1 < medals.length)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: _tile(medals[i])),
+                    const SizedBox(width: _gap),
+                    Expanded(child: _tile(medals[i + 1])),
+                  ],
+                )
+              else
+                // One left over stands in the middle.
+                Row(
+                  children: [
+                    const Spacer(),
+                    Expanded(flex: 2, child: _tile(medals[i])),
+                    const Spacer(),
+                  ],
+                ),
             ],
           ],
         ),
@@ -127,13 +141,20 @@ class MedalsCard extends StatelessWidget {
 }
 
 class _MedalTile extends StatelessWidget {
-  const _MedalTile({required this.line, required this.grow});
+  const _MedalTile({
+    required this.line,
+    required this.grow,
+    required this.kids,
+  });
 
   final MedalLine line;
   final bool grow;
+  final bool kids;
 
   static const _medal = 72.0;
+  static const _kidsMedal = 96.0;
   static const _bar = 6.0;
+  static const _kidsBar = 10.0;
 
   @override
   Widget build(BuildContext context) {
@@ -144,13 +165,15 @@ class _MedalTile extends StatelessWidget {
       kind: line.kind,
       step: last ?? line.steps.first,
       won: last != null,
-      size: _medal,
+      kids: kids,
+      size: kids ? _kidsMedal : _medal,
     );
+    final height = kids ? _kidsBar : _bar;
     Widget bar(double share) => ClipRRect(
-      borderRadius: BorderRadius.circular(_bar / 2),
+      borderRadius: BorderRadius.circular(height / 2),
       child: SizedBox(
         width: double.infinity,
-        height: _bar,
+        height: height,
         child: ColoredBox(
           color: context.scheme.outlineVariant,
           child: FractionallySizedBox(
@@ -163,9 +186,10 @@ class _MedalTile extends StatelessWidget {
     );
     return Semantics(
       label: [
-        _soFar(line),
-        if (last != null) 'me_medal_won'.tr(args: [_said(line.kind, last)]),
-        _nextSaid(line),
+        _soFar(line, kids: kids),
+        if (last != null)
+          'me_medal_won'.tr(args: [_said(line.kind, last, kids: kids)]),
+        _nextSaid(line, kids: kids),
       ].join('. '),
       excludeSemantics: true,
       child: Column(
@@ -195,19 +219,23 @@ class _MedalTile extends StatelessWidget {
             )
           else
             bar(line.share),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            next == null
-                ? 'me_medal_none_left'.tr()
-                : 'me_medal_progress'.tr(
-                    namedArgs: {
-                      'have': MeNumber.format(line.value),
-                      'next': MeNumber.format(next),
-                    },
-                  ),
-            textAlign: TextAlign.center,
-            style: context.texts.caption.copyWith(color: colors.textSecondary),
-          ),
+          if (!kids) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              next == null
+                  ? 'me_medal_none_left'.tr()
+                  : 'me_medal_progress'.tr(
+                      namedArgs: {
+                        'have': MeNumber.format(line.value),
+                        'next': MeNumber.format(next),
+                      },
+                    ),
+              textAlign: TextAlign.center,
+              style: context.texts.caption.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -222,12 +250,14 @@ class Medal extends StatelessWidget {
     required this.step,
     required this.won,
     this.size = 56,
+    this.kids = false,
     super.key,
   });
 
   final MedalKind kind;
   final int step;
   final bool won;
+  final bool kids;
 
   /// The ring's; the number hangs under it.
   final double size;
@@ -248,8 +278,8 @@ class Medal extends StatelessWidget {
     );
     return Semantics(
       label: won
-          ? 'me_medal_won'.tr(args: [_said(kind, step)])
-          : 'me_medal_ahead'.tr(args: [_said(kind, step)]),
+          ? 'me_medal_won'.tr(args: [_said(kind, step, kids: kids)])
+          : 'me_medal_ahead'.tr(args: [_said(kind, step, kids: kids)]),
       excludeSemantics: true,
       child: SizedBox(
         width: size,
@@ -355,13 +385,18 @@ class _RosettePainter extends CustomPainter {
 }
 
 /// Every medal, won and ahead, by kind.
-Future<void> showMedalsSheet(BuildContext context, List<MedalLine> medals) =>
-    showMeSheet<void>(context, (_) => _MedalsSheet(medals: medals));
+Future<void> showMedalsSheet(
+  BuildContext context,
+  List<MedalLine> medals, {
+  bool kids = false,
+}) =>
+    showMeSheet<void>(context, (_) => _MedalsSheet(medals: medals, kids: kids));
 
 class _MedalsSheet extends StatelessWidget {
-  const _MedalsSheet({required this.medals});
+  const _MedalsSheet({required this.medals, required this.kids});
 
   final List<MedalLine> medals;
+  final bool kids;
 
   @override
   Widget build(BuildContext context) {
@@ -371,21 +406,29 @@ class _MedalsSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MeSheetHeading(title: 'me_medals'.tr()),
-        Text('me_medals_note'.tr(), style: quiet),
+        Text(
+          kids ? 'me_medals_note_kids'.tr() : 'me_medals_note'.tr(),
+          style: quiet,
+        ),
         for (final line in medals) ...[
           const SizedBox(height: AppSpacing.xl),
           Semantics(
             header: true,
-            child: Text(_soFar(line), style: texts.bodyStrong),
+            child: Text(_soFar(line, kids: kids), style: texts.bodyStrong),
           ),
-          Text(_nextSaid(line), style: quiet),
+          Text(_nextSaid(line, kids: kids), style: quiet),
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.lg,
             runSpacing: AppSpacing.lg,
             children: [
               for (final step in line.steps)
-                Medal(kind: line.kind, step: step, won: line.won(step)),
+                Medal(
+                  kind: line.kind,
+                  step: step,
+                  won: line.won(step),
+                  kids: kids,
+                ),
             ],
           ),
         ],

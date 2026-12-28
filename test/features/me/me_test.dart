@@ -246,6 +246,25 @@ void main() {
       expect((points.last, points.next), (50, null));
     });
 
+    test('a child\'s words are the kids\' tracks\' own', () {
+      const child = Profile(
+        name: 'Learner',
+        tracks: [],
+        lessonsDone: 0,
+        learningDays: 0,
+        wordsSaved: 48,
+        wordBank: WordBankTally(words: 48, due: 0, kidsWords: 6),
+      );
+      MedalLine words({required bool kids}) => MedalLine.of(
+        child,
+        settings,
+        kids: kids,
+      ).firstWhere((l) => l.kind == MedalKind.words);
+
+      expect(words(kids: true).value, 6);
+      expect(words(kids: false).value, 48);
+    });
+
     test('a number or a list that is missing has no line', () {
       expect(MedalLine.of(profile(lessons: 1), settings).map((l) => l.kind), [
         MedalKind.lessons,
@@ -550,6 +569,8 @@ void main() {
       expect(find.text('me_settings'.tr()), findsNothing);
 
       final wrong = subject.state.gate;
+      await tester.ensureVisible(find.text('me_parent'.tr()));
+      await tester.pump();
       await tester.tap(find.text('me_parent'.tr()));
       await settle(tester);
       expect(
@@ -644,20 +665,51 @@ void main() {
       semantics.dispose();
     });
 
-    testLayouts('every medal fits', (tester, layout) async {
-      await pump(
-        tester,
-        locale: layout.locale,
-        size: layout.size,
-        themeMode: layout.themeMode,
+    testWidgets('a child\'s medals say stars, with no numbers to read', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester, kids: true);
+      final stars = profiles.profile.stars;
+      expect(
+        find.bySemanticsLabel(
+          RegExp('^${RegExp.escape('me_kid_stars'.plural(stars))}. '),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'me_medal_progress'.tr(namedArgs: {'have': '$stars', 'next': '100'}),
+        ),
+        findsNothing,
       );
       await tester.scrollUntilVisible(find.text('me_medals_all'.tr()), 200);
-      await settle(tester);
-      expect(tester.takeException(), isNull);
       await tester.tap(find.text('me_medals_all'.tr()));
       await settle(tester);
-      expect(tester.takeException(), isNull);
+      expect(find.text('me_medals_note_kids'.tr()), findsOneWidget);
+      semantics.dispose();
     });
+
+    for (final kids in [false, true]) {
+      testLayouts('every medal fits${kids ? ', a child\'s' : ''}', (
+        tester,
+        layout,
+      ) async {
+        await pump(
+          tester,
+          kids: kids,
+          locale: layout.locale,
+          size: layout.size,
+          themeMode: layout.themeMode,
+        );
+        await tester.scrollUntilVisible(find.text('me_medals_all'.tr()), 200);
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('me_medals_all'.tr()));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testLayouts('every part fits', (tester, layout) async {
       for (final kids in [false, true]) {

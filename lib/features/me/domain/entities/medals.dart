@@ -20,8 +20,12 @@ final class MedalLine extends Equatable {
 
   /// The learner's lines, from what the profile has: a number the server
   /// leaves out has none. The streak counts by its longest, so a day missed
-  /// takes no medal back.
-  static List<MedalLine> of(Profile profile, MedalSettings settings) => [
+  /// takes no medal back. A child's words are the kids' tracks' own.
+  static List<MedalLine> of(
+    Profile profile,
+    MedalSettings settings, {
+    bool kids = false,
+  }) => [
     if ((profile.streak, settings.streakDays) case (
       final streak?,
       final steps,
@@ -33,10 +37,13 @@ final class MedalLine extends Equatable {
         value: profile.lessonsDone,
         steps: settings.lessons,
       ),
-    if ((profile.wordsSaved, settings.words) case (
-      final words?,
-      final steps,
-    ) when steps.isNotEmpty)
+    if ((
+          kids
+              ? profile.wordBank?.kidsWords ?? profile.wordsSaved
+              : profile.wordsSaved,
+          settings.words,
+        )
+        case (final words?, final steps) when steps.isNotEmpty)
       MedalLine(kind: MedalKind.words, value: words, steps: steps),
     if ((profile.points, settings.points) case (
       final points?,
