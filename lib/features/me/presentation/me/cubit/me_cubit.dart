@@ -3,8 +3,11 @@ import 'dart:math';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/state/load_status.dart';
+import 'package:englizia/features/me/domain/entities/medals.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
+import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
+import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:englizia/features/tracks/domain/entities/track_level.dart';
 import 'package:englizia/features/tracks/domain/repositories/track_repository.dart';
@@ -19,6 +22,7 @@ final class MeState extends Equatable {
     this.guest = false,
     this.trial = false,
     this.firstView = false,
+    this.medalSettings = const MedalSettings(),
     this.published,
     this.levels,
     this.switching = false,
@@ -39,6 +43,9 @@ final class MeState extends Equatable {
   /// The day's first view: the band and the numbers move.
   final bool firstView;
 
+  /// What earns a medal; empty until the settings are read.
+  final MedalSettings medalSettings;
+
   /// The published tracks, for «أضف مسارًا».
   final List<LearningTrack>? published;
 
@@ -54,6 +61,11 @@ final class MeState extends Equatable {
   final int gate;
   final bool parentOpen;
 
+  List<MedalLine> get medals => switch (profile) {
+    final profile? => MedalLine.of(profile, medalSettings),
+    null => const [],
+  };
+
   MeState copyWith({
     LoadStatus? load,
     Failure? Function()? failure,
@@ -61,6 +73,7 @@ final class MeState extends Equatable {
     bool? guest,
     bool? trial,
     bool? firstView,
+    MedalSettings? medalSettings,
     List<LearningTrack>? published,
     List<TrackLevel>? levels,
     bool? switching,
@@ -75,6 +88,7 @@ final class MeState extends Equatable {
     guest: guest ?? this.guest,
     trial: trial ?? this.trial,
     firstView: firstView ?? this.firstView,
+    medalSettings: medalSettings ?? this.medalSettings,
     published: published ?? this.published,
     levels: levels ?? this.levels,
     switching: switching ?? this.switching,
@@ -92,6 +106,7 @@ final class MeState extends Equatable {
     guest,
     trial,
     firstView,
+    medalSettings,
     published,
     levels,
     switching,
@@ -111,10 +126,12 @@ class MeCubit extends Cubit<MeState> {
     this._tracks, {
     required bool Function() isGuest,
     bool Function()? isTrial,
+    SettingsRepository? settings,
     DateTime Function()? now,
     Random? random,
   }) : _isGuest = isGuest,
        _isTrial = isTrial ?? (() => false),
+       _settings = settings,
        _now = now ?? DateTime.now,
        _random = random ?? Random(),
        super(const MeState()) {
@@ -125,6 +142,7 @@ class MeCubit extends Cubit<MeState> {
   final TrackRepository _tracks;
   final bool Function() _isGuest;
   final bool Function() _isTrial;
+  final SettingsRepository? _settings;
   final DateTime Function() _now;
   final Random _random;
 
@@ -139,7 +157,16 @@ class MeCubit extends Cubit<MeState> {
     if (_profiles.keptProfile case final kept?) {
       emit(state.copyWith(load: LoadStatus.ready, profile: kept));
     }
-    await refresh();
+    await Future.wait([_readMedals(), refresh()]);
+  }
+
+  /// Without the settings there are no medals, and nothing is said of it.
+  Future<void> _readMedals() async {
+    final result = await _settings?.getSettings();
+    if (isClosed) return;
+    if (result case Ok(:final value)) {
+      emit(state.copyWith(medalSettings: value.medals));
+    }
   }
 
   /// «مساراتك» opened from home, where «أنا» hasn't started: the kept

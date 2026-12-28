@@ -1539,6 +1539,16 @@
     "many": "{} يوم تعلّم",
     "other": "{} يوم تعلّم"
   },
+  "me_medals": "ميدالياتك",
+  "me_medals_all": "عرض الكل",
+  "me_medals_all_semantics": "ميدالياتك، عرض الكل",
+  "me_medals_note": "تنالها بأيامك المتتالية ودروسك وكلماتك ونقاطك.",
+  "me_medal_next": "الميدالية التالية: {}",
+  "me_medal_none_left": "نلت كل ميدالياتها",
+  "me_medal_won": "ميدالية نلتها: {}",
+  "me_medal_ahead": "ميدالية لم تنلها بعد: {}",
+  "me_medal_xp": "⁦{} XP⁩",
+  "me_medal_progress": "{have} من {next}",
   "me_this_week": "هذا الأسبوع",
   "me_goal_line": "الهدف {} د",
   "me_week_goal_days": {

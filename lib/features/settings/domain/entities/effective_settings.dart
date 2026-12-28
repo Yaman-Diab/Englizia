@@ -137,6 +137,25 @@ final class ChallengeSettings extends Equatable {
   List<Object?> get props => [options, defaultDays, question];
 }
 
+/// How many of each earn a medal in «أنا», lowest first; an empty list has no
+/// medals of its kind.
+final class MedalSettings extends Equatable {
+  const MedalSettings({
+    this.streakDays = const [],
+    this.lessons = const [],
+    this.words = const [],
+    this.points = const [],
+  });
+
+  final List<int> streakDays;
+  final List<int> lessons;
+  final List<int> words;
+  final List<int> points;
+
+  @override
+  List<Object?> get props => [streakDays, lessons, words, points];
+}
+
 /// The parts of the effective settings (after inheritance) the app reads
 /// before a track is chosen.
 final class EffectiveSettings extends Equatable {
@@ -144,12 +163,14 @@ final class EffectiveSettings extends Equatable {
     required this.reminder,
     required this.dailyGoal,
     required this.challenge,
+    this.medals = const MedalSettings(),
   });
 
   final ReminderSettings reminder;
   final DailyGoalSettings dailyGoal;
   final ChallengeSettings challenge;
+  final MedalSettings medals;
 
   @override
-  List<Object?> get props => [reminder, dailyGoal, challenge];
+  List<Object?> get props => [reminder, dailyGoal, challenge, medals];
 }

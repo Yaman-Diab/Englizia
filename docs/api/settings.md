@@ -61,6 +61,7 @@ The global settings after inheritance, as the app needs them before any track is
 | `motivation.challengeOptions[]` | `{days, label}`, four of them | The streak challenge lengths and the panel's word for each (§17.7); the app sorts them by days | yes (the challenge step) |
 | `motivation.defaultChallenge` | int (days) | The preselected length; when it is not among the options the first one is used | yes |
 | `motivation.challengeQuestion` | bilingual text | The guide's question on the challenge step, as edited in the panel (§17.7) | yes |
+| `motivation.medals` | `{streakDays[], lessons[], words[], points[]}`, optional | How many of each earn a medal in «أنا»; the app sorts them, and an empty list has no medals of its kind. **The app's own** (STATUS D-180): the panel has no such setting | no: without it there are no medals |
 | `notifications.reminderTimes[].slot` | `morning` \| `noon` \| `evening` | Which preset this is; the app names and draws it | yes |
 | `notifications.reminderTimes[].time` | `"HH:mm"`, 24-hour, phone time | The preset's time (§17.8) | yes |
 | `notifications.defaultReminderSlot` | slot | The preselected time (§17.8: evening) | yes |

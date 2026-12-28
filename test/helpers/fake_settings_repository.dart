@@ -48,6 +48,12 @@ const testSettings = EffectiveSettings(
     defaultMinutes: 10,
     lessonMinutes: 10,
   ),
+  medals: MedalSettings(
+    streakDays: [3, 7, 14, 30, 60, 100, 200, 365],
+    lessons: [1, 5, 10, 25, 50, 100, 200],
+    words: [10, 25, 50, 100, 250, 500, 1000],
+    points: [50, 100, 250, 500, 1000, 2500, 5000, 10000],
+  ),
   challenge: ChallengeSettings(
     options: [
       ChallengeOption(

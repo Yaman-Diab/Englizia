@@ -69,6 +69,12 @@
       "challengeQuestion": {
         "ar": "من يحدد هدفًا يستمر أكثر. كم يومًا تتحدى نفسك؟",
         "en": "People who set a goal stick with it longer. How many days will you challenge yourself?"
+      },
+      "medals": {
+        "streakDays": [3, 7, 14, 30, 60, 100, 200, 365],
+        "lessons": [1, 5, 10, 25, 50, 100, 200],
+        "words": [10, 25, 50, 100, 250, 500, 1000],
+        "points": [50, 100, 250, 500, 1000, 2500, 5000, 10000]
       }
     },
     "notifications": {

@@ -13,7 +13,22 @@ final class EffectiveSettingsModel {
     reminder: _reminder(_json.readMap('notifications')),
     dailyGoal: _dailyGoal(_json.readMap('motivation')),
     challenge: _challenge(_json.readMap('motivation')),
+    medals: _medals(_json.readMap('motivation')?.readMap('medals')),
   );
+
+  /// Not needed to run: with none there are no medals.
+  static MedalSettings _medals(Map<String, Object?>? medals) {
+    List<int> steps(String key) => {
+      for (final step in medals?.readList(key) ?? const [])
+        if (step is int && step > 0) step,
+    }.toList()..sort();
+    return MedalSettings(
+      streakDays: steps('streakDays'),
+      lessons: steps('lessons'),
+      words: steps('words'),
+      points: steps('points'),
+    );
+  }
 
   static ReminderSettings _reminder(Map<String, Object?>? notifications) {
     final reminder = notifications?.readMap('dailyReminder');

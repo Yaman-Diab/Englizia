@@ -14,6 +14,7 @@ import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
+import 'package:englizia/features/me/presentation/me/widgets/me_medals.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sections.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
 import 'package:englizia/features/me/presentation/me/widgets/sea_art.dart';
@@ -213,6 +214,12 @@ class _Me extends StatelessWidget {
                     count: state.firstView,
                     onStreak: () => showStreakSheet(context, profile),
                   ),
+                  if (state.medals case final medals when medals.isNotEmpty)
+                    MedalsCard(
+                      medals: medals,
+                      grow: state.firstView,
+                      onAll: () => showMedalsSheet(context, medals),
+                    ),
                   if (week != null) WeekCard(week: week, grow: state.firstView),
                   if (bank != null)
                     WordBankRow(tally: bank, onPressed: actions.onPractice),

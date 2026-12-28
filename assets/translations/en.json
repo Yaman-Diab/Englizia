@@ -1300,6 +1300,16 @@
     "one": "1 day of learning",
     "other": "{} days of learning"
   },
+  "me_medals": "Your medals",
+  "me_medals_all": "See all",
+  "me_medals_all_semantics": "Your medals, see all",
+  "me_medals_note": "Earned with your days in a row, lessons, words and points.",
+  "me_medal_next": "Next medal: {}",
+  "me_medal_none_left": "You have all of these medals",
+  "me_medal_won": "Medal won: {}",
+  "me_medal_ahead": "Medal still ahead: {}",
+  "me_medal_xp": "{} XP",
+  "me_medal_progress": "{have} of {next}",
   "me_this_week": "This week",
   "me_goal_line": "Goal {} min",
   "me_week_goal_days": {

@@ -1,0 +1,395 @@
+import 'dart:math' as math;
+
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_semantic_colors.dart';
+import 'package:englizia/core/design_system/app_spacing.dart';
+import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/entrance.dart';
+import 'package:englizia/core/design_system/motion/timed_value.dart';
+import 'package:englizia/core/design_system/motion/when_seen.dart';
+import 'package:englizia/core/design_system/widgets/dashed_border.dart';
+import 'package:englizia/features/me/domain/entities/medals.dart';
+import 'package:englizia/features/me/presentation/me/widgets/me_sections.dart';
+import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
+import 'package:flutter/material.dart';
+
+// ASSUMPTION(design): the medals are in no design of ours; built from the
+// owner's reference and the bento's own tones and icons.
+
+ToneColors _toneOf(BuildContext context, MedalKind kind) {
+  final colors = context.colors;
+  return switch (kind) {
+    MedalKind.streak => colors.streak,
+    MedalKind.lessons => colors.success,
+    MedalKind.words => colors.info,
+    MedalKind.points => colors.reward,
+  };
+}
+
+Widget _iconOf(MedalKind kind, {required double size, required Color color}) =>
+    switch (kind) {
+      MedalKind.streak => AppIconView(AppIcon.flame, size: size, color: color),
+      MedalKind.lessons => AppIconView(AppIcon.book, size: size, color: color),
+      MedalKind.words => AppIconView(
+        AppIcon.lessonVocabulary,
+        size: size,
+        color: color,
+      ),
+      MedalKind.points => Icon(Icons.star_rounded, size: size, color: color),
+    };
+
+/// «7 أيام متتالية», «25 درسًا مكتملًا»: [count] of [kind] in words.
+String _said(MedalKind kind, int count) => switch (kind) {
+  MedalKind.streak => 'me_streak_count'.plural(count),
+  MedalKind.lessons => 'me_lessons_semantics'.plural(count),
+  MedalKind.words => 'me_words_semantics'.plural(count),
+  MedalKind.points => 'me_medal_xp'.tr(args: [MeNumber.format(count)]),
+};
+
+/// How far the learner is; the streak by its longest, which its medals count.
+String _soFar(MedalLine line) => line.kind == MedalKind.streak
+    ? 'me_streak_longest'.tr(args: ['${line.value}'])
+    : _said(line.kind, line.value);
+
+String _nextSaid(MedalLine line) => switch (line.next) {
+  final next? => 'me_medal_next'.tr(args: [_said(line.kind, next)]),
+  null => 'me_medal_none_left'.tr(),
+};
+
+/// «ميدالياتك»: the last medal won of each kind and how near the next is.
+class MedalsCard extends StatelessWidget {
+  const MedalsCard({
+    required this.medals,
+    required this.grow,
+    required this.onAll,
+    super.key,
+  });
+
+  final List<MedalLine> medals;
+
+  /// The day's first view: the medals arrive and the bars grow.
+  final bool grow;
+  final VoidCallback onAll;
+
+  static const _gap = AppSpacing.lg;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text('me_medals'.tr(), style: context.texts.bodyStrong),
+            ),
+          ),
+          TextButton(
+            onPressed: onAll,
+            child: Text(
+              'me_medals_all'.tr(),
+              semanticsLabel: 'me_medals_all_semantics'.tr(),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.xs),
+      Container(
+        padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+        decoration: meCard(context),
+        child: Column(
+          children: [
+            for (var i = 0; i < medals.length; i += 2) ...[
+              if (i > 0) const SizedBox(height: _gap),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _MedalTile(line: medals[i], grow: grow),
+                  ),
+                  const SizedBox(width: _gap),
+                  Expanded(
+                    child: i + 1 < medals.length
+                        ? _MedalTile(line: medals[i + 1], grow: grow)
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _MedalTile extends StatelessWidget {
+  const _MedalTile({required this.line, required this.grow});
+
+  final MedalLine line;
+  final bool grow;
+
+  static const _medal = 72.0;
+  static const _bar = 6.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final next = line.next;
+    final last = line.last;
+    final medal = Medal(
+      kind: line.kind,
+      step: last ?? line.steps.first,
+      won: last != null,
+      size: _medal,
+    );
+    Widget bar(double share) => ClipRRect(
+      borderRadius: BorderRadius.circular(_bar / 2),
+      child: SizedBox(
+        width: double.infinity,
+        height: _bar,
+        child: ColoredBox(
+          color: context.scheme.outlineVariant,
+          child: FractionallySizedBox(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: share,
+            child: ColoredBox(color: _toneOf(context, line.kind).fill),
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      label: [
+        _soFar(line),
+        if (last != null) 'me_medal_won'.tr(args: [_said(line.kind, last)]),
+        _nextSaid(line),
+      ].join('. '),
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          if (grow)
+            WhenSeen(
+              builder: (context, seen) => seen
+                  ? Entrance(
+                      motion: EntranceMotion.pop,
+                      delay: Duration.zero,
+                      child: medal,
+                    )
+                  : Opacity(opacity: 0, child: medal),
+            )
+          else
+            medal,
+          const SizedBox(height: AppSpacing.md),
+          if (grow)
+            WhenSeen(
+              builder: (context, seen) => seen
+                  ? TimedValue(
+                      delay: AppMotion.fast,
+                      duration: AppMotion.countUp,
+                      builder: (_, t) => bar(line.share * t),
+                    )
+                  : bar(0),
+            )
+          else
+            bar(line.share),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            next == null
+                ? 'me_medal_none_left'.tr()
+                : 'me_medal_progress'.tr(
+                    namedArgs: {
+                      'have': MeNumber.format(line.value),
+                      'next': MeNumber.format(next),
+                    },
+                  ),
+            textAlign: TextAlign.center,
+            style: context.texts.caption.copyWith(color: colors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One medal: a rosette with its ribbons once [won], and until then a dashed
+/// ring with the icon grey, so the shape says it and not the color alone.
+class Medal extends StatelessWidget {
+  const Medal({
+    required this.kind,
+    required this.step,
+    required this.won,
+    this.size = 56,
+    super.key,
+  });
+
+  final MedalKind kind;
+  final int step;
+  final bool won;
+
+  /// The ring's; the number hangs under it.
+  final double size;
+
+  static const _pill = 20.0;
+
+  /// How much of the number's pill hangs under the ring.
+  static const _hang = 10.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tone = _toneOf(context, kind);
+    final icon = _iconOf(
+      kind,
+      size: size * .4,
+      color: won ? tone.text : colors.textSecondary,
+    );
+    return Semantics(
+      label: (won ? 'me_medal_won' : 'me_medal_ahead').tr(
+        args: [_said(kind, step)],
+      ),
+      excludeSemantics: true,
+      child: SizedBox(
+        width: size,
+        height: size + _hang,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            SizedBox.square(
+              dimension: size,
+              child: won
+                  ? CustomPaint(
+                      painter: _RosettePainter(
+                        rim: tone.fill,
+                        face: tone.surface,
+                      ),
+                      child: Center(child: icon),
+                    )
+                  : DashedBorder(
+                      color: context.scheme.outline,
+                      radius: size / 2,
+                      width: 1.5,
+                      child: Center(child: icon),
+                    ),
+            ),
+            PositionedDirectional(
+              bottom: 0,
+              child: Container(
+                height: _pill,
+                constraints: const BoxConstraints(minWidth: _pill + 8),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(_pill / 2),
+                  border: Border.all(
+                    color: won ? tone.fill : context.scheme.outlineVariant,
+                  ),
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.2,
+                    child: Text(
+                      MeNumber.format(step),
+                      style: context.texts.captionStrong.copyWith(
+                        height: 1,
+                        color: won ? tone.text : colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A round face in a scalloped rim, two ribbons under it.
+class _RosettePainter extends CustomPainter {
+  const _RosettePainter({required this.rim, required this.face});
+
+  final Color rim;
+  final Color face;
+
+  static const _scallops = 14;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide / 2;
+    final paint = Paint()..color = rim;
+    for (final side in const [-1.0, 1.0]) {
+      final ribbon = Path()
+        ..moveTo(center.dx + side * radius * .12, center.dy + radius * .6)
+        ..lineTo(center.dx + side * radius * .62, center.dy + radius * .5)
+        ..lineTo(center.dx + side * radius * .74, center.dy + radius * 1.22)
+        ..lineTo(center.dx + side * radius * .48, center.dy + radius * 1.08)
+        ..lineTo(center.dx + side * radius * .28, center.dy + radius * 1.26)
+        ..close();
+      canvas.drawPath(ribbon, paint);
+    }
+    const turn = math.pi * 2 / _scallops;
+    final bump = radius * .2;
+    for (var i = 0; i < _scallops; i++) {
+      canvas.drawCircle(
+        center + Offset.fromDirection(i * turn, radius - bump),
+        bump,
+        paint,
+      );
+    }
+    canvas
+      ..drawCircle(center, radius - bump, paint)
+      ..drawCircle(center, radius * .74, Paint()..color = face);
+  }
+
+  @override
+  bool shouldRepaint(_RosettePainter old) => rim != old.rim || face != old.face;
+}
+
+/// Every medal, won and ahead, by kind.
+Future<void> showMedalsSheet(BuildContext context, List<MedalLine> medals) =>
+    showMeSheet<void>(context, (_) => _MedalsSheet(medals: medals));
+
+class _MedalsSheet extends StatelessWidget {
+  const _MedalsSheet({required this.medals});
+
+  final List<MedalLine> medals;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final quiet = texts.caption.copyWith(color: context.colors.textSecondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MeSheetHeading(title: 'me_medals'.tr()),
+        Text('me_medals_note'.tr(), style: quiet),
+        for (final line in medals) ...[
+          const SizedBox(height: AppSpacing.xl),
+          Semantics(
+            header: true,
+            child: Text(_soFar(line), style: texts.bodyStrong),
+          ),
+          Text(_nextSaid(line), style: quiet),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.lg,
+            runSpacing: AppSpacing.lg,
+            children: [
+              for (final step in line.steps)
+                Medal(kind: line.kind, step: step, won: line.won(step)),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}

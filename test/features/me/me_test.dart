@@ -10,10 +10,13 @@ import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
 import 'package:englizia/features/me/data/models/profile_model.dart';
 import 'package:englizia/features/me/data/repositories/profile_repository_impl.dart';
+import 'package:englizia/features/me/domain/entities/medals.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/pages/me_page.dart';
+import 'package:englizia/features/me/presentation/me/widgets/me_medals.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
+import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -22,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_profile_repository.dart';
+import '../../helpers/fake_settings_repository.dart';
 import '../../helpers/fake_track_repository.dart';
 import '../../helpers/fakes.dart';
 import '../../helpers/pump_app.dart';
@@ -206,6 +210,65 @@ void main() {
     });
   });
 
+  group('the medals', () {
+    const settings = MedalSettings(
+      streakDays: [3, 7, 14],
+      lessons: [1, 5],
+      words: [10, 25],
+      points: [50],
+    );
+
+    Profile profile({int lessons = 0, int? words, int? longest, int? points}) =>
+        Profile(
+          name: 'Learner',
+          tracks: const [],
+          lessonsDone: lessons,
+          learningDays: 0,
+          wordsSaved: words,
+          streak: longest == null
+              ? null
+              : Streak(current: 0, longest: longest, freezes: 0, maxFreezes: 3),
+          points: points == null ? null : Points(total: points, week: 0),
+        );
+
+    test('each kind by its own number, the streak by its longest', () {
+      final lines = MedalLine.of(
+        profile(lessons: 5, words: 4, longest: 8, points: 60),
+        settings,
+      );
+
+      expect(lines.map((l) => l.kind), MedalKind.values);
+      final [streak, lessons, words, points] = lines;
+      expect((streak.last, streak.next, streak.wonCount), (7, 14, 2));
+      expect(streak.share, 8 / 14);
+      expect((lessons.last, lessons.next, lessons.share), (5, null, 1));
+      expect((words.last, words.next, words.share), (null, 10, .4));
+      expect((points.last, points.next), (50, null));
+    });
+
+    test('a number or a list that is missing has no line', () {
+      expect(MedalLine.of(profile(lessons: 1), settings).map((l) => l.kind), [
+        MedalKind.lessons,
+      ]);
+      expect(MedalLine.of(profile(lessons: 1), const MedalSettings()), isEmpty);
+    });
+
+    test('no settings, no medals, and the profile still shows', () async {
+      final subject = MeCubit(
+        FakeProfileRepository(mockProfile(now: today)),
+        FakeTrackRepository(),
+        isGuest: () => false,
+        settings: FakeSettingsRepository(const [Err(NetworkFailure())]),
+        now: () => today,
+      );
+      addTearDown(subject.close);
+      await subject.start();
+
+      expect(subject.state.load, LoadStatus.ready);
+      expect(subject.state.medals, isEmpty);
+    });
+  });
+
   group('the cubit', () {
     late FakeProfileRepository profiles;
     late FakeTrackRepository tracks;
@@ -345,6 +408,7 @@ void main() {
           levels: [Ok(mockEmarLevels())],
         ),
         isGuest: () => guest,
+        settings: FakeSettingsRepository(),
         now: () => today,
       );
       addTearDown(subject.close);
@@ -539,6 +603,59 @@ void main() {
       );
       // Emar's first three grades.
       expect(find.text('me_kids_mode'.tr()), findsNWidgets(3));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the medals: the last won and the next, then all of them', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester);
+
+      await tester.scrollUntilVisible(find.text('me_medals_all'.tr()), 200);
+      // The profile's 1,240 points: past 1,000, on the way to 2,500.
+      expect(
+        find.bySemanticsLabel(
+          RegExp(
+            'me_medal_won'.tr(
+              args: [
+                'me_medal_xp'.tr(args: ['1,000']),
+              ],
+            ),
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('me_medals_all'.tr()));
+      await settle(tester);
+      expect(find.text('me_medals_note'.tr()), findsOneWidget);
+      final medals = tester.widgetList<Medal>(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(Medal),
+        ),
+      );
+      expect(medals, hasLength(8 + 7 + 7 + 8));
+      expect(
+        medals.where((m) => m.kind == MedalKind.points && m.won),
+        hasLength(5),
+      );
+      semantics.dispose();
+    });
+
+    testLayouts('every medal fits', (tester, layout) async {
+      await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      await tester.scrollUntilVisible(find.text('me_medals_all'.tr()), 200);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('me_medals_all'.tr()));
+      await settle(tester);
       expect(tester.takeException(), isNull);
     });
 
