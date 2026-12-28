@@ -311,6 +311,10 @@ class HomeCubit extends Cubit<HomeState> {
     await _home.markEventSeen(id);
   }
 
+  /// A freeze's own screen opened: not again; its card stays till closed.
+  Future<void> freezeCelebrated(String id) =>
+      closeEvent(HomeState.celebratedKey(id));
+
   void dismissRefreshFailure() => emit(state.copyWith(refreshFailed: false));
 
   /// Makes [track] the active one, then loads its home. The opening doesn't

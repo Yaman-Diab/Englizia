@@ -1900,5 +1900,10 @@
   "level_suggestion_score": "You got {percent}% in the first unit's test.",
   "level_suggestion_offer": "We suggest moving to {level}.",
   "level_suggestion_move": "Move to {level}",
-  "level_suggestion_stay": "Stay in {level}"
+  "level_suggestion_stay": "Stay in {level}",
+  "celebration_medal": "New medal!",
+  "celebration_streak_body": "You reached today's goal. Come back tomorrow to add a day.",
+  "celebration_streak_first": "This is your first day. Come back tomorrow to start your streak.",
+  "celebration_streak_week": "A whole week without a break. Well done!",
+  "celebration_freeze_body": "You missed a day, and a freeze kept your streak.\n{left}"
 }

@@ -19,6 +19,7 @@ import 'package:englizia/features/home/presentation/home/pages/home_page.dart';
 import 'package:englizia/features/home/presentation/home/paint/fog_layer.dart';
 import 'package:englizia/features/home/presentation/home/scene/map_frame.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/goal_ring.dart';
+import 'package:englizia/features/home/presentation/home/widgets/header/notice_cards.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/back_to_lesson_button.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/island_banner.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/kid_say_bubble.dart';
@@ -1024,6 +1025,44 @@ void main() {
         handle.dispose();
       });
     }
+
+    testWidgets('a freeze gets its own screen once, after the opening, and '
+        'its card stays', (tester) async {
+      final actions = RecordedActions()..freezes = [];
+      // Started, the cubit has the day's opening due.
+      final cubit = await loadedHomeCubit(
+        _home(scenario: HomeMockScenario.freezeUsed),
+      );
+      await cubit.start();
+      final pages = RouteObserver<PageRoute<dynamic>>();
+      await tester.pumpLocalized(
+        BlocProvider.value(
+          value: cubit,
+          child: Scaffold(
+            body: HomePage(actions: actions.actions, pages: pages),
+          ),
+        ),
+        size: _design,
+        navigatorObservers: [pages],
+      );
+      await settleHome(tester);
+      expect(cubit.state.openingDue, isTrue);
+      expect(actions.freezes, isEmpty);
+
+      await _steps(tester, const Duration(seconds: 2));
+      expect(cubit.state.openingDue, isFalse);
+      expect(actions.freezes, hasLength(1));
+      expect(
+        find.byWidgetPredicate((w) => w is NoticeCard && w.event != null),
+        findsOneWidget,
+      );
+
+      await cubit.refresh();
+      await _steps(tester, const Duration(seconds: 1));
+      expect(actions.freezes, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      await cubit.close();
+    });
 
     testWidgets('an island under the headers is off screen to it', (
       tester,

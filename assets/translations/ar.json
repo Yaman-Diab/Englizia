@@ -2202,5 +2202,10 @@
   "level_suggestion_score": "حصلت على {percent}٪ في اختبار الوحدة الأولى.",
   "level_suggestion_offer": "نقترح أن تنتقل إلى {level}.",
   "level_suggestion_move": "انتقل إلى {level}",
-  "level_suggestion_stay": "ابقَ في {level}"
+  "level_suggestion_stay": "ابقَ في {level}",
+  "celebration_medal": "ميدالية جديدة!",
+  "celebration_streak_body": "حققت هدف اليوم. عد غدًا لتزيدها يومًا.",
+  "celebration_streak_first": "هذا يومك الأول. عد غدًا لتبدأ سلسلتك.",
+  "celebration_streak_week": "أسبوع كامل بلا انقطاع. أحسنت!",
+  "celebration_freeze_body": "غبت يومًا، فحفظ التجميد أيامك.\n{left}"
 }

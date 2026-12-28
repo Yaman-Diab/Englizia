@@ -18,7 +18,8 @@ import 'package:flutter/material.dart';
 // ASSUMPTION(design): the medals are in no design of ours; built from the
 // owner's reference and the bento's own tones and icons.
 
-ToneColors _toneOf(BuildContext context, MedalKind kind) {
+/// The colour a kind of medal is drawn in.
+ToneColors medalTone(BuildContext context, MedalKind kind) {
   final colors = context.colors;
   return switch (kind) {
     MedalKind.streak => colors.streak,
@@ -28,38 +29,46 @@ ToneColors _toneOf(BuildContext context, MedalKind kind) {
   };
 }
 
-Widget _iconOf(MedalKind kind, {required double size, required Color color}) =>
-    switch (kind) {
-      MedalKind.streak => AppIconView(AppIcon.flame, size: size, color: color),
-      MedalKind.lessons => AppIconView(AppIcon.book, size: size, color: color),
-      MedalKind.words => AppIconView(
-        AppIcon.lessonVocabulary,
-        size: size,
-        color: color,
-      ),
-      MedalKind.points => Icon(Icons.star_rounded, size: size, color: color),
-    };
+Widget medalIcon(
+  MedalKind kind, {
+  required double size,
+  required Color color,
+}) => switch (kind) {
+  MedalKind.streak => AppIconView(AppIcon.flame, size: size, color: color),
+  MedalKind.lessons => AppIconView(AppIcon.book, size: size, color: color),
+  MedalKind.words => AppIconView(
+    AppIcon.lessonVocabulary,
+    size: size,
+    color: color,
+  ),
+  MedalKind.points => Icon(Icons.star_rounded, size: size, color: color),
+};
 
 /// «7 أيام متتالية», «25 درسًا مكتملًا»: [count] of [kind] in words. A child's
 /// points are stars.
-String _said(MedalKind kind, int count, {bool kids = false}) => switch (kind) {
-  MedalKind.streak => 'me_streak_count'.plural(count),
-  MedalKind.lessons => 'me_lessons_semantics'.plural(count),
-  MedalKind.words => 'me_words_semantics'.plural(count),
-  MedalKind.points when kids => 'me_kid_stars'.plural(count),
-  MedalKind.points => 'me_medal_xp'.tr(args: [MeNumber.format(count)]),
-};
+String medalSaid(MedalKind kind, int count, {bool kids = false}) =>
+    switch (kind) {
+      MedalKind.streak => 'me_streak_count'.plural(count),
+      MedalKind.lessons => 'me_lessons_semantics'.plural(count),
+      MedalKind.words => 'me_words_semantics'.plural(count),
+      MedalKind.points when kids => 'me_kid_stars'.plural(count),
+      MedalKind.points => 'me_medal_xp'.tr(args: [MeNumber.format(count)]),
+    };
 
 /// How far the learner is; the streak by its longest, which its medals count.
 String _soFar(MedalLine line, {required bool kids}) =>
     line.kind == MedalKind.streak
     ? 'me_streak_longest'.tr(args: ['${line.value}'])
-    : _said(line.kind, line.value, kids: kids);
+    : medalSaid(line.kind, line.value, kids: kids);
 
-String _nextSaid(MedalLine line, {required bool kids}) => switch (line.next) {
-  final next? => 'me_medal_next'.tr(args: [_said(line.kind, next, kids: kids)]),
-  null => 'me_medal_none_left'.tr(),
-};
+/// «الميدالية التالية: 14 يومًا متتاليًا», or that none is left.
+String medalNextSaid(MedalLine line, {required bool kids}) =>
+    switch (line.next) {
+      final next? => 'me_medal_next'.tr(
+        args: [medalSaid(line.kind, next, kids: kids)],
+      ),
+      null => 'me_medal_none_left'.tr(),
+    };
 
 /// «ميدالياتك»: the last medal won of each kind and how near the next is.
 class MedalsCard extends StatelessWidget {
@@ -179,7 +188,7 @@ class _MedalTile extends StatelessWidget {
           child: FractionallySizedBox(
             alignment: AlignmentDirectional.centerStart,
             widthFactor: share,
-            child: ColoredBox(color: _toneOf(context, line.kind).fill),
+            child: ColoredBox(color: medalTone(context, line.kind).fill),
           ),
         ),
       ),
@@ -188,8 +197,8 @@ class _MedalTile extends StatelessWidget {
       label: [
         _soFar(line, kids: kids),
         if (last != null)
-          'me_medal_won'.tr(args: [_said(line.kind, last, kids: kids)]),
-        _nextSaid(line, kids: kids),
+          'me_medal_won'.tr(args: [medalSaid(line.kind, last, kids: kids)]),
+        medalNextSaid(line, kids: kids),
       ].join('. '),
       excludeSemantics: true,
       child: Column(
@@ -270,16 +279,16 @@ class Medal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final tone = _toneOf(context, kind);
-    final icon = _iconOf(
+    final tone = medalTone(context, kind);
+    final icon = medalIcon(
       kind,
       size: size * .4,
       color: won ? tone.text : colors.textSecondary,
     );
     return Semantics(
       label: won
-          ? 'me_medal_won'.tr(args: [_said(kind, step, kids: kids)])
-          : 'me_medal_ahead'.tr(args: [_said(kind, step, kids: kids)]),
+          ? 'me_medal_won'.tr(args: [medalSaid(kind, step, kids: kids)])
+          : 'me_medal_ahead'.tr(args: [medalSaid(kind, step, kids: kids)]),
       excludeSemantics: true,
       child: SizedBox(
         width: size,
@@ -292,7 +301,7 @@ class Medal extends StatelessWidget {
               dimension: size,
               child: won
                   ? CustomPaint(
-                      painter: _RosettePainter(
+                      painter: RosettePainter(
                         rim: tone.fill,
                         face: tone.surface,
                       ),
@@ -343,11 +352,21 @@ class Medal extends StatelessWidget {
 }
 
 /// A round face in a scalloped rim, two ribbons under it.
-class _RosettePainter extends CustomPainter {
-  const _RosettePainter({required this.rim, required this.face});
+class RosettePainter extends CustomPainter {
+  const RosettePainter({
+    required this.rim,
+    required this.face,
+    this.rimGrown = 1,
+    this.ribbonsGrown = 1,
+  });
 
   final Color rim;
   final Color face;
+
+  /// How far the scallops stand out of the disc and the ribbons hang, from 0
+  /// to 1: a medal opens as it is won.
+  final double rimGrown;
+  final double ribbonsGrown;
 
   static const _scallops = 14;
 
@@ -356,13 +375,16 @@ class _RosettePainter extends CustomPainter {
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2;
     final paint = Paint()..color = rim;
-    for (final side in const [-1.0, 1.0]) {
+    double hang(double y) =>
+        center.dy + radius * (.5 + (y - .5) * ribbonsGrown);
+    for (final side
+        in ribbonsGrown > 0 ? const [-1.0, 1.0] : const <double>[]) {
       final ribbon = Path()
-        ..moveTo(center.dx + side * radius * .12, center.dy + radius * .6)
-        ..lineTo(center.dx + side * radius * .62, center.dy + radius * .5)
-        ..lineTo(center.dx + side * radius * .74, center.dy + radius * 1.22)
-        ..lineTo(center.dx + side * radius * .48, center.dy + radius * 1.08)
-        ..lineTo(center.dx + side * radius * .28, center.dy + radius * 1.26)
+        ..moveTo(center.dx + side * radius * .12, hang(.6))
+        ..lineTo(center.dx + side * radius * .62, hang(.5))
+        ..lineTo(center.dx + side * radius * .74, hang(1.22))
+        ..lineTo(center.dx + side * radius * .48, hang(1.08))
+        ..lineTo(center.dx + side * radius * .28, hang(1.26))
         ..close();
       canvas.drawPath(ribbon, paint);
     }
@@ -370,7 +392,7 @@ class _RosettePainter extends CustomPainter {
     final bump = radius * .2;
     for (var i = 0; i < _scallops; i++) {
       canvas.drawCircle(
-        center + Offset.fromDirection(i * turn, radius - bump),
+        center + Offset.fromDirection(i * turn, radius - bump * (2 - rimGrown)),
         bump,
         paint,
       );
@@ -381,7 +403,11 @@ class _RosettePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RosettePainter old) => rim != old.rim || face != old.face;
+  bool shouldRepaint(RosettePainter old) =>
+      rim != old.rim ||
+      face != old.face ||
+      rimGrown != old.rimGrown ||
+      ribbonsGrown != old.ribbonsGrown;
 }
 
 /// Every medal, won and ahead, by kind.
@@ -416,7 +442,7 @@ class _MedalsSheet extends StatelessWidget {
             header: true,
             child: Text(_soFar(line, kids: kids), style: texts.bodyStrong),
           ),
-          Text(_nextSaid(line, kids: kids), style: quiet),
+          Text(medalNextSaid(line, kids: kids), style: quiet),
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.lg,

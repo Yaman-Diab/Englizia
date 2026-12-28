@@ -28,6 +28,8 @@ import 'package:englizia/features/account/presentation/password_changed/pages/pa
 import 'package:englizia/features/account/presentation/sign_in/pages/sign_in_page.dart';
 import 'package:englizia/features/account/presentation/sign_up/pages/sign_up_page.dart';
 import 'package:englizia/features/account/presentation/verify_email/widgets/verify_email_sheet.dart';
+import 'package:englizia/features/celebrations/domain/entities/celebration.dart';
+import 'package:englizia/features/celebrations/presentation/celebration/pages/celebration_page.dart';
 import 'package:englizia/features/home/domain/repositories/home_repository.dart';
 import 'package:englizia/features/home/presentation/home/pages/home_page.dart';
 import 'package:englizia/features/launch/presentation/splash/pages/splash_page.dart';
@@ -626,6 +628,60 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       }
 
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(router.canPop(), isFalse);
+    });
+
+    testWidgets('a lesson that made the streak longer celebrates it on the '
+        'way out, then goes on', (tester) async {
+      (sl<LessonRepository>() as FakeLessonRepository).completion = const Ok(
+        LessonResult(
+          goal: DailyGoal(before: 4, now: 12, target: 10),
+          streak: StreakDays(before: 6, now: 7),
+          next: NextStep(kind: NextKind.unit, unitNumber: 4, title: 'Market'),
+        ),
+      );
+      await sl<SettingsStorageService>().setNotificationPromptShown();
+      tester.setViewport(defaultViewport);
+      await boot(tester);
+      await sl<AppSessionController>().signIn(guestTokens);
+      await tester.pumpUntilLocalized();
+      await tester.pump(const Duration(seconds: 1));
+      final router = GoRouter.of(tester.element(find.byType(HomePage)));
+      unawaited(
+        router.push<void>(
+          AppRoutes.lessonComplete,
+          extra: const LessonSummary(
+            lessonId: 'les',
+            lessonVersion: 1,
+            rightFirstTime: 1,
+            counted: 1,
+            pending: 0,
+            seconds: 60,
+            outline: LessonOutline(),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.tap(find.text('lesson_done_next_unit'.tr()));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(
+        tester
+            .widget<CelebrationPage>(find.byType(CelebrationPage))
+            .celebrations
+            .first,
+        isA<StreakGrew>().having((s) => (s.from, s.to), 'days', (6, 7)),
+      );
+
+      await tester.tap(find.text('common_continue'.tr()));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.byType(CelebrationPage), findsNothing);
       expect(find.byType(HomePage), findsOneWidget);
       expect(router.canPop(), isFalse);
     });

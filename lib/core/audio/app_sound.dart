@@ -43,6 +43,21 @@ enum AppSound {
   /// A freeze kept the streak, on the card the next open shows.
   freeze,
 
+  /// A celebration's own screen (ADR 29): each kind is heard as its subject
+  /// gathers itself and leaps, as it lands, and as it is played with.
+  streakRise,
+  streakLit,
+  streakPoke,
+  freezeRise,
+  freezeSet,
+  freezePoke,
+  medalRise,
+  medalWon,
+  medalPoke,
+
+  /// The day's coin dropping into the week, on a celebration.
+  weekCoin,
+
   /// A notification: the banner that drops in while the app is open, and
   /// the phone's own notification.
   notification,

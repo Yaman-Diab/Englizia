@@ -46,6 +46,7 @@ abstract final class AppRoutes {
 
   static const unit = '/units/:unitId';
   static const levelComplete = '/level-complete';
+  static const celebration = '/celebration';
   static const lessonGrammar = '/lessons/:lessonId/grammar';
   static const lessonText = '/lessons/:lessonId/text';
   static const lessonVideo = '/lessons/:lessonId/video';

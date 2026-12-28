@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A screen of its own, with its motion and sounds, when your streak grows by a day (a flame that gathers, leaps and catches, with the week's coin dropping in), when a freeze keeps it (the flame closed in ice) and when you win a new medal (it flips, stamps down and opens). A touch hurries it; then touch the flame, the ice or the medal to play with it.
 - Every unit of the level in a list, from the level's line on home: which are done, where you are and when each opens; pressing one goes to it.
 - A vocabulary lesson's cards: «خمّن أولًا» shows the word alone for a moment before its meaning, the word said slower by its own button or always, «استمع بلا يدين» goes through the cards by itself, the phone's screen kept on, until it is touched, and the counter opens every word to go to its card.
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.

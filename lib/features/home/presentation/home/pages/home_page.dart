@@ -64,6 +64,7 @@ final class HomeActions {
     required this.openMe,
     required this.joinTrack,
     this.openLevelEnd,
+    this.celebrateFreeze,
     this.openDev,
   });
 
@@ -85,6 +86,11 @@ final class HomeActions {
 
   /// «أكملت المستوى» (N-14), over home, for the learner's choice.
   final Future<LevelEndChoice?> Function(LevelEnd end)? openLevelEnd;
+
+  /// A freeze kept the streak: its moment on a screen of its own, once, over
+  /// home; the card stays after it. Without it the card alone tells it.
+  final Future<void> Function(HomeEvent event, HomeSnapshot home)?
+  celebrateFreeze;
 
   /// Mock mode only: the dev page, from a long press on the top bar.
   final VoidCallback? openDev;
@@ -308,8 +314,21 @@ class _HomePageState extends State<HomePage>
         unawaited(_choreo.playOpening(home));
       }
     }
+    _celebrateFreeze(state);
     _budget();
     _checkBack();
+  }
+
+  /// Once home stands still: after the day's opening and a return's moment.
+  void _celebrateFreeze(HomeState state) {
+    final celebrate = widget.actions.celebrateFreeze;
+    final home = state.home;
+    if (celebrate == null || home == null || !_onTop) return;
+    if (state.openingDue || state.moment != null || _levelEnd != null) return;
+    final event = state.freezeToCelebrate;
+    if (event == null) return;
+    unawaited(_cubit.freezeCelebrated(event.id));
+    unawaited(celebrate(event, home));
   }
 
   /// A return's moment, played on the map as it was drawn the day before.
@@ -1208,6 +1227,7 @@ class _HomePageState extends State<HomePage>
         dayHeader: (context, m) => DayHeader(
           state: state,
           notices: notices,
+          freezeSounds: widget.actions.celebrateFreeze == null,
           greetingOpacity: m.greetingOpacity,
           onHeight: _onHead,
           onTopSlot: _onTopSlot,

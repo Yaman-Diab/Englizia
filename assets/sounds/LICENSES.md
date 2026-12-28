@@ -50,3 +50,13 @@ kids' «try again» −5.6 dBFS, to sound as loud as the grown-ups' one).
 | `letter_in_9.wav` | A short, clean ping on E7, a spelling letter's place 9 | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
 | `letter_in_10.wav` | A short, clean ping on G7, a spelling letter's place 10 and on | 0.30 s | `tool/sounds/synth.py` | project's own | temporary |
 | `letter_out.wav` | A soft, dull, low knock | 0.08 s | `tool/sounds/synth.py` | project's own | temporary |
+| `streak_rise.wav` | A celebration: a breath drawn in, a whoosh up and over | 1.08 s | `tool/sounds/synth.py` | project's own | temporary |
+| `streak_lit.wav` | A soft thump, a rush of flame, a warm chord opening, embers | 2.30 s | `tool/sounds/synth.py` | project's own | temporary |
+| `streak_poke.wav` | A puff of fire with a glint | 0.60 s | `tool/sounds/synth.py` | project's own | temporary |
+| `freeze_rise.wav` | Cold wind climbing, frost ticking on glass | 1.08 s | `tool/sounds/synth.py` | project's own | temporary |
+| `freeze_set.wav` | A crack of ice, then a slow chord of glass bells | 2.40 s | `tool/sounds/synth.py` | project's own | temporary |
+| `freeze_poke.wav` | A knock on ice | 0.70 s | `tool/sounds/synth.py` | project's own | temporary |
+| `medal_rise.wav` | Quick bell glints climbing over a light roll | 1.08 s | `tool/sounds/synth.py` | project's own | temporary |
+| `medal_won.wav` | A stamp, then a short marimba fanfare with bells | 2.50 s | `tool/sounds/synth.py` | project's own | temporary |
+| `medal_poke.wav` | Two quick bells, a medal flipped | 0.70 s | `tool/sounds/synth.py` | project's own | temporary |
+| `week_coin.wav` | A coin dropped in its slot | 0.60 s | `tool/sounds/synth.py` | project's own | temporary |

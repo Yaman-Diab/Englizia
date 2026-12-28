@@ -57,6 +57,7 @@ class DayHeader extends StatelessWidget {
     this.overrides = HeaderOverrides.none,
     this.cardGuide = true,
     this.cardGuideKey,
+    this.freezeSounds = true,
     super.key,
   });
 
@@ -70,6 +71,10 @@ class DayHeader extends StatelessWidget {
   /// slot's margins (4 above, 8 below, 16 from the screen's sides); the email
   /// reminder brings its own space below.
   final Widget? topStrip;
+
+  /// The freeze's card is heard as it shows; not when a screen of its own
+  /// has told it.
+  final bool freezeSounds;
   final VoidCallback onCloseEvent;
   final VoidCallback onLevelCheck;
   final VoidCallback onPlacement;
@@ -224,18 +229,21 @@ class DayHeader extends StatelessWidget {
     );
   }
 
+  Widget _freeze(HomeSnapshot home) => NoticeCard.freeze(
+    event: notices.event!,
+    streak: home.streak!,
+    perWeek: home.freezesPerWeek,
+    showGuide: cardGuide,
+    guideKey: cardGuideKey,
+    onClose: onCloseEvent,
+  );
+
   Widget _card(HomeSnapshot home, HomeCardNotice slot) => switch (slot) {
-    HomeCardNotice.freeze => SoundOnShow(
+    HomeCardNotice.freeze when freezeSounds => SoundOnShow(
       sound: AppSound.freeze,
-      child: NoticeCard.freeze(
-        event: notices.event!,
-        streak: home.streak!,
-        perWeek: home.freezesPerWeek,
-        showGuide: cardGuide,
-        guideKey: cardGuideKey,
-        onClose: onCloseEvent,
-      ),
+      child: _freeze(home),
     ),
+    HomeCardNotice.freeze => _freeze(home),
     HomeCardNotice.broke => NoticeCard.broke(
       event: notices.event!,
       showGuide: cardGuide,

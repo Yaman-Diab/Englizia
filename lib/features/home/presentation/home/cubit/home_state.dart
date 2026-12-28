@@ -114,6 +114,19 @@ final class HomeState extends Equatable {
     return home != null && HomeRules.atRisk(home, now);
   }
 
+  /// The freeze the header tells of, until its own screen has shown.
+  HomeEvent? get freezeToCelebrate =>
+      switch (notices(emailReminder: false).event) {
+        final event?
+            when event.kind == HomeEventKind.freezeUsed &&
+                !seenEvents.contains(celebratedKey(event.id)) =>
+          event,
+        _ => null,
+      };
+
+  /// Kept beside the ids of the cards closed: the card outlives the screen.
+  static String celebratedKey(String eventId) => 'celebrated:$eventId';
+
   /// [emailReminder] is the account's: a member's unconfirmed email, not
   /// hidden for now.
   HomeNotices notices({required bool emailReminder}) {

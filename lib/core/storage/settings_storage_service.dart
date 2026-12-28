@@ -49,6 +49,7 @@ final class SettingsStorageService {
   static const _updateReminderDayKey = 'app.update_reminder_day';
   static const _homeOpeningDayKey = 'account.home_opening_day';
   static const _homeSeenEventsKey = 'account.home_seen_events';
+  static const _medalsToldKey = 'account.medals_told';
   static const _pushTokenSentKey = 'account.push_token_sent';
   static const _meDotKey = 'account.me_dot';
   static const _goalBannerOffKey = 'account.goal_banner_off_day';
@@ -413,6 +414,29 @@ final class SettingsStorageService {
     await _prefs.setString(_homeSeenEventsKey, jsonEncode(ids));
   }
 
+  /// The highest medal of each kind already celebrated, by the kind's key;
+  /// null when none has been looked for yet.
+  Map<String, int>? get medalsTold {
+    final saved = _prefs.getString(_medalsToldKey);
+    if (saved == null) return null;
+    try {
+      final told = jsonDecode(saved);
+      return told is Map
+          ? {
+              for (final MapEntry(:key, :value) in told.entries)
+                if (value is int) '$key': value,
+            }
+          : null;
+    } on FormatException catch (error, stackTrace) {
+      AppLogger.error(error, stackTrace, 'Told medals unreadable');
+      return null;
+    }
+  }
+
+  Future<void> setMedalsTold(Map<String, int> told) async {
+    await _prefs.setString(_medalsToldKey, jsonEncode(told));
+  }
+
   /// Forgets what belongs to the account in use, when another may follow.
   /// Never fails its caller: starting or ending a session must go on.
   Future<void> clearAccountData() async {
@@ -440,6 +464,7 @@ final class SettingsStorageService {
       await _prefs.remove(_homeKey);
       await _prefs.remove(_homeOpeningDayKey);
       await _prefs.remove(_homeSeenEventsKey);
+      await _prefs.remove(_medalsToldKey);
       await _prefs.remove(_pushTokenSentKey);
       await _prefs.remove(_meDotKey);
       await _prefs.remove(_goalBannerOffKey);

@@ -28,6 +28,9 @@ final class RecordedActions {
   final levelEnds = <LevelEnd>[];
   LevelEndChoice? levelEndChoice;
 
+  /// The freezes told on a screen of their own; null for a home without one.
+  List<String>? freezes;
+
   HomeActions get actions => HomeActions(
     openLesson: (UnitLesson lesson, {required bool kids}) =>
         lessons.add(lesson.id),
@@ -40,6 +43,9 @@ final class RecordedActions {
       levelEnds.add(end);
       return levelEndChoice;
     },
+    celebrateFreeze: freezes == null
+        ? null
+        : (event, home) async => freezes!.add(event.id),
   );
 }
 

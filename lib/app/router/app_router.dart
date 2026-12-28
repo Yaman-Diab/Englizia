@@ -62,6 +62,9 @@ import 'package:englizia/features/account/presentation/verify_email/cubit/verify
 import 'package:englizia/features/account/presentation/verify_email/pages/email_link_page.dart';
 import 'package:englizia/features/account/presentation/verify_email/widgets/verify_email_host.dart';
 import 'package:englizia/features/account/presentation/verify_email/widgets/verify_email_sheet.dart';
+import 'package:englizia/features/celebrations/domain/entities/celebration.dart';
+import 'package:englizia/features/celebrations/domain/services/celebrations.dart';
+import 'package:englizia/features/celebrations/presentation/celebration/pages/celebration_page.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 import 'package:englizia/features/downloads/presentation/downloads/cubit/downloads_cubit.dart';
 import 'package:englizia/features/downloads/presentation/downloads/pages/downloads_page.dart';
@@ -1009,29 +1012,42 @@ GoRouter createAppRouter(
                 ..start(),
           // The reminders' prompt comes first, the first time (design
           // "Notifications" 06).
-          child: LessonCompletePage(
-            onNext: (next) => _afterLessonEnd(
-              context,
+          child: BlocListener<LessonCompleteCubit, LessonCompleteState>(
+            listenWhen: (before, now) =>
+                before.result == null && now.result != null,
+            listener: (_, state) => sl<Celebrations>().lessonEnded(
               kids: false,
-              then: () => switch (next.lessonId) {
-                final lessonId? => context.pushReplacement(
-                  lessonPath(
-                    id: lessonId,
-                    kind: next.lessonKind,
-                    scenarioId: next.scenarioId,
-                  ),
-                ),
-                // Home celebrates the unit done and goes on to the next.
-                null => context.go(AppRoutes.home),
+              streak: switch (state.result) {
+                LessonResult(goal: DailyGoal(justMet: true), :final streak?)
+                    when streak.now > streak.before =>
+                  (from: streak.before, to: streak.now),
+                _ => null,
               },
             ),
-            // Back to the unit it was opened from.
-            onBack: () => _afterLessonEnd(
-              context,
-              kids: false,
-              then: () => _back(context),
+            child: LessonCompletePage(
+              onNext: (next) => _afterLessonEnd(
+                context,
+                kids: false,
+                then: () => switch (next.lessonId) {
+                  final lessonId? => context.pushReplacement(
+                    lessonPath(
+                      id: lessonId,
+                      kind: next.lessonKind,
+                      scenarioId: next.scenarioId,
+                    ),
+                  ),
+                  // Home celebrates the unit done and goes on to the next.
+                  null => context.go(AppRoutes.home),
+                },
+              ),
+              // Back to the unit it was opened from.
+              onBack: () => _afterLessonEnd(
+                context,
+                kids: false,
+                then: () => _back(context),
+              ),
+              onWords: () => context.push(AppRoutes.savedWords),
             ),
-            onWords: () => context.push(AppRoutes.savedWords),
           ),
         ),
       ),
@@ -1449,6 +1465,19 @@ GoRouter createAppRouter(
           ),
         ),
       ),
+      // After a lesson, or over home for a freeze.
+      GoRoute(
+        path: AppRoutes.celebration,
+        // Only a moment that has just come has anything to show.
+        redirect: (_, state) => switch (state.extra) {
+          final List<Celebration> moments when moments.isNotEmpty => null,
+          _ => AppRoutes.home,
+        },
+        builder: (context, state) => CelebrationPage(
+          celebrations: state.extra! as List<Celebration>,
+          onDone: () => context.pop(),
+        ),
+      ),
       // Opened by home over itself, with the level it found finished.
       GoRoute(
         path: AppRoutes.levelComplete,
@@ -1579,13 +1608,31 @@ Future<void> _afterLessonEnd(
   required bool kids,
   required void Function() then,
 }) async {
-  final storage = sl<SettingsStorageService>();
-  if (!storage.notificationPromptShown) {
-    await context.push<void>(AppRoutes.notificationPrompt, extra: kids);
+  // A second tap while the first waits would leave twice.
+  if (_leavingLesson) return;
+  _leavingLesson = true;
+  try {
+    // A child's lesson doesn't wait for the server's word of it, so it is asked
+    // on the way out; a child has no streak to tell of.
+    if (kids) sl<Celebrations>().lessonEnded(kids: true);
+    final moments = await sl<Celebrations>().take();
     if (!context.mounted) return;
+    if (moments.isNotEmpty) {
+      await context.push<void>(AppRoutes.celebration, extra: moments);
+      if (!context.mounted) return;
+    }
+    final storage = sl<SettingsStorageService>();
+    if (!storage.notificationPromptShown) {
+      await context.push<void>(AppRoutes.notificationPrompt, extra: kids);
+      if (!context.mounted) return;
+    }
+  } finally {
+    _leavingLesson = false;
   }
   then();
 }
+
+bool _leavingLesson = false;
 
 /// A new account goes on to "preparing", or on the child path to the kids'
 /// welcome that replaces it (S §4.5); either starts its session. `go`
@@ -1886,6 +1933,17 @@ Widget _homeTab(
               openLevelEnd: (end) => context.push<LevelEndChoice>(
                 AppRoutes.levelComplete,
                 extra: end,
+              ),
+              celebrateFreeze: (event, home) => context.push<void>(
+                AppRoutes.celebration,
+                extra: <Celebration>[
+                  StreakFrozen(
+                    days: event.streak,
+                    left: event.freezesLeft ?? home.streak?.freezes ?? 0,
+                    max: home.streak?.maxFreezes ?? 0,
+                    week: home.week,
+                  ),
+                ],
               ),
               joinTrack: (track) => _joinTrack(context, track),
               openDev: AppConfig.isMock

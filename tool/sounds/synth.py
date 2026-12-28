@@ -426,11 +426,117 @@ def bulbul():
                 (0.13, chirp(2900, 4500, 0.085, 0.9))], 0.03)
 
 
+# ---- The celebrations -----------------------------------------------------
+# A rise lasts from the subject gathering itself to its landing (1.08 s,
+# `Beat` in celebration_timeline.dart), and its landing starts the next file.
+
+def streak_rise():
+    # Breath drawn in, a whoosh up that turns over at the top, and a fall.
+    air = [(0.0, noise_burst(0.40, 160, 900, 0.30, [(0, 0), (0.34, 1), (0.40, 0)])),
+           (0.36, noise_burst(0.62, 500, 3200, 0.34,
+                              [(0, 0), (0.08, 1), (0.30, 0.45), (0.50, 0.7), (0.62, 0)]))]
+    parts = air + [(0.02, glide(hz("C3"), hz("G3"), 0.36, vel=0.35)),
+                   (0.38, glide(hz("C4"), hz("C5"), 0.30, shape=0.5, vel=0.34)),
+                   (0.80, glide(hz("C5"), hz("E4"), 0.26, shape=1.6, vel=0.26))]
+    return reverb(mix(parts, 0.05), 0.10)
+
+
+def streak_lit():
+    # The fire takes: a deep soft thump, a rush of flame, a warm chord
+    # opening upwards, and embers crackling out.
+    parts = [(0.0, glide(120, 52, 0.34, shape=0.4, harmonics=(1.0, 0.25), vel=0.75, release=0.12)),
+             (0.0, noise_burst(1.1, 220, 2400, 0.34,
+                               [(0, 1), (0.10, 0.35), (0.34, 0.75), (0.60, 0.30), (1.1, 0)]))]
+    for i, (n, v) in enumerate([("C4", .75), ("G4", .7), ("C5", .85), ("E5", .7), ("G5", .6)]):
+        parts.append((0.06 + 0.055 * i, marimba(n, 1.7, v, 0.65)))
+    parts += [(0.46, celesta("C6", 1.6, 0.42)), (0.60, celesta("E6", 1.5, 0.36)),
+              (0.74, celesta("G6", 1.4, 0.30)),
+              (0.30, shimmer(1.4, 900, 2400, rise=0.5, attack_s=0.3, decay_s=0.45, vel=0.10))]
+    for _ in range(9):
+        parts.append((RNG.uniform(0.25, 1.35), woodblock(RNG.uniform(1500, 3400), RNG.uniform(0.05, 0.13))))
+    return reverb(mix(parts, 0.5), 0.16)
+
+
+def streak_poke():
+    # A little puff of fire with a glint.
+    return reverb(mix([(0.0, noise_burst(0.32, 260, 2200, 0.6, [(0, 0), (0.05, 1), (0.32, 0)])),
+                       (0.03, marimba("G5", 0.5, 0.55, 0.6)),
+                       (0.10, celesta("C6", 0.6, 0.35))], 0.1), 0.10)
+
+
+def freeze_rise():
+    # Cold wind drawing in and climbing, with frost ticking on glass.
+    parts = [(0.0, noise_burst(1.02, 1800, 6500, 0.20,
+                               [(0, 0), (0.34, 0.8), (0.46, 0.35), (0.70, 1), (1.02, 0)])),
+             (0.0, shimmer(1.0, 1400, 3200, rise=0.8, attack_s=0.5, decay_s=0.3, vel=0.22))]
+    for i, n in enumerate(["E6", "B6", "A6", "E7", "D7", "A7"]):
+        parts.append((0.08 + 0.15 * i, glass(n, 0.5, 0.16 + 0.03 * i)))
+    return reverb(mix(parts, 0.05), 0.14)
+
+
+def freeze_set():
+    # Ice closing: a crisp crack, a low hush, then a slow chord of glass.
+    parts = [(0.0, noise_burst(0.07, 2500, 12000, 0.55, [(0, 1), (0.015, 0.45), (0.07, 0)])),
+             (0.0, glide(210, 95, 0.26, shape=0.4, vel=0.5, release=0.1))]
+    for at in (0.30, 0.37, 0.42, 0.52, 0.57, 0.66):
+        parts.append((at, noise_burst(0.03, 3500, 12000, RNG.uniform(0.10, 0.22), [(0, 1), (0.03, 0)])))
+    for i, (n, v) in enumerate([("A4", .5), ("E5", .5), ("A5", .55), ("C6", .5), ("E6", .45), ("A6", .36), ("C7", .26)]):
+        parts.append((0.10 + 0.085 * i, glass(n, 2.0, v)))
+    parts.append((0.35, shimmer(1.6, 5200, 9500, rise=-0.1, attack_s=0.25, decay_s=0.6, vel=0.07)))
+    return reverb(mix(parts, 0.5), 0.20)
+
+
+def freeze_poke():
+    # A knock on ice.
+    return reverb(mix([(0.0, noise_burst(0.03, 3000, 11000, 0.35, [(0, 1), (0.03, 0)])),
+                       (0.0, glass("E6", 0.7, 0.75)), (0.07, glass("B6", 0.6, 0.45))], 0.1), 0.14)
+
+
+def medal_rise():
+    # A coin tossed: quick turning glints climbing, as a drum roll would.
+    parts = []
+    for i, n in enumerate(["G5", "A5", "C6", "D6", "E6", "G6", "A6", "C7", "D7", "C7", "A6"]):
+        parts.append((0.10 + 0.082 * i, celesta(n, 0.35, 0.28 + 0.03 * i)))
+        parts.append((0.10 + 0.082 * i, woodblock(900 + 90 * i, 0.16)))
+    parts.append((0.0, noise_burst(1.0, 700, 3600, 0.12, [(0, 0), (0.55, 1), (0.95, 0.4), (1.0, 0)])))
+    return reverb(mix(parts, 0.05), 0.12)
+
+
+def medal_won():
+    # The stamp, then a fanfare: short-short-long up to a full chord, bells.
+    parts = [(0.0, glide(150, 62, 0.24, shape=0.4, harmonics=(1.0, 0.3), vel=0.85, release=0.08)),
+             (0.0, woodblock(520, 0.7)),
+             (0.0, celesta("C6", 1.2, 0.35))]
+    for at, n in ((0.14, "G4"), (0.24, "C5"), (0.34, "E5")):
+        parts.append((at, marimba(n, 0.9, 0.8, 0.85)))
+    for n, v in (("C5", .7), ("G5", .9), ("C6", 1.0), ("E6", .75)):
+        parts.append((0.48, marimba(n, 2.0, v, 0.85)))
+    for i, n in enumerate(["C7", "E7", "G7", "C8"]):
+        parts.append((0.54 + 0.09 * i, celesta(n, 1.7, 0.30 - 0.04 * i)))
+    parts.append((0.50, shimmer(1.7, 4500, 9000, 0.0, attack_s=0.08, decay_s=0.55, vel=0.07)))
+    return reverb(mix(parts, 0.5), 0.18)
+
+
+def medal_poke():
+    # The medal flipped once.
+    return reverb(mix([(0.0, celesta("G6", 0.7, 0.7)), (0.09, celesta("C7", 0.7, 0.6)),
+                       (0.0, woodblock(1300, 0.25))], 0.1), 0.12)
+
+
+def week_coin():
+    # A coin dropped in its slot.
+    return reverb(mix([(0.0, woodblock(780, 0.7)), (0.012, celesta("E6", 0.6, 0.6)),
+                       (0.075, celesta("A6", 0.7, 0.7))], 0.1), 0.10)
+
+
 # The longest each may last (the brief's durations).
 MAX = {
     "correct.wav": 0.48, "incorrect.wav": 0.32, "island_unlock.wav": 1.45,
     "daily_goal.wav": 1.1, "freeze.wav": 1.05, "notification.wav": 1.4,
     "lesson_complete.wav": 1.9, "achievement.wav": 2.8,
+    "streak_rise.wav": 1.08, "freeze_rise.wav": 1.08, "medal_rise.wav": 1.08,
+    "streak_lit.wav": 2.3, "freeze_set.wav": 2.4, "medal_won.wav": 2.5,
+    "streak_poke.wav": 0.6, "freeze_poke.wav": 0.7, "medal_poke.wav": 0.7, "week_coin.wav": 0.6,
     "kids/correct.wav": 0.6, "kids/star.wav": 0.7, "kids/lesson_complete.wav": 1.9,
 }
 
@@ -463,6 +569,16 @@ SOUNDS = {
     **{f"letter_in_{i + 1}.wav": (letter_in(note), f"A short, clean ping on {note}")
        for i, note in enumerate(LETTER_STEPS)},
     "letter_out.wav": (letter_out, "A soft, dull, low knock"),
+    "streak_rise.wav": (streak_rise, "A breath drawn in, a whoosh up and over"),
+    "streak_lit.wav": (streak_lit, "A soft thump, a rush of flame, a warm chord opening, embers"),
+    "streak_poke.wav": (streak_poke, "A puff of fire with a glint"),
+    "freeze_rise.wav": (freeze_rise, "Cold wind climbing, frost ticking on glass"),
+    "freeze_set.wav": (freeze_set, "A crack of ice, then a slow chord of glass bells"),
+    "freeze_poke.wav": (freeze_poke, "A knock on ice"),
+    "medal_rise.wav": (medal_rise, "Quick bell glints climbing over a light roll"),
+    "medal_won.wav": (medal_won, "A stamp, then a short marimba fanfare with bells"),
+    "medal_poke.wav": (medal_poke, "Two quick bells, a medal flipped"),
+    "week_coin.wav": (week_coin, "A coin dropped in its slot"),
 }
 
 if __name__ == "__main__":
