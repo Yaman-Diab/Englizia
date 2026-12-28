@@ -1601,7 +1601,8 @@ GoRouter createAppRouter(
 /// The last sign-in method kept for an email sign-in, which no badge marks.
 const _byEmail = 'email';
 
-/// The way on from a lesson's end: the reminders' prompt first, once ever
+/// The way on from a lesson's end: what it has to celebrate, then the
+/// reminders' prompt, once ever
 /// (design "Notifications" 06), then [then].
 Future<void> _afterLessonEnd(
   BuildContext context, {
