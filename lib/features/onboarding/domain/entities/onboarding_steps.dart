@@ -12,6 +12,7 @@ import 'package:equatable/equatable.dart';
 enum OnboardingStep {
   language,
   audience,
+  track,
   childProfile,
   grade,
   reason,
@@ -49,15 +50,37 @@ final class OnboardingPath extends Equatable {
     this.placementTest = false,
     this.reminder,
     this.joining = false,
+    this.asksTrack = false,
   });
 
-  OnboardingPath.forTrack(LearningTrack track)
+  /// [asksTrack] when the learner chose [track] among several suggested
+  /// for the same audience.
+  OnboardingPath.forTrack(LearningTrack track, {bool asksTrack = false})
     : this(
         audience: track.audience,
         trackId: track.id,
         trackTitle: track.title,
         entryMethod: track.entryMethod,
+        asksTrack: asksTrack,
       );
+
+  /// Several published tracks are suggested for [audience]: the learner
+  /// chooses one on the next step (FR-A2-03), which sets the track.
+  const OnboardingPath.choosingTrack(TrackAudience this.audience)
+    : trackId = null,
+      trackTitle = null,
+      entryMethod = null,
+      childName = null,
+      childAge = null,
+      grade = null,
+      reasons = const [],
+      dailyGoalMinutes = null,
+      challengeDays = null,
+      startLevel = null,
+      placementTest = false,
+      reminder = null,
+      joining = false,
+      asksTrack = true;
 
   /// Another [track] for an account that has its plan (S §19.1): only the
   /// track's own questions. A kids' one is a child's whomever it is
@@ -110,6 +133,9 @@ final class OnboardingPath extends Equatable {
   /// An account with its plan is joining one more track.
   final bool joining;
 
+  /// The audience has several tracks, so the learner chooses one (FR-A2-03).
+  final bool asksTrack;
+
   /// This path with the given answers set; the others stay.
   OnboardingPath copyWith({
     String? childName,
@@ -136,6 +162,7 @@ final class OnboardingPath extends Equatable {
     placementTest: placementTest ?? this.placementTest,
     reminder: reminder ?? this.reminder,
     joining: joining,
+    asksTrack: asksTrack,
   );
 
   @override
@@ -154,12 +181,14 @@ final class OnboardingPath extends Equatable {
     placementTest,
     reminder,
     joining,
+    asksTrack,
   ];
 }
 
 /// The steps of [path], in order.
 List<OnboardingStep> onboardingStepsFor(OnboardingPath path) => [
   if (!path.joining) ...[OnboardingStep.language, OnboardingStep.audience],
+  if (path.asksTrack) OnboardingStep.track,
   if (path.audience == TrackAudience.child) OnboardingStep.childProfile,
   if (path.entryMethod == TrackEntryMethod.gradeSelection) OnboardingStep.grade,
   if (!path.joining && path.audience != TrackAudience.child) ...[

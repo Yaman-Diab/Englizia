@@ -11,11 +11,17 @@ import 'package:englizia/features/onboarding/presentation/preparing/cubit/prepar
 import 'package:englizia/features/onboarding/presentation/reason/cubit/reason_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/reminder/cubit/reminder_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/save_progress/cubit/save_progress_cubit.dart';
+import 'package:englizia/features/onboarding/presentation/track_choice/cubit/track_choice_cubit.dart';
+import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:get_it/get_it.dart';
 
 void registerOnboardingDependencies(GetIt sl) {
   sl
     ..registerFactory(() => AudienceCubit(sl()))
+    ..registerFactoryParam<TrackChoiceCubit, TrackAudience, String?>(
+      (audience, chosen) =>
+          TrackChoiceCubit(sl(), audience: audience, chosen: chosen),
+    )
     ..registerFactoryParam<GradeCubit, String?, void>(
       (trackId, _) => GradeCubit(sl(), trackId: trackId),
     )

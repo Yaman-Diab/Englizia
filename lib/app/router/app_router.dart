@@ -162,6 +162,8 @@ import 'package:englizia/features/onboarding/presentation/reminder/cubit/reminde
 import 'package:englizia/features/onboarding/presentation/reminder/pages/reminder_page.dart';
 import 'package:englizia/features/onboarding/presentation/save_progress/cubit/save_progress_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/save_progress/pages/save_progress_page.dart';
+import 'package:englizia/features/onboarding/presentation/track_choice/cubit/track_choice_cubit.dart';
+import 'package:englizia/features/onboarding/presentation/track_choice/pages/track_choice_page.dart';
 import 'package:englizia/features/onboarding/presentation/welcome/pages/welcome_page.dart';
 import 'package:englizia/features/placement/presentation/intro/cubit/placement_intro_cubit.dart';
 import 'package:englizia/features/placement/presentation/intro/pages/placement_intro_page.dart';
@@ -311,6 +313,30 @@ GoRouter createAppRouter(
                 context.canPop() ? context.pop() : unawaited(_leaveAccount()),
           ),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.onboardingTrack,
+        builder: (context, state) {
+          final path = _pathOf(state);
+          final audience = path.audience;
+          if (audience == null) {
+            return PendingPage(title: 'onboarding_track_question'.tr());
+          }
+          return BlocProvider(
+            create: (_) =>
+                sl<TrackChoiceCubit>(param1: audience, param2: path.trackId)
+                  ..load(),
+            child: TrackChoicePage(
+              path: path,
+              onContinue: (track) => _pushNextStep(
+                context,
+                OnboardingStep.track,
+                OnboardingPath.forTrack(track, asksTrack: true),
+              ),
+              onBack: () => context.pop(),
+            ),
+          );
+        },
       ),
       // Placeholders until the next onboarding steps and sign-in exist.
       GoRoute(path: AppRoutes.onboardingChildProfile, builder: _childStep),
@@ -1741,8 +1767,9 @@ Widget _gradeStep(BuildContext context, GoRouterState state) {
   final path = _pathOf(state);
   return BlocProvider(
     create: (_) => sl<GradeCubit>(
-      // Onboarding finds the school's track itself.
-      param1: path.joining ? path.trackId : null,
+      // Onboarding finds the school's track itself, unless the learner chose
+      // one of several.
+      param1: path.joining || path.asksTrack ? path.trackId : null,
     )..load(),
     child: GradePage(
       path: path,
@@ -1843,6 +1870,7 @@ OnboardingPath _pathOf(GoRouterState state) => switch (state.extra) {
 String _onboardingRoute(OnboardingStep step) => switch (step) {
   OnboardingStep.language => AppRoutes.onboardingLanguage,
   OnboardingStep.audience => AppRoutes.onboardingAudience,
+  OnboardingStep.track => AppRoutes.onboardingTrack,
   OnboardingStep.childProfile => AppRoutes.onboardingChildProfile,
   OnboardingStep.grade => AppRoutes.onboardingGrade,
   OnboardingStep.reason => AppRoutes.onboardingReason,

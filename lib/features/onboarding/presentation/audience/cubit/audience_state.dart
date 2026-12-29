@@ -24,15 +24,21 @@ final class AudienceState extends Equatable {
   /// Audiences with at least one published track; the others are «قريبًا».
   Set<TrackAudience> get available => {for (final t in tracks) ?t.audience};
 
-  /// Where the choice leads: the first track (by display order) suggested
-  /// for the chosen audience, with its entry method.
+  /// Where the choice leads: the one track suggested for the chosen
+  /// audience, with its entry method; with several, the step that chooses
+  /// one of them (FR-A2-03).
   OnboardingPath? get path {
     final audience = selected;
     if (audience == null) return null;
-    for (final track in tracks) {
-      if (track.audience == audience) return OnboardingPath.forTrack(track);
-    }
-    return null;
+    final suggested = [
+      for (final track in tracks)
+        if (track.audience == audience) track,
+    ];
+    return switch (suggested) {
+      [] => null,
+      [final track] => OnboardingPath.forTrack(track),
+      _ => OnboardingPath.choosingTrack(audience),
+    };
   }
 
   bool get canContinue => status == LoadStatus.ready && path != null;
