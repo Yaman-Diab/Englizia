@@ -631,6 +631,10 @@ final class AccountRepositoryImpl implements AccountRepository {
     if (tokens != null) await _remote.logOut(tokens.refreshToken);
   });
 
+  @override
+  Future<Result<void>> endSession(String refreshToken) =>
+      guard(() => _remote.logOut(refreshToken));
+
   /// So the next Google sign-in asks which account. Signing out never
   /// depends on it.
   Future<void> _forgetGoogleAccount() async {

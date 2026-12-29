@@ -1105,6 +1105,72 @@ void main() {
     expect(find.byType(PreparingPage), findsNothing);
   });
 
+  group('a guest signing in to an account that exists', () {
+    const account = AuthTokens(
+      accessToken: 'm2',
+      refreshToken: 'r2',
+      userId: 'u2',
+    );
+
+    Future<FakeAccountRepository> signInAsGuest(WidgetTester tester) async {
+      final accounts = FakeAccountRepository(
+        signInResults: const [Ok(account)],
+      );
+      sl
+        ..unregister<AccountRepository>()
+        ..registerLazySingleton<AccountRepository>(() => accounts);
+      await tester.pumpWidget(
+        localizedTestRoot(locale: AppLocales.arabic, child: const App()),
+      );
+      await tester.pumpUntilLocalized();
+      await tester.openApp();
+      await sl<AppSessionController>().signIn(guestTokens);
+      await tester.pumpUntilLocalized();
+      await tester.pump(const Duration(seconds: 1));
+      unawaited(
+        GoRouter.of(
+          tester.element(find.byType(HomePage)),
+        ).push<void>(AppRoutes.signIn),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'user@example.com');
+      await tester.enterText(fields.at(1), 'password1');
+      await tester.pump();
+      await tester.tap(find.text('sign_in_submit'.tr()));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('guest_leaves_title'.tr()), findsOneWidget);
+      return accounts;
+    }
+
+    testWidgets('is asked first; staying keeps the guest and ends the other', (
+      tester,
+    ) async {
+      final accounts = await signInAsGuest(tester);
+      await tester.tap(find.text('guest_leaves_stay'.tr()));
+      await tester.settleFrames();
+
+      expect(sl<AppSessionController>().status, SessionStatus.guest);
+      expect(accounts.endedSessions, ['r2']);
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    testWidgets('entering ends the guest\'s session on the server', (
+      tester,
+    ) async {
+      final accounts = await signInAsGuest(tester);
+      await tester.tap(find.text('guest_leaves_go'.tr()));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(sl<AppSessionController>().status, SessionStatus.member);
+      expect(accounts.endedSessions, [guestTokens.refreshToken]);
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+  });
+
   testWidgets('signing in from welcome goes home as a member', (tester) async {
     final accounts = FakeAccountRepository();
     sl

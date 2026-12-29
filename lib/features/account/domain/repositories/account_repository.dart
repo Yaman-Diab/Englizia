@@ -161,4 +161,9 @@ abstract interface class AccountRepository {
   /// Ends this phone's session on the server. Signing out never waits on
   /// it: a failure only means the server forgets the session later.
   Future<Result<void>> logOut();
+
+  /// Ends the session of [refreshToken] on the server, which may be another
+  /// account's than the one in use: the guest a sign-in leaves, which the
+  /// server then deletes at once, or an account signed in to and declined.
+  Future<Result<void>> endSession(String refreshToken);
 }

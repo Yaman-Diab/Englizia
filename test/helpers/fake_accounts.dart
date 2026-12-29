@@ -362,6 +362,15 @@ class FakeAccountRepository implements AccountRepository {
   }
 
   @override
+  Future<Result<void>> endSession(String refreshToken) async {
+    endedSessions.add(refreshToken);
+    return const Ok(null);
+  }
+
+  /// The sessions [endSession] ended, by their refresh token.
+  final endedSessions = <String>[];
+
+  @override
   Future<Result<void>> logOut() async {
     logOuts++;
     await gate?.future;

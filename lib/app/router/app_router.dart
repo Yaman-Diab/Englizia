@@ -18,6 +18,8 @@ import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/config/app_info.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/mascot/mascot_expression.dart';
+import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/di/service_locator.dart';
 import 'package:englizia/core/links/external_link.dart';
@@ -29,6 +31,7 @@ import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
+import 'package:englizia/core/storage/token_storage.dart';
 import 'package:englizia/features/account/domain/entities/password_link.dart';
 import 'package:englizia/features/account/domain/entities/social_provider.dart';
 import 'package:englizia/features/account/domain/entities/social_session.dart';
@@ -406,7 +409,7 @@ GoRouter createAppRouter(
                 }
                 // The Google account had an account already: it carries on
                 // with its own plan, not these answers.
-                await session.signIn(google.tokens);
+                if (!await _enterAccount(context, google.tokens)) return;
                 if (context.mounted) context.go(AppRoutes.home);
               },
               onBack: () => context.pop(),
@@ -608,9 +611,12 @@ GoRouter createAppRouter(
                 // The badge marks Google or Apple; an email sign-in clears it.
                 await settings.setLastSignInMethod(provider?.name ?? _byEmail);
                 // A guest's own account upgraded keeps what the phone holds.
-                await (keptGuest
-                    ? session.upgrade(account)
-                    : session.signIn(account));
+                if (keptGuest) {
+                  await session.upgrade(account);
+                } else if (!context.mounted ||
+                    !await _enterAccount(context, account)) {
+                  return;
+                }
                 // Pushed over home for a guest, which the guard leaves.
                 if (context.mounted) context.go(AppRoutes.home);
               },
@@ -688,7 +694,7 @@ GoRouter createAppRouter(
             // A new trial account has joined no track: home sends it through
             // onboarding's steps, then the placement test (ADR 23).
             onSignedIn: (account) async {
-              await session.signIn(account);
+              if (!await _enterAccount(context, account)) return;
               if (context.mounted) context.go(AppRoutes.home);
             },
             // An ended trial lands here with nothing under it.
@@ -769,7 +775,7 @@ GoRouter createAppRouter(
                   context.push(AppRoutes.forgotPassword, extra: link),
               onSaved: (account) async {
                 if (account != null) {
-                  await session.signIn(account);
+                  if (!await _enterAccount(context, account)) return;
                 } else if (session.status == SessionStatus.member) {
                   // The server closed this phone's session with the others;
                   // a guest's is another account, and stays.
@@ -1651,6 +1657,43 @@ void _accountCreated(
   extra: PreparingArgs(path: path, session: session, name: name),
 );
 
+/// Starts the session of [account], another account than the one in use.
+/// A guest is asked first, as its progress never moves to an account that
+/// exists (no merge, docs/api/auth.md; FR-A3-03): staying ends the account's
+/// new session and goes home as the guest, and entering ends the guest's,
+/// which the server then deletes at once rather than after its 90 days.
+/// False when the guest stayed.
+Future<bool> _enterAccount(BuildContext context, AuthTokens account) async {
+  final session = sl<AppSessionController>();
+  final same = account.userId != null && account.userId == session.userId;
+  if (session.status != SessionStatus.guest || same) {
+    await session.signIn(account);
+    return true;
+  }
+  final guest = await sl<TokenStorage>().read();
+  if (!context.mounted) return false;
+  final choice = await showActionSheet(
+    context,
+    title: 'guest_leaves_title'.tr(),
+    body: 'guest_leaves_body'.tr(),
+    primaryLabel: 'guest_leaves_stay'.tr(),
+    secondaryLabel: 'guest_leaves_go'.tr(),
+    guide: MascotExpression.hopeful,
+    primaryStays: true,
+    destructiveSecondary: true,
+  );
+  final accounts = sl<AccountRepository>();
+  if (choice != SheetAction.secondary) {
+    unawaited(accounts.endSession(account.refreshToken));
+    if (context.mounted) context.go(AppRoutes.home);
+    return false;
+  }
+  // The guest's work is sent while its token still works, then it goes.
+  await session.signIn(account);
+  if (guest != null) unawaited(accounts.endSession(guest.refreshToken));
+  return true;
+}
+
 /// Signed in by a code or Telegram's bot (N-33), [way] remembered for the
 /// badge. As for Google: a new account, or one with no plan, took the
 /// onboarding [path] and goes on to "preparing"; a guest's own account,
@@ -1669,8 +1712,8 @@ Future<void> _signedInWithoutPassword(
     await session.upgrade(account.tokens);
   } else if (path != null && (account.isNewAccount || account.tookAnswers)) {
     return _accountCreated(context, path, account.tokens, name: name);
-  } else {
-    await session.signIn(account.tokens);
+  } else if (!await _enterAccount(context, account.tokens)) {
+    return;
   }
   // Pushed over home for a guest, which the guard leaves.
   if (context.mounted) context.go(AppRoutes.home);
