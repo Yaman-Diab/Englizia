@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
@@ -13,6 +15,7 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
+import 'package:englizia/features/me/presentation/child/widgets/child_sheet.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_medals.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sections.dart';
@@ -568,6 +571,13 @@ class _ParentPanel extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+              divider,
+              MeMenuRow(
+                icon: Icons.face_outlined,
+                label: 'me_child_title'.tr(),
+                tone: null,
+                onPressed: () => unawaited(showChildSheet(context)),
               ),
               divider,
               MeMenuRow(

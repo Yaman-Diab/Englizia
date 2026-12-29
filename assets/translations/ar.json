@@ -1724,6 +1724,8 @@
   "me_parent": "لوليّ الأمر",
   "me_parent_only": "لوليّ الأمر فقط",
   "me_gate_question": "اكتب الرقم: {}",
+  "me_child_title": "اسم الطفل وعمره",
+  "me_child_body": "صحّح الاسم أو العمر متى شئت. المستوى والتقدّم والنجوم تبقى كما هي.",
   "me_lock": "اقفل",
   "me_number_words": "{ones} و{tens}",
   "me_ones_1": "واحد",

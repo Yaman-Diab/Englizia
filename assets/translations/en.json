@@ -1463,6 +1463,8 @@
   "me_parent": "For the parent",
   "me_parent_only": "For parents only",
   "me_gate_question": "Type the number: {}",
+  "me_child_title": "Child's name and age",
+  "me_child_body": "Correct the name or age at any time. The level, progress and stars stay as they are.",
   "me_lock": "Lock",
   "me_number_words": "{tens}-{ones}",
   "me_ones_1": "one",

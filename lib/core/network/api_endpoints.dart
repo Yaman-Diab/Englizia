@@ -105,6 +105,10 @@ abstract final class ApiEndpoints {
   static String activeEnrollment(String trackId) =>
       '/api/v1/app/enrollments/$trackId/active';
 
+  /// A kids' track's child: their name and age (N-26).
+  static String enrollmentChild(String trackId) =>
+      '/api/v1/app/enrollments/$trackId/child';
+
   /// The track's level as the learner has it: its units, their lessons, and
   /// what is open. Confirmed in docs/api/openapi.json.
   static String levelMap(String trackId) =>
