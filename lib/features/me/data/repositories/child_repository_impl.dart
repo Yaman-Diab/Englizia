@@ -50,12 +50,20 @@ final class ChildRepositoryImpl implements ChildRepository {
 
 /// Mock mode: the kids' mock account's child, kept in memory.
 final class ChildMemoryRepository implements ChildRepository {
-  ChildMemoryRepository({ChildDetails? child}) : _child = child;
+  ChildMemoryRepository({ChildDetails? child, this.load}) : _child = child;
 
   ChildDetails? _child;
 
+  /// The mock's child, read once when nothing was given.
+  final Future<ChildDetails?> Function()? load;
+  var _loaded = false;
+
   @override
-  Future<Result<ChildDetails?>> getChild() async => Ok(_child);
+  Future<Result<ChildDetails?>> getChild() async {
+    if (!_loaded && _child == null && load != null) _child = await load!();
+    _loaded = true;
+    return Ok(_child);
+  }
 
   @override
   Future<Result<void>> saveChild(ChildDetails child) async {

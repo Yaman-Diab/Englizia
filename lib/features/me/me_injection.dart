@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:englizia/core/config/app_config.dart';
+import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/device_platform.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
@@ -37,11 +40,21 @@ void registerMeDependencies(GetIt sl) {
     ..registerLazySingleton<ChildRepository>(
       () => AppConfig.isMock
           ? ChildMemoryRepository(
-              child: const ChildDetails(
-                trackId: 'trk_kids',
-                name: 'ليان',
-                age: 7,
-              ),
+              // The mock's child is the kids' profile's learner.
+              load: () async {
+                final profile = asJsonMap(
+                  jsonDecode(
+                    await rootBundle.loadString(
+                      'assets/mock/me/profile_kids.json',
+                    ),
+                  ),
+                ).readMap('data');
+                return ChildDetails(
+                  trackId: 'trk_kids',
+                  name: profile?.readString('name') ?? '',
+                  age: 7,
+                );
+              },
             )
           : ChildRepositoryImpl(sl()),
     )
