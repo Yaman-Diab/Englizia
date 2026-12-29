@@ -85,7 +85,7 @@
 		</dict>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>نحتاج الميكروفون لنسمع نطقك. التسجيل يُحذف بعد تحويله إلى نص.</string>
+	<string>نحتاج الميكروفون لنسمع نطقك. التسجيل يبقى على هاتفك حتى محاولتك التالية لتسمعه، ثم يُحذف.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>نحوّل كلامك إلى نص لنعرف الكلمات التي سمعناها، ثم يُحذف التسجيل.</string>
 	<key>NSAppTransportSecurity</key>

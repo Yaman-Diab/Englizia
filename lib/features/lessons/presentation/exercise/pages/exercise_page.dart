@@ -487,6 +487,7 @@ class _Question extends StatelessWidget {
       ),
       clip,
       onSkipSpeech: cubit.skipSpeech,
+      speech: cubit.speechTarget(question),
       onShadowing: switch ((question, onShadowing)) {
         (final ShadowingExercise question, final open?) => () async {
           switch (await open(question)) {

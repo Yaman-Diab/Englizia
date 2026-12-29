@@ -19,6 +19,9 @@ updates:
       # volume_controller 3.6+ needs Dart 3.12 (Flutter 3.41.6 has 3.11.4).
       - dependency-name: "volume_controller"
         versions: [">=3.6.0"]
+      # record 7 needs Flutter 3.44+ and Dart 3.12.
+      - dependency-name: "record"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

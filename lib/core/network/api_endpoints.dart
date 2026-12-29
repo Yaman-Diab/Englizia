@@ -85,6 +85,9 @@ abstract final class ApiEndpoints {
   // Confirmed in docs/api/openapi.json; answered without a session.
   static const systemConfig = '/api/v1/app/system/config';
 
+  /// The cloud's speech to text (N-24): a recording of a spoken try.
+  static const speechTranscriptions = '/api/v1/app/speech/transcriptions';
+
   /// The server's time (`serverTime`), which its waits are counted on.
   /// Confirmed in docs/api/openapi.json.
   static const systemPing = '/api/v1/app/system/ping';

@@ -4,6 +4,7 @@ import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/audio/clip_player.dart';
 import 'package:englizia/core/audio/sound_player.dart';
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
 import 'package:englizia/core/result/result.dart';
@@ -873,6 +874,10 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     pending: state.pending,
     seconds: _seconds,
   );
+
+  /// What a spoken try of [question] is of, for the cloud's speech to text.
+  SpeechTarget? speechTarget(Exercise question) =>
+      _lessons.speechTarget(lessonId, questionId: question.id);
 
   Future<void> _saveProgress() => _lessons.saveProgress(lessonId, _progress);
 

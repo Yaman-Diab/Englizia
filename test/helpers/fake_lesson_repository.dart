@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
@@ -182,6 +183,17 @@ class FakeLessonRepository implements LessonRepository {
   @override
   Future<void> saveShadowingScore(ShadowingScore score) async =>
       shadowingScores.add(score);
+
+  /// What [speechTarget] answers for every try.
+  SpeechTarget? target;
+
+  @override
+  SpeechTarget? speechTarget(
+    String lessonId, {
+    String? questionId,
+    String? itemId,
+    String? lessonVersionId,
+  }) => target;
 
   /// What the server keeps of each lesson's sentences.
   var kept = <String, List<ShadowingBest>>{};

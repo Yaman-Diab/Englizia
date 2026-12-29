@@ -3,15 +3,20 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:englizia/core/audio/asset_sound_player.dart';
 import 'package:englizia/core/audio/clip_player.dart';
+import 'package:englizia/core/audio/cloud_speech_listener.dart';
+import 'package:englizia/core/audio/cloud_speech_settings.dart';
 import 'package:englizia/core/audio/device_volume.dart';
 import 'package:englizia/core/audio/just_audio_backend.dart';
 import 'package:englizia/core/audio/just_audio_clip_player.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/audio/mock_clips.dart';
+import 'package:englizia/core/audio/record_voice_recorder.dart';
 import 'package:englizia/core/audio/server_voices.dart';
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/audio/speech_listener.dart';
+import 'package:englizia/core/audio/speech_transcriber.dart';
+import 'package:englizia/core/audio/voice_recorder.dart';
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/config/app_info.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
@@ -43,6 +48,7 @@ import 'package:englizia/core/security/screen_protection.dart';
 import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/device_platform.dart';
+import 'package:englizia/core/session/learner_audience.dart';
 import 'package:englizia/core/settings/settings_cubit.dart';
 import 'package:englizia/core/storage/secure_token_storage.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
@@ -158,7 +164,21 @@ Future<void> setupCoreDependencies(GetIt sl) async {
         failsFirstLoad: AppConfig.isMock,
       ),
     )
-    ..registerLazySingleton<SpeechListener>(DeviceSpeechListener.new)
+    ..registerLazySingleton(LearnerAudience.new)
+    ..registerLazySingleton<VoiceRecorder>(
+      () => AppConfig.isMock ? const NoVoiceRecorder() : RecordVoiceRecorder(),
+    )
+    // The phone's engine, or the cloud's when the panel says so (N-24).
+    ..registerLazySingleton<SpeechListener>(
+      () => AppConfig.isMock
+          ? DeviceSpeechListener()
+          : CloudSpeechListener(
+              device: DeviceSpeechListener(),
+              recorder: sl(),
+              transcriber: ApiSpeechTranscriber(sl()),
+              settings: CloudSpeechSettings(sl(), sl(), sl()).read,
+            ),
+    )
     ..registerLazySingleton<MicPermission>(() => const PlatformMicPermission())
     ..registerFactory(() => MicCubit(sl(), sl(), sounds: sl()))
     ..registerLazySingleton<DeviceVolume>(PlatformDeviceVolume.new)

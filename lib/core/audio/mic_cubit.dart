@@ -4,6 +4,8 @@ import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/audio/speech_listener.dart';
+import 'package:englizia/core/audio/speech_target.dart';
+import 'package:englizia/core/audio/voice_recorder.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -89,7 +91,12 @@ class MicCubit extends Cubit<MicState> {
   }
 
   /// Stops after [silence] or at [limit]: by default as a sentence to repeat.
-  Future<void> listen({Duration? silence, Duration? limit}) async {
+  /// [target]: what the try is of, so the cloud may hear it (N-24).
+  Future<void> listen({
+    Duration? silence,
+    Duration? limit,
+    SpeechTarget? target,
+  }) async {
     if (state.phase == MicPhase.listening || state.phase == MicPhase.thinking) {
       return;
     }
@@ -115,6 +122,7 @@ class MicCubit extends Cubit<MicState> {
       silence: silence ?? _silence,
       limit: limit ?? _limit,
       onLevel: _levels.add,
+      target: target,
     );
     release();
     unawaited(_sounds.play(AppSound.micOff));
@@ -126,6 +134,10 @@ class MicCubit extends Cubit<MicState> {
           : MicState(phase: MicPhase.heard, transcript: words),
     );
   }
+
+  /// The last try as recorded, for «قارن»; null when the phone's engine heard
+  /// it, which records nothing.
+  Recording? get lastTry => _listener.lastTry;
 
   /// The press that stops it.
   Future<void> stop() async {

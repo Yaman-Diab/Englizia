@@ -62,6 +62,7 @@ void registerHomeDependencies(GetIt sl) {
         now: AppConfig.isMock ? () => sl<HomeMockControls>().now() : null,
         levels: sl(),
         onNoTrack: sl<AppSessionController>().requireSetup,
+        audience: sl(),
       ),
     );
 }

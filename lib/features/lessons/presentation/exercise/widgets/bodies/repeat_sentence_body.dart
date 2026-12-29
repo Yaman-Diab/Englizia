@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
@@ -30,6 +31,7 @@ class RepeatSentenceBody extends StatefulWidget {
     required this.answer,
     required this.clip,
     required this.onSkipSpeech,
+    this.speech,
     super.key,
   });
 
@@ -37,6 +39,9 @@ class RepeatSentenceBody extends StatefulWidget {
   final BodyAnswer answer;
   final BodyClip clip;
   final VoidCallback onSkipSpeech;
+
+  /// What the try is of, so the cloud may hear it (N-24).
+  final SpeechTarget? speech;
 
   @override
   State<RepeatSentenceBody> createState() => _RepeatSentenceBodyState();
@@ -89,7 +94,7 @@ class _RepeatSentenceBodyState extends State<RepeatSentenceBody>
     switch (await mic.access()) {
       case MicAccess.granted:
         unawaited(AppHaptics.selectionClick());
-        await mic.listen();
+        await mic.listen(target: widget.speech);
       case MicAccess.denied:
         mic.showDenied();
       case MicAccess.notAsked:

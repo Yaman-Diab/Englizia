@@ -113,10 +113,14 @@ class _ShadowingPageState extends State<ShadowingPage>
     if (_cubit.state.together) {
       final length = _cubit.startTogether() + _afterModel;
       setState(() => _listenFor = length);
-      await _mic.listen(silence: length, limit: length);
+      await _mic.listen(
+        silence: length,
+        limit: length,
+        target: _cubit.speechTarget,
+      );
     } else {
       _cubit.stopModel();
-      await _mic.listen();
+      await _mic.listen(target: _cubit.speechTarget);
     }
   }
 
@@ -131,6 +135,7 @@ class _ShadowingPageState extends State<ShadowingPage>
       state.transcript,
       length: since == null ? Duration.zero : DateTime.now().difference(since),
       levels: List.of(_levels),
+      recording: _mic.lastTry,
     );
   }
 

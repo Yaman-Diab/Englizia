@@ -1,3 +1,4 @@
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/dialogue_body.dart';
@@ -28,6 +29,7 @@ Widget exerciseBody(
   BodyClip clip, {
   required VoidCallback onSkipSpeech,
   VoidCallback? onShadowing,
+  SpeechTarget? speech,
 }) => switch (exercise) {
   final ShadowingExercise exercise => ShadowingQuestionBody(
     exercise: exercise,
@@ -65,6 +67,7 @@ Widget exerciseBody(
     answer: answer,
     clip: clip,
     onSkipSpeech: onSkipSpeech,
+    speech: speech,
   ),
   final ListenWriteExercise exercise => ListenWriteBody(
     exercise: exercise,

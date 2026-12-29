@@ -1,24 +1,34 @@
 import 'dart:async';
 
+import 'package:englizia/core/audio/speech_target.dart';
+import 'package:englizia/core/audio/voice_recorder.dart';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-/// Turns what the learner says into text, for a sentence to repeat. Only text
-/// comes out: nothing is recorded or kept (S §7.5). Screens depend on this
-/// interface, so the package and the engine change in one place (ADR 13).
+/// Turns what the learner says into text, for a sentence to repeat. On the
+/// phone only text comes out; with the cloud's speech to text the try is
+/// recorded, sent once, and kept on the phone until the next one, for «قارن»
+/// (S §7.5, §9). Screens depend on this interface, so the package and the
+/// engine change in one place (ADR 13).
 abstract interface class SpeechListener {
   /// Listens until [silence] passes, [limit] is reached or [stop] is called,
   /// and returns what it understood: empty when it heard nothing, null when the
   /// phone can't do this at all. [onLevel] gets the microphone's level, 0 to 1.
+  /// [target] says what the try is of; only a try with one may go to the
+  /// cloud.
   Future<String?> listen({
     required Duration silence,
     required Duration limit,
     required void Function(double level) onLevel,
+    SpeechTarget? target,
   });
 
   /// Ends the listening now; what was heard so far still counts.
   Future<void> stop();
+
+  /// The last try's recording, when it was recorded; deleted at the next.
+  Recording? get lastTry;
 }
 
 /// On the phone's own speech engine.
@@ -39,6 +49,7 @@ final class DeviceSpeechListener implements SpeechListener {
     required Duration silence,
     required Duration limit,
     required void Function(double level) onLevel,
+    SpeechTarget? target,
   }) async {
     final done = _done = Completer<String?>();
     _words = '';
@@ -94,4 +105,8 @@ final class DeviceSpeechListener implements SpeechListener {
     await _speech.stop();
     _finish();
   }
+
+  /// The phone's engine records nothing.
+  @override
+  Recording? get lastTry => null;
 }

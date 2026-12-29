@@ -1,3 +1,4 @@
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
@@ -163,6 +164,21 @@ final class PreviewingLessonRepository
   Future<void> saveShadowingScore(ShadowingScore score) async {
     if (!_previewed(score.lessonId)) await _lessons.saveShadowingScore(score);
   }
+
+  @override
+  SpeechTarget? speechTarget(
+    String lessonId, {
+    String? questionId,
+    String? itemId,
+    String? lessonVersionId,
+  }) => _previewed(lessonId)
+      ? null
+      : _lessons.speechTarget(
+          lessonId,
+          questionId: questionId,
+          itemId: itemId,
+          lessonVersionId: lessonVersionId,
+        );
 
   @override
   Future<List<ShadowingBest>> shadowingBests([String? lessonId]) async =>

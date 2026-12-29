@@ -6,6 +6,8 @@ import 'package:englizia/core/audio/device_volume.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/audio/speech_listener.dart';
+import 'package:englizia/core/audio/speech_target.dart';
+import 'package:englizia/core/audio/voice_recorder.dart';
 import 'package:englizia/core/di/service_locator.dart';
 import 'package:englizia/core/media/screen_awake.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
@@ -248,6 +250,13 @@ class FakeSpeechListener implements SpeechListener {
   void Function(double level)? onLevel;
   var stops = 0;
 
+  /// What each try was of.
+  final targets = <SpeechTarget?>[];
+
+  /// A recording of the try, as the cloud's makes.
+  @override
+  Recording? lastTry;
+
   bool get listening => _done != null;
 
   /// The learner stops talking.
@@ -262,8 +271,10 @@ class FakeSpeechListener implements SpeechListener {
     required Duration silence,
     required Duration limit,
     required void Function(double level) onLevel,
+    SpeechTarget? target,
   }) {
     this.onLevel = onLevel;
+    targets.add(target);
     return (_done = Completer<String?>()).future;
   }
 

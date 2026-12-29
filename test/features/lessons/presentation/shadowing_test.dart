@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
+import 'package:englizia/core/audio/speech_target.dart';
+import 'package:englizia/core/audio/voice_recorder.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
@@ -241,12 +243,58 @@ void main() {
       await subject.start();
       subject.heard(sentence(0), length: const Duration(milliseconds: 50));
 
-      subject.compare();
+      unawaited(subject.compare());
       expect(subject.state.compare?.part, ComparePart.you);
 
       await Future<void>.delayed(const Duration(milliseconds: 80));
       expect(subject.state.compare?.part, ComparePart.model);
     });
+
+    test('«قارن» with the try recorded: the learner hears it, for as long as '
+        'it lasts', () async {
+      final voice = FakeClipPlayer(length: const Duration(milliseconds: 40));
+      final subject = ShadowingCubit(
+        lessons,
+        engine,
+        lessonId: 'les',
+        voice: voice,
+      );
+      addTearDown(subject.close);
+      await subject.start();
+      final recording = Recording(
+        Uri.file('/tmp/try.m4a'),
+        const Duration(milliseconds: 30),
+      );
+      subject.heard(
+        sentence(0),
+        length: const Duration(seconds: 9),
+        recording: recording,
+      );
+      expect(subject.state.attempt!.length, recording.length);
+
+      await subject.compare();
+
+      expect(voice.loaded, [recording.file.toString()]);
+      expect(subject.state.compare?.run.length, voice.length);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(subject.state.compare?.part, ComparePart.model);
+    });
+
+    test(
+      'a try of the lesson\'s sentence is of its id, for the cloud',
+      () async {
+        const target = SpeechTarget.sentence(lessonVersionId: 'v', itemId: 's');
+        lessons.target = target;
+        final subject = cubit();
+        await subject.start();
+
+        expect(subject.speechTarget, target);
+        // A shadowing question's own sentences stay on the phone.
+        final question = cubit(_text);
+        await question.start();
+        expect(question.speechTarget, isNull);
+      },
+    );
 
     test('a new way starts the sentence over, and is kept', () async {
       final subject = cubit();
@@ -831,9 +879,8 @@ void main() {
           themeMode: layout.themeMode,
         );
         expect(tester.takeException(), isNull);
-        subject
-          ..heard('Sara', length: const Duration(seconds: 1))
-          ..compare();
+        subject.heard('Sara', length: const Duration(seconds: 1));
+        unawaited(subject.compare());
         await settle(tester);
         expect(tester.takeException(), isNull);
         await leave(tester);

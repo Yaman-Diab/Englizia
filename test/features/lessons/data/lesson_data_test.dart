@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_exception.dart';
@@ -2281,6 +2282,25 @@ void main() {
         await settle();
 
         expect(remote.sent.map((a) => a['runId']).toSet(), hasLength(2));
+      });
+
+      test('a spoken try of it is of its version, for the cloud; the '
+          'mock\'s lessons are heard on the phone', () {
+        expect(
+          repository.speechTarget('real', questionId: first),
+          const SpeechTarget.question(
+            lessonVersionId: '01a1f24f-f2b6-7cd3-871b-7eb62e9b501b',
+            questionVersionId: first,
+          ),
+        );
+        expect(
+          repository.speechTarget('real', itemId: 's2'),
+          const SpeechTarget.sentence(
+            lessonVersionId: '01a1f24f-f2b6-7cd3-871b-7eb62e9b501b',
+            itemId: 's2',
+          ),
+        );
+        expect(repository.speechTarget('les_grammar', itemId: 's2'), isNull);
       });
 
       test('reading it and repeating after it send nothing (B-21)', () async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/media/kept_lesson.dart';
@@ -1020,6 +1021,35 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       SettingsStorageService.randomId(),
       request,
     );
+  }
+
+  @override
+  SpeechTarget? speechTarget(
+    String lessonId, {
+    String? questionId,
+    String? itemId,
+    String? lessonVersionId,
+  }) {
+    final model = _opened[lessonId] ?? _keptModel(lessonId);
+    if (lessonVersionId == null && !_fromServer(lessonId)) return null;
+    final version = lessonVersionId ?? model?.json.readString('versionId');
+    if (version == null) return null;
+    final kids =
+        model?.json['kids'] != null ||
+        (model?.json.readBool('kidsMode') ?? false);
+    return switch ((questionId, itemId)) {
+      (final question?, _) => SpeechTarget.question(
+        lessonVersionId: version,
+        questionVersionId: question,
+        kids: kids,
+      ),
+      (null, final item?) => SpeechTarget.sentence(
+        lessonVersionId: version,
+        itemId: item,
+        kids: kids,
+      ),
+      _ => null,
+    };
   }
 
   /// A lesson of the server's sends the try as a practice (docs/api/

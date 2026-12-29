@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:englizia/core/audio/clip_playback.dart';
+import 'package:englizia/core/audio/clip_player.dart';
+import 'package:englizia/core/audio/speech_target.dart';
+import 'package:englizia/core/audio/voice_recorder.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -17,6 +21,7 @@ final class ShadowingTry extends Equatable {
     required this.heard,
     required this.length,
     this.levels = const [],
+    this.recording,
   });
 
   /// Each of the sentence's words: heard or not.
@@ -28,10 +33,13 @@ final class ShadowingTry extends Equatable {
   /// The microphone's level along the way, 0 to 1, for comparing.
   final List<double> levels;
 
+  /// The try as recorded, when the cloud heard it: «قارن» plays it.
+  final Recording? recording;
+
   int get count => heard.where((word) => word).length;
 
   @override
-  List<Object?> get props => [heard, length, levels];
+  List<Object?> get props => [heard, length, levels, recording?.file];
 }
 
 enum ComparePart { you, model }
@@ -189,7 +197,9 @@ class ShadowingCubit extends Cubit<ShadowingState> {
     this.engine, {
     required this.lessonId,
     ReaderContent? content,
+    ClipPlayer? voice,
   }) : _given = content,
+       _voice = ClipPlayback(voice ?? SilentClipPlayer()),
        super(const ShadowingState()) {
     _sounds = engine.changes.listen(_onSound);
   }
@@ -200,6 +210,9 @@ class ShadowingCubit extends Cubit<ShadowingState> {
 
   /// For a video's picture; the cubit only tells it what to do.
   final VideoEngine engine;
+
+  /// The learner's recorded try, in «قارن».
+  final ClipPlayback _voice;
 
   /// Empty for saved sentences, which each name their own.
   final String lessonId;
@@ -432,18 +445,37 @@ class ShadowingCubit extends Cubit<ShadowingState> {
     return _modelLength();
   }
 
-  /// What the microphone caught on this try.
+  /// What a try of the sentence on screen is of, for the cloud's speech to
+  /// text; a shadowing question's sentences go to the phone's engine.
+  SpeechTarget? get speechTarget {
+    final sentence = state.sentence;
+    if (sentence == null) return null;
+    if (state.source case final source?) {
+      return _lessons.speechTarget(
+        source.lessonId,
+        itemId: source.itemId,
+        lessonVersionId: source.lessonVersionId,
+      );
+    }
+    if (_given != null) return null;
+    return _lessons.speechTarget(lessonId, itemId: sentence.id);
+  }
+
+  /// What the microphone caught on this try, and its recording when there
+  /// is one.
   void heard(
     String transcript, {
     required Duration length,
     List<double> levels = const [],
+    Recording? recording,
   }) {
     stopModel();
     final words = [for (final word in state.sentence!.words) word.text];
     final attempt = ShadowingTry(
       heard: heardWords(words, transcript),
-      length: length,
+      length: recording?.length ?? length,
       levels: levels,
+      recording: recording,
     );
     final best = _bests[state.at];
     if (best == null || attempt.count > best.where((word) => word).length) {
@@ -461,26 +493,36 @@ class ShadowingCubit extends Cubit<ShadowingState> {
   /// «أعد المحاولة».
   void retry() {
     _compareStep?.cancel();
+    _voice.stop();
     stopModel();
     emit(state.copyWith(attempt: () => null, compare: () => null));
     _arrive();
   }
 
   /// «قارن»: the try, then the model, each with its line running across it.
-  void compare() {
+  /// The try is heard when it was recorded; else its levels only run.
+  Future<void> compare() async {
     final attempt = state.attempt;
     if (attempt == null) return;
     stopModel();
     _compareStep?.cancel();
+    _voice.stop();
+    var length = attempt.length;
+    if (attempt.recording case final recording?) {
+      final outcome = await _voice.start(
+        recording.file.toString(),
+        onEnd: () {},
+      );
+      if (isClosed) return;
+      if (outcome is ClipPlaying) length = outcome.length;
+    }
     emit(
       state.copyWith(
-        compare: () => ShadowingCompare(
-          ComparePart.you,
-          SoundRun(++_runs, attempt.length),
-        ),
+        compare: () =>
+            ShadowingCompare(ComparePart.you, SoundRun(++_runs, length)),
       ),
     );
-    _compareStep = Timer(attempt.length, () async {
+    _compareStep = Timer(length, () async {
       if (isClosed) return;
       final length = _modelLength();
       emit(
@@ -500,6 +542,7 @@ class ShadowingCubit extends Cubit<ShadowingState> {
   }
 
   Future<void> setMode(ShadowingMode mode) async {
+    _voice.stop();
     if (mode == state.mode) return;
     _compareStep?.cancel();
     stopModel();
@@ -550,6 +593,7 @@ class ShadowingCubit extends Cubit<ShadowingState> {
   /// «التالي», «الجملة التالية», or after the last «متابعة إلى التمارين».
   void next() {
     _compareStep?.cancel();
+    _voice.stop();
     stopModel();
     _keepBest();
     if (state.isLast) {

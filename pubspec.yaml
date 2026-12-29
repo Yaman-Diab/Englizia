@@ -30,6 +30,7 @@ dependencies:
   volume_controller: ^3.5.0
   video_player: ^2.11.1
   just_audio: ^0.10.6
+  record: 6.2.1
   audio_session: ^0.2.4
   google_sign_in: ^7.2.0
   firebase_core: ^5.1.0

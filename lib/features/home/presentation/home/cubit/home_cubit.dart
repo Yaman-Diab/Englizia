@@ -8,6 +8,7 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/connectivity_service.dart';
 import 'package:englizia/core/result/result.dart';
+import 'package:englizia/core/session/learner_audience.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/entities/home_moment.dart';
@@ -41,13 +42,19 @@ class HomeCubit extends Cubit<HomeState> {
     DateTime Function()? now,
     UnitTestRepository? levels,
     void Function()? onNoTrack,
-  }) : _voice = ClipPlayback(player ?? SilentClipPlayer()),
+    LearnerAudience? audience,
+  }) : _audience = audience,
+       _voice = ClipPlayback(player ?? SilentClipPlayer()),
        _now = now ?? DateTime.now,
        _levels = levels,
        _onNoTrack = onNoTrack,
        super(HomeState(now: (now ?? DateTime.now)()));
 
   final HomeRepository _home;
+
+  /// Told who the learner is, as home is the one to know (the cloud's speech
+  /// to text never hears a child).
+  final LearnerAudience? _audience;
 
   /// Where a suggested level's choice goes.
   final UnitTestRepository? _levels;
@@ -400,6 +407,10 @@ class HomeCubit extends Cubit<HomeState> {
   void onChange(Change<HomeState> change) {
     super.onChange(change);
     _sounds.kidsMode = change.nextState.kids;
+    // Only once home is known: a guess could let a child's voice out.
+    if (change.nextState.home case final home?) {
+      _audience?.kids.value = home.kids;
+    }
   }
 
   void cheer(HomeCheer cheer) => unawaited(

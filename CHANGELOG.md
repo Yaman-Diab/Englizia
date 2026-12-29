@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- «احفظ تقدّمك» opens the terms and the privacy policy themselves, in the app.
+- A guest signing in to an account that already exists is told first that the guest's progress stays behind, and can stay a guest.
+- When an audience has more than one track, onboarding asks which one.
+- A parent can correct the child's name and age from «أنا».
+- A child's lessons from the server: the rule's card said line by line, the written dialogue with pictures, and «كرّر بعدي» for a sentence or a shadowing question.
+- The characters of a conversation speak with the server's voices when it makes them, their suggestions too, and the intro says the voice is made by AI.
+- Speech to text in the cloud when the panel turns it on (it stays on the phone until then); a try heard there is recorded, so «قارن» plays your own voice before the model.
 - After a lesson's last question, going over the ones you got wrong, only them, before the result; or later, from the mistake bank. It is practice: the result doesn't change.
 - The guide says a line with every answer, right or wrong, its words lighting up as it speaks; and when you stay still at a question for a while, a calm word, then what can help.
 - Ordering words, sentences and letters: a long press lifts a piece to put it anywhere in the answer. Tapping works as before.

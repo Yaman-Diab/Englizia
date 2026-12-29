@@ -1,3 +1,4 @@
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
@@ -100,6 +101,17 @@ abstract interface class LessonRepository {
 
   /// A sentence's best shadowing, kept and sent like an answer.
   Future<void> saveShadowingScore(ShadowingScore score);
+
+  /// What a spoken try of a lesson of the server's is of, for the cloud's
+  /// speech to text: its question ([questionId]) or a shadowing sentence
+  /// ([itemId], of [lessonVersionId] when the sentence was saved from
+  /// another). Null for the mock's lessons and a preview's.
+  SpeechTarget? speechTarget(
+    String lessonId, {
+    String? questionId,
+    String? itemId,
+    String? lessonVersionId,
+  });
 
   /// What the server keeps of the lesson's sentences, from any phone, or with
   /// no lesson, of every one's. Never fails: with none to be had, it is none.

@@ -187,6 +187,7 @@ void registerLessonDependencies(GetIt sl) {
         AppConfig.isMock ? SilentAudioEngine() : sl<VideoEngine>(),
         lessonId: lessonId,
         content: content,
+        voice: sl(),
       ),
     )
     ..registerLazySingleton<LearningTimeRepository>(
