@@ -101,8 +101,9 @@ class _KidLessonPageState extends State<KidLessonPage>
       case MicPhase.listening:
         _cubit.listening();
       case MicPhase.heard || MicPhase.notHeard || MicPhase.denied:
+        final heard = state.transcript;
         _mic.reset();
-        _cubit.tried();
+        _cubit.tried(transcript: heard);
       case MicPhase.idle || MicPhase.thinking:
         break;
     }
@@ -217,6 +218,7 @@ class _KidLessonPageState extends State<KidLessonPage>
           onMic: _tapMic,
         ),
         KidWordStep(:final word) => _WordCard(word: word, state: state),
+        final KidRuleStep step => _RuleCard(step: step, state: state),
         final KidLetterStep step => _LetterCard(step: step, state: state),
         KidQuestionStep() => switch (state.question) {
           final MatchingExercise question => _Match(
@@ -358,6 +360,133 @@ class _WordCard extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         const _NextButton(),
       ],
+    );
+  }
+}
+
+/// «بطاقة القاعدة» for a child (FR-A15-02): the rule's examples, said one
+/// after the other, the word that changes marked, each heard again when
+/// pressed. No word of grammar.
+///
+/// ASSUMPTION(design): no kids' rule card is drawn (docs/STATUS.md D-133);
+/// it is the word card's surfaces and the story's sentence.
+class _RuleCard extends StatelessWidget {
+  const _RuleCard({required this.step, required this.state});
+
+  final KidRuleStep step;
+  final KidLessonState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<KidLessonCubit>();
+    return _Screen(
+      children: [
+        for (final (index, line) in step.lines.indexed) ...[
+          if (index > 0) const SizedBox(height: AppSpacing.md),
+          _RuleLine(
+            line: line,
+            saying: state.ruleLine == index,
+            onPressed: () => cubit.sayRuleLine(index),
+          ),
+        ],
+        const Spacer(),
+        const SizedBox(height: AppSpacing.lg),
+        const _NextButton(),
+      ],
+    );
+  }
+}
+
+class _RuleLine extends StatelessWidget {
+  const _RuleLine({
+    required this.line,
+    required this.saying,
+    required this.onPressed,
+  });
+
+  final KidRuleLine line;
+  final bool saying;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final texts = context.texts;
+    final plain = texts.kidsCard.copyWith(
+      color: colors.textPrimary,
+      height: 44 / 28,
+    );
+    return Semantics(
+      button: true,
+      label: line.arabic.isEmpty
+          ? line.text
+          : 'kid_word_label'.tr(
+              namedArgs: {'word': line.text, 'arabic': line.arabic},
+            ),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onPressed,
+        child: AnimatedContainer(
+          duration: AppMotion.resolve(context, AppMotion.quick),
+          padding: const EdgeInsetsDirectional.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: saying ? colors.primary.surface : colors.surface,
+            borderRadius: BorderRadius.circular(kidRadius),
+            border: Border.all(
+              color: saying ? colors.primary.fill : colors.border,
+              width: 2,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Wrap(
+                        spacing: AppSpacing.xs + AppSpacing.xxs,
+                        children: [
+                          for (final (index, word) in line.words.indexed)
+                            Text(
+                              word,
+                              style: line.marked.contains(index)
+                                  ? plain.copyWith(
+                                      color: colors.primaryStrong,
+                                      fontWeight: FontWeight.w700,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: colors.primary.fill,
+                                      decorationThickness: 3,
+                                    )
+                                  : plain,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (line.arabic.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        line.arabic,
+                        style: texts.body.copyWith(color: colors.textSecondary),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              KidRoundButton(
+                icon: const Icon(Icons.volume_up_rounded),
+                label: 'kid_listen'.tr(),
+                info: true,
+                size: 56,
+                ringed: saying,
+                onPressed: onPressed,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
+import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -160,20 +161,93 @@ void main() {
       );
     });
 
-    test('a rule’s card and a dialogue aren’t drawn there yet: their '
-        'questions are', () {
-      for (final name in [
-        'app_lesson_kids_grammar',
-        'app_lesson_kids_dialogue',
-      ]) {
-        final lesson = _lesson(name);
+    test('a rule’s card: its examples, the word that changes marked', () {
+      final json = _data('app_lesson_kids_grammar');
+      final lesson = _lesson('app_lesson_kids_grammar');
+      final kids = lesson.kids!;
 
-        expect(
-          lesson.kids!.steps.map((s) => s.id),
-          lesson.exercises.map((e) => e.id),
-          reason: name,
-        );
-      }
+      final rule = kids.steps.first as KidRuleStep;
+      expect(rule.lines.map((line) => line.text), [
+        'It is a cat.',
+        'It is a dog.',
+        'It is a fish.',
+      ]);
+      expect(rule.lines.first.marked, {3});
+      expect(rule.lines.first.arabic, 'إنها قطة.');
+      expect(
+        rule.lines.first.audioUrl,
+        _media(json, '01a1f250-15f6-708e-a98b-24eae5b55f82'),
+      );
+      expect(
+        kids.steps.skip(1).map((s) => s.id),
+        lesson.exercises.map((e) => e.id),
+      );
+    });
+
+    test('a written dialogue: a screen for each line the child says', () {
+      final json = _data('app_lesson_kids_dialogue');
+      final lesson = _lesson('app_lesson_kids_dialogue');
+      final talk = lesson.kids!.steps.whereType<KidDialogueStep>().toList();
+
+      expect(talk, hasLength(2));
+      final (repeat, choose) = (talk.first, talk.last);
+      expect(repeat.character.word, 'Sara');
+      expect(repeat.opening.text, 'Hello! I am Sara.');
+      expect(repeat.replies, isEmpty);
+      expect(repeat.echo?.text, 'Hello, Sara!');
+      expect(repeat.closing, isNull);
+      // The scene is said first, and «ردّد ما تسمع» before the echo.
+      expect(
+        repeat.instructionAudioUrl,
+        _media(json, '01a25fd7-62fa-7eca-bb4f-f55302956b6a'),
+      );
+      expect(
+        repeat.echoInstructionAudioUrl,
+        _media(json, '01a25fd7-631e-7170-beb0-d22a9fe3066a'),
+      );
+
+      expect(choose.opening.text, 'What fruit do you want?');
+      expect(choose.replies.map((r) => (r.word.word, r.suitable)), [
+        ('A banana, please.', true),
+        ('A dog, please.', false),
+      ]);
+      expect(choose.replies.first.answer, isNull);
+      expect(choose.replies.last.answer?.text, 'A dog? No, I sell fruit!');
+      expect(choose.closing?.text, 'Here you are. Goodbye!');
+      expect(
+        lesson.kids!.steps.whereType<KidQuestionStep>().map((s) => s.id),
+        lesson.exercises.map((e) => e.id),
+      );
+    });
+
+    test('a sentence to say is «كرّر بعدي», a screen for each', () {
+      // The spoken questions, in a kids' lesson.
+      final letter = _data('app_lesson_kids_letter');
+      final json = _data('app_lesson_spoken_templates')
+        ..['content'] = letter['content']
+        ..[ServerLessonExtras.speechPercent] = 70;
+      json['media'] = {...json.readMap('media')!, ...letter.readMap('media')!};
+
+      final lesson = LessonModel(json).toEntity('seed');
+      final speak = lesson.kids!.steps.whereType<KidSpeakStep>().toList();
+      expect(lesson.exercises, hasLength(4));
+
+      final shadowing = speak.where((s) => s.parts > 1).toList();
+      expect(shadowing.map((s) => s.part), [
+        for (var i = 0; i < shadowing.length; i++) i,
+      ]);
+      expect(shadowing.first.word.word, 'Sara wakes up early every morning.');
+      expect(shadowing.first.word.image, isEmpty);
+      expect(shadowing.first.word.stretch, (
+        from: const Duration(milliseconds: 300),
+        to: const Duration(milliseconds: 3650),
+      ));
+      final repeats = speak.where((s) => s.parts == 1).toList();
+      expect(repeats.map((s) => s.word.word), [
+        'Her new school is bigger than her old school.',
+        'My brother is taller than me.',
+      ]);
+      expect(repeats.first.questionId, '01a22203-fc8b-791e-9683-77fcd0b8461a');
     });
 
     test('a question the kids’ screens can’t ask is left out of them', () {
@@ -211,6 +285,7 @@ void main() {
 
     test('with nothing they can show, none', () {
       final json = _data('app_lesson_kids_grammar')..['questions'] = const [];
+      asJsonMap(json['content'])['ruleCard'] = null;
 
       expect(LessonModel(json).toEntity('seed').kids, isNull);
     });

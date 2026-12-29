@@ -8,7 +8,9 @@ import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
+import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
+import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:englizia/features/lessons/presentation/kids/cubit/kid_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/kids/pages/kid_lesson_page.dart';
@@ -100,6 +102,132 @@ void main() {
         ]);
       },
     );
+
+    /// Waits, a clip at a time, until [done] or about 10 s.
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 40 && !done(); i++) {
+        await Future<void>.delayed(_clip);
+      }
+      expect(done(), isTrue);
+    }
+
+    test('a written dialogue: the child repeats, picks again after a reply '
+        'that doesn’t suit, and the character closes it', () async {
+      open('app_lesson_kids_dialogue');
+      final subject = cubit();
+      addTearDown(subject.close);
+      await subject.start();
+
+      final repeat = subject.state.current! as KidDialogueStep;
+      await until(() => subject.state.dialogue.phase == KidTalkPhase.echo);
+      expect(subject.state.dialogue.line, 'Hello! I am Sara.');
+      // «ردّد ما تسمع», then the sentence.
+      await until(() => player.loaded.contains(repeat.echo!.audioUrl));
+      subject.tried();
+      await until(() => subject.state.current != repeat);
+
+      final choose = subject.state.current! as KidDialogueStep;
+      await until(() => subject.state.dialogue.phase == KidTalkPhase.choose);
+      subject.pickReply(1);
+      await until(
+        () =>
+            subject.state.dialogue.phase == KidTalkPhase.choose &&
+            subject.state.dialogue.line == 'A dog? No, I sell fruit!',
+      );
+      expect(subject.state.dialogue.refused, {1});
+      subject.pickReply(1);
+      expect(subject.state.dialogue.phase, KidTalkPhase.choose);
+
+      subject.pickReply(0);
+      await until(() => subject.state.dialogue.phase == KidTalkPhase.echo);
+      subject.tried();
+      await until(
+        () => subject.state.dialogue.line == 'Here you are. Goodbye!',
+      );
+      await until(() => subject.state.current != choose);
+      expect(subject.state.current, isA<KidQuestionStep>());
+      expect(lessons.attempts, isEmpty, reason: 'a dialogue is no question');
+    });
+
+    test('a sentence to say counts when the phone heard enough of it, '
+        'and for nothing when not', () async {
+      final letter = asJsonMap(
+        ApiClient.unwrap(
+          jsonDecode(
+            File(
+              'test/fixtures/api/app_lesson_kids_letter.json',
+            ).readAsStringSync(),
+          ),
+        ),
+      );
+      final json =
+          asJsonMap(
+              ApiClient.unwrap(
+                jsonDecode(
+                  File(
+                    'test/fixtures/api/app_lesson_spoken_templates.json',
+                  ).readAsStringSync(),
+                ),
+              ),
+            )
+            ..['content'] = letter['content']
+            ..[ServerLessonExtras.speechPercent] = 70;
+      json['media'] = {...json.readMap('media')!, ...letter.readMap('media')!};
+      final lesson = LessonModel(json).toEntity('seed');
+      lessons = FakeLessonRepository(exercises: lesson.exercises)
+        ..kids = lesson.kids;
+      final subject = cubit();
+      addTearDown(subject.close);
+      await subject.start();
+
+      final speak = lesson.kids!.steps.whereType<KidSpeakStep>().toList();
+      final last = speak.last;
+      while (subject.state.stage == KidStage.playing) {
+        switch (subject.state.current) {
+          case KidLetterStep():
+            subject.next();
+            await Future<void>.delayed(KidLessonCubit.nextAfterPress * 2);
+          case KidQuestionStep():
+            answer(subject);
+            await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
+          case final KidSpeakStep step:
+            // All said well, but the last sentence: nothing heard.
+            subject.tried(transcript: step == last ? '' : step.word.word);
+            await Future<void>.delayed(KidLessonCubit.nextAfterWin * 1.2);
+          case _:
+            fail('Unexpected screen');
+        }
+      }
+
+      final drafts = {
+        for (final attempt in lessons.attempts)
+          attempt.questionId: attempt.draft,
+      };
+      final shadowing = lesson.exercises.whereType<ShadowingExercise>().single;
+      final repeats = lesson.exercises
+          .whereType<RepeatSentenceExercise>()
+          .toList();
+      expect(drafts[shadowing.id], isA<ShadowingDraft>());
+      expect(drafts[repeats.first.id], isA<SpeechDraft>());
+      expect(drafts[repeats.last.id], const SkippedDraft());
+      expect(subject.state.stage, KidStage.done);
+    });
+
+    test('a rule’s card says its examples one after the other', () async {
+      open('app_lesson_kids_grammar');
+      final subject = cubit();
+      addTearDown(subject.close);
+      await subject.start();
+
+      final rule = subject.state.current! as KidRuleStep;
+      await until(() => subject.state.ruleLine == 2);
+      expect(player.loaded.take(3), [
+        for (final line in rule.lines) line.audioUrl,
+      ]);
+      await until(() => subject.state.ruleLine == -1);
+      subject.next();
+      await until(() => subject.state.current is KidQuestionStep);
+    });
 
     test('the story tells each page from its stretch of the one sound, and '
         'a marked word says its own', () async {
@@ -245,6 +373,36 @@ void main() {
       expect(subject.state.stage, KidStage.done);
       // The stars fill.
       await tester.settleFrames();
+      expect(tester.takeException(), isNull);
+    });
+
+    testLayouts('the rule’s card fits', (tester, layout) async {
+      open('app_lesson_kids_grammar');
+      await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      expect(find.text('cat.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testLayouts('the written dialogue fits: a line to repeat, then pictures '
+        'to pick', (tester, layout) async {
+      open('app_lesson_kids_dialogue');
+      final subject = await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      await tester.settleFrames();
+      expect(find.text('Hello, Sara!'), findsOneWidget);
+      subject.tried();
+      await tester.settleFrames();
+      await tester.settleFrames();
+      expect(find.text('A dog, please.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

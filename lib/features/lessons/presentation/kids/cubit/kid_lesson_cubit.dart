@@ -7,12 +7,14 @@ import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/progress/kid_stars.dart';
 import 'package:englizia/core/result/result.dart';
+import 'package:englizia/core/text/plain_words.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
+import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -124,9 +126,13 @@ final class KidDialogueView extends Equatable {
     this.line = '',
     this.lineAudioUrl,
     this.lines = 0,
+    this.refused = const {},
   });
 
   final KidTalkPhase phase;
+
+  /// The replies that didn't suit, answered by the character: no more to pick.
+  final Set<int> refused;
   final int? picked;
 
   /// What the character says now, and how many lines it has said: it hops at
@@ -141,7 +147,9 @@ final class KidDialogueView extends Equatable {
     String? line,
     String? lineAudioUrl,
     int? lines,
+    Set<int>? refused,
   }) => KidDialogueView(
+    refused: refused ?? this.refused,
     phase: phase ?? this.phase,
     picked: picked ?? this.picked,
     line: line ?? this.line,
@@ -150,7 +158,14 @@ final class KidDialogueView extends Equatable {
   );
 
   @override
-  List<Object?> get props => [phase, picked, line, lineAudioUrl, lines];
+  List<Object?> get props => [
+    phase,
+    picked,
+    line,
+    lineAudioUrl,
+    lines,
+    refused,
+  ];
 }
 
 enum KidSpeakPhase { idle, recording, done }
@@ -182,6 +197,7 @@ final class KidLessonState extends Equatable {
     this.song = const KidSongView(),
     this.dialogue = const KidDialogueView(),
     this.speak = KidSpeakPhase.idle,
+    this.ruleLine = -1,
   });
 
   final KidStage stage;
@@ -229,6 +245,9 @@ final class KidLessonState extends Equatable {
   final KidSongView song;
   final KidDialogueView dialogue;
   final KidSpeakPhase speak;
+
+  /// The rule card's example being said; -1 for none.
+  final int ruleLine;
 
   KidLesson? get kids => lesson?.kids;
 
@@ -278,6 +297,7 @@ final class KidLessonState extends Equatable {
     KidSongView? song,
     KidDialogueView? dialogue,
     KidSpeakPhase? speak,
+    int? ruleLine,
   }) => KidLessonState(
     stage: stage ?? this.stage,
     failure: failure != null ? failure() : this.failure,
@@ -304,6 +324,7 @@ final class KidLessonState extends Equatable {
     song: song ?? this.song,
     dialogue: dialogue ?? this.dialogue,
     speak: speak ?? this.speak,
+    ruleLine: ruleLine ?? this.ruleLine,
   );
 
   @override
@@ -333,6 +354,7 @@ final class KidLessonState extends Equatable {
     song,
     dialogue,
     speak,
+    ruleLine,
   ];
 }
 
@@ -390,6 +412,9 @@ class KidLessonCubit extends Cubit<KidLessonState> {
   /// answer went to the server.
   var _rightFirstTime = 0;
   final _sent = <String>{};
+
+  /// What was heard of each sentence of a question to say, by its part.
+  final _heard = <String, Map<int, List<bool>>>{};
   final _pairMistakes = <String>{};
 
   /// Each word's first wrong picture, by their pairs.
@@ -488,13 +513,9 @@ class KidLessonCubit extends Cubit<KidLessonState> {
           KidWordStep(:final word) => unawaited(sayWord(word)),
           KidQuestionStep() => unawaited(playQuestion()),
           KidStoryStep() => unawaited(narrate()),
-          final KidDialogueStep dialogue => _characterSays(
-            dialogue.opening,
-            then: () => _setDialogue(
-              state.dialogue.copyWith(phase: KidTalkPhase.choose),
-            ),
-          ),
+          final KidDialogueStep dialogue => _openTalk(dialogue),
           KidSpeakStep() => unawaited(playModel()),
+          final KidRuleStep rule => _sayRule(rule, 0),
           _ => null,
         },
       ),

@@ -11,7 +11,11 @@ KidWord _word(Map<String, Object?> json) {
   final lit = json.readMap('lit');
   return KidWord(
     word: _required(json.readString('word')),
-    image: _required(json.readString('image')),
+    // Empty for a sentence to say, or a written reply: no picture.
+    image: _required(switch (json['image']) {
+      final String image => image,
+      _ => null,
+    }),
     arabic: json.readString('ar') ?? '',
     audioUrl: json.readString('audio'),
     stretch: _stretch(json),
@@ -29,9 +33,16 @@ KidStretch _stretch(Map<String, Object?> json) =>
     (from: _ms(json.readInt('fromMs')), to: _ms(json.readInt('toMs')));
 
 KidLine _line(Map<String, Object?>? json) => KidLine(
-  text: _required(json?.readString('en')),
+  // Empty when a script's child speaks first: the character says nothing.
+  text: _required(switch (json?['en']) {
+    final String text => text,
+    _ => null,
+  }),
   audioUrl: json?.readString('audio'),
 );
+
+KidLine? _maybeLine(Map<String, Object?>? json) =>
+    json == null ? null : _line(json);
 
 List<KidTimedWord> _timed(List<Object?>? json) => [
   for (final word in json ?? const <Object?>[])
@@ -112,13 +123,19 @@ KidLesson? kidLessonFromJson(Map<String, Object?> lesson) {
           echoInstructionAudioUrl: map.readString('echoInstructionAudio'),
           character: _word(map.readMap('character') ?? const {}),
           opening: _line(map.readMap('opening')),
-          closing: _line(map.readMap('closing')),
+          closing: _maybeLine(map.readMap('closing')),
+          before: [
+            for (final line in map.readList('before') ?? const <Object?>[])
+              _line(asJsonMap(line)),
+          ],
+          echo: _maybeLine(map.readMap('echo')),
           replies: [
             for (final reply in map.readList('replies') ?? const <Object?>[])
               KidReply(
                 word: _word(asJsonMap(reply).readMap('word') ?? const {}),
-                answer: _line(asJsonMap(reply).readMap('answer')),
+                answer: _maybeLine(asJsonMap(reply).readMap('answer')),
                 echo: _line(asJsonMap(reply).readMap('echo')),
+                suitable: asJsonMap(reply).readBool('suitable') ?? true,
               ),
           ],
         ),
@@ -126,6 +143,27 @@ KidLesson? kidLessonFromJson(Map<String, Object?> lesson) {
           id: id,
           instructionAudioUrl: instruction,
           word: _word(map.readMap('word') ?? const {}),
+          questionId: map.readString('questionId'),
+          part: map.readInt('part') ?? 0,
+          parts: map.readInt('parts') ?? 1,
+        ),
+        'rule' => KidRuleStep(
+          id: id,
+          instructionAudioUrl: instruction,
+          lines: [
+            for (final line in map.readList('lines') ?? const <Object?>[])
+              if (asJsonMap(line) case final line)
+                KidRuleLine(
+                  text: _required(line.readString('en')),
+                  arabic: line.readString('ar') ?? '',
+                  audioUrl: line.readString('audio'),
+                  marked: {
+                    for (final index
+                        in line.readList('marked') ?? const <Object?>[])
+                      if (index is int) index,
+                  },
+                ),
+          ],
         ),
         _ => throw const FormatException('Kids lesson: a step of no kind'),
       });

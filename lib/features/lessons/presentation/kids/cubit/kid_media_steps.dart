@@ -221,50 +221,130 @@ extension KidMediaSteps on KidLessonCubit {
   /// The character's line, heard again.
   Future<void> replayCharacter() => _hear(state.dialogue.lineAudioUrl);
 
+  /// The character's lines in a row, then its [KidDialogueStep.opening];
+  /// then pictures to pick, or the line to repeat.
+  void _openTalk(KidDialogueStep step, [int said = 0]) {
+    if (said < step.before.length) {
+      return _characterSays(
+        step.before[said],
+        then: () => _later(replyWait, () => _openTalk(step, said + 1)),
+      );
+    }
+    _characterSays(
+      step.opening,
+      then: () {
+        if (step.replies.isEmpty && step.echo != null) return _askEcho(step);
+        _setDialogue(state.dialogue.copyWith(phase: KidTalkPhase.choose));
+      },
+    );
+  }
+
+  /// «ردّد»: the instruction, then the sentence to say.
+  void _askEcho(KidDialogueStep step) {
+    _setDialogue(state.dialogue.copyWith(phase: KidTalkPhase.echo));
+    _set(state.copyWith(mood: KidMood.welcome));
+    unawaited(
+      _say(
+        step.echoInstructionAudioUrl,
+        then: () => unawaited(_hear(_echoOf(step)?.audioUrl)),
+      ),
+    );
+  }
+
+  /// What the child says: the picked reply's sentence, or the step's own.
+  KidLine? _echoOf(KidDialogueStep step) => switch (state.dialogue.picked) {
+    final picked? => step.replies[picked].echo,
+    null => step.echo,
+  };
+
   /// A reply, picked by its picture.
   void pickReply(int index) {
     final step = state.current;
     if (step is! KidDialogueStep ||
-        state.dialogue.phase != KidTalkPhase.choose) {
+        state.dialogue.phase != KidTalkPhase.choose ||
+        state.dialogue.refused.contains(index)) {
       return;
     }
     _hush();
+    final reply = step.replies[index];
+    if (!reply.suitable) {
+      // The character says why, and the child picks again.
+      unawaited(_sounds.play(AppSound.incorrect));
+      _setDialogue(
+        state.dialogue.copyWith(
+          phase: KidTalkPhase.reply,
+          refused: {...state.dialogue.refused, index},
+        ),
+      );
+      _set(state.copyWith(mood: KidMood.encourage));
+      void again() {
+        _setDialogue(state.dialogue.copyWith(phase: KidTalkPhase.choose));
+        _set(state.copyWith(mood: KidMood.welcome));
+      }
+
+      final answer = reply.answer;
+      if (answer == null) return _later(replyWait, again);
+      return _later(replyWait, () => _characterSays(answer, then: again));
+    }
     unawaited(_sounds.play(AppSound.correct));
     _setDialogue(
       state.dialogue.copyWith(phase: KidTalkPhase.reply, picked: index),
     );
-    final reply = step.replies[index];
     _later(replyWait, () {
       _set(state.copyWith(mood: KidMood.happy));
-      _characterSays(
-        reply.answer,
-        then: () {
-          _setDialogue(state.dialogue.copyWith(phase: KidTalkPhase.echo));
-          _set(state.copyWith(mood: KidMood.welcome));
-          unawaited(
-            _say(
-              step.echoInstructionAudioUrl,
-              then: () => unawaited(_hear(reply.echo.audioUrl)),
-            ),
-          );
-        },
-      );
+      final answer = reply.answer;
+      if (answer == null) return _askEcho(step);
+      _characterSays(answer, then: () => _askEcho(step));
     });
   }
 
   /// The sentence to repeat, heard again.
   Future<void> playEcho() async {
     final step = state.current;
-    final picked = state.dialogue.picked;
-    if (step is! KidDialogueStep || picked == null) return;
-    await _hear(step.replies[picked].echo.audioUrl);
+    if (step is! KidDialogueStep) return;
+    await _hear(_echoOf(step)?.audioUrl);
+  }
+
+  /// The rule's examples, one after the other, each marked as it is said.
+  void _sayRule(KidRuleStep step, int line) {
+    if (line >= step.lines.length) {
+      _set(state.copyWith(ruleLine: -1));
+      return;
+    }
+    _set(state.copyWith(ruleLine: line));
+    unawaited(
+      _hear(
+        step.lines[line].audioUrl,
+        then: () => _later(replyWait, () {
+          if (state.current == step) _sayRule(step, line + 1);
+        }),
+      ),
+    );
+  }
+
+  /// A rule's example, pressed: heard again.
+  Future<void> sayRuleLine(int line) async {
+    final step = state.current;
+    if (step is! KidRuleStep || line >= step.lines.length) return;
+    _hush();
+    _set(state.copyWith(ruleLine: line));
+    await _hear(
+      step.lines[line].audioUrl,
+      then: () {
+        if (state.current == step) _set(state.copyWith(ruleLine: -1));
+      },
+    );
   }
 
   /// The model word, heard.
-  Future<void> playModel() => _play(switch (state.current) {
-    KidSpeakStep(:final word) => word.audioUrl,
-    _ => null,
-  }, question: true);
+  Future<void> playModel() => switch (state.current) {
+    KidSpeakStep(:final word) => _play(
+      word.audioUrl,
+      stretch: word.stretch,
+      question: true,
+    ),
+    _ => _play(null, question: true),
+  };
 
   /// The child is speaking: the guide listens.
   void listening() {
@@ -281,7 +361,9 @@ extension KidMediaSteps on KidLessonCubit {
   }
 
   /// The child spoke, whatever was heard: the try itself earns the star.
-  void tried() {
+  /// What the phone heard ([transcript]) is only weighed for a question's
+  /// sentence, and only its words leave the phone.
+  void tried({String transcript = ''}) {
     switch (state.current) {
       case final KidDialogueStep step
           when state.dialogue.phase == KidTalkPhase.recording ||
@@ -289,18 +371,51 @@ extension KidMediaSteps on KidLessonCubit {
         unawaited(_sounds.play(AppSound.kidsStar));
         _setDialogue(state.dialogue.copyWith(phase: KidTalkPhase.echoed));
         _set(state.copyWith(mood: KidMood.happy));
+        final closing = step.closing;
+        if (closing == null) {
+          _later(replyWait, () => _win(KidLessonCubit.echoCard));
+          return;
+        }
         _later(
           replyWait,
           () => _characterSays(
-            step.closing,
+            closing,
             then: () => _win(KidLessonCubit.echoCard),
           ),
         );
-      case KidSpeakStep() when state.speak != KidSpeakPhase.done:
+      case final KidSpeakStep step when state.speak != KidSpeakPhase.done:
         _set(state.copyWith(speak: KidSpeakPhase.done));
+        _keepSaid(step, transcript);
         _win(KidLessonCubit.micButton);
       default:
         break;
     }
+  }
+
+  /// A question's sentence, said: once its last one is, heard well enough it
+  /// counts for the child; else for nothing, as a phone hears children
+  /// poorly and what they say is no one's to judge.
+  void _keepSaid(KidSpeakStep step, String transcript) {
+    final id = step.questionId;
+    final question = state.lesson?.exercises
+        .where((exercise) => exercise.id == id)
+        .firstOrNull;
+    if (id == null || question == null) return;
+    final heard = _heard.putIfAbsent(id, () => <int, List<bool>>{});
+    heard[step.part] = heardWords(step.word.word.split(' '), transcript);
+    if (step.part < step.parts - 1) return;
+    final draft = switch (question) {
+      RepeatSentenceExercise() => SpeechDraft(heard[step.part]!),
+      ShadowingExercise() => ShadowingDraft([
+        for (var part = 0; part < step.parts; part++) heard[part] ?? const [],
+      ]),
+      _ => null,
+    };
+    _send(
+      question,
+      draft != null && evaluate(question, draft).correct
+          ? draft
+          : const SkippedDraft(),
+    );
   }
 }

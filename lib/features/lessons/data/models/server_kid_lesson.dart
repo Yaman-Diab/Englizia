@@ -2,7 +2,8 @@ import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 
 /// The templates the kids' screens ask, pressing being answering: choosing a
-/// letter, a word or a picture, and matching.
+/// letter, a word or a picture, and matching. A sentence to say
+/// (`repeat_sentence`, `shadowing`) is «كرّر بعدي» (FR-A15-03).
 const _asked = {
   'multiple_choice',
   'picture_choice',
@@ -12,7 +13,8 @@ const _asked = {
 
 /// A lesson of the server's as the kids' screens show it (docs/api/lessons.md,
 /// question 3), in the `kids` shape `kid_lesson_model.dart` reads: its
-/// letter's card, its words or its story, then each question they can ask. A
+/// letter's or rule's card, its words, its story or its written dialogue, then
+/// each question they can ask. A
 /// kids' track opens it there (`lessonPath`); no other screen reads it. Null
 /// when none of it shows there.
 Map<String, Object?>? kidsFromServer(
@@ -21,25 +23,31 @@ Map<String, Object?>? kidsFromServer(
 ) {
   final content = json.readMap('content') ?? const <String, Object?>{};
   final opening = switch (content.readString('type')) {
-    'grammar_video' => [?_letter(content.readMap('letterCard'), url)],
+    'grammar_video' => [
+      ?(_letter(content.readMap('letterCard'), url) ??
+          _rule(content.readMap('ruleCard'), url)),
+    ],
     'vocabulary' => _words(content, url),
     'interactive_text' => [?_story(content, url)],
     'interactive_video' => [?_song(content, url)],
+    'conversation' => _dialogue(content, url),
     _ => const <Map<String, Object?>>[],
   };
   final steps = [
     ...opening,
     for (final question in json.readList('questions') ?? const <Object?>[])
-      if (question is Map && _asked.contains(question['template']))
-        {
-          'kind': 'question',
-          'id': question['versionId'],
-          'instructionAudio': ?url(
-            question.cast<String, Object?>().readString(
-              'instructionAudioMediaId',
-            ),
-          ),
-        },
+      if (question is Map)
+        if (question.cast<String, Object?>() case final question)
+          if (_asked.contains(question['template']))
+            {
+              'kind': 'question',
+              'id': question['versionId'],
+              'instructionAudio': ?url(
+                question.readString('instructionAudioMediaId'),
+              ),
+            }
+          else
+            ..._speak(question, url),
   ];
   if (steps.isEmpty) return null;
   return {
@@ -230,4 +238,158 @@ List<Map<String, Object?>> _marked(
         'toMs': ?words.last.readInt('endMs'),
       },
   ];
+}
+
+/// «كرّر بعدي» for a question to say: a screen for each of its sentences.
+List<Map<String, Object?>> _speak(
+  Map<String, Object?> question,
+  String? Function(String?) url,
+) {
+  final body = question.readMap('body') ?? const <String, Object?>{};
+  final sentences = switch (question.readString('template')) {
+    'repeat_sentence' => [?body.readMap('sentence')],
+    'shadowing' => [
+      for (final sentence in body.readList('sentences') ?? const <Object?>[])
+        if (sentence is Map) sentence.cast<String, Object?>(),
+    ],
+    _ => const <Map<String, Object?>>[],
+  };
+  final id = question.readString('versionId');
+  if (id == null) return const [];
+  return [
+    for (final (part, sentence) in sentences.indexed)
+      {
+        'kind': 'speak',
+        'id': '$id/$part',
+        'questionId': id,
+        'part': part,
+        'parts': sentences.length,
+        if (part == 0)
+          'instructionAudio': ?url(
+            question.readString('instructionAudioMediaId'),
+          ),
+        'word': {
+          'word': sentence.readString('textEn'),
+          'image': '',
+          'ar': ?sentence.readString('textAr'),
+          'audio': ?url(sentence.readString('audioMediaId')),
+          'fromMs': ?sentence.readInt('startMs'),
+          'toMs': ?sentence.readInt('endMs'),
+        },
+      },
+  ];
+}
+
+/// «بطاقة القاعدة»: the rule's examples, each heard, the word that changes
+/// marked; its summary is grammar, and a child is shown none.
+Map<String, Object?>? _rule(
+  Map<String, Object?>? card,
+  String? Function(String?) url,
+) {
+  final lines = [
+    for (final example in card?.readList('examples') ?? const <Object?>[])
+      if (example is Map)
+        if (example.cast<String, Object?>() case final example
+            when example.readString('textEn') != null)
+          {
+            'en': example.readString('textEn'),
+            'ar': ?example.readString('translationAr'),
+            'audio': ?url(example.readString('audioMediaId')),
+            'marked': [
+              for (final index
+                  in example.readList('highlight') ?? const <Object?>[])
+                if (index is int) index,
+            ],
+          },
+  ];
+  if (lines.isEmpty) return null;
+  return {'kind': 'rule', 'id': 'rule', 'lines': lines};
+}
+
+/// «حوار مكتوب»: a written (`scripted`) conversation's script, a screen for
+/// each line the child says. The character's lines before it are said
+/// first; a `repeat` line is said after its model, and a `choose` line is
+/// a pick among pictures, one that doesn't suit answered by the character
+/// before the child picks again. The script's last lines close the talk.
+List<Map<String, Object?>> _dialogue(
+  Map<String, Object?> content,
+  String? Function(String?) url,
+) {
+  if (content.readString('mode') != 'scripted') return const [];
+  final character = content.readMap('character');
+  final name = character?.readString('name');
+  if (name == null) return const [];
+  Map<String, Object?> line(Map<String, Object?> json) => {
+    'en': json.readString('textEn') ?? '',
+    'audio': ?url(json.readString('audioMediaId')),
+  };
+  final steps = <Map<String, Object?>>[];
+  var said = <Map<String, Object?>>[];
+  for (final item in content.readList('script') ?? const <Object?>[]) {
+    if (item is! Map) continue;
+    final turn = item.cast<String, Object?>();
+    if (turn.readString('speaker') == 'character') {
+      said.add(line(turn));
+      continue;
+    }
+    final instruction = url(
+      turn.readMap('instruction')?.readString('audioMediaId'),
+    );
+    final choices = [
+      for (final choice in turn.readList('choices') ?? const <Object?>[])
+        if (choice is Map) choice.cast<String, Object?>(),
+    ];
+    final step = switch (turn.readString('kind')) {
+      'repeat' when turn.readString('textEn') != null => {
+        'echo': line(turn),
+        'echoInstructionAudio': ?instruction,
+      },
+      'choose' when choices.isNotEmpty => {
+        'instructionAudio': ?instruction,
+        'replies': [
+          for (final choice in choices)
+            {
+              'word': {
+                'word': choice.readString('textEn'),
+                'image': url(choice.readString('imageMediaId')) ?? '',
+                'audio': ?url(choice.readString('audioMediaId')),
+              },
+              'echo': line(choice),
+              'answer': ?switch (choice.readMap('reply')) {
+                final reply? => line(reply),
+                null => null,
+              },
+              'suitable': choice.readBool('suitable') ?? true,
+            },
+        ],
+      },
+      _ => null,
+    };
+    if (step == null) continue;
+    steps.add({
+      'kind': 'dialogue',
+      'id': 'dialogue/${turn['id'] ?? steps.length}',
+      'character': {
+        'word': name,
+        'image': url(character?.readString('avatarMediaId')) ?? '',
+      },
+      'before': said.length > 1 ? said.sublist(0, said.length - 1) : const [],
+      'opening': said.lastOrNull ?? const {'en': ''},
+      ...step,
+    });
+    said = [];
+  }
+  if (steps.isEmpty) return const [];
+  // The scene, said before the first line; the script's last words close it.
+  final intro = url(content.readMap('intro')?.readString('audioMediaId'));
+  if (intro != null && steps.first['instructionAudio'] == null) {
+    steps.first['instructionAudio'] = intro;
+  }
+  if (said.isNotEmpty) {
+    steps.last['closing'] = {
+      'en': said.map((line) => line['en']).join(' '),
+      'audio': said.last['audio'],
+    };
+  }
+  return steps;
 }

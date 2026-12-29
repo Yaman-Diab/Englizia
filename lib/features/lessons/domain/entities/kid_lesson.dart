@@ -226,18 +226,25 @@ final class KidSongStep extends KidStep {
 final class KidReply extends Equatable {
   const KidReply({
     required this.word,
-    required this.answer,
     required this.echo,
+    this.answer,
+    this.suitable = true,
   });
 
   final KidWord word;
-  final KidLine answer;
+
+  /// What the character says to it; none when the talk simply goes on.
+  final KidLine? answer;
 
   /// «ردّد»: what the child says next.
   final KidLine echo;
 
+  /// One that doesn't suit gets the character's [answer], and the child
+  /// picks again (the server's script, `suitable`).
+  final bool suitable;
+
   @override
-  List<Object?> get props => [word, answer, echo];
+  List<Object?> get props => [word, answer, echo, suitable];
 }
 
 /// «حوار مكتوب» (S §13.3), always written ahead: the character asks, the child
@@ -248,16 +255,28 @@ final class KidDialogueStep extends KidStep {
     required this.character,
     required this.opening,
     required this.replies,
-    required this.closing,
+    this.closing,
     super.instructionAudioUrl,
     this.echoInstructionAudioUrl,
+    this.before = const [],
+    this.echo,
   });
 
   /// Its name and picture.
   final KidWord character;
   final KidLine opening;
+
+  /// What the character says first, before [opening]: a script's lines in a
+  /// row.
+  final List<KidLine> before;
   final List<KidReply> replies;
-  final KidLine closing;
+
+  /// The child repeats it with nothing to pick: a script's `repeat` line,
+  /// when [replies] is empty.
+  final KidLine? echo;
+
+  /// The character's last word; none when the talk goes on next screen.
+  final KidLine? closing;
 
   /// «قل الجملة», before the child repeats.
   final String? echoInstructionAudioUrl;
@@ -271,22 +290,83 @@ final class KidDialogueStep extends KidStep {
     replies,
     closing,
     echoInstructionAudioUrl,
+    before,
+    echo,
   ];
 }
 
 /// «كرّر بعدي» (S §13.3): a word to hear and say. The try itself earns the
 /// star, with no words missed or numbers.
+///
+/// A lesson's `repeat_sentence` or `shadowing` question is said this way too,
+/// a screen for each of its sentences ([part] of [parts]), the [word] then a
+/// sentence with no picture: what the phone heard counts for the child when
+/// it is enough, else for nothing (FR-A15-03).
 final class KidSpeakStep extends KidStep {
   const KidSpeakStep({
     required super.id,
     required this.word,
     super.instructionAudioUrl,
+    this.questionId,
+    this.part = 0,
+    this.parts = 1,
   });
 
   final KidWord word;
 
+  /// The question it answers; none for a word to say.
+  final String? questionId;
+  final int part;
+  final int parts;
+
   @override
-  List<Object?> get props => [id, instructionAudioUrl, word];
+  List<Object?> get props => [
+    id,
+    instructionAudioUrl,
+    word,
+    questionId,
+    part,
+    parts,
+  ];
+}
+
+/// A line of a rule's card: an example to hear, the word that changes marked.
+final class KidRuleLine extends Equatable {
+  const KidRuleLine({
+    required this.text,
+    this.marked = const {},
+    this.arabic = '',
+    this.audioUrl,
+  });
+
+  final String text;
+
+  /// Which of its words, from 0, are marked.
+  final Set<int> marked;
+
+  /// Its meaning, said small under it and to screen readers.
+  final String arabic;
+  final String? audioUrl;
+
+  List<String> get words => text.split(' ');
+
+  @override
+  List<Object?> get props => [text, marked, arabic, audioUrl];
+}
+
+/// «بطاقة القاعدة» for a child: a rule as examples to hear and see, with no
+/// word of grammar (FR-A15-02).
+final class KidRuleStep extends KidStep {
+  const KidRuleStep({
+    required super.id,
+    required this.lines,
+    super.instructionAudioUrl,
+  });
+
+  final List<KidRuleLine> lines;
+
+  @override
+  List<Object?> get props => [id, instructionAudioUrl, lines];
 }
 
 /// What the guide says between the screens, recorded once.

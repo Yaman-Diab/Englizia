@@ -834,6 +834,8 @@ class KidDialogueScreen extends StatelessWidget {
     final cubit = context.read<KidLessonCubit>();
     final talk = state.dialogue;
     final picked = talk.picked == null ? null : step.replies[talk.picked!];
+    // The sentence to say: the pick's, or the script's own `repeat` line.
+    final echo = picked?.echo ?? step.echo;
     final andika = texts.kidsCard.copyWith(
       color: colors.textPrimary,
       height: 40 / 28,
@@ -919,8 +921,10 @@ class KidDialogueScreen extends StatelessWidget {
                 ],
                 const Spacer(),
                 const SizedBox(height: AppSpacing.lg),
-                if (talk.phase == KidTalkPhase.choose ||
-                    talk.phase == KidTalkPhase.opening)
+                if (step.replies.isNotEmpty &&
+                    (talk.phase == KidTalkPhase.choose ||
+                        talk.phase == KidTalkPhase.opening ||
+                        (talk.phase == KidTalkPhase.reply && picked == null)))
                   Row(
                     children: [
                       for (final (index, reply) in step.replies.indexed) ...[
@@ -930,14 +934,17 @@ class KidDialogueScreen extends StatelessWidget {
                             reply: reply,
                             height: _choice,
                             picture: _choicePicture,
-                            enabled: talk.phase == KidTalkPhase.choose,
+                            enabled:
+                                talk.phase == KidTalkPhase.choose &&
+                                !talk.refused.contains(index),
+                            refused: talk.refused.contains(index),
                             onPick: () => cubit.pickReply(index),
                           ),
                         ),
                       ],
                     ],
                   ),
-                if (echoing && picked != null) ...[
+                if (echoing && echo != null) ...[
                   Directionality(
                     textDirection: TextDirection.ltr,
                     child: Stack(
@@ -964,13 +971,14 @@ class KidDialogueScreen extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
-                              KidPicture(url: picked.word.image, size: _mine),
-                              const SizedBox(
-                                width: AppSpacing.sm + AppSpacing.xxs,
-                              ),
-                              Expanded(
-                                child: Text(picked.echo.text, style: andika),
-                              ),
+                              if (picked != null &&
+                                  picked.word.image.isNotEmpty) ...[
+                                KidPicture(url: picked.word.image, size: _mine),
+                                const SizedBox(
+                                  width: AppSpacing.sm + AppSpacing.xxs,
+                                ),
+                              ],
+                              Expanded(child: Text(echo.text, style: andika)),
                               KidRoundButton(
                                 icon: const Icon(Icons.volume_up_rounded),
                                 label: 'kid_listen'.tr(),
@@ -1080,6 +1088,7 @@ class _ReplyCard extends StatelessWidget {
     required this.picture,
     required this.enabled,
     required this.onPick,
+    this.refused = false,
   });
 
   final KidReply reply;
@@ -1088,12 +1097,15 @@ class _ReplyCard extends StatelessWidget {
   final bool enabled;
   final VoidCallback onPick;
 
+  /// It didn't suit, and the character said so: faded, no more to pick.
+  final bool refused;
+
   static const _speaker = 48.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return SizedBox(
+    final card = SizedBox(
       height: height,
       child: Stack(
         children: [
@@ -1113,17 +1125,42 @@ class _ReplyCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(kidRadius),
                       border: Border.all(color: colors.border, width: 2),
                     ),
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: AppSpacing.sm,
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        KidPicture(url: reply.word.image, size: picture),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          reply.word.word,
-                          textDirection: TextDirection.ltr,
-                          style: context.texts.kidsCard.copyWith(
-                            color: colors.textPrimary,
-                            height: 40 / 28,
+                        if (reply.word.image.isNotEmpty) ...[
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: KidPicture(
+                                url: reply.word.image,
+                                size: picture,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                        ],
+                        // A script's reply is a sentence: on two lines, and
+                        // smaller when it still doesn't fit.
+                        LayoutBuilder(
+                          builder: (context, constraints) => FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: SizedBox(
+                              width: constraints.maxWidth,
+                              child: Text(
+                                reply.word.word,
+                                textAlign: TextAlign.center,
+                                textDirection: TextDirection.ltr,
+                                style: context.texts.kidsCard.copyWith(
+                                  color: colors.textPrimary,
+                                  height: 40 / 28,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -1161,6 +1198,11 @@ class _ReplyCard extends StatelessWidget {
         ],
       ),
     );
+    return AnimatedOpacity(
+      duration: AppMotion.resolve(context, AppMotion.fast),
+      opacity: refused ? .4 : 1,
+      child: card,
+    );
   }
 }
 
@@ -1183,6 +1225,7 @@ class KidSpeakScreen extends StatelessWidget {
   final VoidCallback onMic;
 
   static const _picture = 270.0;
+  static const _sentence = 160.0;
   static const _bars = [14.0, 26.0, 38.0, 22.0, 44.0, 30.0, 18.0, 34.0, 16.0];
 
   @override
@@ -1190,6 +1233,8 @@ class KidSpeakScreen extends StatelessWidget {
     final colors = context.colors;
     final cubit = context.read<KidLessonCubit>();
     final reduce = AppMotion.reduceMotion(context);
+    // A question's sentence has no picture: the sentence is the card.
+    final sentence = step.word.image.isEmpty;
     return CustomScrollView(
       slivers: [
         SliverFillRemaining(
@@ -1213,17 +1258,29 @@ class KidSpeakScreen extends StatelessWidget {
                   child: GestureDetector(
                     onTap: cubit.playModel,
                     child: Container(
-                      height: _picture,
+                      height: sentence ? null : _picture,
+                      constraints: const BoxConstraints(minHeight: _sentence),
                       width: double.infinity,
+                      padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
                       decoration: BoxDecoration(
                         color: colors.primary.surface,
                         borderRadius: BorderRadius.circular(kidRadius),
                       ),
                       child: Center(
-                        child: KidPicture(
-                          url: step.word.image,
-                          size: _picture - AppSpacing.xl,
-                        ),
+                        child: sentence
+                            ? Text(
+                                step.word.word,
+                                textAlign: TextAlign.center,
+                                textDirection: TextDirection.ltr,
+                                style: context.texts.kidsCard.copyWith(
+                                  color: colors.textPrimary,
+                                  height: 44 / 28,
+                                ),
+                              )
+                            : KidPicture(
+                                url: step.word.image,
+                                size: _picture - AppSpacing.xl,
+                              ),
                       ),
                     ),
                   ),
@@ -1232,16 +1289,18 @@ class KidSpeakScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      step.word.word,
-                      textDirection: TextDirection.ltr,
-                      style: context.texts.kidsCard.copyWith(
-                        color: colors.textPrimary,
-                        fontSize: 40,
-                        height: 56 / 40,
+                    if (!sentence) ...[
+                      Text(
+                        step.word.word,
+                        textDirection: TextDirection.ltr,
+                        style: context.texts.kidsCard.copyWith(
+                          color: colors.textPrimary,
+                          fontSize: 40,
+                          height: 56 / 40,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.lg),
+                      const SizedBox(width: AppSpacing.lg),
+                    ],
                     KidRoundButton(
                       icon: const Icon(Icons.volume_up_rounded),
                       label: 'kid_listen_model'.tr(),
