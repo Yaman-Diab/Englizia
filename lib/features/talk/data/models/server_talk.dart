@@ -67,19 +67,35 @@ Map<String, Object?>? startFromServer(
 
 /// A conversation lesson (`LessonDto` with `ConversationLessonDto`) as what a
 /// conversation starts from. [start] is how it starts now; a lesson the list
-/// doesn't have starts as it was written.
+/// doesn't have starts as it was written. With [voiceLine] (N-39: the server
+/// makes voices), a sentence the team recorded no sound for is said by the
+/// server's voice of its line (`voice-lines/{lineId}`, contract §6.3).
 Map<String, Object?> scenarioFromServer(
   Map<String, Object?> lesson, {
   Map<String, Object?>? start,
+  String Function(String lessonId, String versionId, String lineId)? voiceLine,
 }) {
   final content = lesson.readMap('content') ?? const {};
   final media = lesson.readMap('media') ?? const <String, Object?>{};
+  final lessonId = lesson.readString('id');
+  final versionId = lesson.readString('versionId');
   String? url(String? id) =>
       id == null ? null : media.readMap(id)?.readString('url');
-  Map<String, Object?> line(Map<String, Object?>? json) => {
+  String? voiced(String? lineId) =>
+      voiceLine == null ||
+          lineId == null ||
+          lessonId == null ||
+          versionId == null
+      ? null
+      : voiceLine(lessonId, versionId, lineId);
+  Map<String, Object?> line(Map<String, Object?>? json, [String? lineId]) => {
     'en': json?.readString('textEn') ?? '',
     'ar': ?json?.readString('textAr'),
-    'audioUrl': ?url(json?.readString('audioMediaId')),
+    'audioUrl':
+        ?(url(json?.readString('audioMediaId')) ??
+        ((json?.readString('textEn') ?? '').trim().isEmpty
+            ? null
+            : voiced(lineId))),
   };
 
   final character = content.readMap('character');
@@ -88,9 +104,12 @@ Map<String, Object?> scenarioFromServer(
   final written = (kind ?? own) == 'written';
   final script = _maps(content, 'script');
   // A written dialogue has its own first lines, the opening line among them.
-  final openingLine = line(content.readMap('openingLine'));
+  final openingLine = line(content.readMap('openingLine'), 'opening');
   final opening = written
-      ? script.takeWhile(_characterSpeaks).map(line).toList()
+      ? script
+            .takeWhile(_characterSpeaks)
+            .map((turn) => line(turn, turn.readString('id')))
+            .toList()
       : const <Map<String, Object?>>[];
   return {
     'id': lesson.readString('id'),
@@ -105,7 +124,9 @@ Map<String, Object?> scenarioFromServer(
       'descriptionAr': ?character?.readString('descriptionAr'),
       'avatarUrl': ?url(character?.readString('avatarMediaId')),
     },
-    'intro': line(content.readMap('intro')),
+    'intro': line(content.readMap('intro'), 'intro'),
+    // 11.02 says the character's voice is made by the assistant (§6.4).
+    if (voiceLine != null) 'aiVoice': true,
     'roleAr': ?content.readMap('studentRole')?.readString('textAr'),
     'tasks': [
       for (final mission in _maps(content, 'missions'))
@@ -115,8 +136,8 @@ Map<String, Object?> scenarioFromServer(
     'opening': opening.isEmpty ? [?_spoken(openingLine)] : opening,
     if (!written)
       'suggestions': [
-        for (final suggestion in _maps(content, 'suggestions'))
-          line(suggestion),
+        for (final (index, suggestion) in _maps(content, 'suggestions').indexed)
+          line(suggestion, 's${index + 1}'),
       ],
     if (written) 'script': _turns(script, line),
   };
@@ -131,58 +152,102 @@ bool _characterSpeaks(Map<String, Object?> line) =>
 
 /// The script's lines as the learner's turns, each with what the character
 /// says until the next one.
+/// A line's voice is named by its `id`; a choice's by its letter in order,
+/// `a` to `d` (its own id when it has one), and its answer by the same with `-reply` (contract §6.3).
 List<Map<String, Object?>> _turns(
   List<Map<String, Object?>> script,
-  Map<String, Object?> Function(Map<String, Object?>? json) line,
+  _Line line,
 ) => [
   for (final (index, turn) in script.indexed)
     if (!_characterSpeaks(turn))
-      if (script.skip(index + 1).takeWhile(_characterSpeaks).map(line).toList()
+      if (script
+              .skip(index + 1)
+              .takeWhile(_characterSpeaks)
+              .map((next) => line(next, next.readString('id')))
+              .toList()
           case final next)
         turn.readString('kind') == 'choose'
             ? {
                 'kind': 'choose',
                 'options': [
-                  for (final choice in _maps(turn, 'choices'))
-                    if (choice.readBool('suitable') ?? true)
-                      {
-                        'said': line(choice),
-                        'replies': [?_reply(choice, line), ...next],
-                        'taskId': ?turn.readString('missionId'),
-                      }
-                    else
-                      {
-                        'said': line(choice),
-                        'replies': [?_reply(choice, line)],
-                        'suitable': false,
-                      },
+                  for (final (number, choice) in _maps(turn, 'choices').indexed)
+                    if (_choiceLine(turn, choice, number) case final id)
+                      if (choice.readBool('suitable') ?? true)
+                        {
+                          'said': line(choice, id),
+                          'replies': [?_reply(choice, line, id), ...next],
+                          'taskId': ?turn.readString('missionId'),
+                        }
+                      else
+                        {
+                          'said': line(choice, id),
+                          'replies': [?_reply(choice, line, id)],
+                          'suitable': false,
+                        },
                 ],
               }
             : {
                 'kind': 'repeat',
-                'sentence': line(turn),
+                'sentence': line(turn, turn.readString('id')),
                 'replies': next,
                 'taskId': ?turn.readString('missionId'),
               },
 ];
 
+typedef _Line =
+    Map<String, Object?> Function(Map<String, Object?>? json, [String? lineId]);
+
+String? _choiceLine(
+  Map<String, Object?> turn,
+  Map<String, Object?> choice,
+  int number,
+) => switch ((turn.readString('id'), choice.readString('id'))) {
+  (final line?, final letter?) => '$line-$letter',
+  (final line?, null) when number < 26 =>
+    '$line-${String.fromCharCode(97 + number)}',
+  _ => null,
+};
+
 Map<String, Object?>? _reply(
   Map<String, Object?> choice,
-  Map<String, Object?> Function(Map<String, Object?>? json) line,
+  _Line line,
+  String? choiceId,
 ) => switch (choice.readMap('reply')) {
-  final reply? => line(reply),
+  final reply? => line(reply, choiceId == null ? null : '$choiceId-reply'),
   null => null,
 };
 
-/// `ConversationTurnResultDto`: the character's answer. It has no voice, and
-/// no suggestions of its own.
-Map<String, Object?> replyFromServer(Map<String, Object?> result) {
+/// `ConversationTurnResultDto`: the character's answer. Since N-39 it can
+/// come with its voice and its own suggestions, each with its voice; [host]
+/// puts the API's address before a voice's path. A server that sends no
+/// `suggestions` leaves the scenario's, and an empty list shows none.
+Map<String, Object?> replyFromServer(
+  Map<String, Object?> result, {
+  String Function(String path)? host,
+}) {
   final turn = result.readMap('turn');
+  String? voice(Map<String, Object?>? json) =>
+      switch (json?.readMap('voice')?.readString('url')) {
+        final path? when host != null => host(path),
+        _ => null,
+      };
   return {
     'reply': {
       'en': turn?.readString('reply'),
       'ar': ?turn?.readString('replyAr'),
+      'audioUrl': ?voice(turn),
     },
+    if (turn?.readList('suggestions') != null)
+      'suggestions': [
+        for (final suggestion in _maps(turn, 'suggestions'))
+          if (suggestion.readString('textEn') case final en?
+              when en.trim().isNotEmpty)
+            {
+              'en': en,
+              'ar': ?suggestion.readString('textAr'),
+              'audioUrl': ?voice(suggestion),
+            },
+      ],
     'tasksDone': [
       for (final mission in _maps(result, 'missions'))
         if (mission.readBool('done') ?? false) mission.readString('id'),

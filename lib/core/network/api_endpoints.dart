@@ -208,6 +208,12 @@ abstract final class ApiEndpoints {
   static String conversation(String sessionId) =>
       '/api/v1/app/conversations/$sessionId';
 
+  /// A sentence of a scenario in the server's voice (N-39); `lineId` is
+  /// `intro`, `opening`, `s1`, a script line's id, `l4-b` or `l4-b-reply`.
+  static String voiceLine(String lessonId, String versionId, String lineId) =>
+      '/api/v1/app/lessons/$lessonId/voice-lines/'
+      '${Uri.encodeComponent(lineId)}?lessonVersionId=$versionId';
+
   static String conversationTurns(String sessionId) =>
       '/api/v1/app/conversations/$sessionId/turns';
 

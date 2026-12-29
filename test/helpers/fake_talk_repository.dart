@@ -26,8 +26,12 @@ TalkHome mockTalkHome() => TalkHomeModel(
 ).toEntity();
 
 /// The design's scenario: Jake and the fragile box.
-Scenario mockScenario({bool canStart = true}) =>
-    ScenarioModel({..._scenarioJson(), 'canStart': canStart}).toEntity();
+/// Its voices made by the server (N-39), so the intro says so.
+Scenario mockScenario({bool canStart = true}) => ScenarioModel({
+  ..._scenarioJson(),
+  'canStart': canStart,
+  'aiVoice': true,
+}).toEntity();
 
 /// The written one: Sami at the market, a sentence to repeat then two choices.
 Scenario mockWrittenScenario() =>

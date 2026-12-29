@@ -137,6 +137,7 @@ final class Scenario extends Equatable {
     this.versionId = '',
     this.standIn = false,
     this.canStart = true,
+    this.aiVoice = false,
   });
 
   /// The scenario is a lesson, and this is the lesson's id.
@@ -170,6 +171,10 @@ final class Scenario extends Equatable {
   /// A written conversation's turns, in order; empty for an AI one.
   final List<ScriptTurn> script;
 
+  /// The server's voice says what the team recorded no sound for (N-39), so
+  /// the intro says the voice is made by the assistant.
+  final bool aiVoice;
+
   /// The same, with each «اختر ردك»'s replies in an order of chance (S §8.6).
   Scenario shuffled(Random random) => Scenario(
     id: id,
@@ -178,6 +183,7 @@ final class Scenario extends Equatable {
     kind: kind,
     standIn: standIn,
     canStart: canStart,
+    aiVoice: aiVoice,
     character: character,
     intro: intro,
     role: role,
@@ -212,6 +218,7 @@ final class Scenario extends Equatable {
     opening,
     suggestions,
     script,
+    aiVoice,
   ];
 }
 

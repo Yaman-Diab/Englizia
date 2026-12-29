@@ -89,6 +89,7 @@ final class ScenarioModel {
     kind: _kind(json.readString('kind')),
     standIn: json.readBool('standIn') ?? false,
     canStart: json.readBool('canStart') ?? true,
+    aiVoice: json.readBool('aiVoice') ?? false,
     character: _character(json.readMap('character') ?? const {}),
     intro: _line(json.readMap('intro') ?? const {}),
     role: json.readString('roleAr') ?? '',

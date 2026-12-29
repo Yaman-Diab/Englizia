@@ -779,6 +779,7 @@ void main() {
 
       expect(find.text('Jake'), findsOneWidget);
       expect(find.text('talk_your_role'.tr()), findsOneWidget);
+      expect(find.text('talk_ai_voice'.tr()), findsOneWidget);
       for (final task in mockScenario().tasks) {
         expect(find.text(task.text), findsOneWidget);
       }

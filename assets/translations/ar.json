@@ -1314,6 +1314,7 @@
   "talk_your_tasks": "مهامك",
   "talk_start": "ابدأ المحادثة",
   "talk_start_note": "تكلّم أو اكتب، والملاحظات تصلك في النهاية.",
+  "talk_ai_voice": "صوت الشخصية مولَّد بالذكاء الاصطناعي",
   "talk_end_label": "إنهاء المحادثة",
   "talk_tasks_button": "المهام",
   "talk_tasks_of": "من {total}",

@@ -287,6 +287,17 @@ class _Intro extends StatelessWidget {
                       fontSize: texts.caption.fontSize! * .92,
                     ),
                   ),
+                  if (scenario.aiVoice) ...[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      'talk_ai_voice'.tr(),
+                      textAlign: TextAlign.center,
+                      style: texts.caption.copyWith(
+                        color: colors.textSecondary,
+                        fontSize: texts.caption.fontSize! * .92,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

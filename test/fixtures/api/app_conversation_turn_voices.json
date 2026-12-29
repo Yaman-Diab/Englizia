@@ -1,0 +1,79 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "turn": {
+      "no": 1,
+      "text": "My name Rami, I am new here.",
+      "spoken": true,
+      "reply": "Nice to meet you, Rami! Where are you from?",
+      "replyAr": "سعيد بلقائك يا رامي! من أين أنت؟",
+      "missionsDone": [
+        "m1"
+      ],
+      "voice": {
+        "url": "/api/v1/app/conversations/01a28307-72ab-7645-bfd6-bc7f37bbe63a/turns/1/voice",
+        "slowUrl": "/api/v1/app/conversations/01a28307-72ab-7645-bfd6-bc7f37bbe63a/turns/1/voice?pace=slow"
+      },
+      "suggestions": [
+        {
+          "level": "easy",
+          "textEn": "I am from Damascus.",
+          "textAr": "أنا من دمشق.",
+          "missionId": null,
+          "voice": {
+            "url": "/api/v1/app/conversations/01a28307-72ab-7645-bfd6-bc7f37bbe63a/turns/1/suggestions/1/voice",
+            "slowUrl": "/api/v1/app/conversations/01a28307-72ab-7645-bfd6-bc7f37bbe63a/turns/1/suggestions/1/voice?pace=slow"
+          }
+        },
+        {
+          "level": "medium",
+          "textEn": "I am from Damascus. And you?",
+          "textAr": "أنا من دمشق. وأنت؟",
+          "missionId": "m2",
+          "voice": {
+            "url": "/api/v1/app/conversations/01a28307-72ab-7645-bfd6-bc7f37bbe63a/turns/1/suggestions/2/voice",
+            "slowUrl": "/api/v1/app/conversations/01a28307-72ab-7645-bfd6-bc7f37bbe63a/turns/1/suggestions/2/voice?pace=slow"
+          }
+        },
+        {
+          "level": "harder",
+          "textEn": "I come from Damascus, but I live here now.",
+          "textAr": "أنا من دمشق، لكني أعيش هنا الآن.",
+          "missionId": null,
+          "voice": null
+        }
+      ],
+      "hint": {
+        "textAr": "قل من أين أنت.",
+        "starterEn": "I am from"
+      },
+      "correction": {
+        "original": "My name Rami, I am new here.",
+        "corrected": "My name is Rami, I am new here.",
+        "noteAr": "نضيف is بعد الاسم."
+      }
+    },
+    "missions": [
+      {
+        "id": "m1",
+        "done": true
+      },
+      {
+        "id": "m2",
+        "done": false
+      }
+    ],
+    "turnsLeft": 7,
+    "canContinue": true,
+    "endReason": null,
+    "aiQuota": {
+      "used": 1,
+      "limit": 3,
+      "left": 2
+    },
+    "summary": null
+  },
+  "error": null,
+  "traceId": "5e68d249e4fbaf9f79aeb682b8172ee0"
+}

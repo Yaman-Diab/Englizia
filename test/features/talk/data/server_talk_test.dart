@@ -218,6 +218,107 @@ void main() {
     });
   });
 
+  group('the server\'s voices of a scenario (N-39)', () {
+    String voice(String lesson, String version, String line) => 'v:$line';
+
+    test('the assistant\'s: what has no sound of its own is said by its '
+        'line', () {
+      final lesson = _data('app_lesson_conversation_ai');
+      final content = lesson.readMap('content')!;
+      Map<String, Object?> unrecorded(Object? line) => {
+        ...asJsonMap(line),
+        'audioMediaId': null,
+      };
+      final read = ScenarioModel(
+        scenarioFromServer(
+          {
+            ...lesson,
+            'content': {
+              ...content,
+              'openingLine': unrecorded(content['openingLine']),
+              'suggestions': [
+                for (final line in content.readList('suggestions')!)
+                  unrecorded(line),
+              ],
+            },
+          },
+          start: const {'mode': 'ai', 'reason': null},
+          voiceLine: voice,
+        ),
+      ).toEntity();
+
+      expect(read.aiVoice, isTrue);
+      expect(read.opening.single.audioUrl, 'v:opening');
+      expect(read.suggestions.map((line) => line.audioUrl), ['v:s1', 'v:s2']);
+      // The team recorded the intro: its own sound plays.
+      expect(read.intro.audioUrl, startsWith('http'));
+    });
+
+    test('a written one: each line by its id, a choice by its letter, its '
+        'answer with -reply; a recorded sound stays', () {
+      final lesson = _data('app_lesson_conversation_scripted');
+      Map<String, Object?> line(String id, String speaker, String text) => {
+        'id': id,
+        'speaker': speaker,
+        'kind': speaker == 'learner' ? 'repeat' : null,
+        'textEn': text,
+      };
+      final read = ScenarioModel(
+        scenarioFromServer({
+          ...lesson,
+          'content': {
+            ...lesson.readMap('content')!,
+            'script': [
+              line('l1', 'character', 'Hello!'),
+              line('l2', 'learner', 'Hi!'),
+              line('l3', 'character', 'Fruit?'),
+              {
+                'id': 'l4',
+                'speaker': 'learner',
+                'kind': 'choose',
+                'choices': [
+                  {'textEn': 'A banana.', 'suitable': true},
+                  {
+                    'textEn': 'A dog.',
+                    'suitable': false,
+                    'reply': {'textEn': 'No dogs here!'},
+                  },
+                ],
+              },
+            ],
+          },
+        }, voiceLine: voice),
+      ).toEntity();
+
+      expect(read.opening.single.audioUrl, 'v:l1');
+      final [repeat as RepeatTurn, choose as ChooseTurn] = read.script;
+      expect(repeat.sentence.audioUrl, 'v:l2');
+      expect(repeat.replies.single.audioUrl, 'v:l3');
+      expect(choose.options.map((option) => option.said.audioUrl), [
+        'v:l4-a',
+        'v:l4-b',
+      ]);
+      expect(choose.options.last.replies.single.audioUrl, 'v:l4-b-reply');
+      // The intro was recorded by the team.
+      expect(read.intro.audioUrl, isNot(startsWith('v:')));
+    });
+
+    test('without the server\'s voices, nothing changes', () {
+      final read = ScenarioModel(
+        scenarioFromServer(_data('app_lesson_conversation_ai')),
+      ).toEntity();
+
+      expect(read.aiVoice, isFalse);
+      expect(
+        [read.intro, ...read.opening, ...read.suggestions]
+            .map((line) => line.audioUrl)
+            .whereType<String>()
+            .where((url) => url.startsWith('v:')),
+        isEmpty,
+      );
+    });
+  });
+
   group('an AI conversation, as the dev server answers', () {
     test('a reply: the line, every task done so far, and what is left', () {
       final reply = TalkReplyModel(replyFromServer(turnAnswer())).toEntity();
@@ -234,6 +335,47 @@ void main() {
           replyFromServer(turnAnswer(canContinue: false)),
         ).toEntity().over,
         isTrue,
+      );
+    });
+
+    test('a reply with its voice and its own suggestions (N-39)', () {
+      final reply = TalkReplyModel(
+        replyFromServer(
+          _data('app_conversation_turn_voices'),
+          host: (path) => 'https://api.test$path',
+        ),
+      ).toEntity();
+
+      const turn =
+          'https://api.test/api/v1/app/conversations/$demoSession/turns/1';
+      expect(reply.line.audioUrl, '$turn/voice');
+      expect(reply.suggestions!.map((line) => line.english), [
+        'I am from Damascus.',
+        'I am from Damascus. And you?',
+        'I come from Damascus, but I live here now.',
+      ]);
+      expect(reply.suggestions!.first.arabic, 'أنا من دمشق.');
+      expect(reply.suggestions!.map((line) => line.audioUrl), [
+        '$turn/suggestions/1/voice',
+        '$turn/suggestions/2/voice',
+        null,
+      ]);
+    });
+
+    test('an empty list of suggestions shows none; no list keeps the '
+        'scenario\'s', () {
+      final answer = _data('app_conversation_turn_voices');
+      final empty = TalkReplyModel(
+        replyFromServer({
+          ...answer,
+          'turn': {...answer.readMap('turn')!, 'suggestions': <Object?>[]},
+        }),
+      ).toEntity();
+
+      expect(empty.suggestions, isEmpty);
+      expect(
+        TalkReplyModel(replyFromServer(turnAnswer())).toEntity().suggestions,
+        isNull,
       );
     });
 

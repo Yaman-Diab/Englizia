@@ -133,6 +133,7 @@ void main() {
           Dio(BaseOptions(baseUrl: 'https://api.test'))
             ..httpClientAdapter = adapter,
         ),
+        host: 'https://api.test',
       );
     });
 
@@ -164,8 +165,12 @@ void main() {
       expect(scenario.standIn, isTrue);
       expect(sent(), [
         'GET /api/v1/app/lessons/$demoLesson',
+        'GET /api/v1/app/system/config',
         'GET /api/v1/app/enrollments/$demoTrack/conversations',
       ]);
+      // A server that makes no voices (`conversation.voice`) says nothing
+      // of them.
+      expect(scenario.aiVoice, isFalse);
     });
 
     test('an AI conversation: where the contract says, read as the dev '
@@ -214,6 +219,7 @@ void main() {
               ),
             ),
         ),
+        host: 'https://api.test',
       );
 
       expect(

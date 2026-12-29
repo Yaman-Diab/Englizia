@@ -15,11 +15,13 @@ final class JustAudioClipPlayer implements ClipPlayer {
     SoundPlayer sounds = const SilentSoundPlayer(),
     String? Function(String url)? bundled,
     Future<Uri?> Function(String url)? kept,
+    Future<Uri?>? Function(String url)? signed,
     this.failsFirstLoad = false,
     this.timeout = const Duration(seconds: 15),
   }) : _sounds = sounds,
        _bundled = bundled,
-       _kept = kept;
+       _kept = kept,
+       _signed = signed;
 
   final SoundPlayer _sounds;
   final String? Function(String url)? _bundled;
@@ -27,6 +29,10 @@ final class JustAudioClipPlayer implements ClipPlayer {
   /// A clip kept on the phone (`MediaVault.playable`) plays with no
   /// connection.
   final Future<Uri?> Function(String url)? _kept;
+
+  /// A clip that needs the learner's sign-in (`ServerVoices`): a future for
+  /// its file, or null for a clip it doesn't serve. No file, no clip.
+  final Future<Uri?>? Function(String url)? _signed;
 
   /// For mock mode, so the screens' failure can be seen once.
   bool failsFirstLoad;
@@ -48,7 +54,12 @@ final class JustAudioClipPlayer implements ClipPlayer {
         handleAudioSessionActivation: false,
       );
       final asset = _bundled?.call(url);
-      final kept = asset == null ? await _kept?.call(url) : null;
+      final signed = asset == null ? _signed?.call(url) : null;
+      final kept = signed != null
+          ? await signed ?? (throw StateError('No voice'))
+          : asset == null
+          ? await _kept?.call(url)
+          : null;
       final whole =
           await (asset != null
                   ? player.setAsset(asset)

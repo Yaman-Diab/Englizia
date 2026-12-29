@@ -12,7 +12,7 @@ void registerTalkDependencies(GetIt sl) {
     ..registerLazySingleton<TalkRemoteDataSource>(
       () => AppConfig.isMock
           ? TalkFakeDataSource(rootBundle)
-          : TalkRemoteDataSourceImpl(sl()),
+          : TalkRemoteDataSourceImpl(sl(), host: AppConfig.baseUrl),
     )
     ..registerLazySingleton<TalkRepository>(
       () => TalkRepositoryImpl(sl(), sl()),

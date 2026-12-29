@@ -5,6 +5,7 @@ import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
+import 'package:englizia/features/lessons/data/datasources/panel_config.dart';
 import 'package:englizia/features/talk/data/models/server_talk.dart';
 import 'package:englizia/features/talk/data/models/talk_model.dart';
 import 'package:englizia/features/tracks/data/datasources/enrollments_reader.dart';
@@ -43,10 +44,19 @@ abstract interface class TalkRemoteDataSource {
 
 /// The server's conversations (docs/api/talk.md). A scenario is a lesson, and
 /// the active track's list says how each starts for this learner now.
+///
+/// [host] is the API's address: the voices of N-39 come as paths, and play
+/// with the learner's sign-in (`ServerVoices`).
 final class TalkRemoteDataSourceImpl implements TalkRemoteDataSource {
-  const TalkRemoteDataSourceImpl(this._client);
+  TalkRemoteDataSourceImpl(this._client, {required String host})
+    : _host = host,
+      _panel = PanelConfig(_client);
 
   final ApiClient _client;
+  final String _host;
+  final PanelConfig _panel;
+
+  String _withHost(String path) => path.startsWith('/') ? '$_host$path' : path;
 
   Future<Map<String, Object?>> _list(String trackId) async =>
       asJsonMap(await _client.get(ApiEndpoints.conversationList(trackId)));
@@ -66,12 +76,17 @@ final class TalkRemoteDataSourceImpl implements TalkRemoteDataSource {
       await _client.get(ApiEndpoints.lesson(lessonId), conditional: true),
     );
     final trackId = lesson.readString('trackId');
+    final voices = await _panel.conversationVoices();
     return ScenarioModel(
       scenarioFromServer(
         lesson,
         start: trackId == null
             ? null
             : startFromServer(await _list(trackId), lessonId),
+        voiceLine: voices
+            ? (lesson, version, line) =>
+                  _withHost(ApiEndpoints.voiceLine(lesson, version, line))
+            : null,
       ),
     );
   }
@@ -95,6 +110,7 @@ final class TalkRemoteDataSourceImpl implements TalkRemoteDataSource {
           data: request,
         ),
       ),
+      host: _withHost,
     ),
   );
 

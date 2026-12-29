@@ -32,6 +32,11 @@ final class PanelConfig {
   Future<bool?> conversationsOn() async =>
       (await _read())?.readMap('aiEnabled')?.readBool('conversation');
 
+  /// `conversation.voice` (N-39): the server makes the characters' voices.
+  /// False when it isn't known, as on a server without them.
+  Future<bool> conversationVoices() async =>
+      (await _read())?.readMap('conversation')?.readBool('voice') ?? false;
+
   /// `notifications.streakRisk.hoursBefore`; null when it isn't known.
   Future<int?> streakRiskHours() async => (await _read())
       ?.readMap('notifications')
