@@ -116,6 +116,7 @@ import 'package:englizia/features/lessons/presentation/unit_test/cubit/unit_test
 import 'package:englizia/features/lessons/presentation/unit_test/pages/unit_test_page.dart';
 import 'package:englizia/features/lessons/presentation/vocabulary/cubit/vocab_lesson_cubit.dart';
 import 'package:englizia/features/lessons/presentation/vocabulary/pages/vocab_lesson_page.dart';
+import 'package:englizia/features/me/presentation/legal/pages/legal_page.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/pages/me_page.dart';
 import 'package:englizia/features/me/presentation/owner_proof/cubit/owner_proof_cubit.dart';
@@ -509,11 +510,11 @@ GoRouter createAppRouter(
       ),
       GoRoute(
         path: AppRoutes.legalTerms,
-        builder: (_, _) => PendingPage(title: 'onboarding_save_terms'.tr()),
+        builder: (_, _) => const LegalPage(document: LegalDocument.terms),
       ),
       GoRoute(
         path: AppRoutes.legalPrivacy,
-        builder: (_, _) => PendingPage(title: 'onboarding_save_privacy'.tr()),
+        builder: (_, _) => const LegalPage(document: LegalDocument.privacy),
       ),
       GoRoute(
         path: AppRoutes.onboardingReminder,

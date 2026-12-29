@@ -61,6 +61,9 @@ flutter:
     - assets/sounds/kids/
     # What the panel doesn't send, read in every build (docs/api/settings.md).
     - assets/settings/
+    # The app's own copy of the legal pages, opened when the panel's can't be
+    # (lib/features/me/presentation/legal).
+    - docs/legal/publish/
     # Mock mode data (env/mock.json); each file goes when its endpoint is
     # confirmed, see docs/STATUS.md.
     - assets/mock/tracks/
