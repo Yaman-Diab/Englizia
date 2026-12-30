@@ -856,6 +856,68 @@ void main() {
       expect(find.byType(TaskPanel), findsNothing);
     });
 
+    testWidgets('«ساعدني» opens the nudge of this turn, stays while the '
+        'learner speaks, and folds with the next reply', (tester) async {
+      final subject = await pump(tester);
+      await startChat(tester);
+      expect(find.text('talk_hint'.tr()), findsNothing);
+
+      subject.sendTyped('This box is fragile.');
+      await settle(tester);
+      final hint = mockReplies().first.hint!;
+      expect(find.text(hint.arabic), findsNothing);
+      await tester.tap(find.text('talk_hint'.tr()));
+      await settle(tester);
+      expect(find.text(hint.arabic), findsOneWidget);
+      expect(find.text('${hint.starter} …'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('talk_speak'.tr()));
+      await tester.pump();
+      expect(find.text(hint.arabic), findsOneWidget);
+      listener.finish();
+      await tester.pump();
+      await subject.sendDraft();
+      await settle(tester);
+      expect(find.byType(HintCard), findsNothing);
+      expect(find.text('talk_hint'.tr()), findsOneWidget);
+    });
+
+    testLayouts('«ساعدني» open fits, with suggestions and with none', (
+      tester,
+      layout,
+    ) async {
+      talk.replies = [
+        for (final (index, reply) in mockReplies().indexed)
+          TalkReply(
+            line: reply.line,
+            tasksDone: const {},
+            suggestions: index == 0 ? reply.suggestions : const [],
+            hint: const TalkHint(
+              arabic:
+                  'اشكره على مساعدته، ثم اسأله إن كان يريد كوبًا من الماء '
+                  'قبل أن يكمل نقل الصناديق.',
+              starter: 'Thank you, would you',
+            ),
+            turnsLeft: 5,
+          ),
+      ];
+      final subject = await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      await startChat(tester);
+      for (var turn = 0; turn < 2; turn++) {
+        subject.sendTyped('Line $turn');
+        await settle(tester);
+        await tester.tap(find.text('talk_hint'.tr()));
+        await settle(tester);
+        expect(find.byType(HintCard), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('typed instead, and translated', (tester) async {
       await pump(tester);
       await startChat(tester);

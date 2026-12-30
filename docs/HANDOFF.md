@@ -9,7 +9,7 @@ For whoever carries on, a person or an AI session with no memory of the talk so 
 | Repository | Holds |
 |---|---|
 | `Yaman-Diab/Englizia` (this one, public) | Everything, on `main`: `feat/matching-size` was merged into it on 2026-12-26 |
-| `MohammedSheikhAlard/Englizia` (the team's monorepo, private, the app in `mobile/`) | `master` has the app up to the consent before the cloud hears a try (pull request 116, merged 2026-12-30). The redesign and the fixes after it are on `feature/mobile-redesign`, waiting for a pull request |
+| `MohammedSheikhAlard/Englizia` (the team's monorepo, private, the app in `mobile/`) | `master` has the app up to the redesign and the fixes after it (pull request 117, merged 2026-12-30). «ساعدني» and what follows it are only here |
 
 On `main` since `9369bb1`, and not in the team's repository yet:
 

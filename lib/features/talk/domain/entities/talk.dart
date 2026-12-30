@@ -337,6 +337,20 @@ final class TalkNotes extends Equatable {
   List<Object?> get props => [status, notes];
 }
 
+/// «ساعدني»: what to do now, in Arabic, and the first words of a possible
+/// answer. A nudge, never the answer.
+final class TalkHint extends Equatable {
+  const TalkHint({required this.arabic, this.starter = ''});
+
+  final String arabic;
+
+  /// One to four English words; empty when the server gave none.
+  final String starter;
+
+  @override
+  List<Object?> get props => [arabic, starter];
+}
+
 /// The character's answer to a turn, and where the conversation stands.
 final class TalkReply extends Equatable {
   const TalkReply({
@@ -344,6 +358,7 @@ final class TalkReply extends Equatable {
     required this.tasksDone,
     required this.turnsLeft,
     this.suggestions,
+    this.hint,
     this.over = false,
   });
 
@@ -354,11 +369,21 @@ final class TalkReply extends Equatable {
 
   /// What to try next; null leaves the scenario's own.
   final List<TalkLine>? suggestions;
+
+  /// Null when there is no nudge for the next turn.
+  final TalkHint? hint;
   final int turnsLeft;
 
   /// The server ended the conversation with this answer.
   final bool over;
 
   @override
-  List<Object?> get props => [line, tasksDone, suggestions, turnsLeft, over];
+  List<Object?> get props => [
+    line,
+    tasksDone,
+    suggestions,
+    hint,
+    turnsLeft,
+    over,
+  ];
 }

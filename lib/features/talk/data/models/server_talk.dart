@@ -220,7 +220,8 @@ Map<String, Object?>? _reply(
 /// `ConversationTurnResultDto`: the character's answer. Since N-39 it can
 /// come with its voice and its own suggestions, each with its voice; [host]
 /// puts the API's address before a voice's path. A server that sends no
-/// `suggestions` leaves the scenario's, and an empty list shows none.
+/// `suggestions` leaves the scenario's, and an empty list shows none. Its
+/// `hint` is «ساعدني»; one with no Arabic is left out.
 Map<String, Object?> replyFromServer(
   Map<String, Object?> result, {
   String Function(String path)? host,
@@ -248,6 +249,9 @@ Map<String, Object?> replyFromServer(
               'audioUrl': ?voice(suggestion),
             },
       ],
+    if (turn?.readMap('hint') case final hint?)
+      if (hint.readString('textAr') case final ar? when ar.trim().isNotEmpty)
+        'hint': {'ar': ar, 'starter': ?hint.readString('starterEn')},
     'tasksDone': [
       for (final mission in _maps(result, 'missions'))
         if (mission.readBool('done') ?? false) mission.readString('id'),

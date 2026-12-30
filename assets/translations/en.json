@@ -1141,6 +1141,8 @@
   "talk_all_done_3": "You did all three tasks",
   "talk_all_done_4": "You did all four tasks",
   "talk_summary": "Summary",
+  "talk_hint": "Help me",
+  "talk_hint_hide": "Hide help",
   "talk_speak": "Speak",
   "talk_type_instead": "Type instead",
   "talk_speak_instead": "Speak instead",

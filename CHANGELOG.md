@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- «ساعدني» in a conversation: what to say now, in Arabic, and the first words of an answer.
 - A download can be paused and carried on, the quality of downloaded videos chosen, and what is kept renews once a day.
 - A child's lesson, an interactive text and a written conversation open again where you stopped.
 - A lesson's end offers the next lesson, shows the unit's lessons done, and the words you saved in it.

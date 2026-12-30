@@ -184,6 +184,13 @@ final class TalkReplyModel {
       final lines? => _lines(lines),
       null => null,
     },
+    hint: switch (json.readMap('hint')) {
+      final hint? => TalkHint(
+        arabic: hint.readString('ar') ?? '',
+        starter: hint.readString('starter') ?? '',
+      ),
+      null => null,
+    },
     turnsLeft: json.readInt('turnsLeft') ?? 0,
     over: json.readBool('over') ?? false,
   );

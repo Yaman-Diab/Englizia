@@ -362,6 +362,36 @@ void main() {
       ]);
     });
 
+    test('«ساعدني» comes with the reply; none, or one with no Arabic, is no '
+        'hint', () {
+      TalkHint? read(Map<String, Object?>? hint) {
+        final answer = _data('app_conversation_turn_voices');
+        return TalkReplyModel(
+          replyFromServer({
+            ...answer,
+            'turn': {...answer.readMap('turn')!, 'hint': hint},
+          }),
+        ).toEntity().hint;
+      }
+
+      expect(
+        TalkReplyModel(
+          replyFromServer(_data('app_conversation_turn_voices')),
+        ).toEntity().hint,
+        const TalkHint(arabic: 'قل من أين أنت.', starter: 'I am from'),
+      );
+      expect(
+        read({'textAr': 'اسأله عن اسمه.', 'starterEn': null}),
+        const TalkHint(arabic: 'اسأله عن اسمه.'),
+      );
+      expect(read({'textAr': ' ', 'starterEn': 'I am'}), isNull);
+      expect(read(null), isNull);
+      expect(
+        TalkReplyModel(replyFromServer(turnAnswer())).toEntity().hint,
+        isNull,
+      );
+    });
+
     test('an empty list of suggestions shows none; no list keeps the '
         'scenario\'s', () {
       final answer = _data('app_conversation_turn_voices');

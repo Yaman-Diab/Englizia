@@ -1345,6 +1345,8 @@
   "talk_all_done_3": "أنجزت المهام الثلاث",
   "talk_all_done_4": "أنجزت المهام الأربع",
   "talk_summary": "الملخص",
+  "talk_hint": "ساعدني",
+  "talk_hint_hide": "إخفاء المساعدة",
   "talk_speak": "تكلّم",
   "talk_type_instead": "اكتب بدل الكلام",
   "talk_speak_instead": "تكلّم بدل الكتابة",

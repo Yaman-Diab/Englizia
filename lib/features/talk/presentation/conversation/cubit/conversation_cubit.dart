@@ -79,6 +79,8 @@ final class ConversationState extends Equatable {
     this.tasksDone = const {},
     this.turnsLeft = 0,
     this.suggestions = const [],
+    this.hint,
+    this.hintShown = false,
     this.translated = const {},
     this.speaking = false,
     this.turn = 0,
@@ -102,6 +104,12 @@ final class ConversationState extends Equatable {
   final Set<String> tasksDone;
   final int turnsLeft;
   final List<TalkLine> suggestions;
+
+  /// «ساعدني» for this turn, when the server gave one.
+  final TalkHint? hint;
+
+  /// The learner asked for it this turn.
+  final bool hintShown;
 
   /// The character's bubbles shown with their Arabic, by index.
   final Set<int> translated;
@@ -146,6 +154,8 @@ final class ConversationState extends Equatable {
     Set<String>? tasksDone,
     int? turnsLeft,
     List<TalkLine>? suggestions,
+    TalkHint? Function()? hint,
+    bool? hintShown,
     Set<int>? translated,
     bool? speaking,
     int? turn,
@@ -164,6 +174,8 @@ final class ConversationState extends Equatable {
     tasksDone: tasksDone ?? this.tasksDone,
     turnsLeft: turnsLeft ?? this.turnsLeft,
     suggestions: suggestions ?? this.suggestions,
+    hint: hint != null ? hint() : this.hint,
+    hintShown: hintShown ?? this.hintShown,
     translated: translated ?? this.translated,
     speaking: speaking ?? this.speaking,
     turn: turn ?? this.turn,
@@ -185,6 +197,8 @@ final class ConversationState extends Equatable {
     tasksDone,
     turnsLeft,
     suggestions,
+    hint,
+    hintShown,
     translated,
     speaking,
     turn,
@@ -537,6 +551,8 @@ class ConversationCubit extends Cubit<ConversationState> {
             tasksDone: value.tasksDone,
             turnsLeft: value.turnsLeft,
             suggestions: value.suggestions,
+            hint: () => value.hint,
+            hintShown: false,
             turn: state.turn + 1,
             phase: TalkPhase.speaking,
           ),
@@ -560,6 +576,12 @@ class ConversationCubit extends Cubit<ConversationState> {
         phase: TalkPhase.ended,
       ),
     );
+  }
+
+  /// «ساعدني» opens the nudge, and folds it again.
+  void toggleHint() {
+    if (state.hint == null) return;
+    emit(state.copyWith(hintShown: !state.hintShown));
   }
 
   void toggleTranslation(int index) {

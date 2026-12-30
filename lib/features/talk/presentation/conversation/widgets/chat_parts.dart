@@ -587,12 +587,89 @@ class TaskPanel extends StatelessWidget {
   }
 }
 
-/// «جرّب أن تقول»: each one only heard, as the learner says it themselves.
+/// «ساعدني», open: what to do now, and the first words of an answer. It stays
+/// while the learner speaks, as that is when the words are needed.
+/// ASSUMPTION(design): no screen draws it (STATUS D-187).
+class HintCard extends StatelessWidget {
+  const HintCard({required this.hint, super.key});
+
+  final TalkHint hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final texts = context.texts;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        margin: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.lg,
+          AppSpacing.xs,
+          AppSpacing.lg,
+          AppSpacing.xs,
+        ),
+        padding: const EdgeInsetsDirectional.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: colors.ai.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppIconView(
+              AppIcon.lightbulb,
+              size: AppSizes.iconMd - AppSpacing.xxs,
+              color: colors.ai.text,
+            ),
+            const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    hint.arabic,
+                    textDirection: TextDirection.rtl,
+                    style: texts.body.copyWith(
+                      color: colors.textPrimary,
+                      fontSize: texts.body.fontSize! * .94,
+                    ),
+                  ),
+                  if (hint.starter.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '${hint.starter} …',
+                      textDirection: TextDirection.ltr,
+                      style: texts.bodyStrong.copyWith(color: colors.ai.text),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// «جرّب أن تقول»: each one only heard, as the learner says it themselves,
+/// and «ساعدني» beside it when the turn has a nudge.
 class Suggestions extends StatelessWidget {
-  const Suggestions({required this.lines, required this.onPlay, super.key});
+  const Suggestions({
+    required this.lines,
+    required this.onPlay,
+    this.onHint,
+    this.hintShown = false,
+    super.key,
+  });
 
   final List<TalkLine> lines;
   final ValueChanged<TalkLine> onPlay;
+
+  /// Null hides «ساعدني».
+  final VoidCallback? onHint;
+  final bool hintShown;
 
   static const _height = 40.0;
 
@@ -607,68 +684,104 @@ class Suggestions extends StatelessWidget {
           padding: const EdgeInsetsDirectional.symmetric(
             horizontal: AppSpacing.xl - AppSpacing.xs,
           ),
-          child: Text(
-            'talk_try_saying'.tr(),
-            style: texts.caption.copyWith(
-              color: colors.textSecondary,
-              fontSize: texts.caption.fontSize! * .92,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
-        SizedBox(
-          height: _height + AppSpacing.xs,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.lg,
-            ),
-            itemCount: lines.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-            itemBuilder: (context, index) {
-              final line = lines[index];
-              return Align(
-                alignment: AlignmentDirectional.topCenter,
-                child: OutlinedButton.icon(
-                  onPressed: line.audioUrl == null ? null : () => onPlay(line),
-                  style: OutlinedButton.styleFrom(
-                    fixedSize: const Size.fromHeight(_height),
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.sm + AppSpacing.xxs,
-                      0,
-                      AppSpacing.md + AppSpacing.xxs,
-                      0,
+          child: Row(
+            children: [
+              Expanded(
+                child: lines.isEmpty
+                    ? const SizedBox.shrink()
+                    : Text(
+                        'talk_try_saying'.tr(),
+                        style: texts.caption.copyWith(
+                          color: colors.textSecondary,
+                          fontSize: texts.caption.fontSize! * .92,
+                        ),
+                      ),
+              ),
+              if (onHint != null)
+                Semantics(
+                  expanded: hintShown,
+                  child: TextButton.icon(
+                    onPressed: onHint,
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.ai.text,
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpacing.sm,
+                      ),
                     ),
-                    backgroundColor: colors.surface,
-                    foregroundColor: colors.textPrimary,
-                    disabledForegroundColor: colors.textPrimary,
-                    side: BorderSide(
-                      color: colors.border,
-                      width: AppSizes.outline,
+                    icon: AppIconView(
+                      AppIcon.lightbulb,
+                      size: AppSizes.iconSm + AppSpacing.xxs,
+                      color: colors.ai.text,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                  ),
-                  icon: AppIconView(
-                    AppIcon.volume,
-                    size: AppSizes.iconSm + AppSpacing.xxs,
-                    color: colors.info.fill,
-                  ),
-                  label: Text(
-                    line.english,
-                    textDirection: TextDirection.ltr,
-                    style: texts.caption.copyWith(
-                      color: colors.textPrimary,
-                      fontSize: texts.body.fontSize! * .875,
-                      height: 1,
+                    label: Text(
+                      hintShown ? 'talk_hint_hide'.tr() : 'talk_hint'.tr(),
+                      style: texts.captionStrong.copyWith(
+                        color: colors.ai.text,
+                      ),
                     ),
                   ),
                 ),
-              );
-            },
+            ],
           ),
         ),
+        if (lines.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+          SizedBox(
+            height: _height + AppSpacing.xs,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.lg,
+              ),
+              itemCount: lines.length,
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+              itemBuilder: (context, index) {
+                final line = lines[index];
+                return Align(
+                  alignment: AlignmentDirectional.topCenter,
+                  child: OutlinedButton.icon(
+                    onPressed: line.audioUrl == null
+                        ? null
+                        : () => onPlay(line),
+                    style: OutlinedButton.styleFrom(
+                      fixedSize: const Size.fromHeight(_height),
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.sm + AppSpacing.xxs,
+                        0,
+                        AppSpacing.md + AppSpacing.xxs,
+                        0,
+                      ),
+                      backgroundColor: colors.surface,
+                      foregroundColor: colors.textPrimary,
+                      disabledForegroundColor: colors.textPrimary,
+                      side: BorderSide(
+                        color: colors.border,
+                        width: AppSizes.outline,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                    ),
+                    icon: AppIconView(
+                      AppIcon.volume,
+                      size: AppSizes.iconSm + AppSpacing.xxs,
+                      color: colors.info.fill,
+                    ),
+                    label: Text(
+                      line.english,
+                      textDirection: TextDirection.ltr,
+                      style: texts.caption.copyWith(
+                        color: colors.textPrimary,
+                        fontSize: texts.body.fontSize! * .875,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ],
     );
   }

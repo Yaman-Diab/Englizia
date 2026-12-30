@@ -56,6 +56,10 @@
         "tasksDone": [
           "t_fragile"
         ],
+        "hint": {
+          "ar": "قل له أين يضع الصندوق.",
+          "starter": "Can you put"
+        },
         "suggestions": [
           {
             "en": "Can you put it in the kitchen, please?",
@@ -78,6 +82,10 @@
           "t_fragile",
           "t_kitchen"
         ],
+        "hint": {
+          "ar": "اشكره واعرض عليه شيئًا يشربه.",
+          "starter": "Do you want"
+        },
         "suggestions": [
           {
             "en": "Thanks a lot!",
@@ -191,6 +199,10 @@
         "tasksDone": [
           "t_name"
         ],
+        "hint": {
+          "ar": "اسألها منذ متى تسكن هنا.",
+          "starter": "How long have"
+        },
         "suggestions": [
           {
             "en": "How long have you lived here?",
@@ -209,6 +221,10 @@
           "t_name",
           "t_since"
         ],
+        "hint": {
+          "ar": "اعرض عليها أن تشرب شيئًا.",
+          "starter": "Would you like"
+        },
         "suggestions": [
           {
             "en": "Would you like some tea?",

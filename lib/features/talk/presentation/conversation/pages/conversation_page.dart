@@ -589,7 +589,8 @@ class _ChatState extends State<_Chat> {
         BlocListener<ConversationCubit, ConversationState>(
           listenWhen: (previous, current) =>
               previous.messages.length != current.messages.length ||
-              previous.phase != current.phase,
+              previous.phase != current.phase ||
+              previous.hintShown != current.hintShown,
           listener: (_, _) => _scrollToEnd(),
         ),
         BlocListener<ConversationCubit, ConversationState>(
@@ -921,9 +922,18 @@ class _ChatState extends State<_Chat> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (state.phase == TalkPhase.turn && state.hintShown)
+                    if (state.hint case final hint?)
+                      Entrance(
+                        motion: EntranceMotion.up,
+                        delay: Duration.zero,
+                        duration: AppMotion.fast,
+                        distance: AppSpacing.lg,
+                        child: HintCard(hint: hint),
+                      ),
                   if (state.phase == TalkPhase.turn &&
                       !recording &&
-                      state.suggestions.isNotEmpty)
+                      (state.suggestions.isNotEmpty || state.hint != null))
                     Entrance(
                       key: ValueKey(state.messages.length),
                       motion: EntranceMotion.up,
@@ -933,6 +943,8 @@ class _ChatState extends State<_Chat> {
                       child: Suggestions(
                         lines: state.suggestions,
                         onPlay: _cubit.playLine,
+                        onHint: state.hint == null ? null : _cubit.toggleHint,
+                        hintShown: state.hintShown,
                       ),
                     ),
                   if (ended)
