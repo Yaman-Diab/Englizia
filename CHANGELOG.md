@@ -9,7 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - «احفظ تقدّمك» opens the terms and the privacy policy themselves, in the app.
 - A guest signing in to an account that already exists is told first that the guest's progress stays behind, and can stay a guest.
 - When an audience has more than one track, onboarding asks which one.
-- A parent can correct the child's name and age from «أنا».
+- A parent can correct the child's name and age from «أنا», and switch to another track.
 - A child's lessons from the server: the rule's card said line by line, the written dialogue with pictures, and «كرّر بعدي» for a sentence or a shadowing question.
 - The characters of a conversation speak with the server's voices when it makes them, their suggestions too, and the intro says the voice is made by AI.
 - Speech to text in the cloud when the panel turns it on (it stays on the phone until then); a try heard there is recorded, so «قارن» plays your own voice before the model.
@@ -164,6 +164,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- Choosing between an audience's tracks in onboarding opens instead of going back to the welcome.
+- A conversation no longer ends by itself when sending a line fails twice: «أعد الإرسال» stays, and ending it keeps what was done.
+- «اشرح لي» with none left today still gives an explanation the server has kept, which is free.
 - The code's boxes no longer show a line running behind them.
 - Changing the language changes the whole screen at once: no Arabic over English in the guide's bubble, no English laid out from the right for a moment, no lines drifting to their place, and the language sheet closes in the language chosen. Android's list of the app's notifications follows the language, too.
 - In a conversation, a word about the microphone stands over the messages and goes by itself; it no longer covers «تخطَّ الجملة».

@@ -109,6 +109,15 @@ void _failed(BuildContext context, Failure? failure) {
   }
 }
 
+/// «مساراتك», then the track chosen there.
+Future<void> _switchTrack(BuildContext context, MeActions actions) async {
+  final cubit = context.read<MeCubit>();
+  final track = await showTracksSheet(context, onJoin: actions.onJoin);
+  if (track == null || !context.mounted) return;
+  final failure = await cubit.switchTrack(track);
+  if (context.mounted) _failed(context, failure);
+}
+
 class _Me extends StatelessWidget {
   const _Me({
     required this.state,
@@ -127,14 +136,6 @@ class _Me extends StatelessWidget {
     final name = await showNameSheet(context, profile.name);
     if (name == null || !context.mounted) return;
     final failure = await cubit.rename(name);
-    if (context.mounted) _failed(context, failure);
-  }
-
-  Future<void> _switch(BuildContext context) async {
-    final cubit = context.read<MeCubit>();
-    final track = await showTracksSheet(context, onJoin: actions.onJoin);
-    if (track == null || !context.mounted) return;
-    final failure = await cubit.switchTrack(track);
     if (context.mounted) _failed(context, failure);
   }
 
@@ -214,7 +215,7 @@ class _Me extends StatelessWidget {
                       child: TrackCard(
                         key: ValueKey('${track.enrollmentId}${track.levelId}'),
                         track: track,
-                        onSwitch: () => _switch(context),
+                        onSwitch: () => _switchTrack(context, actions),
                         onGrade: () => _grade(context),
                       ),
                     ),
@@ -535,6 +536,12 @@ class _ParentPanel extends StatelessWidget {
           label: 'me_child_title'.tr(),
           tile: colors.tiles.blue,
           onPressed: () => unawaited(showChildSheet(context)),
+        ),
+        MeMenuRow(
+          icon: Icons.swap_horiz_rounded,
+          label: 'me_switch_track'.tr(),
+          tile: colors.tiles.sky,
+          onPressed: () => unawaited(_switchTrack(context, actions)),
         ),
         MeMenuRow(
           icon: Icons.settings_outlined,

@@ -240,6 +240,8 @@ class MeCubit extends Cubit<MeState> {
     emit(
       state.copyWith(
         switching: true,
+        // Back on the child's track later, the gate asks again.
+        parentOpen: false,
         profile: profile.copyWith(
           tracks: [
             for (final each in profile.tracks)

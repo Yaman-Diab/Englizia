@@ -354,7 +354,9 @@ void main() {
       await subject.start();
       final emar = subject.state.profile!.tracks.last;
 
+      subject.tryGate('${subject.state.gate}');
       await subject.switchTrack(emar);
+      expect(subject.state.parentOpen, isFalse);
 
       expect(profiles.switches, [emar.trackId]);
       expect(subject.state.profile?.active?.enrollmentId, emar.enrollmentId);
@@ -559,6 +561,26 @@ void main() {
       await settle(tester);
       expect(find.text('me_sign_out_member'.tr()), findsNothing);
       expect(did, isEmpty);
+    });
+
+    testWidgets('kids: the parent changes the track, behind the gate', (
+      tester,
+    ) async {
+      final subject = await pump(tester, kids: true);
+      expect(find.text('me_switch_track'.tr()), findsNothing);
+
+      subject.tryGate('${subject.state.gate}');
+      await settle(tester);
+      await tester.ensureVisible(find.text('me_switch_track'.tr()));
+      await tester.pump();
+      await tester.tap(find.text('me_switch_track'.tr()));
+      await settle(tester);
+      expect(find.text('me_tracks'.tr()), findsOneWidget);
+      await tester.tap(find.text('me_add_track'.tr()));
+      await settle(tester);
+      await tester.tap(find.text('me_join'.tr()).first);
+      await settle(tester);
+      expect(did.single, startsWith('join '));
     });
 
     testWidgets('kids: the parent\'s part opens with the right number', (
