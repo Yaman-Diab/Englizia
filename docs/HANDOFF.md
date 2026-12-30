@@ -9,7 +9,7 @@ For whoever carries on, a person or an AI session with no memory of the talk so 
 | Repository | Holds |
 |---|---|
 | `Yaman-Diab/Englizia` (this one, public) | Everything, on `main`: `feat/matching-size` was merged into it on 2026-12-26 |
-| `MohammedSheikhAlard/Englizia` (the team's monorepo, private, the app in `mobile/`) | `master` has the app up to «move a placed word or letter» (pull request 111, merged). What came after, listed below, is still missing there |
+| `MohammedSheikhAlard/Englizia` (the team's monorepo, private, the app in `mobile/`) | `master` has the app up to the consent before the cloud hears a try (pull request 116, merged 2026-12-30). The redesign and the fixes after it are on `feature/mobile-redesign`, waiting for a pull request |
 
 On `main` since `9369bb1`, and not in the team's repository yet:
 
