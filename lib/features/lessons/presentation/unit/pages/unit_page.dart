@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -175,6 +176,7 @@ class _UnitPageState extends State<UnitPage> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.colors.background,
     body: SafeArea(
+      top: false,
       child: BlocConsumer<UnitCubit, UnitState>(
         listenWhen: (previous, current) =>
             previous.settling != current.settling ||
@@ -194,10 +196,13 @@ class _UnitPageState extends State<UnitPage> {
                     children: [
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: IconButton(
-                          tooltip: 'common_back'.tr(),
-                          onPressed: widget.onBack,
-                          icon: const Icon(Icons.arrow_back_rounded),
+                        child: SafeArea(
+                          bottom: false,
+                          child: IconButton(
+                            tooltip: 'common_back'.tr(),
+                            onPressed: widget.onBack,
+                            icon: const Icon(Icons.arrow_back_rounded),
+                          ),
                         ),
                       ),
                       Expanded(
@@ -218,20 +223,22 @@ class _UnitPageState extends State<UnitPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    UnitCover(
-                      url: plan.coverUrl,
-                      scroll: _scroll,
-                      onBack: widget.onBack,
-                      extra: plan.kids && plan.titleAudioUrl != null
-                          ? KidGuideButton(
-                              label: 'unit_say_name'.tr(),
-                              speaking: state.speaking,
-                              expression: state.speaking
-                                  ? MascotExpression.talk
-                                  : MascotExpression.welcome,
-                              onPressed: _cubit.sayUnit,
-                            )
-                          : null,
+                    SheetShoulders(
+                      head: UnitCover(
+                        url: plan.coverUrl,
+                        scroll: _scroll,
+                        onBack: widget.onBack,
+                        extra: plan.kids && plan.titleAudioUrl != null
+                            ? KidGuideButton(
+                                label: 'unit_say_name'.tr(),
+                                speaking: state.speaking,
+                                expression: state.speaking
+                                    ? MascotExpression.talk
+                                    : MascotExpression.welcome,
+                                onPressed: _cubit.sayUnit,
+                              )
+                            : null,
+                      ),
                     ),
                     if (!state.online)
                       OfflineBand(message: 'unit_offline'.tr()),
@@ -239,7 +246,7 @@ class _UnitPageState extends State<UnitPage> {
                       padding: context.contentPadding(
                         const EdgeInsetsDirectional.fromSTEB(
                           AppSpacing.xl - AppSpacing.xs,
-                          AppSpacing.lg,
+                          0,
                           AppSpacing.xl - AppSpacing.xs,
                           AppSpacing.xl,
                         ),
@@ -413,7 +420,8 @@ class _UnitSkeletonState extends State<_UnitSkeleton>
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(
-                      height: UnitCover.height,
+                      height:
+                          UnitCover.height + MediaQuery.paddingOf(context).top,
                       child: ColoredBox(color: tone),
                     ),
                     Padding(
@@ -439,8 +447,8 @@ class _UnitSkeletonState extends State<_UnitSkeleton>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
-                                  width: 40,
-                                  height: 40,
+                                  width: 48,
+                                  height: 48,
                                   decoration: BoxDecoration(
                                     color: tone,
                                     shape: BoxShape.circle,
@@ -474,7 +482,7 @@ class _UnitSkeletonState extends State<_UnitSkeleton>
             ),
           ),
           PositionedDirectional(
-            top: AppSpacing.xs,
+            top: MediaQuery.paddingOf(context).top + AppSpacing.xs,
             start: AppSpacing.xs,
             child: IconButton(
               tooltip: 'common_back'.tr(),

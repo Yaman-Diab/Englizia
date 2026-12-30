@@ -24,6 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.
 
 ### Changed
+- A unit's screen has the new design: its cover up behind the status bar, the page as a sheet over it, and its lessons as stones on one thick line; a child's lesson cards go down under the finger.
 - The lessons have the new design: a grammar lesson's video in a white frame over a blue head, its rule as coloured blocks with what is added in green, and your questions to the teacher as bubbles; a text's sentences each on a card of its own, with bigger buttons and the guide giving the first tip; and a lesson's end with the guide over rays, your numbers in three coloured tiles, and the unit's lessons as stones.
 - «أنا» and the settings have the new design: the guide on an island over your picture, the streak, points and week each in a card of its own colour, and every row with its coloured icon. Medals are hexagons, and frozen days are teal with a snowflake, on the celebrations' screens too; how they move is the same.
 - «كلماتي», the review and a vocabulary lesson's cards have the new design: a green garden over the words, each word with the plant it has grown into, and one kind of card with its sound's big button. The review ends with the guide glad.

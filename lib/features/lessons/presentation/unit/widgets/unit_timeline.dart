@@ -5,6 +5,8 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
+import 'package:englizia/core/design_system/widgets/round_stone.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
@@ -115,7 +117,7 @@ class _LessonRow extends StatelessWidget {
   final VoidCallback onOpen;
   final Widget? trailing;
 
-  static const _rail = 40.0;
+  static const _rail = _Mark._size;
   static const _lineMin = 16.0;
 
   String _semantics() {
@@ -222,54 +224,49 @@ class _LessonRow extends StatelessWidget {
   }
 }
 
-/// A lesson's mark: its kind's icon, a check once done, ringed when current.
+/// A lesson's mark: its kind's icon, blue when current, a check once done.
 class _Mark extends StatelessWidget {
   const _Mark({required this.kind, required this.status});
 
   final LessonKind kind;
   final UnitLessonStatus status;
 
-  static const _size = 40.0;
-  static const _ring = 6.0;
+  static const _size = 48.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final done = status == UnitLessonStatus.done;
-    final current = status == UnitLessonStatus.current;
-    final duration = AppMotion.resolve(context, AppMotion.fast);
-    return AnimatedContainer(
-      duration: duration,
-      width: _size,
-      height: _size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: done
-            ? colors.success.fill
-            : current
-            ? colors.primaryStrong
-            : colors.surface,
-        border: done || current
-            ? null
-            : Border.all(color: colors.border, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: current ? colors.primary.surface : Colors.transparent,
-            spreadRadius: _ring,
-          ),
-        ],
+    final (face, edge, ink) = switch (status) {
+      UnitLessonStatus.done => (
+        colors.success.strong,
+        colors.success.edge,
+        colors.onPrimaryStrong,
       ),
+      UnitLessonStatus.current => (
+        colors.primary.strong,
+        colors.primary.edge,
+        colors.onPrimaryStrong,
+      ),
+      UnitLessonStatus.open => (
+        colors.primary.surface,
+        colors.edge,
+        colors.primary.text,
+      ),
+      UnitLessonStatus.locked => (
+        colors.soft,
+        colors.edge,
+        colors.textSecondary,
+      ),
+    };
+    return RoundStone(
+      face: face,
+      edge: edge,
+      size: _size,
       child: AppIconView(
         done ? AppIcon.check : lessonKindIcon(kind),
-        size: done ? AppSizes.iconMd - 4 : AppSizes.iconMd - 2,
-        color: done
-            ? colors.surface
-            : current
-            ? colors.onPrimaryStrong
-            : status == UnitLessonStatus.locked
-            ? colors.textSecondary
-            : colors.textPrimary,
+        size: AppSizes.iconMd - 2,
+        color: ink,
       ),
     );
   }
@@ -282,8 +279,7 @@ class _Line extends StatelessWidget {
   final bool done;
   final bool growing;
 
-  static const _width = 2.0;
-  static const _faint = .5;
+  static const _width = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -305,10 +301,7 @@ class _Line extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Opacity(
-              opacity: _faint,
-              child: ColoredBox(color: colors.border),
-            ),
+            ColoredBox(color: colors.border),
             if (done) green,
           ],
         ),
@@ -369,7 +362,7 @@ class _CurrentCard extends StatelessWidget {
   final bool arriving;
   final VoidCallback onOpen;
 
-  static const _barHeight = 6.0;
+  static const _barHeight = 12.0;
 
   @override
   Widget build(BuildContext context) {
@@ -391,17 +384,15 @@ class _CurrentCard extends StatelessWidget {
           .fadeIn(duration: AppMotion.unitButtonIn, curve: AppMotion.out)
           .moveY(begin: -AppMotion.distanceBase, end: 0, curve: AppMotion.out);
     }
-    Widget card = Container(
+    Widget card = RaisedCard(
+      color: colors.primary.surface,
+      border: colors.primary.fill,
+      edge: colors.primary.edge,
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppSpacing.lg,
         AppSpacing.md,
         AppSpacing.lg,
         AppSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        color: colors.primary.surface,
-        border: Border.all(color: colors.primaryStrong, width: 2),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -496,7 +487,7 @@ class _FlatRow extends StatelessWidget {
   final bool open;
   final VoidCallback onOpen;
 
-  static const _minHeight = 40.0;
+  static const _minHeight = _Mark._size;
 
   @override
   Widget build(BuildContext context) {

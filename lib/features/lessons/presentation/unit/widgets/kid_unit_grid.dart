@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
 import 'package:flutter/material.dart';
@@ -114,82 +115,87 @@ class _KidCard extends StatelessWidget {
       _ => 'unit_kid_stars'.plural(lesson.starHalves ~/ 2),
     };
     final image = lesson.imageUrl;
-    Widget card = Material(
-      color: colors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(kidRadius),
-        side: BorderSide(
-          color: current ? colors.primaryStrong : colors.border,
-          width: current ? 4 : 2,
-          strokeAlign: BorderSide.strokeAlignInside,
+    Widget card = PressDown(
+      edge: current ? colors.primary.edge : colors.edge,
+      radius: kidRadius,
+      thickness: AppSizes.keyEdge,
+      child: Material(
+        color: colors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(kidRadius),
+          side: BorderSide(
+            color: current ? colors.primaryStrong : colors.border,
+            width: current ? 4 : 2,
+            strokeAlign: BorderSide.strokeAlignInside,
+          ),
         ),
-      ),
-      child: InkWell(
-        onTap: onPressed,
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                bottom: AppSpacing.sm + 2,
-              ),
-              child: Column(
-                children: [
-                  AspectRatio(
-                    aspectRatio: 1,
-                    child: ColoredBox(
-                      color: colors.primary.surface,
-                      child: Center(
-                        child: FittedBox(
-                          child: KidPicture(
-                            url: image ?? '',
-                            size: _picture,
-                            fallback: AppIconView(
-                              lessonKindIcon(lesson.kind),
-                              color: colors.primary.text,
-                              size: _picture / 2,
+        child: InkWell(
+          onTap: onPressed,
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  bottom: AppSpacing.sm + 2,
+                ),
+                child: Column(
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 1,
+                      child: ColoredBox(
+                        color: colors.primary.surface,
+                        child: Center(
+                          child: FittedBox(
+                            child: KidPicture(
+                              url: image ?? '',
+                              size: _picture,
+                              fallback: AppIconView(
+                                lessonKindIcon(lesson.kind),
+                                color: colors.primary.text,
+                                size: _picture / 2,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    shownTitle(lesson.title, lesson.kind),
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.center,
-                    style: context.texts.kidsCard.copyWith(
-                      color: colors.textPrimary,
-                      fontSize: 20,
-                      height: 28 / 20,
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      shownTitle(lesson.title, lesson.kind),
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      style: context.texts.kidsCard.copyWith(
+                        color: colors.textPrimary,
+                        fontSize: 20,
+                        height: 28 / 20,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  KidStarRow(halves: lesson.starHalves, size: _star),
-                ],
-              ),
-            ),
-            if (locked)
-              PositionedDirectional(
-                top: AppSpacing.sm,
-                end: AppSpacing.sm,
-                child: Container(
-                  width: _lock,
-                  height: _lock,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    shape: BoxShape.circle,
-                  ),
-                  child: AppIconView(
-                    AppIcon.lock,
-                    size: AppSizes.iconMd - 4,
-                    color: colors.textSecondary,
-                  ),
+                    const SizedBox(height: AppSpacing.xs),
+                    KidStarRow(halves: lesson.starHalves, size: _star),
+                  ],
                 ),
               ),
-          ],
+              if (locked)
+                PositionedDirectional(
+                  top: AppSpacing.sm,
+                  end: AppSpacing.sm,
+                  child: Container(
+                    width: _lock,
+                    height: _lock,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: AppIconView(
+                      AppIcon.lock,
+                      size: AppSizes.iconMd - 4,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

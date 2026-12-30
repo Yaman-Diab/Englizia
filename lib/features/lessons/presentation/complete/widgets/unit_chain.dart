@@ -5,6 +5,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/timed_value.dart';
+import 'package:englizia/core/design_system/widgets/round_stone.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
@@ -165,16 +166,8 @@ class _Node extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    Widget stone(Color face, Color edge) => DecoratedBox(
-      decoration: BoxDecoration(color: edge, shape: BoxShape.circle),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(bottom: _edge),
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: face, shape: BoxShape.circle),
-          child: const SizedBox.expand(),
-        ),
-      ),
-    );
+    Widget stone(Color face, Color edge) =>
+        RoundStone(face: face, edge: edge, size: UnitChain._node);
     final green = stone(colors.success.strong, colors.success.edge);
     return SizedBox.square(
       dimension: UnitChain._node,

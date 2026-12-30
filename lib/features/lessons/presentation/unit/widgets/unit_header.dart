@@ -2,13 +2,16 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/picture_back_button.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
+import 'package:englizia/features/lessons/presentation/widgets/lesson_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -28,7 +31,10 @@ class UnitCover extends StatelessWidget {
   final VoidCallback onBack;
   final Widget? extra;
 
-  static const height = 200.0;
+  /// Under the status bar, with what the sheet covers of it.
+  static const height = 232.0;
+
+  static const _guide = 128.0;
 
   /// How much taller the picture is than its frame, above and below, so it
   /// has room to move.
@@ -38,59 +44,82 @@ class UnitCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final still = AppMotion.reduceMotion(context);
-    return SizedBox(
-      height: height,
-      child: ColoredBox(
-        color: context.colors.primary.surface,
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Positioned.fill(
-              top: -_bleed,
-              bottom: -_bleed,
-              child: AnimatedBuilder(
-                animation: scroll,
-                builder: (context, child) => Transform.translate(
-                  offset: Offset(
-                    0,
-                    still || !scroll.hasClients
-                        ? 0
-                        : (scroll.offset * _drift).clamp(0, _bleed * 4),
+    final inset = MediaQuery.paddingOf(context).top;
+    return StatusBarInk(
+      onDark: _bare,
+      child: SizedBox(
+        height: height + inset,
+        child: ColoredBox(
+          color: context.colors.primary.surface,
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              Positioned.fill(
+                top: -_bleed,
+                bottom: -_bleed,
+                child: AnimatedBuilder(
+                  animation: scroll,
+                  builder: (context, child) => Transform.translate(
+                    offset: Offset(
+                      0,
+                      still || !scroll.hasClients
+                          ? 0
+                          : (scroll.offset * _drift).clamp(0, _bleed * 4),
+                    ),
+                    child: child,
                   ),
-                  child: child,
+                  child: ExcludeSemantics(child: _picture()),
                 ),
-                child: ExcludeSemantics(child: _picture()),
               ),
-            ),
-            PositionedDirectional(
-              top: AppSpacing.md,
-              start: AppSpacing.lg,
-              child: PictureBackButton(onPressed: onBack),
-            ),
-            if (extra case final extra?)
               PositionedDirectional(
-                top: AppSpacing.sm,
-                end: AppSpacing.md - 2,
-                child: extra,
+                top: inset + AppSpacing.sm,
+                start: AppSpacing.lg,
+                child: PictureBackButton(onPressed: onBack),
               ),
-          ],
+              if (extra case final extra?)
+                PositionedDirectional(
+                  top: inset + AppSpacing.sm,
+                  end: AppSpacing.md - 2,
+                  child: extra,
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
+  bool get _bare => url == null || url!.isEmpty;
+
   Widget _picture() {
     final url = this.url;
-    if (url == null || url.isEmpty) return const SizedBox.shrink();
+    if (url == null || url.isEmpty) return const _BareCover();
     if (url.startsWith('http')) {
       return Image.network(
         url,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        errorBuilder: (_, _, _) => const _BareCover(),
       );
     }
     return SvgPicture.asset(url, fit: BoxFit.cover);
   }
+}
+
+/// A cover with no picture: the guide on the lessons' blue.
+class _BareCover extends StatelessWidget {
+  const _BareCover();
+
+  @override
+  Widget build(BuildContext context) => const LessonGround(
+    child: Align(
+      alignment: Alignment(0, .6),
+      child: Mascot(
+        expression: MascotExpression.confident,
+        size: UnitCover._guide,
+        animate: false,
+      ),
+    ),
+  );
 }
 
 /// The bar that takes over from the cover once it has scrolled away.
@@ -125,9 +154,10 @@ class UnitTopBar extends StatelessWidget {
       );
     },
     child: Container(
-      height: height,
+      height: height + MediaQuery.paddingOf(context).top,
       padding: context.contentPadding(
-        const EdgeInsetsDirectional.only(
+        EdgeInsetsDirectional.only(
+          top: MediaQuery.paddingOf(context).top,
           start: AppSpacing.xs,
           end: AppSpacing.lg,
         ),
@@ -253,7 +283,7 @@ class _LevelChip extends StatelessWidget {
 
   final String label;
 
-  static const _height = 22.0;
+  static const _height = 26.0;
 
   @override
   Widget build(BuildContext context) {
@@ -263,13 +293,13 @@ class _LevelChip extends StatelessWidget {
       padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.sm),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        border: Border.all(color: colors.border, width: AppSizes.outline),
+        color: colors.primary.surface,
         borderRadius: BorderRadius.circular(_height / 2),
       ),
       child: Text(
         label,
         style: context.texts.captionStrong.copyWith(
-          color: colors.textSecondary,
+          color: colors.primary.text,
           fontSize: 12,
           height: 1,
         ),
@@ -336,7 +366,7 @@ class UnitProgressBar extends StatelessWidget {
   final int total;
   final bool complete;
 
-  static const _height = 8.0;
+  static const _height = 12.0;
 
   @override
   Widget build(BuildContext context) {
@@ -391,75 +421,85 @@ class _Goals extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final turn = AppMotion.resolve(context, AppMotion.closeUp);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          button: true,
-          expanded: open,
-          child: InkWell(
-            onTap: onToggle,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSizes.minTapTarget,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text('unit_goals'.tr(), style: texts.bodyStrong),
-                  ),
-                  AnimatedRotation(
-                    turns: open ? .5 : 0,
-                    duration: turn,
-                    curve: AppMotion.out,
-                    child: AppIconView(
-                      AppIcon.chevronDown,
-                      size: AppSizes.iconMd - 4,
-                      color: colors.textPrimary,
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: colors.soft,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: open,
+            child: InkWell(
+              onTap: onToggle,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSizes.minTapTarget,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text('unit_goals'.tr(), style: texts.bodyStrong),
                     ),
-                  ),
-                ],
+                    AnimatedRotation(
+                      turns: open ? .5 : 0,
+                      duration: turn,
+                      curve: AppMotion.out,
+                      child: AppIconView(
+                        AppIcon.chevronDown,
+                        size: AppSizes.iconMd - 4,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        SmoothSize(
-          duration: AppMotion.closeUp,
-          child: open
-              ? Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    bottom: AppSpacing.xs,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (index, goal) in goals.indexed) ...[
-                        if (index > 0) const SizedBox(height: AppSpacing.sm),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                top: AppSpacing.xxs,
+          SmoothSize(
+            duration: AppMotion.closeUp,
+            child: open
+                ? Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      bottom: AppSpacing.md,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (index, goal) in goals.indexed) ...[
+                          if (index > 0) const SizedBox(height: AppSpacing.sm),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  top: AppSpacing.xxs,
+                                ),
+                                child: AppIconView(
+                                  AppIcon.check,
+                                  size: AppSizes.iconMd - 4,
+                                  color: colors.success.fill,
+                                ),
                               ),
-                              child: AppIconView(
-                                AppIcon.check,
-                                size: AppSizes.iconMd - 4,
-                                color: colors.success.fill,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm + 2),
-                            Expanded(child: Text(goal, style: texts.body)),
-                          ],
-                        ),
+                              const SizedBox(width: AppSpacing.sm + 2),
+                              Expanded(child: Text(goal, style: texts.body)),
+                            ],
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-      ],
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -527,7 +567,7 @@ class UnitBanner extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: tone.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
