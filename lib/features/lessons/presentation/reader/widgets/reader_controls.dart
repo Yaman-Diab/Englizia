@@ -114,6 +114,7 @@ class ReaderPlayerBar extends StatelessWidget {
                   enabled: !state.audioFailed,
                   child: Semantics(
                     button: true,
+                    onTap: state.audioFailed ? null : cubit.togglePlay,
                     label: state.playing
                         ? 'reader_pause'.tr()
                         : 'reader_play'.tr(),
@@ -215,6 +216,7 @@ class ReaderPlayerBar extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               Semantics(
                 button: true,
+                onTap: cubit.cycleSpeed,
                 label: 'reader_speed_now'.tr(namedArgs: {'speed': speed}),
                 excludeSemantics: true,
                 child: TextButton(
@@ -695,6 +697,7 @@ class _ModeRow extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       checked: selected,
       button: true,
+      onTap: onTap,
       label: label,
       excludeSemantics: true,
       child: InkWell(

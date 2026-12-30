@@ -139,6 +139,7 @@ class VocabCard extends StatelessWidget {
         children: [
           Semantics(
             button: canSay,
+            onTap: canSay ? onSayWord : null,
             label: canSay
                 ? 'reader_listen_to'.tr(namedArgs: {'text': word.word})
                 : word.word,
@@ -289,6 +290,7 @@ class _SlowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    onTap: onTap,
     label: 'vocab_listen_slowly'.tr(),
     excludeSemantics: true,
     child: GestureDetector(
@@ -445,6 +447,7 @@ class _RevealButton extends StatelessWidget {
     final colors = context.colors;
     return Semantics(
       button: true,
+      onTap: onTap,
       label: 'vocab_reveal_said'.tr(),
       excludeSemantics: true,
       child: GestureDetector(

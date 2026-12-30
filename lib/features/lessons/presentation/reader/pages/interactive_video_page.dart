@@ -406,6 +406,8 @@ class _SidewaysState extends State<_Sideways> {
 
   bool _panel = true;
 
+  void _togglePanel() => setState(() => _panel = !_panel);
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -451,13 +453,14 @@ class _SidewaysState extends State<_Sideways> {
                 height: _tabHeight,
                 child: Semantics(
                   button: true,
+                  onTap: _togglePanel,
                   label: _panel
                       ? 'reader_panel_hide'.tr()
                       : 'reader_panel_show'.tr(),
                   excludeSemantics: true,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _panel = !_panel),
+                    onTap: _togglePanel,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: colors.surface,

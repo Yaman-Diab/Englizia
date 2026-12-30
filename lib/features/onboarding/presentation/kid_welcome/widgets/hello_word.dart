@@ -22,6 +22,7 @@ class HelloWord extends StatelessWidget {
     final colors = context.colors;
     return Semantics(
       button: true,
+      onTap: onTap,
       label: 'kid_welcome_hello_word'.tr(),
       excludeSemantics: true,
       child: Material(

@@ -193,6 +193,7 @@ class _Face extends StatelessWidget {
       children: [
         Semantics(
           button: true,
+          onTap: cubit.sayWord,
           label: word.word,
           excludeSemantics: true,
           child: GestureDetector(

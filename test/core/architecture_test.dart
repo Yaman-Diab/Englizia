@@ -106,6 +106,28 @@ void main() {
     );
   });
 
+  // The semantics of a button's child are its press too: left out, a screen
+  // reader names the button and can't press it (FR-A23-06).
+  test('a button that speaks for its child can be pressed by its name', () {
+    final spoken = RegExp(
+      r'\bSemantics\(((?:(?!\bchild:)[\s\S])*)\bchild:\s*(ExcludeSemantics\()?',
+    );
+    final violations = [
+      for (final file in Directory(
+        'lib',
+      ).listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.dart'))
+          for (final match in spoken.allMatches(file.readAsStringSync()))
+            if (match.group(1)! case final said
+                when said.contains('button:') &&
+                    !said.contains('onTap:') &&
+                    (said.contains('excludeSemantics:') ||
+                        match.group(2) != null))
+              '${file.path}: ${said.trim().split('\n').take(2).join()}',
+    ];
+    expect(violations, isEmpty);
+  });
+
   test('no screen forces a failure it may not have', () {
     // `state.failure!` in a failed state's view stops the whole screen when
     // that state is reached with no failure named. `messageOrUnknown`

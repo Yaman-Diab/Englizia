@@ -99,6 +99,7 @@ class SlowButton extends StatelessWidget {
     final colors = context.colors;
     return Semantics(
       button: true,
+      onTap: onTap,
       label: 'lesson_listen_slow'.tr(),
       selected: on,
       child: ExcludeSemantics(

@@ -1194,6 +1194,7 @@ class _ListenAgain extends StatelessWidget {
     return PressScale(
       child: Semantics(
         button: true,
+        onTap: clip.onToggle,
         selected: clip.playing,
         label: 'lesson_fb_listen_clip'.tr(),
         child: ExcludeSemantics(

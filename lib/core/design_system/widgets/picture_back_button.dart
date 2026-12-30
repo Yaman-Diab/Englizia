@@ -17,6 +17,7 @@ class PictureBackButton extends StatelessWidget {
     const colors = AppSemanticColors.light;
     return Semantics(
       button: true,
+      onTap: onPressed,
       label: 'common_back'.tr(),
       excludeSemantics: true,
       child: Material(

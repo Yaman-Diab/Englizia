@@ -541,6 +541,7 @@ class _MainButton extends StatelessWidget {
       thickness: AppSizes.keyEdge,
       child: Semantics(
         button: true,
+        onTap: unlocked ? onStart : onWatch,
         label: label,
         excludeSemantics: true,
         child: ClipRRect(

@@ -128,6 +128,7 @@ class _StoreLinkFieldState extends State<StoreLinkField> {
                       ),
                       Semantics(
                         button: true,
+                        onTap: () => _copy(link),
                         label: _copied
                             ? 'update_link_copied_semantics'.tr()
                             : 'update_copy_semantics'.tr(),

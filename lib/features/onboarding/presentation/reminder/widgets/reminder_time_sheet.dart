@@ -249,6 +249,7 @@ class _PeriodSwitch extends StatelessWidget {
         inMutuallyExclusiveGroup: true,
         checked: selected,
         button: true,
+        onTap: () => onChanged(value),
         label: label,
         excludeSemantics: true,
         child: Material(

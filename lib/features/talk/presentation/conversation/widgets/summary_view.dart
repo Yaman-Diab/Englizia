@@ -1016,6 +1016,9 @@ class _TranscriptViewState extends State<TranscriptView> {
               ),
             ),
     );
+    void toggle() =>
+        setState(() => open ? _open.remove(turn) : _open.add(turn));
+
     return Align(
       alignment: AlignmentDirectional.centerEnd,
       child: ConstrainedBox(
@@ -1028,17 +1031,13 @@ class _TranscriptViewState extends State<TranscriptView> {
             else
               Semantics(
                 button: true,
+                onTap: toggle,
                 expanded: open,
                 label: 'talk_has_better'.tr(
                   namedArgs: {'text': message.line.english},
                 ),
                 excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: () => setState(
-                    () => open ? _open.remove(turn) : _open.add(turn),
-                  ),
-                  child: bubble,
-                ),
+                child: GestureDetector(onTap: toggle, child: bubble),
               ),
             if (note != null && open) ...[
               const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),

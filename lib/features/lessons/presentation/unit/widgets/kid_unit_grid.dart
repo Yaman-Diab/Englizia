@@ -201,6 +201,7 @@ class _KidCard extends StatelessWidget {
     );
     card = Semantics(
       button: true,
+      onTap: onPressed,
       label: 'unit_kid_semantics'.tr(
         namedArgs: {
           'name': shownTitle(lesson.title, lesson.kind),

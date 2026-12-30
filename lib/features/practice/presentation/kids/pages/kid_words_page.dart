@@ -231,6 +231,7 @@ class _PlayButton extends StatelessWidget {
     final colors = context.colors;
     return Semantics(
       button: true,
+      onTap: onPressed,
       label: 'kid_play_words'.tr(),
       excludeSemantics: true,
       child: PressScale(
@@ -294,6 +295,7 @@ class _LessonChips extends StatelessWidget {
         inMutuallyExclusiveGroup: true,
         checked: on,
         button: true,
+        onTap: () => cubit.filter(id),
         label: label,
         excludeSemantics: true,
         child: GestureDetector(
@@ -407,6 +409,7 @@ class _WordCell extends StatelessWidget {
     );
     return Semantics(
       button: true,
+      onTap: () => context.read<KidWordsCubit>().say(word),
       label: word.word,
       excludeSemantics: true,
       child: GestureDetector(

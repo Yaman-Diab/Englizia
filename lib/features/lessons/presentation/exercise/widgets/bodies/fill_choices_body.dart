@@ -286,6 +286,7 @@ class _BlankBox extends StatelessWidget {
       ),
       child: Semantics(
         button: true,
+        onTap: onTap,
         label: word != null
             ? mark == null
                   ? 'lesson_chip_remove'.tr(namedArgs: {'word': word})

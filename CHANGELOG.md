@@ -176,6 +176,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- A screen reader can press every button it names, the tabs included.
 - Choosing between an audience's tracks in onboarding opens instead of going back to the welcome.
 - A conversation no longer ends by itself when sending a line fails twice: «أعد الإرسال» stays, and ending it keeps what was done.
 - «اشرح لي» with none left today still gives an explanation the server has kept, which is free.

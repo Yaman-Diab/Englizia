@@ -91,6 +91,7 @@ class SayButton extends StatelessWidget {
           );
     return Semantics(
       button: true,
+      onTap: onTap,
       toggled: playing ? true : null,
       label: label,
       excludeSemantics: true,

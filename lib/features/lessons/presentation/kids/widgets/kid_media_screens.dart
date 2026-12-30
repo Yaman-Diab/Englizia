@@ -89,6 +89,7 @@ class _KidSentence extends StatelessWidget {
     if (card == null) return shown;
     return Semantics(
       button: true,
+      onTap: () => onMarked?.call(card),
       label: text,
       excludeSemantics: true,
       child: GestureDetector(onTap: () => onMarked?.call(card), child: shown),
@@ -120,6 +121,7 @@ class KidMicButton extends StatelessWidget {
     final colors = context.colors;
     return Semantics(
       button: true,
+      onTap: enabled ? onPressed : null,
       enabled: enabled,
       toggled: recording,
       label: label,
@@ -397,6 +399,7 @@ class _AutoTurn extends StatelessWidget {
     final colors = context.colors;
     return Semantics(
       button: true,
+      onTap: context.read<KidLessonCubit>().toggleAutoTurn,
       toggled: on,
       label: 'kid_auto_turn'.tr(),
       excludeSemantics: true,
@@ -618,6 +621,7 @@ class KidSongScreen extends StatelessWidget {
                           if (song.status == KidVideoStatus.idle)
                             Semantics(
                               button: true,
+                              onTap: cubit.playSong,
                               label: 'kid_play_song'.tr(),
                               excludeSemantics: true,
                               child: GestureDetector(
@@ -649,6 +653,7 @@ class KidSongScreen extends StatelessWidget {
                             end: AppSpacing.xs + AppSpacing.xxs,
                             child: Semantics(
                               button: true,
+                              onTap: cubit.toggleSongSpeed,
                               label: song.speed == KidSongStep.slow
                                   ? 'kid_speed_slow'.tr()
                                   : 'kid_speed_normal'.tr(),
@@ -741,6 +746,7 @@ class KidSongScreen extends StatelessWidget {
                       Expanded(
                         child: Semantics(
                           button: true,
+                          onTap: cubit.playSong,
                           label: 'kid_sing_again'.tr(),
                           excludeSemantics: true,
                           child: PressScale(
@@ -1112,6 +1118,7 @@ class _ReplyCard extends StatelessWidget {
           Positioned.fill(
             child: Semantics(
               button: true,
+              onTap: enabled ? onPick : null,
               enabled: enabled,
               label: reply.word.word,
               excludeSemantics: true,
@@ -1175,6 +1182,7 @@ class _ReplyCard extends StatelessWidget {
             end: AppSpacing.xs + AppSpacing.xxs,
             child: Semantics(
               button: true,
+              onTap: () => context.read<KidLessonCubit>().sayWord(reply.word),
               label: 'kid_listen_to'.tr(namedArgs: {'word': reply.word.word}),
               excludeSemantics: true,
               child: GestureDetector(
@@ -1253,6 +1261,7 @@ class KidSpeakScreen extends StatelessWidget {
               children: [
                 Semantics(
                   button: true,
+                  onTap: cubit.playModel,
                   label: step.word.word,
                   excludeSemantics: true,
                   child: GestureDetector(

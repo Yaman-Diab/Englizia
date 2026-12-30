@@ -36,6 +36,7 @@ class ToolPill extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      onTap: onTap,
       selected: selected,
       label: semantics ?? label,
       excludeSemantics: true,

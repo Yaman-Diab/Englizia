@@ -140,6 +140,7 @@ class LessonDownloadButton extends StatelessWidget {
           final downloading = download?.status == DownloadStatus.downloading;
           return Semantics(
             button: true,
+            onTap: () => _press(context, download),
             label: label,
             value: download == null ? null : downloadStatusText(download),
             excludeSemantics: true,

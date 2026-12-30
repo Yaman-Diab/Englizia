@@ -316,6 +316,7 @@ class _WordCard extends StatelessWidget {
       children: [
         Semantics(
           button: true,
+          onTap: () => cubit.sayWord(word),
           label: word.arabic.isEmpty
               ? word.word
               : 'kid_word_label'.tr(
@@ -418,6 +419,7 @@ class _RuleLine extends StatelessWidget {
     );
     return Semantics(
       button: true,
+      onTap: onPressed,
       label: line.arabic.isEmpty
           ? line.text
           : 'kid_word_label'.tr(
@@ -562,6 +564,7 @@ class _LetterCard extends StatelessWidget {
                   if (state.video == KidVideoStatus.idle)
                     Semantics(
                       button: true,
+                      onTap: cubit.playVideo,
                       label: 'kid_play_video'.tr(),
                       excludeSemantics: true,
                       child: GestureDetector(
@@ -625,6 +628,7 @@ class _LetterCard extends StatelessWidget {
               onTap: cubit.sayLetter,
               child: Semantics(
                 button: true,
+                onTap: cubit.sayLetter,
                 label: step.letter,
                 excludeSemantics: true,
                 child: Text(
@@ -710,6 +714,7 @@ class _WordTile extends StatelessWidget {
     final end = (word.lit.start + word.lit.length).clamp(start, letters.length);
     return Semantics(
       button: true,
+      onTap: () => context.read<KidLessonCubit>().sayWord(word),
       label: word.word,
       excludeSemantics: true,
       child: PressScale(
@@ -962,6 +967,7 @@ class _ChoiceCard extends StatelessWidget {
     }
     return Semantics(
       button: true,
+      onTap: locked ? null : onTap,
       enabled: !locked,
       selected: right,
       label: option.image.isEmpty ? option.text : option.alt,
@@ -1003,6 +1009,7 @@ class _Match extends StatelessWidget {
     }) => Semantics(
       key: key,
       button: true,
+      onTap: done ? null : onTap,
       selected: selected,
       enabled: !done,
       label: label,

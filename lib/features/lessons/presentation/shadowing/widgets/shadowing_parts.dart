@@ -205,6 +205,7 @@ class _LiveWaveState extends State<LiveWave>
             ),
             Semantics(
               button: true,
+              onTap: widget.onStop,
               label: 'lesson_mic_stop'.tr(),
               excludeSemantics: true,
               child: GestureDetector(
@@ -344,6 +345,7 @@ class ShadowingModeSwitch extends StatelessWidget {
                       inMutuallyExclusiveGroup: true,
                       checked: option == mode,
                       button: true,
+                      onTap: () => onPick(option),
                       label: nameOf(option),
                       excludeSemantics: true,
                       child: GestureDetector(

@@ -126,6 +126,7 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
   Widget _ready(VocabLessonState loaded) => loaded.handsFree
       ? Semantics(
           button: true,
+          onTap: _cubit.stopHandsFree,
           label: 'vocab_hands_free_stop'.tr(),
           excludeSemantics: true,
           child: Listener(
@@ -746,6 +747,7 @@ class _ReviewTile extends StatelessWidget {
     return PressScale(
       child: Semantics(
         button: true,
+        onTap: onTap,
         label: said,
         excludeSemantics: true,
         child: Material(

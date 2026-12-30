@@ -247,6 +247,7 @@ class _LetterPlace extends StatelessWidget {
     };
     return Semantics(
       button: onTap != null,
+      onTap: onTap,
       label: letter == null && takes != null
           ? 'lesson_slot_put'.tr(
               namedArgs: {'word': takes!, 'number': '$number'},
@@ -386,6 +387,7 @@ class _LetterKey extends StatelessWidget {
                 enabled: onTap != null && !used,
                 child: Semantics(
                   button: true,
+                  onTap: onTap,
                   selected: inHand,
                   label: 'lesson_chip_add'.tr(namedArgs: {'word': letter}),
                   child: ExcludeSemantics(

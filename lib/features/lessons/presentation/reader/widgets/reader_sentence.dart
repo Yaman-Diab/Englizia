@@ -473,6 +473,7 @@ class _Word extends StatelessWidget {
     return Semantics(
       container: span != null,
       button: span != null,
+      onTap: onTap,
       label: label,
       excludeSemantics: span != null,
       child: GestureDetector(

@@ -802,6 +802,7 @@ class MicBar extends StatelessWidget {
                 ),
                 Semantics(
                   button: true,
+                  onTap: onMic,
                   toggled: recording,
                   label: label,
                   excludeSemantics: true,
@@ -949,6 +950,7 @@ class TypeBar extends StatelessWidget {
               final ready = value.text.trim().isNotEmpty;
               return Semantics(
                 button: true,
+                onTap: ready ? onSend : null,
                 enabled: ready,
                 label: 'talk_send'.tr(),
                 excludeSemantics: true,

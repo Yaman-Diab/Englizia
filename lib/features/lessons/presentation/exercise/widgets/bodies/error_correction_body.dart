@@ -171,6 +171,7 @@ class _SentenceWord extends StatelessWidget {
         (selected ? colors.primaryStrong : context.scheme.outline);
     return Semantics(
       button: true,
+      onTap: onTap,
       selected: selected,
       label: selected
           ? 'lesson_fix_selected'.tr(namedArgs: {'word': text})

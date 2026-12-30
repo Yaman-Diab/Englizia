@@ -573,6 +573,14 @@ class _ChatState extends State<_Chat> {
     _cubit.choose(index);
   }
 
+  void _togglePanel() {
+    _panelTimer?.cancel();
+    setState(() {
+      _panelOpen = !_panelOpen;
+      _justDone = {};
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -744,6 +752,7 @@ class _ChatState extends State<_Chat> {
           ),
           Semantics(
             button: true,
+            onTap: _togglePanel,
             expanded: _panelOpen,
             label: 'talk_tasks_button'.tr(),
             value: 'talk_done_of'.tr(
@@ -751,13 +760,7 @@ class _ChatState extends State<_Chat> {
             ),
             excludeSemantics: true,
             child: OutlinedButton.icon(
-              onPressed: () {
-                _panelTimer?.cancel();
-                setState(() {
-                  _panelOpen = !_panelOpen;
-                  _justDone = {};
-                });
-              },
+              onPressed: _togglePanel,
               style: OutlinedButton.styleFrom(
                 fixedSize: const Size.fromHeight(40),
                 minimumSize: const Size(0, 40),

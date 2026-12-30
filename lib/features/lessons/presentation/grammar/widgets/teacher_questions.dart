@@ -166,6 +166,7 @@ class _AskButton extends StatelessWidget {
     final colors = context.colors;
     return Semantics(
       button: true,
+      onTap: onPressed,
       label: unread > 0
           ? 'lesson_q_ask_unread'.plural(unread)
           : 'lesson_q_ask'.tr(),

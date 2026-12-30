@@ -317,6 +317,7 @@ class _PlaceRow extends StatelessWidget {
     final radius = BorderRadius.circular(AppRadius.md);
     return Semantics(
       button: filled,
+      onTap: onTap,
       label: filled
           ? mark == null
                 ? 'lesson_place_remove'.tr(
@@ -421,6 +422,7 @@ class _BankRow extends StatelessWidget {
       enabled: onTap != null,
       child: Semantics(
         button: true,
+        onTap: onTap,
         label: 'lesson_chip_add'.tr(namedArgs: {'word': text}),
         child: ExcludeSemantics(
           child: Material(

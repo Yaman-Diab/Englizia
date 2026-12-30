@@ -83,6 +83,7 @@ class TabItem extends StatelessWidget {
     };
     return Semantics(
       button: true,
+      onTap: onTap,
       selected: current,
       label: switch ((badge, dot)) {
         (> 0, _) => 'tab_with_badge'.tr(

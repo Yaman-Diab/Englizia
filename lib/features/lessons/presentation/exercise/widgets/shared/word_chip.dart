@@ -112,6 +112,7 @@ class WordChipButton extends StatelessWidget {
           enabled: onTap != null,
           child: Semantics(
             button: true,
+            onTap: onTap,
             selected: chosen,
             label: semanticLabel,
             child: ExcludeSemantics(

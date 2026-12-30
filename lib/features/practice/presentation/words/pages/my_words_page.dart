@@ -352,6 +352,7 @@ class _Filters extends StatelessWidget {
                 inMutuallyExclusiveGroup: true,
                 checked: filter == selected,
                 button: true,
+                onTap: () => onPick(filter),
                 label: _name(filter),
                 excludeSemantics: true,
                 child: GestureDetector(

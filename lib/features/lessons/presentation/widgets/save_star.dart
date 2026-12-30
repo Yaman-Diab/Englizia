@@ -58,6 +58,7 @@ class _SaveStarState extends State<SaveStar> {
     return Semantics(
       container: true,
       button: true,
+      onTap: _tap,
       selected: saved,
       label: saved ? 'reader_saved'.tr() : 'reader_save'.tr(),
       excludeSemantics: true,

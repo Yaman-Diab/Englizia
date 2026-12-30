@@ -646,6 +646,7 @@ class _BottomRow extends StatelessWidget {
       bool? pressed,
     }) => Semantics(
       button: true,
+      onTap: onTap,
       label: label,
       toggled: pressed,
       excludeSemantics: true,
@@ -950,6 +951,7 @@ class _Cover extends StatelessWidget {
           child: PressScale(
             child: Semantics(
               button: true,
+              onTap: actions.play,
               label: 'lesson_gv_play_video'.tr(),
               excludeSemantics: true,
               child: Material(

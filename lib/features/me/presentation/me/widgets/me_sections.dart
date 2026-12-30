@@ -182,6 +182,7 @@ class MeIdentity extends StatelessWidget {
                 else
                   Semantics(
                     button: true,
+                    onTap: onVerify,
                     label: 'me_unverified_semantics'.tr(),
                     excludeSemantics: true,
                     child: InkWell(
@@ -830,6 +831,7 @@ class _AccountNumberLineState extends State<AccountNumberLine> {
           ),
           Semantics(
             button: true,
+            onTap: _copy,
             label: _copied
                 ? 'me_copied_semantics'.tr()
                 : 'me_copy_semantics'.tr(args: [widget.number]),

@@ -177,6 +177,7 @@ class _MicButton extends StatelessWidget {
             enabled: onTap != null,
             child: Semantics(
               button: true,
+              onTap: onTap,
               selected: listening,
               label: listening
                   ? 'lesson_mic_stop'.tr()

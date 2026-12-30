@@ -196,8 +196,14 @@ class _StreakCard extends StatelessWidget {
             : still,
       );
     }
+    void open() {
+      AppHaptics.selectionClick();
+      onPressed();
+    }
+
     return Semantics(
       button: true,
+      onTap: open,
       label: 'me_streak_semantics'.tr(
         namedArgs: {
           'days': 'me_streak_count'.plural(streak.current),
@@ -208,10 +214,7 @@ class _StreakCard extends StatelessWidget {
       ),
       excludeSemantics: true,
       child: RaisedCard(
-        onTap: () {
-          AppHaptics.selectionClick();
-          onPressed();
-        },
+        onTap: open,
         gradient: broken
             ? null
             : LinearGradient(
