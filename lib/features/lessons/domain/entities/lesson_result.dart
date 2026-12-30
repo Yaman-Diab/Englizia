@@ -106,6 +106,19 @@ final class LessonOutline extends Equatable {
     this.next,
   });
 
+  /// The same, with its place in the level where the package doesn't say it
+  /// (the server's lesson).
+  LessonOutline placed(({UnitProgress? unit, NextStep? next}) place) =>
+      unit != null || next != null
+      ? this
+      : LessonOutline(
+          title: title,
+          replay: replay,
+          earnsXp: earnsXp,
+          unit: place.unit,
+          next: place.next,
+        );
+
   final String? title;
 
   /// The learner had already completed this lesson.
@@ -132,6 +145,17 @@ final class LessonSummary extends Equatable {
     required this.outline,
     this.onKidsScreens = false,
   });
+
+  LessonSummary withOutline(LessonOutline outline) => LessonSummary(
+    lessonId: lessonId,
+    lessonVersion: lessonVersion,
+    rightFirstTime: rightFirstTime,
+    counted: counted,
+    pending: pending,
+    seconds: seconds,
+    outline: outline,
+    onKidsScreens: onKidsScreens,
+  );
 
   final String lessonId;
   final int lessonVersion;

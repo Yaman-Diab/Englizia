@@ -778,6 +778,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
             : summary.counted,
         seconds: summary.seconds,
         pending: summary.pending,
+        wordsSaved: savedWords(lessonId).length,
         goal: moved?.goal,
         streak: moved?.streak,
       ),

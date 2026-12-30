@@ -310,6 +310,111 @@ void main() {
     });
   });
 
+  group('a lesson’s place, for its end (FR-A5-05)', () {
+    HomeSnapshot level(List<List<bool>> units) {
+      final home = _home();
+      return home.copyWith(
+        units: [
+          for (final (u, done) in units.indexed)
+            HomeUnit(
+              id: 'u$u',
+              number: u + 1,
+              title: 'الوحدة $u',
+              status: UnitLessonStatus.open,
+              lessons: [
+                for (final (k, done) in done.indexed)
+                  HomeLesson(
+                    base: UnitLesson(
+                      id: 'l$u$k',
+                      kind: k == 2
+                          ? LessonKind.unitReview
+                          : LessonKind.vocabulary,
+                      title: 'درس $k',
+                      done: done,
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      );
+    }
+
+    test('the next lesson, then the unit’s test, then the next unit', () {
+      final first = HomeRules.placeOf(
+        level([
+          [false, false, false],
+          [false],
+        ]),
+        'l00',
+      );
+      expect(first.next?.kind, NextKind.lesson);
+      expect(first.next?.lessonId, 'l01');
+      expect(first.unit?.number, 1);
+      expect(first.unit?.steps, hasLength(3));
+
+      final test = HomeRules.placeOf(
+        level([
+          [true, false, false],
+          [false],
+        ]),
+        'l01',
+      );
+      expect(test.next?.kind, NextKind.unitReview);
+      expect(test.next?.lessonId, 'l02');
+
+      final unit = HomeRules.placeOf(
+        level([
+          [true, true, false],
+          [false],
+        ]),
+        'l02',
+      );
+      expect(unit.next?.kind, NextKind.unit);
+      expect(unit.next?.unitNumber, 2);
+    });
+
+    test('one left behind comes before the next unit', () {
+      final place = HomeRules.placeOf(
+        level([
+          [false, true, false],
+          [false],
+        ]),
+        'l02',
+      );
+      expect(place.next?.lessonId, 'l00');
+    });
+
+    test('done again, it goes to the one after it', () {
+      final place = HomeRules.placeOf(
+        level([
+          [true, true, true],
+        ]),
+        'l00',
+      );
+      expect(place.next?.lessonId, 'l01');
+    });
+
+    test('nothing after the level’s last, nor of a lesson it hasn’t', () {
+      final home = level([
+        [true, true, false],
+      ]);
+      expect(HomeRules.placeOf(home, 'l02').next, isNull);
+      expect(HomeRules.placeOf(home, 'other'), (unit: null, next: null));
+    });
+
+    test('a package that says its own place keeps it', () {
+      const own = LessonOutline(next: NextStep(kind: NextKind.unitReview));
+      final place = HomeRules.placeOf(
+        level([
+          [false, false],
+        ]),
+        'l00',
+      );
+      expect(own.placed(place), own);
+      expect(const LessonOutline().placed(place).next?.lessonId, 'l01');
+    });
+  });
+
   group('the notice area', () {
     HomeNotices notices(
       HomeSnapshot home, {

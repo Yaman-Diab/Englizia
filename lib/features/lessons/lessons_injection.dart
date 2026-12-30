@@ -8,6 +8,7 @@ import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/core/video/video_player_engine.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/repositories/home_repository.dart';
+import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/lessons/data/answers_sync.dart';
 import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/concept_remote_data_source.dart';
@@ -294,7 +295,23 @@ void registerLessonDependencies(GetIt sl) {
       ),
     )
     ..registerFactoryParam<LessonCompleteCubit, LessonSummary, void>(
-      (summary, _) => LessonCompleteCubit(sl(), sl(), sl(), summary: summary),
+      (summary, _) => LessonCompleteCubit(
+        sl(),
+        sl(),
+        sl(),
+        summary: switch (sl<HomeRepository>().keptHome) {
+          // What was done since home was last read is on the phone.
+          final home? => summary.withOutline(
+            summary.outline.placed(
+              HomeRules.placeOf(
+                home.withPhone(sl<LessonRepository>().onPhone),
+                summary.lessonId,
+              ),
+            ),
+          ),
+          null => summary,
+        },
+      ),
     );
   sl<AppSessionController>()
     ..onLeaving(() => sl<LessonRepository>().sendSaved())

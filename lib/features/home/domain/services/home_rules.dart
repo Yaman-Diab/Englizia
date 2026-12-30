@@ -350,6 +350,57 @@ abstract final class HomeRules {
     return null;
   }
 
+  /// Where the lesson [lessonId], just done, stands in its unit and what comes
+  /// after it: the next lesson not done yet (the ones after it first), the
+  /// unit's test last, then the next unit. A lesson done again goes to the one
+  /// after it. Nothing of a lesson the level doesn't hold.
+  static ({UnitProgress? unit, NextStep? next}) placeOf(
+    HomeSnapshot home,
+    String lessonId,
+  ) {
+    for (final (u, unit) in home.units.indexed) {
+      final at = unit.lessons.indexWhere((lesson) => lesson.id == lessonId);
+      if (at < 0) continue;
+      final others = [...unit.lessons.skip(at + 1), ...unit.lessons.take(at)];
+      final next =
+          others.where((lesson) => !lesson.done).firstOrNull ??
+          (unit.lessons[at].done ? unit.lessons.elementAtOrNull(at + 1) : null);
+      final after = home.units.elementAtOrNull(u + 1);
+      return (
+        unit: UnitProgress(
+          number: unit.number,
+          title: unit.title,
+          steps: [
+            for (final lesson in unit.lessons)
+              UnitStep(
+                lessonId: lesson.id,
+                kind: lesson.kind,
+                done: lesson.done,
+              ),
+          ],
+        ),
+        next: next != null
+            ? NextStep(
+                kind: next.base.isReview
+                    ? NextKind.unitReview
+                    : NextKind.lesson,
+                title: next.title,
+                lessonId: next.id,
+                lessonKind: next.kind,
+                scenarioId: next.base.scenarioId,
+              )
+            : after != null
+            ? NextStep(
+                kind: NextKind.unit,
+                title: after.title,
+                unitNumber: after.number,
+              )
+            : null,
+      );
+    }
+    return (unit: null, next: null);
+  }
+
   /// The level a return from a lesson or a unit's test finished (N-14),
   /// between [before] and [after]; null when none was. On a track not
   /// chosen by grade the server moves the learner on by itself, so the

@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- A lesson's end offers the next lesson, shows the unit's lessons done, and the words you saved in it.
 - The page of the student's book on a question that has one.
 - Your account's number in Settings, under support, copied by a press.
 - «احفظ تقدّمك» opens the terms and the privacy policy themselves, in the app.
@@ -26,6 +27,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.
 
 ### Changed
+- An interactive video opens its exercises once enough of it was watched, and says how much is left.
 - A child's reminders turn on only after the parent's number.
 - Shadowing starts together with the voice from A2, and by repeating before it; what you choose stays.
 - «تدرّب»'s badge shows on every tab.

@@ -2385,6 +2385,25 @@ void main() {
         expect(texts.savedWords('text'), {word.span.id});
       });
 
+      test('the lesson’s end counts the words saved in it', () async {
+        await texts.setWordSaved(word, saved: true);
+        await settle();
+
+        final end = await texts.completeLesson(
+          const LessonSummary(
+            lessonId: 'text',
+            lessonVersion: 1,
+            rightFirstTime: 0,
+            counted: 0,
+            pending: 0,
+            seconds: 60,
+            outline: LessonOutline(),
+          ),
+        );
+
+        expect((end as Ok<LessonResult>).value.wordsSaved, 1);
+      });
+
       test('its stars are the bank’s, with what was done since', () async {
         await settings.setWordBankSources(
           jsonEncode({

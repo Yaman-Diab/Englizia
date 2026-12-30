@@ -526,7 +526,7 @@ The last question is done. Sent after the lesson's answers, and returns the offi
 | `firstTry` | `{right, total}`? | The first answer of each question, without skipped speech questions. None: as the phone counted |
 | `seconds` | int? | The lesson's time. None: as the phone counted |
 | `pendingReviews` | int? | Questions waiting for AI, not counted as wrong |
-| `wordsSaved` | int? | Words this lesson saved. The list's screen isn't built |
+| `wordsSaved` | int? | Words this lesson saved; «اعرضها» opens «كلماتي». A server lesson's are its stars in the word bank |
 | `concepts` | string[] | Up to two to review, by their Arabic names from the panel |
 | `goal` | `{before, now, target}`? | Minutes today. `target` from the panel |
 | `streak` | `{before, now}`? | Days in a row |
@@ -657,3 +657,4 @@ A lesson as an author last saved it, for a panel account (an admin or a teacher)
 15. Answered in part (2026-12-18): `skippedQuestions[].position` counts from 1; a preview's `versionId`, `versionNo` and `publishedAt` are always null, a published lesson's too, and each question's `versionId` is its own id; `POST /auth/login` doesn't refuse a panel account; an id of no lesson is `404 lesson.not_found`, and a learner, a guest or a trial account `403 auth.forbidden` (above). `GET /app/lessons/{lessonId}/video` gives published lessons of a joined track alone, so a draft's none. Still open: where the preview gets a draft's video.
 16. A lesson's preview doesn't say whose track it is, so a child's lesson opens on the learners' screens. Could `LessonPreviewDto` carry the track's `kidsMode` (or `trackId`), so it opens on the kids' screens as a child sees it (STATUS D-163)?
 17. A learner can be left a question the app has no screen for: a kids' lesson with `gap_choice`, `word_order`, `sentence_order`, `listen_write` or `gap_typing`, which a kids' level may hold, or one that can't be read. Its skip is refused (`question.answer_invalid`), so the lesson never completes. Could the sync take `{skipped: true}` for any template in a lesson, counted in no star, or the panel refuse those five in a kids' level (STATUS D-133)?
+18. Which concepts did the learner get wrong in this lesson, by their Arabic names? The lesson's end shows up to two under «سنراجعها معك» (S §7.6), and neither the lesson nor the sync's reply names one: could `lessons[]` in the reply carry `concepts: [{id, nameAr}]` as it completes?
