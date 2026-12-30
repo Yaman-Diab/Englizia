@@ -129,8 +129,8 @@ class LiveWave extends StatefulWidget {
 
 class _LiveWaveState extends State<LiveWave>
     with SingleTickerProviderStateMixin {
-  static const _height = 56.0;
-  static const _stop = 40.0;
+  static const _height = 72.0;
+  static const _stop = 48.0;
   static const _ring = 4.0;
   static const _line = 2.0;
 
@@ -170,7 +170,7 @@ class _LiveWaveState extends State<LiveWave>
       padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.xs),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: Directionality(
@@ -278,7 +278,7 @@ class HiddenWords extends StatelessWidget {
   );
 }
 
-/// The three ways, as a switch whose white thumb slides to the one chosen.
+/// The three ways, as a switch whose blue thumb slides to the one chosen.
 class ShadowingModeSwitch extends StatelessWidget {
   const ShadowingModeSwitch({
     required this.mode,
@@ -289,8 +289,8 @@ class ShadowingModeSwitch extends StatelessWidget {
   final ShadowingMode mode;
   final ValueChanged<ShadowingMode> onPick;
 
-  static const _height = 40.0;
-  static const _inset = 2.0;
+  static const _height = AppSizes.minTapTarget;
+  static const _inset = 4.0;
 
   static String nameOf(ShadowingMode mode) => switch (mode) {
     ShadowingMode.repeat => 'shadow_mode_repeat'.tr(),
@@ -310,12 +310,8 @@ class ShadowingModeSwitch extends StatelessWidget {
       child: Container(
         height: _height,
         decoration: BoxDecoration(
-          color: colors.background,
-          borderRadius: BorderRadius.circular(_height / 2),
-          border: Border.all(
-            color: context.colors.border,
-            width: AppSizes.outline,
-          ),
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Stack(
           children: [
@@ -333,12 +329,8 @@ class ShadowingModeSwitch extends StatelessWidget {
                   padding: const EdgeInsetsDirectional.all(_inset),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(_height / 2),
-                      border: Border.all(
-                        color: colors.border,
-                        width: AppSizes.outline,
-                      ),
+                      color: colors.primary.strong,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                 ),
@@ -369,7 +361,7 @@ class ShadowingModeSwitch extends StatelessWidget {
                                         : texts.caption)
                                     .copyWith(
                                       color: option == mode
-                                          ? colors.textPrimary
+                                          ? colors.onPrimaryStrong
                                           : colors.textSecondary,
                                     ),
                             child: Text(

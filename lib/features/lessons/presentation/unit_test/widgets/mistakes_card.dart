@@ -32,7 +32,7 @@ class MistakesCard extends StatelessWidget {
       padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(
           color: context.colors.border,
           width: AppSizes.outline,

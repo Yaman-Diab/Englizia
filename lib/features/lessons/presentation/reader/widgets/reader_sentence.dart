@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/widgets/word_line.dart';
 import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/reader_cubit.dart';
+import 'package:englizia/features/lessons/presentation/widgets/tool_pill.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -702,14 +703,14 @@ class _Tools extends StatelessWidget {
       runSpacing: AppSpacing.sm,
       children: [
         if (video)
-          _Tool(
+          ToolPill(
             icon: Icons.replay_rounded,
             label: 'reader_again'.tr(),
             strong: true,
             onTap: onListen,
           )
         else
-          _Tool(
+          ToolPill(
             icon: Icons.volume_up_rounded,
             label: 'reader_listen'.tr(),
             semantics: 'reader_listen_sentence'.tr(),
@@ -717,7 +718,7 @@ class _Tools extends StatelessWidget {
             onTap: onListen,
           ),
         if (showsTranslation)
-          _Tool(
+          ToolPill(
             icon: open ? Icons.check_rounded : Icons.translate_rounded,
             label: 'reader_translation'.tr(),
             selected: open,
@@ -726,69 +727,4 @@ class _Tools extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _Tool extends StatelessWidget {
-  const _Tool({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.semantics,
-    this.strong = false,
-    this.selected = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String? semantics;
-
-  /// The sentence's first tool.
-  final bool strong;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final ink = strong ? colors.onPrimaryStrong : colors.primary.text;
-    return Semantics(
-      container: true,
-      button: true,
-      selected: selected,
-      label: semantics ?? label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: AppMotion.resolve(context, AppMotion.quick),
-          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.lg,
-          ),
-          decoration: BoxDecoration(
-            color: strong ? colors.primary.strong : colors.primary.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(
-              width: AppSizes.outline,
-              color: selected
-                  ? colors.primary.fill
-                  : colors.primary.fill.withValues(alpha: 0),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: AppSizes.iconSm + AppSpacing.xxs, color: ink),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                label,
-                style: context.texts.captionStrong.copyWith(color: ink),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

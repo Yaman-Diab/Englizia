@@ -82,7 +82,7 @@ class AppButton extends StatelessWidget {
       spinnerSize: size == AppButtonSize.regular
           ? AppSpinner.compactSize
           : AppSpinner.buttonSize,
-      child: Text(label),
+      child: Text(label, textAlign: TextAlign.center),
     );
     // While loading, the button may hide its icon but not change size.
     final iconWidget = icon == null

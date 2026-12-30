@@ -13,6 +13,7 @@ import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/design_system/widgets/question_title.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
@@ -53,9 +54,8 @@ class ConceptSessionPage extends StatelessWidget {
           final question = concept?.question;
           return SceneBackdrop(
             on:
-                state.stage == ConceptStage.question &&
-                question != null &&
-                exerciseFills(question),
+                state.stage != ConceptStage.question ||
+                (question != null && exerciseFills(question)),
             child: SafeArea(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,7 +75,7 @@ class ConceptSessionPage extends StatelessWidget {
                             IconButton(
                               onPressed: () => onExit(cubit.mastered),
                               tooltip: 'concept_end'.tr(),
-                              color: colors.textSecondary,
+                              color: colors.textPrimary,
                               icon: const Icon(Icons.close_rounded),
                             ),
                             const SizedBox(width: AppSpacing.xs),
@@ -212,13 +212,9 @@ class _Card extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
+                RaisedCard(
                   padding: const EdgeInsetsDirectional.all(
                     AppSpacing.xl - AppSpacing.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: info.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -226,7 +222,7 @@ class _Card extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const ConceptIcon(size: AppSizes.iconMd + 4),
+                          const ConceptIcon(),
                           const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
                           Expanded(
                             child: Column(
@@ -270,8 +266,8 @@ class _Card extends StatelessWidget {
                             vertical: AppSpacing.sm + AppSpacing.xxs,
                           ),
                           decoration: BoxDecoration(
-                            color: colors.surface,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            color: colors.success.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
                           child: Directionality(
                             textDirection: TextDirection.ltr,
@@ -317,10 +313,7 @@ class _Card extends StatelessWidget {
                 ),
                 if (wrong != null) ...[
                   const SizedBox(height: AppSpacing.lg),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpacing.xs,
-                    ),
+                  RaisedCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -357,7 +350,7 @@ class _Card extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
+                const SizedBox(height: AppSpacing.lg),
                 Container(
                   padding: const EdgeInsetsDirectional.fromSTEB(
                     AppSpacing.sm + AppSpacing.xxs,
@@ -367,7 +360,7 @@ class _Card extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: colors.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     border: Border.all(
                       color: colors.border,
                       width: AppSizes.outline,
@@ -398,15 +391,7 @@ class _Card extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: context.contentPadding(
-            const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.md,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.md,
-            ),
-          ),
+        SceneFoot(
           child: onTry == null
               ? AppButton(
                   label: 'concept_next'.tr(),
@@ -585,46 +570,46 @@ class _Result extends StatelessWidget {
           child: Center(
             child: SingleChildScrollView(
               padding: context.contentPadding(
-                const EdgeInsetsDirectional.all(AppSpacing.xl),
+                const EdgeInsetsDirectional.all(AppSpacing.xl - AppSpacing.xs),
               ),
-              child: Column(
-                children: [
-                  if (outcome.kind == OutcomeKind.mastered)
-                    _Mastered(name: contentText(concept.arabic))
-                  else
-                    _StationsMoving(outcome: outcome),
-                  const SizedBox(height: AppSpacing.xl),
-                  if (outcome.kind != OutcomeKind.mastered)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: texts.title.copyWith(color: colors.textPrimary),
+              child: RaisedCard(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xl,
+                ),
+                child: Column(
+                  children: [
+                    if (outcome.kind == OutcomeKind.mastered)
+                      _Mastered(name: contentText(concept.arabic))
+                    else
+                      _StationsMoving(outcome: outcome),
+                    const SizedBox(height: AppSpacing.xl),
+                    if (outcome.kind != OutcomeKind.mastered)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: texts.title.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
                       ),
-                    ),
-                  if (detail != null) ...[
-                    const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
-                    Text(
-                      detail,
-                      textAlign: TextAlign.center,
-                      style: texts.body.copyWith(color: colors.textSecondary),
-                    ),
+                    if (detail != null) ...[
+                      const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+                      Text(
+                        detail,
+                        textAlign: TextAlign.center,
+                        style: texts.body.copyWith(color: colors.textSecondary),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
         ),
-        Padding(
-          padding: context.contentPadding(
-            const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.md,
-              AppSpacing.xl - AppSpacing.xs,
-              AppSpacing.md,
-            ),
-          ),
+        SceneFoot(
           child: AppButton(
             label: 'concept_next'.tr(),
             size: AppButtonSize.large,
@@ -810,80 +795,97 @@ class _Done extends StatelessWidget {
           ),
         );
     final divider = Divider(height: 1, color: context.scheme.outlineVariant);
-    return SingleChildScrollView(
-      padding: context.contentPadding(
-        const EdgeInsetsDirectional.all(AppSpacing.xl),
-      ),
-      child: Column(
-        children: [
-          const SizedBox(height: AppSpacing.xl),
-          const Entrance(
-            motion: EntranceMotion.up,
-            delay: Duration.zero,
-            child: Mascot(
-              expression: MascotExpression.happy,
-              size: _guide,
-              animate: false,
+    return Column(
+      children: [
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.all(AppSpacing.xl - AppSpacing.xs),
+              ),
+              child: Column(
+                children: [
+                  const Entrance(
+                    motion: EntranceMotion.up,
+                    delay: Duration.zero,
+                    child: Mascot(
+                      expression: MascotExpression.happy,
+                      size: _guide,
+                      animate: false,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
+                  Semantics(
+                    header: true,
+                    liveRegion: true,
+                    child: Text(
+                      'concept_done'.plural(state.outcomes.length),
+                      textAlign: TextAlign.center,
+                      style: texts.title.copyWith(color: colors.textPrimary),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Container(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      border: Border.all(
+                        color: colors.border,
+                        width: AppSizes.outline,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        row(
+                          Icons.workspace_premium_outlined,
+                          colors.success.fill,
+                          'concept_done_mastered'.tr(
+                            namedArgs: {
+                              'n': '${state.count(OutcomeKind.mastered)}',
+                            },
+                          ),
+                          strong: true,
+                        ),
+                        divider,
+                        row(
+                          Icons.north_rounded,
+                          colors.primary.fill,
+                          'concept_done_step'.tr(
+                            namedArgs: {
+                              'n': '${state.count(OutcomeKind.step)}',
+                            },
+                          ),
+                        ),
+                        divider,
+                        row(
+                          Icons.replay_rounded,
+                          colors.textSecondary,
+                          'concept_done_again'.tr(
+                            namedArgs: {
+                              'n': '${state.count(OutcomeKind.again)}',
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
-          Semantics(
-            header: true,
-            liveRegion: true,
-            child: Text(
-              'concept_done'.plural(state.outcomes.length),
-              textAlign: TextAlign.center,
-              style: texts.title.copyWith(color: colors.textPrimary),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Container(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: colors.border, width: AppSizes.outline),
-            ),
-            child: Column(
-              children: [
-                row(
-                  Icons.workspace_premium_outlined,
-                  colors.success.fill,
-                  'concept_done_mastered'.tr(
-                    namedArgs: {'n': '${state.count(OutcomeKind.mastered)}'},
-                  ),
-                  strong: true,
-                ),
-                divider,
-                row(
-                  Icons.north_rounded,
-                  colors.primary.fill,
-                  'concept_done_step'.tr(
-                    namedArgs: {'n': '${state.count(OutcomeKind.step)}'},
-                  ),
-                ),
-                divider,
-                row(
-                  Icons.replay_rounded,
-                  colors.textSecondary,
-                  'concept_done_again'.tr(
-                    namedArgs: {'n': '${state.count(OutcomeKind.again)}'},
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          AppButton(
+        ),
+        SceneFoot(
+          child: AppButton(
             label: 'concept_finish'.tr(),
             size: AppButtonSize.large,
             onPressed: onFinish,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

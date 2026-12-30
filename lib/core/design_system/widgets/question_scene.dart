@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/land_palette.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
+import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/speech_bubble.dart';
 import 'package:englizia/core/design_system/widgets/spoken_line.dart';
 import 'package:flutter/rendering.dart';
@@ -646,4 +647,26 @@ class _RenderScene extends RenderBox
         hitTest: (result, position) =>
             _content.hitTest(result, position: position),
       );
+}
+
+/// The buttons at the foot of a page on the sky ([SceneBackdrop]), on the
+/// page's own ground.
+class SceneFoot extends StatelessWidget {
+  const SceneFoot({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: context.colors.background,
+    child: Padding(
+      padding: context.contentPadding(
+        const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.xl - AppSpacing.xs,
+          vertical: AppSpacing.lg,
+        ),
+      ),
+      child: SizedBox(width: double.infinity, child: child),
+    ),
+  );
 }

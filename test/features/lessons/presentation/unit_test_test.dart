@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/core/design_system/widgets/xp_amount.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
@@ -440,9 +441,7 @@ void main() {
           await tester.settleEntrance(const Duration(seconds: 1));
 
           final above = tester.getTopLeft(find.byType(Mascot)).dy;
-          final last = passed
-              ? find.byType(Wrap)
-              : find.text('unit_test_need'.tr(namedArgs: {'percent': '70'}));
+          final last = find.byType(RaisedCard).first;
           final room = tester.getRect(find.byType(SingleChildScrollView));
           expect(
             above - room.top,

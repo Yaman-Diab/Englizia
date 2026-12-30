@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_app_bar.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -67,7 +68,11 @@ class MyQuestionsPage extends StatelessWidget {
               }
               return false;
             },
-            child: ListView.builder(
+            child: ListView.separated(
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.all(AppSpacing.lg),
+              ),
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
               itemCount: questions.items.length + (questions.hasMore ? 1 : 0),
               itemBuilder: (context, index) => index < questions.items.length
                   ? _Row(
@@ -98,64 +103,38 @@ class _Row extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final quiet = texts.caption.copyWith(color: colors.textSecondary);
-    return InkWell(
+    return RaisedCard(
       onTap: onPressed,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: colors.border, width: AppSizes.outline),
-          ),
-        ),
-        child: Padding(
-          padding: context.contentPadding(
-            const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.xl,
-              vertical: AppSpacing.lg,
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: AppSpacing.xxs,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.xs,
+              children: [
+                if (question.lessonTitle.isNotEmpty)
+                  Text(contentText(question.lessonTitle), style: quiet),
+                Text(
+                  question.text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: texts.body.copyWith(color: colors.textPrimary),
+                ),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (question.lessonTitle.isNotEmpty)
-                      Text(contentText(question.lessonTitle), style: quiet),
-                    Text(
-                      question.text,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: texts.body.copyWith(color: colors.textPrimary),
-                    ),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          [
-                            switch (question.status) {
-                              QuestionStatus.waiting => 'lesson_q_waiting'.tr(),
-                              QuestionStatus.answered =>
-                                'my_questions_answered'.tr(),
-                              QuestionStatus.hidden =>
-                                'my_questions_hidden'.tr(),
-                            },
-                            questionAge(question.lastMessageAt),
-                          ].join(' · '),
-                          style: quiet,
-                        ),
-                        if (question.unread) const NewReplyBadge(),
-                      ],
-                    ),
+                    QuestionStatusBadge(question.status),
+                    Text(questionAge(question.lastMessageAt), style: quiet),
+                    if (question.unread) const NewReplyBadge(),
                   ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: AppSpacing.sm),
+          Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
+        ],
       ),
     );
   }

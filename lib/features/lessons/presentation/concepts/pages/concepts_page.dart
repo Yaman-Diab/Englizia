@@ -9,12 +9,16 @@ import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/hero_block.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/concept.dart';
 import 'package:englizia/features/lessons/presentation/concepts/cubit/concepts_cubit.dart';
 import 'package:englizia/features/lessons/presentation/concepts/widgets/concept_parts.dart';
+import 'package:englizia/features/lessons/presentation/widgets/lesson_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -30,76 +34,114 @@ class ConceptsPage extends StatelessWidget {
   final Future<Set<String>> Function() onStart;
 
   @override
-  Widget build(BuildContext context) {
-    final cubit = context.read<ConceptsCubit>();
-    final colors = context.colors;
-    return Scaffold(
-      body: SafeArea(
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      top: false,
+      child: BlocBuilder<ConceptsCubit, ConceptsState>(
+        builder: (context, state) {
+          final cubit = context.read<ConceptsCubit>();
+          return switch (state.load) {
+            LoadStatus.loading => _page(context, const [
+              SizedBox(height: _stateRoom, child: AppStateView.loading()),
+            ]),
+            LoadStatus.failure => _page(context, [
+              SizedBox(
+                height: _stateRoom,
+                child: AppStateView.error(
+                  message: state.failure.messageOrUnknown,
+                  onRetry: cubit.start,
+                ),
+              ),
+            ]),
+            LoadStatus.ready => _List(
+              state: state,
+              page: (children) => _page(context, children),
+              onStart: () async {
+                final mastered = await onStart();
+                await cubit.returned(mastered: mastered);
+              },
+            ),
+          };
+        },
+      ),
+    ),
+  );
+
+  static const _stateRoom = 320.0;
+
+  Widget _page(BuildContext context, List<Widget> children) => SheetPage(
+    onDark: true,
+    sky: context.colors.primary.strong,
+    head: _Head(onBack: onBack),
+    children: children,
+  );
+}
+
+/// How it works, said by the guide.
+class _Head extends StatelessWidget {
+  const _Head({required this.onBack});
+
+  final VoidCallback onBack;
+
+  static const _guide = 104.0;
+
+  @override
+  Widget build(BuildContext context) => LessonGround(
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            SheetPage.overlap,
+          ),
+          maxWidth: AppSizes.overviewMaxWidth,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              height: AppSizes.minTapTarget + AppSpacing.sm,
-              child: Padding(
-                padding: context.contentPadding(
-                  const EdgeInsetsDirectional.only(
-                    start: AppSpacing.xs,
-                    end: AppSpacing.lg,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: onBack,
-                      tooltip: 'common_back'.tr(),
-                      color: colors.textPrimary,
-                      icon: const Icon(Icons.arrow_back_rounded),
+            HeroBar(title: 'concept_title'.tr(), onBack: onBack),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      bottom: AppSpacing.xl,
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          'concept_title'.tr(),
-                          style: context.texts.bodyStrong.copyWith(
-                            color: colors.textPrimary,
-                          ),
-                        ),
+                    child: Text(
+                      'concept_how'.tr(),
+                      style: context.texts.body.copyWith(
+                        color: context.colors.onPrimaryStrong,
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            Expanded(
-              child: BlocBuilder<ConceptsCubit, ConceptsState>(
-                builder: (context, state) => switch (state.load) {
-                  LoadStatus.loading => const AppStateView.loading(),
-                  LoadStatus.failure => AppStateView.error(
-                    message: state.failure.messageOrUnknown,
-                    onRetry: cubit.start,
+                const SizedBox(width: AppSpacing.sm),
+                const ExcludeSemantics(
+                  child: Mascot(
+                    expression: MascotExpression.focused,
+                    size: _guide,
+                    animate: false,
                   ),
-                  LoadStatus.ready => _List(
-                    state: state,
-                    onStart: () async {
-                      final mastered = await onStart();
-                      await cubit.returned(mastered: mastered);
-                    },
-                  ),
-                },
-              ),
+                ),
+              ],
             ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.state, required this.onStart});
+  const _List({required this.state, required this.page, required this.onStart});
 
   final ConceptsState state;
+  final Widget Function(List<Widget> children) page;
   final VoidCallback onStart;
 
   @override
@@ -115,63 +157,43 @@ class _List extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: ListView(
-            padding: context.contentPadding(
-              const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                AppSpacing.lg,
-              ),
-            ),
-            children: [
+          child: page([
+            if (showsDue) ...[
               Padding(
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: AppSpacing.xs,
                 ),
                 child: Text(
-                  'concept_how'.tr(),
-                  style: texts.body.copyWith(color: colors.textSecondary),
+                  'concept_due_today'.tr(),
+                  style: texts.title.copyWith(color: colors.textPrimary),
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              if (showsDue) ...[
-                Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.xs,
-                  ),
-                  child: Text(
-                    'concept_due_today'.tr(),
-                    style: texts.captionStrong.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                for (final concept in due) ...[
-                  _ConceptRow(concept: concept),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
-                for (final concept in state.leaving)
-                  _Leaving(
-                    key: ValueKey('leaving:${concept.id}'),
-                    onGone: cubit.left,
-                    child: _ConceptRow(concept: concept),
-                  ),
-              ] else
-                _Empty(fresh: fresh),
-              if (!fresh) ...[
-                const SizedBox(height: AppSpacing.lg),
-                _Later(
-                  later: bank.later,
-                  open: state.laterOpen,
-                  onToggle: cubit.toggleLater,
-                ),
+              const SizedBox(height: AppSpacing.sm),
+              for (final concept in due) ...[
+                _ConceptRow(concept: concept),
+                const SizedBox(height: AppSpacing.md),
               ],
-              if (bank.mastered.isNotEmpty)
-                _MasteredRow(mastered: bank.mastered),
+              for (final concept in state.leaving)
+                _Leaving(
+                  key: ValueKey('leaving:${concept.id}'),
+                  onGone: cubit.left,
+                  child: _ConceptRow(concept: concept),
+                ),
+            ] else
+              _Empty(fresh: fresh),
+            if (!fresh) ...[
+              const SizedBox(height: AppSpacing.lg),
+              _Later(
+                later: bank.later,
+                open: state.laterOpen,
+                onToggle: cubit.toggleLater,
+              ),
             ],
-          ),
+            if (bank.mastered.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              _MasteredRow(mastered: bank.mastered),
+            ],
+          ]),
         ),
         if (due.isNotEmpty && state.leaving.isEmpty)
           DecoratedBox(
@@ -213,13 +235,7 @@ class _ConceptRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    return Container(
-      padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border, width: AppSizes.outline),
-      ),
+    return RaisedCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -496,7 +512,8 @@ class _MasteredRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    return InkWell(
+    return RaisedCard(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.lg),
       onTap: () => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -505,40 +522,35 @@ class _MasteredRow extends StatelessWidget {
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: _badge + AppSpacing.xl),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.xs,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: _badge,
-                height: _badge,
-                decoration: BoxDecoration(
-                  color: colors.success.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.check_rounded,
-                  size: AppSizes.iconSm,
-                  color: colors.success.fill,
-                ),
+        child: Row(
+          children: [
+            Container(
+              width: _badge,
+              height: _badge,
+              decoration: BoxDecoration(
+                color: colors.success.surface,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
-              Expanded(
-                child: Text(
-                  'concept_mastered'.plural(mastered.length),
-                  style: texts.bodyStrong.copyWith(color: colors.textPrimary),
-                ),
+              child: Icon(
+                Icons.check_rounded,
+                size: AppSizes.iconSm,
+                color: colors.success.fill,
               ),
-              Icon(
-                Directionality.of(context) == TextDirection.rtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                color: colors.textSecondary,
+            ),
+            const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
+            Expanded(
+              child: Text(
+                'concept_mastered'.plural(mastered.length),
+                style: texts.bodyStrong.copyWith(color: colors.textPrimary),
               ),
-            ],
-          ),
+            ),
+            Icon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? Icons.chevron_left_rounded
+                  : Icons.chevron_right_rounded,
+              color: colors.textSecondary,
+            ),
+          ],
         ),
       ),
     );

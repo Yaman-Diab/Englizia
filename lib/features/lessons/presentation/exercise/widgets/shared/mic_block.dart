@@ -452,8 +452,9 @@ class _DeniedCard extends StatelessWidget {
           AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: colors.info.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: colors.border, width: AppSizes.outline),
         ),
         child: Column(
           children: [
@@ -462,7 +463,7 @@ class _DeniedCard extends StatelessWidget {
               height: _circle,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: colors.surface,
+                color: colors.info.surface,
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -475,7 +476,9 @@ class _DeniedCard extends StatelessWidget {
             Text(
               'lesson_mic_denied'.tr(),
               textAlign: TextAlign.center,
-              style: context.texts.bodyStrong.copyWith(color: colors.info.text),
+              style: context.texts.bodyStrong.copyWith(
+                color: colors.textPrimary,
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             AppButton(

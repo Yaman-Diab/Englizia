@@ -7,6 +7,8 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/explanation.dart';
 import 'package:englizia/features/lessons/presentation/explain/cubit/explain_cubit.dart';
@@ -95,7 +97,7 @@ class _Head extends StatelessWidget {
             width: _handleWidth,
             height: _handleHeight,
             decoration: BoxDecoration(
-              color: colors.border,
+              color: colors.ai.text.withValues(alpha: .3),
               borderRadius: BorderRadius.circular(_handleHeight / 2),
             ),
           ),
@@ -241,6 +243,7 @@ class _Explained extends StatelessWidget {
           if (explanation.yours.isNotEmpty) ...[
             _Section(
               label: 'explain_yours'.tr(),
+              ground: context.colors.soft,
               child: _Sentence(
                 words: explanation.yours,
                 yours: true,
@@ -250,6 +253,7 @@ class _Explained extends StatelessWidget {
             const SizedBox(height: AppSpacing.xl - AppSpacing.xs),
             _Section(
               label: 'explain_right'.tr(),
+              ground: context.colors.success.surface,
               child: _Sentence(words: explanation.right, yours: false),
             ),
             const SizedBox(height: AppSpacing.xl - AppSpacing.xs),
@@ -267,6 +271,7 @@ class _Explained extends StatelessWidget {
           const SizedBox(height: AppSpacing.xl - AppSpacing.xs),
           _Section(
             label: 'explain_example'.tr(),
+            ground: context.colors.soft,
             child: _Example(explanation: explanation),
           ),
         ],
@@ -281,10 +286,13 @@ class _Explained extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.label, required this.child});
+  const _Section({required this.label, required this.child, this.ground});
 
   final String label;
   final Widget child;
+
+  /// Behind a sentence; an explanation is read on the page itself.
+  final Color? ground;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -297,7 +305,20 @@ class _Section extends StatelessWidget {
         ),
       ),
       const SizedBox(height: AppSpacing.xs),
-      child,
+      if (ground case final ground?)
+        Container(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          decoration: BoxDecoration(
+            color: ground,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          child: child,
+        )
+      else
+        child,
     ],
   );
 }
@@ -426,8 +447,6 @@ class _Example extends StatelessWidget {
 
   final Explanation explanation;
 
-  static const _speaker = 40.0;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -448,17 +467,10 @@ class _Example extends StatelessWidget {
               ),
               if (explanation.exampleAudioUrl != null) ...[
                 const SizedBox(width: AppSpacing.sm),
-                IconButton(
-                  onPressed: context.read<ExplainCubit>().playExample,
-                  tooltip: 'explain_listen'.tr(),
-                  style: IconButton.styleFrom(
-                    fixedSize: const Size.square(_speaker),
-                    minimumSize: const Size.square(_speaker),
-                    backgroundColor: colors.info.fill,
-                    foregroundColor: colors.surface,
-                  ),
-                  iconSize: AppSizes.iconSm + AppSpacing.xxs,
-                  icon: const Icon(Icons.volume_up_rounded),
+                SayButton(
+                  label: 'explain_listen'.tr(),
+                  look: SayLook.light,
+                  onTap: context.read<ExplainCubit>().playExample,
                 ),
               ],
             ],
@@ -637,19 +649,11 @@ class _NoAi extends StatelessWidget {
                   ),
                   if (!quotaOut && canRetry) ...[
                     const SizedBox(width: AppSpacing.sm),
-                    TextButton(
+                    AppButton(
+                      label: 'common_retry'.tr(),
+                      tone: AppButtonTone.light,
+                      expand: false,
                       onPressed: context.read<ExplainCubit>().retry,
-                      style: TextButton.styleFrom(
-                        fixedSize: const Size.fromHeight(40),
-                        backgroundColor: colors.surface,
-                        foregroundColor: colors.primary.text,
-                        shape: const StadiumBorder(),
-                        textStyle: texts.captionStrong,
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpacing.md + AppSpacing.xxs,
-                        ),
-                      ),
-                      child: Text('common_retry'.tr()),
                     ),
                   ],
                 ],

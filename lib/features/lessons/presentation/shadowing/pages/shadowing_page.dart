@@ -15,6 +15,7 @@ import 'package:englizia/core/design_system/widgets/cloud_speech_sheet.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/said_word.dart';
 import 'package:englizia/core/design_system/widgets/wave_bars.dart';
 import 'package:englizia/core/l10n/content_text.dart';
@@ -28,6 +29,7 @@ import 'package:englizia/features/lessons/presentation/shadowing/cubit/shadowing
 import 'package:englizia/features/lessons/presentation/shadowing/widgets/shadowing_parts.dart';
 import 'package:englizia/features/lessons/presentation/video/lesson_player.dart';
 import 'package:englizia/features/lessons/presentation/widgets/karaoke_text.dart';
+import 'package:englizia/features/lessons/presentation/widgets/tool_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -165,35 +167,38 @@ class _ShadowingPageState extends State<ShadowingPage>
       ),
     ],
     child: Scaffold(
-      body: SafeArea(
-        child: BlocBuilder<ShadowingCubit, ShadowingState>(
-          builder: (context, state) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _TopBar(state: state, onExit: widget.onExit),
-              Expanded(
-                child: switch (state.load) {
-                  LoadStatus.loading => const AppStateView.loading(),
-                  LoadStatus.failure => AppStateView.error(
-                    message: state.failure.messageOrUnknown,
-                    onRetry: _cubit.start,
-                  ),
-                  LoadStatus.ready => _ready(state),
-                },
-              ),
-              if (state.load == LoadStatus.ready && state.attempt != null)
-                _Footer(
-                  label: switch ((saved: state.saved, last: state.isLast)) {
-                    (saved: false, last: true) => 'shadow_to_exercises'.tr(),
-                    (saved: false, last: false) => 'shadow_next'.tr(),
-                    (saved: true, last: false) => 'shadow_next_sentence'.tr(),
-                    // ASSUMPTION(design): only «الجملة التالية» is drawn.
-                    (saved: true, last: true) => 'practice_finish'.tr(),
+      body: SceneBackdrop(
+        on: true,
+        child: SafeArea(
+          child: BlocBuilder<ShadowingCubit, ShadowingState>(
+            builder: (context, state) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _TopBar(state: state, onExit: widget.onExit),
+                Expanded(
+                  child: switch (state.load) {
+                    LoadStatus.loading => const AppStateView.loading(),
+                    LoadStatus.failure => AppStateView.error(
+                      message: state.failure.messageOrUnknown,
+                      onRetry: _cubit.start,
+                    ),
+                    LoadStatus.ready => _ready(state),
                   },
-                  onRetry: _retry,
-                  onNext: _next,
                 ),
-            ],
+                if (state.load == LoadStatus.ready && state.attempt != null)
+                  _Footer(
+                    label: switch ((saved: state.saved, last: state.isLast)) {
+                      (saved: false, last: true) => 'shadow_to_exercises'.tr(),
+                      (saved: false, last: false) => 'shadow_next'.tr(),
+                      (saved: true, last: false) => 'shadow_next_sentence'.tr(),
+                      // ASSUMPTION(design): only «الجملة التالية» is drawn.
+                      (saved: true, last: true) => 'practice_finish'.tr(),
+                    },
+                    onRetry: _retry,
+                    onNext: _next,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -299,8 +304,11 @@ class _ShadowingPageState extends State<ShadowingPage>
                       ),
                     ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpacing.lg,
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
                     ),
                     child: state.together && mic.phase == MicPhase.listening
                         ? Column(
@@ -365,7 +373,7 @@ class _TopBar extends StatelessWidget {
             IconButton(
               onPressed: onExit,
               tooltip: 'lesson_gv_exit'.tr(),
-              color: colors.textSecondary,
+              color: colors.textPrimary,
               icon: const Icon(Icons.close_rounded),
             ),
             const SizedBox(width: AppSpacing.xs),
@@ -450,8 +458,7 @@ class _SentenceCard extends StatelessWidget {
       padding: const EdgeInsetsDirectional.all(AppSpacing.xl - AppSpacing.xs),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: colors.border, width: AppSizes.outline),
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
       ),
       child: Column(
         children: [
@@ -463,7 +470,7 @@ class _SentenceCard extends StatelessWidget {
               child: AspectRatio(
                 aspectRatio: 16 / 9,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   child: _VideoStill(
                     url:
                         sentence.imageUrl ??
@@ -527,8 +534,13 @@ class _SentenceCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpacing.sm,
             children: [
-              _ModelButton(
-                playing: state.modelRun != null,
+              ToolPill(
+                icon: state.modelRun != null
+                    ? Icons.stop_rounded
+                    : Icons.volume_up_rounded,
+                label: 'shadow_listen_model'.tr(),
+                strong: true,
+                selected: state.modelRun != null,
                 onTap: state.modelRun != null
                     ? cubit.stopModel
                     : cubit.playModel,
@@ -583,66 +595,6 @@ class _VideoStill extends StatelessWidget {
   }
 }
 
-class _ModelButton extends StatelessWidget {
-  const _ModelButton({required this.playing, required this.onTap});
-
-  final bool playing;
-  final VoidCallback onTap;
-
-  static const _height = 40.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final info = context.colors.info;
-    return Semantics(
-      button: true,
-      toggled: playing,
-      label: 'shadow_listen_model'.tr(),
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          height: AppSizes.minTapTarget,
-          child: Center(
-            widthFactor: 1,
-            child: AnimatedContainer(
-              duration: AppMotion.resolve(context, AppMotion.quick),
-              height: _height,
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSpacing.md + AppSpacing.xxs,
-                end: AppSpacing.lg,
-              ),
-              decoration: BoxDecoration(
-                color: playing ? info.surface : Colors.transparent,
-                borderRadius: BorderRadius.circular(_height / 2),
-                border: Border.all(color: info.fill, width: 1.5),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    playing ? Icons.stop_rounded : Icons.volume_up_rounded,
-                    size: AppSizes.iconSm + AppSpacing.xxs,
-                    color: info.text,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    'shadow_listen_model'.tr(),
-                    style: context.texts.captionStrong.copyWith(
-                      color: info.text,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// 0.75× or 1×, left to right in any language.
 class _SpeedSwitch extends StatelessWidget {
   const _SpeedSwitch({required this.speed, required this.onPick});
@@ -650,8 +602,8 @@ class _SpeedSwitch extends StatelessWidget {
   final double speed;
   final ValueChanged<double> onPick;
 
-  static const _height = 32.0;
-  static const _option = 28.0;
+  static const _height = AppSizes.minTapTarget;
+  static const _option = 40.0;
 
   @override
   Widget build(BuildContext context) {
@@ -664,14 +616,10 @@ class _SpeedSwitch extends StatelessWidget {
         textDirection: TextDirection.ltr,
         child: Container(
           height: _height,
-          padding: const EdgeInsetsDirectional.all(AppSpacing.xxs),
+          padding: const EdgeInsetsDirectional.all(AppSpacing.xs),
           decoration: BoxDecoration(
-            color: colors.background,
-            borderRadius: BorderRadius.circular(_height / 2),
-            border: Border.all(
-              color: context.colors.border,
-              width: AppSizes.outline,
-            ),
+            color: colors.soft,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -695,12 +643,7 @@ class _SpeedSwitch extends StatelessWidget {
                         color: value == speed
                             ? colors.surface
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(_option / 2),
-                        border: Border.all(
-                          color: value == speed
-                              ? colors.border
-                              : Colors.transparent,
-                        ),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Text(
                         'lesson_gv_speed'.tr(
@@ -806,7 +749,13 @@ class _Result extends StatelessWidget {
                     ),
                   ),
                 ],
-                _CompareButton(on: compare != null, onTap: onCompare),
+                ToolPill(
+                  icon: Icons.graphic_eq_rounded,
+                  label: 'shadow_compare'.tr(),
+                  onSky: true,
+                  selected: compare != null,
+                  onTap: onCompare,
+                ),
               ],
             ),
           ),
@@ -840,64 +789,6 @@ class _Result extends StatelessWidget {
   }
 }
 
-class _CompareButton extends StatelessWidget {
-  const _CompareButton({required this.on, required this.onTap});
-
-  final bool on;
-  final VoidCallback onTap;
-
-  static const _height = 36.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final info = context.colors.info;
-    return Semantics(
-      button: true,
-      toggled: on,
-      label: 'shadow_compare'.tr(),
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          height: AppSizes.minTapTarget,
-          child: Center(
-            widthFactor: 1,
-            child: Container(
-              height: _height,
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSpacing.md,
-                end: AppSpacing.md + AppSpacing.xxs,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(_height / 2),
-                border: Border.all(color: info.fill, width: 1.5),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.graphic_eq_rounded,
-                    size: AppSizes.iconSm + AppSpacing.xxs,
-                    color: info.text,
-                  ),
-                  const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
-                  Text(
-                    'shadow_compare'.tr(),
-                    style: context.texts.captionStrong.copyWith(
-                      color: info.text,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The learner's voice and the model's, one after the other, each with its line.
 class _CompareCard extends StatelessWidget {
   const _CompareCard({
@@ -920,7 +811,7 @@ class _CompareCard extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: Column(
@@ -1020,8 +911,8 @@ class _HeadphonesNote extends StatelessWidget {
           bottom: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: colors.info.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Row(
           children: [
@@ -1102,41 +993,26 @@ class _Footer extends StatelessWidget {
   final VoidCallback onNext;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      border: Border(
-        top: BorderSide(color: context.colors.border, width: AppSizes.outline),
-      ),
-    ),
-    child: Padding(
-      padding: context.contentPadding(
-        const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.xl - AppSpacing.xs,
-          AppSpacing.md,
-          AppSpacing.xl - AppSpacing.xs,
-          AppSpacing.md,
+  Widget build(BuildContext context) => SceneFoot(
+    child: Row(
+      children: [
+        AppButton(
+          label: 'shadow_retry'.tr(),
+          variant: AppButtonVariant.secondary,
+          size: AppButtonSize.large,
+          expand: false,
+          icon: Icons.replay_rounded,
+          onPressed: onRetry,
         ),
-      ),
-      child: Row(
-        children: [
-          AppButton(
-            label: 'shadow_retry'.tr(),
-            variant: AppButtonVariant.secondary,
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: AppButton(
+            label: label,
             size: AppButtonSize.large,
-            expand: false,
-            icon: Icons.replay_rounded,
-            onPressed: onRetry,
+            onPressed: onNext,
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: AppButton(
-              label: label,
-              size: AppButtonSize.large,
-              onPressed: onNext,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

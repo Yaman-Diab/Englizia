@@ -106,6 +106,16 @@ void main() {
       return subject;
     }
 
+    // The last row, under the concepts due.
+    Future<void> toMastered(WidgetTester tester) async {
+      await tester.scrollUntilVisible(
+        said('concept_mastered'.plural(7)),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await settle(tester);
+    }
+
     testWidgets('today\'s concepts, how often they came, and their stations', (
       tester,
     ) async {
@@ -118,8 +128,9 @@ void main() {
       );
       expect(said('concept_repeats'.plural(3)), findsOneWidget);
       expect(find.byType(StationDots), findsNWidgets(3));
-      expect(said('concept_mastered'.plural(7)), findsOneWidget);
       expect(said('concept_start'.tr(namedArgs: {'n': '3'})), findsOneWidget);
+      await toMastered(tester);
+      expect(said('concept_mastered'.plural(7)), findsOneWidget);
     });
 
     testWidgets('«لاحقًا» opens with when each comes back', (tester) async {
@@ -136,6 +147,7 @@ void main() {
     testWidgets('the mastered ones open in a sheet', (tester) async {
       await pump(tester);
 
+      await toMastered(tester);
       await tester.tap(said('concept_mastered'.plural(7)));
       await settle(tester);
 
