@@ -415,13 +415,13 @@ class ConversationCubit extends Cubit<ConversationState> {
   Future<void> retry() async {
     if (state.phase != TalkPhase.failed) return;
     emit(state.copyWith(phase: TalkPhase.thinking));
-    await _ask(again: true);
+    await _ask();
   }
 
-  /// A line the server failed to answer twice, or one it answered with the
-  /// assistant stopped, ends the conversation with the character's leave. No
-  /// connection only waits for «أعد الإرسال».
-  Future<void> _ask({bool again = false}) async {
+  /// A line that got no reply waits for «أعد الإرسال», however often it fails;
+  /// «إنهاء المحادثة» keeps what was done. Only the assistant stopped ends it,
+  /// with the character's leave.
+  Future<void> _ask() async {
     final mine = state.messages.lastWhere((message) => message.mine);
     final result = await _talk.say(
       _conversationId!,
@@ -448,8 +448,6 @@ class ConversationCubit extends Cubit<ConversationState> {
         _takeLeave();
       case Ok():
         emit(state.copyWith(phase: TalkPhase.ended));
-      case Err(:final failure) when again && failure is! NetworkFailure:
-        _takeLeave();
       case Err():
         emit(state.copyWith(phase: TalkPhase.failed));
     }

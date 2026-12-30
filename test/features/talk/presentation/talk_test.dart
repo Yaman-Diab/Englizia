@@ -415,42 +415,39 @@ void main() {
       },
     );
 
-    testOnClock(
-      'with no connection, a resend that fails waits for another',
-      () async {
-        talk.failingTurns = 2;
-        final subject = await chatting();
+    for (final failure in const <Failure>[
+      NetworkFailure(),
+      ServerFailure(statusCode: 503),
+    ]) {
+      testOnClock(
+        'a resend that fails too waits for another, and ending it keeps what '
+        'was done: $failure',
+        () async {
+          final subject = await chatting();
+          subject.sendTyped('Careful, please!');
+          await later();
+          await heard();
+          final done = subject.state.tasksDone;
+          expect(done, isNotEmpty);
 
-        subject.sendTyped('Careful, please!');
-        await later();
-        await subject.retry();
+          talk
+            ..failingTurns = 3
+            ..turnFailure = failure;
+          subject.sendTyped('It is heavy.');
+          await later();
+          await subject.retry();
+          await subject.retry();
 
-        expect(subject.state.phase, TalkPhase.failed);
-        expect(subject.state.messages.any((m) => m.closing), isFalse);
-      },
-    );
-
-    testOnClock(
-      'a resend the server fails too: the character takes its leave, and '
-      'it ends for the assistant',
-      () async {
-        talk
-          ..failingTurns = 2
-          ..turnFailure = const ServerFailure(statusCode: 503);
-        final subject = await chatting();
-
-        subject.sendTyped('Careful, please!');
-        await later();
-        expect(subject.state.phase, TalkPhase.failed);
-        await subject.retry();
-
-        expect(subject.state.phase, TalkPhase.ended);
-        expect(subject.state.messages.last.closing, isTrue);
-        subject.finish();
-        await later();
-        expect(talk.unavailable, ['conv_1']);
-      },
-    );
+          expect(subject.state.phase, TalkPhase.failed);
+          expect(subject.state.messages.any((m) => m.closing), isFalse);
+          subject.finish();
+          await later();
+          expect(subject.state.stage, TalkStage.summary);
+          expect(subject.state.tasksDone, done);
+          expect(talk.unavailable, isEmpty);
+        },
+      );
+    }
 
     testOnClock('every task done, it ends', () async {
       final subject = await chatting();
