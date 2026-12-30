@@ -24,6 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.
 
 ### Changed
+- The welcome, sign-in and every account screen, onboarding's questions and the placement test's intro and result have the new design: the guide on its island over the sea, the form as a sheet, answers as keys that go down under the finger, and a person drawn on each «من سيتعلّم معنا؟» card.
 - Shadowing, «مفاهيم للتقوية» and its session, a unit's test, «أسئلتي للمدرس» and «اشرح لي» have the new design: the lesson's sky behind them, each part on a white card, the buttons on one foot, and the ways to say a sentence and its speed as bigger keys.
 - A unit's screen has the new design: its cover up behind the status bar, the page as a sheet over it, and its lessons as stones on one thick line; a child's lesson cards go down under the finger.
 - The lessons have the new design: a grammar lesson's video in a white frame over a blue head, its rule as coloured blocks with what is added in green, and your questions to the teacher as bubbles; a text's sentences each on a card of its own, with bigger buttons and the guide giving the first tip; and a lesson's end with the guide over rays, your numbers in three coloured tiles, and the unit's lessons as stones.
@@ -163,6 +164,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- The code's boxes no longer show a line running behind them.
 - Changing the language changes the whole screen at once: no Arabic over English in the guide's bubble, no English laid out from the right for a moment, no lines drifting to their place, and the language sheet closes in the language chosen. Android's list of the app's notifications follows the language, too.
 - In a conversation, a word about the microphone stands over the messages and goes by itself; it no longer covers «تخطَّ الجملة».
 - «تنزيل الوحدة» completes: a unit's test, which only opens online, is no longer counted among the lessons to download.

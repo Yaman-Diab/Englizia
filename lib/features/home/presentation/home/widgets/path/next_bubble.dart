@@ -37,7 +37,7 @@ class NextBubble extends StatelessWidget {
         onTap: onPressed,
         child: Padding(
           // The rest of a full tap target.
-          padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 4, 0),
+          padding: const EdgeInsetsDirectional.fromSTEB(4, 9, 4, 0),
           child: PressDown(
             edge: Color.lerp(colors.surface, colors.primary.fill, .3)!,
             radius: _radius,

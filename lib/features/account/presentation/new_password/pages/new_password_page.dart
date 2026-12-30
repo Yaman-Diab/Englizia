@@ -10,6 +10,8 @@ import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/app_text_field.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
+import 'package:englizia/core/design_system/widgets/icon_square.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
 import 'package:englizia/features/account/presentation/new_password/cubit/new_password_cubit.dart';
@@ -94,6 +96,18 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
       child: AuthScaffold(
         closes: true,
         onBack: busy ? null : widget.onClose,
+        header: AuthHeader(
+          title: expired
+              ? 'new_password_expired_title'.tr()
+              : 'new_password_title'.tr(),
+          line: expired || state.email.isEmpty
+              ? null
+              : _WhosePassword(state.email),
+          expression: expired
+              ? MascotExpression.understand
+              : MascotExpression.focused,
+          compact: MediaQuery.viewInsetsOf(context).bottom > 0,
+        ),
         footer: AuthFooter(
           keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
           submit: expired
@@ -111,21 +125,11 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
         ),
         body: Column(
           children: [
-            Entrance(
-              motion: EntranceMotion.pop,
-              delay: FormEntrance.header,
-              child: _GuideBadge(expired: expired),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Entrance(
-              motion: EntranceMotion.up,
-              delay: FormEntrance.header,
-              child: expired ? const _ExpiredText() : _Heading(state.email),
-            ),
-            const SizedBox(height: AppSpacing.xl),
             if (state.phase == NewPasswordPhase.verifying)
               _checking(context, state)
-            else if (!expired)
+            else if (expired)
+              const _Expired()
+            else
               Entrance(
                 motion: EntranceMotion.up,
                 delay: FormEntrance.field(0),
@@ -189,147 +193,57 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
   }
 }
 
-/// The guide in its circle; an expired link adds a clock on its edge.
-class _GuideBadge extends StatelessWidget {
-  const _GuideBadge({required this.expired});
-
-  final bool expired;
-
-  static const _circle = 96.0;
-  static const _guide = 80.0;
-  static const _badge = 36.0;
-  static const _badgeIcon = 20.0;
-  static const _badgeInset = -4.0;
-  static const _badgeRing = 3.0;
+/// Why there is no field: the link's time is over.
+class _Expired extends StatelessWidget {
+  const _Expired();
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return SizedBox.square(
-      dimension: _circle,
-      child: Stack(
-        clipBehavior: Clip.none,
+  Widget build(BuildContext context) => Entrance(
+    motion: EntranceMotion.up,
+    delay: FormEntrance.field(0),
+    child: RaisedCard(
+      child: Row(
         children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.primary.surface,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Mascot(
-                  expression: expired
-                      ? MascotExpression.understand
-                      : MascotExpression.focused,
-                  size: _guide,
-                ),
+          const IconSquare.app(AppIcon.clock),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                'new_password_expired_body'.tr(),
+                style: context.texts.body,
               ),
             ),
           ),
-          if (expired)
-            PositionedDirectional(
-              end: _badgeInset,
-              bottom: _badgeInset,
-              child: Container(
-                width: _badge,
-                height: _badge,
-                decoration: BoxDecoration(
-                  color: colors.info.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: colors.background,
-                    width: _badgeRing,
-                    strokeAlign: BorderSide.strokeAlignOutside,
-                  ),
-                ),
-                child: Center(
-                  child: AppIconView(
-                    AppIcon.clock,
-                    size: _badgeIcon,
-                    color: colors.info.fill,
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// The title, and whose password this is when the link says.
-class _Heading extends StatelessWidget {
-  const _Heading(this.email);
+/// Whose password this is, when the link says.
+class _WhosePassword extends StatelessWidget {
+  const _WhosePassword(this.email);
 
   final String email;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final texts = context.texts;
-    return Column(
+    final ink = context.colors.onPrimaryStrong;
+    return Row(
       children: [
-        Semantics(
-          header: true,
+        Text('new_password_for'.tr(), style: texts.body.copyWith(color: ink)),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
           child: Text(
-            'new_password_title'.tr(),
-            textAlign: TextAlign.center,
-            style: texts.title.copyWith(color: colors.textPrimary),
+            email,
+            textDirection: TextDirection.ltr,
+            overflow: TextOverflow.ellipsis,
+            style: texts.bodyStrong.copyWith(color: ink),
           ),
         ),
-        if (email.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'new_password_for'.tr(),
-                style: texts.body.copyWith(color: colors.textSecondary),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Flexible(
-                child: Text(
-                  email,
-                  textDirection: TextDirection.ltr,
-                  overflow: TextOverflow.ellipsis,
-                  style: texts.bodyStrong.copyWith(color: colors.textPrimary),
-                ),
-              ),
-            ],
-          ),
-        ],
       ],
-    );
-  }
-}
-
-class _ExpiredText extends StatelessWidget {
-  const _ExpiredText();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final texts = context.texts;
-    return Semantics(
-      liveRegion: true,
-      child: Column(
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              'new_password_expired_title'.tr(),
-              textAlign: TextAlign.center,
-              style: texts.title.copyWith(color: colors.textPrimary),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'new_password_expired_body'.tr(),
-            textAlign: TextAlign.center,
-            style: texts.body.copyWith(color: colors.textSecondary),
-          ),
-        ],
-      ),
     );
   }
 }

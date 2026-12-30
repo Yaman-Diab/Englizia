@@ -15,9 +15,9 @@ class PlanCard extends StatelessWidget {
 
   final OnboardingPath path;
 
-  static const _tileSize = 32.0;
-  static const _tileRadius = 10.0;
-  static const _iconSize = 18.0;
+  static const _tileSize = 40.0;
+  static const _tileRadius = AppRadius.md;
+  static const _iconSize = 22.0;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +29,7 @@ class PlanCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.primary.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.all(AppSpacing.lg),

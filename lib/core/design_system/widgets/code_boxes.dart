@@ -106,7 +106,14 @@ class _CodeBoxesState extends State<CodeBoxes> {
         showCursor: false,
         onChanged: widget.onChanged,
         style: context.texts.body.copyWith(color: Colors.transparent),
-        decoration: const InputDecoration.collapsed(hintText: null),
+        // The theme's borders would show between the boxes.
+        decoration: const InputDecoration(
+          isCollapsed: true,
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+        ),
       ),
     );
     return Column(

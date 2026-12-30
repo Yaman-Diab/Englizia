@@ -13,13 +13,15 @@ import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
+import 'package:englizia/core/design_system/widgets/icon_square.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/placement/domain/entities/placement_status.dart';
 import 'package:englizia/features/placement/domain/entities/placement_summary.dart';
 import 'package:englizia/features/placement/presentation/intro/cubit/placement_intro_cubit.dart';
-import 'package:englizia/features/placement/presentation/widgets/guide_circle.dart';
 import 'package:englizia/features/placement/presentation/widgets/scroll_edge_column.dart';
 import 'package:flutter/foundation.dart' show Unicode;
 import 'package:flutter/material.dart';
@@ -61,6 +63,7 @@ class PlacementIntroPage extends StatefulWidget {
 class _PlacementIntroPageState extends State<PlacementIntroPage> {
   static const _topBarHeight = 56.0;
   static const _subtitleMaxWidth = 300.0;
+  static const _guide = 128.0;
 
   /// Opens the questions; what they changed shows on the way back.
   Future<void> _start() async {
@@ -108,39 +111,42 @@ class _PlacementIntroPageState extends State<PlacementIntroPage> {
         if (!didPop && !state.busy) widget.onBack();
       },
       child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              SizedBox(
-                height: _topBarHeight,
-                child: Padding(
-                  padding: context.contentPadding(
-                    const EdgeInsetsDirectional.only(start: AppSpacing.sm),
-                  ),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: IconButton(
-                      onPressed: state.busy ? null : widget.onBack,
-                      tooltip: 'common_back'.tr(),
-                      icon: const Icon(Icons.arrow_back_rounded),
+        body: SceneBackdrop(
+          on: true,
+          child: SafeArea(
+            child: Column(
+              children: [
+                SizedBox(
+                  height: _topBarHeight,
+                  child: Padding(
+                    padding: context.contentPadding(
+                      const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: IconButton(
+                        onPressed: state.busy ? null : widget.onBack,
+                        tooltip: 'common_back'.tr(),
+                        icon: const Icon(Icons.arrow_back_rounded),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: switch (state.load) {
-                  LoadStatus.loading => const AppStateView.loading(),
-                  LoadStatus.failure => AppStateView.error(
-                    message: state.failure.messageOrUnknown,
-                    onRetry: cubit.load,
-                  ),
-                  _ => ScrollEdgeColumn(
-                    body: _body(context, state),
-                    footer: _footer(context, state),
-                  ),
-                },
-              ),
-            ],
+                Expanded(
+                  child: switch (state.load) {
+                    LoadStatus.loading => const AppStateView.loading(),
+                    LoadStatus.failure => AppStateView.error(
+                      message: state.failure.messageOrUnknown,
+                      onRetry: cubit.load,
+                    ),
+                    _ => ScrollEdgeColumn(
+                      body: _body(context, state),
+                      footer: _footer(context, state),
+                    ),
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -202,14 +208,12 @@ class _PlacementIntroPageState extends State<PlacementIntroPage> {
           Entrance(
             motion: EntranceMotion.pop,
             delay: FormEntrance.header,
-            child: GuideCircle(
-              child: ListeningNod(
-                active: state.trying,
-                child: const Mascot(
-                  expression: MascotExpression.listen,
-                  prop: MascotProp.headphones,
-                  size: GuideCircle.guideSize,
-                ),
+            child: ListeningNod(
+              active: state.trying,
+              child: const Mascot(
+                expression: MascotExpression.listen,
+                prop: MascotProp.headphones,
+                size: _guide,
               ),
             ),
           ),
@@ -237,7 +241,7 @@ class _PlacementIntroPageState extends State<PlacementIntroPage> {
                         ? 'placement_intro_subtitle_again'.tr()
                         : 'placement_intro_subtitle'.tr(),
                     textAlign: TextAlign.center,
-                    style: texts.body.copyWith(color: colors.textSecondary),
+                    style: texts.body.copyWith(color: colors.textPrimary),
                   ),
                 ),
               ],
@@ -252,15 +256,22 @@ class _PlacementIntroPageState extends State<PlacementIntroPage> {
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          for (final (i, (icon, text)) in facts.indexed) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.lg - AppSpacing.xxs),
-            Entrance(
-              motion: EntranceMotion.up,
-              delay: FormEntrance.field(i),
-              child: _Fact(icon: icon, text: text),
+          RaisedCard(
+            child: Column(
+              children: [
+                for (final (i, (icon, text)) in facts.indexed) ...[
+                  if (i > 0)
+                    const SizedBox(height: AppSpacing.lg - AppSpacing.xxs),
+                  Entrance(
+                    motion: EntranceMotion.up,
+                    delay: FormEntrance.field(i),
+                    child: _Fact(icon: icon, text: text),
+                  ),
+                ],
+              ],
             ),
-          ],
-          const SizedBox(height: AppSpacing.lg),
+          ),
+          const SizedBox(height: AppSpacing.md),
           Entrance(
             motion: EntranceMotion.up,
             delay: FormEntrance.action,
@@ -308,48 +319,51 @@ class _PlacementIntroPageState extends State<PlacementIntroPage> {
         : state.testUnavailable
         ? 'onboarding_level_test_unavailable'.tr()
         : null;
-    return Padding(
-      padding: context.contentPadding(
-        const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.xl,
-          AppSpacing.sm,
-          AppSpacing.xl,
-          AppSpacing.xs,
+    return ColoredBox(
+      color: context.colors.background,
+      child: Padding(
+        padding: context.contentPadding(
+          const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.xs,
+          ),
         ),
-      ),
-      child: SmoothSize(
-        duration: AppMotion.fast,
-        curve: AppMotion.smoothOut,
-        alignment: AlignmentDirectional.bottomCenter,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (band != null) ...[
-              NoticeCard(icon: AppIcon.wifiOff, title: band),
-              const SizedBox(height: AppSpacing.md),
-            ],
-            AppButton(
-              label: start,
-              size: AppButtonSize.large,
-              onPressed: switch (status) {
-                PlacementAwaitingChoice(:final attemptId) =>
-                  state.busy ? null : () => widget.onResult(attemptId),
-                _ => state.canStart ? _start : null,
-              },
-            ),
-            if (other != null) ...[
-              const SizedBox(height: AppSpacing.xxs),
-              TextButton(
-                onPressed: onOther,
-                child: ButtonLoadingLabel(
-                  isLoading: state.running != null,
-                  spinnerSize: AppSpinner.compactSize,
-                  child: Text(other),
-                ),
+        child: SmoothSize(
+          duration: AppMotion.fast,
+          curve: AppMotion.smoothOut,
+          alignment: AlignmentDirectional.bottomCenter,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (band != null) ...[
+                NoticeCard(icon: AppIcon.wifiOff, title: band),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              AppButton(
+                label: start,
+                size: AppButtonSize.large,
+                onPressed: switch (status) {
+                  PlacementAwaitingChoice(:final attemptId) =>
+                    state.busy ? null : () => widget.onResult(attemptId),
+                  _ => state.canStart ? _start : null,
+                },
               ),
+              if (other != null) ...[
+                const SizedBox(height: AppSpacing.xxs),
+                TextButton(
+                  onPressed: onOther,
+                  child: ButtonLoadingLabel(
+                    isLoading: state.running != null,
+                    spinnerSize: AppSpinner.compactSize,
+                    child: Text(other, textAlign: TextAlign.center),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -420,72 +434,56 @@ class _SoundCheck extends StatelessWidget {
 
   final bool trying;
 
-  static const _iconSize = 22.0;
+  static const _icon = 40.0;
   static const _button = 48.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.info.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.md,
-          AppSpacing.md,
-        ),
-        child: Row(
-          children: [
-            AppIconView(
-              AppIcon.headphones,
-              size: _iconSize,
-              color: colors.info.fill,
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  trying
-                      ? 'placement_sound_hear'.tr()
-                      : 'placement_sound_try'.tr(),
-                  style: context.texts.bodyStrong.copyWith(
-                    color: colors.textPrimary,
-                  ),
+    return RaisedCard(
+      child: Row(
+        children: [
+          const IconSquare.app(AppIcon.headphones, size: _icon),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                trying
+                    ? 'placement_sound_hear'.tr()
+                    : 'placement_sound_try'.tr(),
+                style: context.texts.bodyStrong.copyWith(
+                  color: colors.textPrimary,
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
-            SizedBox.square(
-              dimension: _button,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ListeningWaves(active: trying, size: _button),
-                  IconButton(
-                    onPressed: context.read<PlacementIntroCubit>().toggleTrial,
-                    tooltip: trying
-                        ? 'placement_sound_stop'.tr()
-                        : 'placement_sound_play'.tr(),
-                    isSelected: trying,
-                    style: IconButton.styleFrom(
-                      backgroundColor: colors.info.fill,
-                      foregroundColor: colors.surface,
-                      fixedSize: const Size.square(_button),
-                    ),
-                    icon: Icon(
-                      trying ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                    ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          SizedBox.square(
+            dimension: _button,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                ListeningWaves(active: trying, size: _button),
+                IconButton(
+                  onPressed: context.read<PlacementIntroCubit>().toggleTrial,
+                  tooltip: trying
+                      ? 'placement_sound_stop'.tr()
+                      : 'placement_sound_play'.tr(),
+                  isSelected: trying,
+                  style: IconButton.styleFrom(
+                    backgroundColor: colors.info.fill,
+                    foregroundColor: colors.surface,
+                    fixedSize: const Size.square(_button),
                   ),
-                ],
-              ),
+                  icon: Icon(
+                    trying ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -57,7 +57,6 @@ class _TelegramPageState extends State<TelegramPage> {
   final _numberFocus = FocusNode();
   late final AppLifecycleListener _lifecycle;
 
-  static const _mascotSize = 80.0;
   static const _codeWidth = 124.0;
 
   @override
@@ -160,6 +159,19 @@ class _TelegramPageState extends State<TelegramPage> {
             : phone
             ? widget.onBack
             : cubit.startOver,
+        header: AuthHeader(
+          title: title,
+          subtitle: subtitle,
+          expression: switch (state.step) {
+            TelegramStep.phone when state.phoneProblem != null =>
+              MascotExpression.understand,
+            TelegramStep.phone => MascotExpression.welcome,
+            TelegramStep.waiting => MascotExpression.focused,
+            TelegramStep.mismatch ||
+            TelegramStep.expired => MascotExpression.understand,
+          },
+          compact: keyboardOpen,
+        ),
         footer: AuthFooter(
           keyboardOpen: keyboardOpen,
           submit: AppButton(
@@ -175,21 +187,6 @@ class _TelegramPageState extends State<TelegramPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AuthHeader(
-              title: title,
-              subtitle: subtitle,
-              expression: switch (state.step) {
-                TelegramStep.phone when state.phoneProblem != null =>
-                  MascotExpression.understand,
-                TelegramStep.phone => MascotExpression.welcome,
-                TelegramStep.waiting => MascotExpression.focused,
-                TelegramStep.mismatch ||
-                TelegramStep.expired => MascotExpression.understand,
-              },
-              compact: keyboardOpen,
-              mascotSize: _mascotSize,
-            ),
-            const SizedBox(height: AppSpacing.xl),
             SmoothSize(
               duration: AppMotion.medium,
               curve: AppMotion.smoothOut,

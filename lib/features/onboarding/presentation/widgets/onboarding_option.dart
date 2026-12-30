@@ -51,9 +51,9 @@ class OnboardingOption extends StatelessWidget {
 
   static const _minHeight = 64.0;
   static const _largeMinHeight = 96.0;
-  static const _markSize = 40.0;
+  static const _markSize = 44.0;
   static const _artSize = 56.0;
-  static const _tileRadius = 10.0;
+  static const _tileRadius = AppRadius.md;
   static const _iconSize = 22.0;
   static const _disabledOpacity = .45;
   static const _soonContentOpacity = .55;
@@ -107,8 +107,9 @@ class OnboardingOption extends StatelessWidget {
 
     return Opacity(
       opacity: onTap == null && !soon ? _disabledOpacity : 1,
-      child: ChoiceSurface(
+      child: ChoiceKey(
         selected: selected && !soon,
+        raised: !soon,
         onTap: soon ? null : onTap,
         dashed: soon,
         multiple: multiple,
@@ -130,7 +131,7 @@ class OnboardingOption extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.md),
                 if (soonLabel case final label?)
-                  _SoonBadge(label: label)
+                  SoonBadge(label: label)
                 else
                   ChoiceCheck(selected: selected, multiple: multiple),
               ],
@@ -182,8 +183,8 @@ class OnboardingOption extends StatelessWidget {
 }
 
 /// «قريبًا»: amber pill, as in the designs.
-class _SoonBadge extends StatelessWidget {
-  const _SoonBadge({required this.label});
+class SoonBadge extends StatelessWidget {
+  const SoonBadge({required this.label, super.key});
 
   final String label;
 

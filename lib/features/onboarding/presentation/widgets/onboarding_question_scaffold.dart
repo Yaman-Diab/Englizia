@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/design_system/widgets/speech_bubble.dart';
 import 'package:flutter/material.dart';
 
@@ -74,7 +75,7 @@ class OnboardingQuestionScaffold extends StatelessWidget {
   /// Info tone (hints, privacy) instead of the muted default.
   final bool helperIsInfo;
 
-  /// 72 by default; the design's playful steps use [playfulMascotSize].
+  /// 88 by default; the design's playful steps use [playfulMascotSize].
   final double mascotSize;
 
   /// A quieter action under the continue button, e.g. "test later".
@@ -91,11 +92,11 @@ class OnboardingQuestionScaffold extends StatelessWidget {
   /// The last step: the bar is full and a check closes it.
   final bool complete;
 
-  static const defaultMascotSize = 72.0;
+  static const defaultMascotSize = 88.0;
   static const playfulMascotSize = 104.0;
 
   /// The default guide on screens shorter than [_compactHeight] (designs).
-  static const compactMascotSize = 56.0;
+  static const compactMascotSize = 64.0;
   static const _compactHeight = 700.0;
 
   /// The bubble sits higher than the guide's feet, level with its head.
@@ -147,7 +148,10 @@ class OnboardingQuestionScaffold extends StatelessWidget {
                       child: Entrance(
                         motion: EntranceMotion.pop,
                         delay: QuestionEntrance.bubble,
-                        child: SpeechBubble(text: question),
+                        child: SpeechBubble(
+                          text: question,
+                          style: context.texts.title,
+                        ),
                       ),
                     ),
                   ),
@@ -349,14 +353,12 @@ class _TopBar extends StatelessWidget {
   final VoidCallback onBack;
 
   static const _height = 56.0;
-  static const _trackHeight = 8.0;
   static const _doneSize = 20.0;
   static const _doneIconSize = 12.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final target = step / totalSteps;
     return SizedBox(
       height: _height,
       child: Padding(
@@ -381,22 +383,12 @@ class _TopBar extends StatelessWidget {
                     : 'onboarding_progress'.tr(
                         namedArgs: {'current': '$step', 'total': '$totalSteps'},
                       ),
-                child: ExcludeSemantics(
-                  child: TweenAnimationBuilder<double>(
-                    // Grows from the previous step so the move is visible.
-                    tween: Tween(begin: (step - 1) / totalSteps, end: target),
-                    duration: AppMotion.resolve(context, AppMotion.verySlow),
-                    curve: AppMotion.smoothOut,
-                    builder: (context, value, _) => ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      child: LinearProgressIndicator(
-                        value: value,
-                        minHeight: _trackHeight,
-                        color: colors.primary.fill,
-                        backgroundColor: context.scheme.outlineVariant,
-                      ),
-                    ),
-                  ),
+                excludeSemantics: true,
+                child: LessonProgressBar(
+                  // Grows from the step before, so the move is seen.
+                  from: step - 1,
+                  position: step,
+                  total: totalSteps,
                 ),
               ),
             ),

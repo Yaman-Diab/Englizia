@@ -47,8 +47,6 @@ class _TrialCodePageState extends State<TrialCodePage> {
   final _codeFocus = FocusNode();
   final _nameFocus = FocusNode();
 
-  static const _mascotSize = 80.0;
-
   @override
   void initState() {
     super.initState();
@@ -122,6 +120,15 @@ class _TrialCodePageState extends State<TrialCodePage> {
       canPop: !busy,
       child: AuthScaffold(
         onBack: busy ? null : widget.onBack,
+        header: AuthHeader(
+          title: 'trial_code_title'.tr(),
+          subtitle: 'trial_code_subtitle'.tr(),
+          expression: problem != null
+              ? MascotExpression.understand
+              : MascotExpression.welcome,
+          waving: problem == null && !compact,
+          compact: compact,
+        ),
         footer: AuthFooter(
           keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
           submit: AppButton(
@@ -134,17 +141,6 @@ class _TrialCodePageState extends State<TrialCodePage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AuthHeader(
-              title: 'trial_code_title'.tr(),
-              subtitle: 'trial_code_subtitle'.tr(),
-              expression: problem != null
-                  ? MascotExpression.understand
-                  : MascotExpression.welcome,
-              waving: problem == null && !compact,
-              compact: compact,
-              mascotSize: _mascotSize,
-            ),
-            const SizedBox(height: AppSpacing.xl),
             Entrance(
               motion: EntranceMotion.up,
               delay: FormEntrance.field(0),

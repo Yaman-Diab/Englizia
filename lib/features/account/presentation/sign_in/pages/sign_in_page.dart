@@ -97,8 +97,6 @@ class _SignInPageState extends State<SignInPage> {
   final _passwordFocus = FocusNode();
   bool _passwordHidden = true;
 
-  static const _mascotSize = 80.0;
-
   /// The rest of the screen while a provider signs in (design).
   static const _dimmed = .38;
 
@@ -215,6 +213,13 @@ class _SignInPageState extends State<SignInPage> {
       canPop: !state.busy,
       child: AuthScaffold(
         onBack: state.busy ? null : widget.onBack,
+        header: AuthHeader(
+          title: 'sign_in_title'.tr(),
+          subtitle: 'sign_in_subtitle'.tr(),
+          expression: expression,
+          waving: expression == MascotExpression.welcome && !compact,
+          compact: compact,
+        ),
         footer: AuthFooter(
           keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
           // With neither way of the email on, there is nothing to send.
@@ -241,14 +246,6 @@ class _SignInPageState extends State<SignInPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AuthHeader(
-              title: 'sign_in_title'.tr(),
-              subtitle: 'sign_in_subtitle'.tr(),
-              expression: expression,
-              waving: expression == MascotExpression.welcome && !compact,
-              compact: compact,
-              mascotSize: _mascotSize,
-            ),
             // Folded, not removed: the providers keep their place in the
             // tree, so they unfold without replaying their entrance.
             if (providers.isNotEmpty)

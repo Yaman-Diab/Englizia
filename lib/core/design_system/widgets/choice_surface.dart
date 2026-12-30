@@ -1,6 +1,7 @@
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/dashed_border.dart';
 import 'package:flutter/material.dart';
 
@@ -31,6 +32,7 @@ class ChoiceSurface extends StatelessWidget {
     this.mark,
     this.radius = AppRadius.lg,
     this.fade,
+    this.tint,
     super.key,
   });
 
@@ -55,6 +57,9 @@ class ChoiceSurface extends StatelessWidget {
 
   /// How long its fill takes to change; at once when null.
   final Duration? fade;
+
+  /// The ground of one not chosen; the surface's color when null.
+  final Color? tint;
 
   /// A card's border in these looks, for what is drawn with it.
   static Color borderOf(
@@ -105,7 +110,7 @@ class ChoiceSurface extends StatelessWidget {
       _ when tone != null => tone.surface,
       (true, true) => colors.primaryStrong,
       (true, false) => colors.selectionSurface,
-      (false, _) => colors.surface,
+      (false, _) => tint ?? colors.surface,
     };
     final inside = InkWell(onTap: onTap, child: content);
     Material surface(Color fill) => Material(
@@ -132,6 +137,61 @@ class ChoiceSurface extends StatelessWidget {
         label: semanticLabel,
         child: content,
       ),
+    );
+  }
+}
+
+/// A [ChoiceSurface] standing on a thick edge, which goes down under the
+/// finger: an answer outside a lesson.
+class ChoiceKey extends StatelessWidget {
+  const ChoiceKey({
+    required this.selected,
+    required this.onTap,
+    required this.child,
+    this.shape = ChoiceShape.card,
+    this.dashed = false,
+    this.multiple = false,
+    this.raised = true,
+    this.semanticLabel,
+    this.tint,
+    super.key,
+  });
+
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget child;
+  final ChoiceShape shape;
+  final bool dashed;
+  final bool multiple;
+
+  /// False for one not offered yet: it lies flat.
+  final bool raised;
+  final String? semanticLabel;
+  final Color? tint;
+
+  static const _radius = AppRadius.lg + 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = ChoiceSurface(
+      selected: selected,
+      onTap: onTap,
+      shape: shape,
+      dashed: dashed,
+      multiple: multiple,
+      semanticLabel: semanticLabel,
+      radius: _radius,
+      tint: tint,
+      child: child,
+    );
+    if (!raised) return surface;
+    return PressDown(
+      edge: selected && shape == ChoiceShape.pill
+          ? context.colors.primary.edge
+          : ChoiceSurface.borderOf(context, selected: selected),
+      radius: shape == ChoiceShape.pill ? AppRadius.pill : _radius,
+      enabled: onTap != null,
+      child: surface,
     );
   }
 }
@@ -190,9 +250,10 @@ class ChoiceCheck extends StatelessWidget {
             ? DecoratedBox(
                 key: const ValueKey(false),
                 decoration: BoxDecoration(
+                  color: colors.surface,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: context.scheme.outlineVariant,
+                    color: context.scheme.outline,
                     width: multiple ? 1.5 : 2,
                   ),
                 ),

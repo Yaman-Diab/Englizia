@@ -11,11 +11,12 @@ import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/features/placement/domain/entities/placement_result.dart';
 import 'package:englizia/features/placement/presentation/result/cubit/placement_result_cubit.dart';
 import 'package:englizia/features/placement/presentation/result/widgets/level_ladder.dart';
-import 'package:englizia/features/placement/presentation/widgets/guide_circle.dart';
 import 'package:englizia/features/placement/presentation/widgets/scroll_edge_column.dart';
 import 'package:flutter/foundation.dart' show Unicode;
 import 'package:flutter/material.dart';
@@ -149,7 +150,9 @@ class _PlacementResultPageState extends State<PlacementResultPage>
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop && !state.accepting) widget.onLeave();
         },
-        child: Scaffold(body: _body(context, state)),
+        child: Scaffold(
+          body: SceneBackdrop(on: true, child: _body(context, state)),
+        ),
       ),
     ),
   );
@@ -220,7 +223,7 @@ class _PlacementResultPageState extends State<PlacementResultPage>
     final (String caption, TextStyle captionStyle) = state.lowered
         ? (
             'placement_result_chose'.tr(),
-            texts.caption.copyWith(color: colors.textSecondary),
+            texts.caption.copyWith(color: colors.textPrimary),
           )
         : pre
         ? (
@@ -229,7 +232,7 @@ class _PlacementResultPageState extends State<PlacementResultPage>
           )
         : (
             'placement_result_estimated'.tr(),
-            texts.caption.copyWith(color: colors.textSecondary),
+            texts.caption.copyWith(color: colors.textPrimary),
           );
     final skills = result.skills;
     final strongest = skills.isEmpty
@@ -247,109 +250,101 @@ class _PlacementResultPageState extends State<PlacementResultPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(AppSpacing.xxl),
+            Padding(
+              padding: context.contentPadding(
+                EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl,
+                  MediaQuery.paddingOf(context).top + _ladderTop,
+                  AppSpacing.xl,
+                  AppSpacing.xl,
                 ),
               ),
-              child: Padding(
-                padding: context.contentPadding(
-                  EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xl,
-                    MediaQuery.paddingOf(context).top + _ladderTop,
-                    AppSpacing.xl,
-                    AppSpacing.xl,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    LevelLadder(
-                      codes: [for (final l in result.levels) l.code],
-                      level: state.levelIndex,
-                      expression: pre
-                          ? MascotExpression.encourage
-                          : MascotExpression.happy,
-                      moment: LadderMoment(
-                        elapsed: elapsed,
-                        guidePosition: _guidePosition(
-                          state,
-                          elapsed,
-                          lowerElapsed,
-                        ),
-                        showSparks: !state.lowered,
+              child: Column(
+                children: [
+                  LevelLadder(
+                    codes: [for (final l in result.levels) l.code],
+                    level: state.levelIndex,
+                    expression: pre
+                        ? MascotExpression.encourage
+                        : MascotExpression.happy,
+                    moment: LadderMoment(
+                      elapsed: elapsed,
+                      guidePosition: _guidePosition(
+                        state,
+                        elapsed,
+                        lowerElapsed,
                       ),
+                      showSparks: !state.lowered,
                     ),
-                    const SizedBox(height: AppSpacing.xl),
-                    Opacity(
-                      opacity: levelIn,
-                      child: Transform.scale(
-                        scale: .9 + .1 * levelIn,
-                        child: Semantics(
-                          container: true,
-                          liveRegion: true,
-                          label: tagline == null
-                              ? 'placement_result_heading_first'.tr(
-                                  namedArgs: {'caption': caption, 'code': code},
-                                )
-                              : 'placement_result_heading'.tr(
-                                  namedArgs: {
-                                    'caption': caption,
-                                    'code': code,
-                                    'name': tagline,
-                                  },
-                                ),
-                          child: ExcludeSemantics(
-                            child: Column(
-                              children: [
-                                Text(
-                                  caption,
-                                  textAlign: TextAlign.center,
-                                  style: captionStyle,
-                                ),
-                                Wrap(
-                                  alignment: WrapAlignment.center,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: AppSpacing.md,
-                                  runSpacing: AppSpacing.xs,
-                                  children: [
-                                    SizedBox(
-                                      height: _codeHeight,
-                                      child: FittedBox(
-                                        fit: BoxFit.fitHeight,
-                                        child: Text(
-                                          code,
-                                          textDirection: TextDirection.ltr,
-                                          style: texts.display.copyWith(
-                                            color: colors.primary.text,
-                                          ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  Opacity(
+                    opacity: levelIn,
+                    child: Transform.scale(
+                      scale: .9 + .1 * levelIn,
+                      child: Semantics(
+                        container: true,
+                        liveRegion: true,
+                        label: tagline == null
+                            ? 'placement_result_heading_first'.tr(
+                                namedArgs: {'caption': caption, 'code': code},
+                              )
+                            : 'placement_result_heading'.tr(
+                                namedArgs: {
+                                  'caption': caption,
+                                  'code': code,
+                                  'name': tagline,
+                                },
+                              ),
+                        child: ExcludeSemantics(
+                          child: Column(
+                            children: [
+                              Text(
+                                caption,
+                                textAlign: TextAlign.center,
+                                style: captionStyle,
+                              ),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: AppSpacing.md,
+                                runSpacing: AppSpacing.xs,
+                                children: [
+                                  SizedBox(
+                                    height: _codeHeight,
+                                    child: FittedBox(
+                                      fit: BoxFit.fitHeight,
+                                      child: Text(
+                                        code,
+                                        textDirection: TextDirection.ltr,
+                                        style: texts.display.copyWith(
+                                          color: colors.primary.text,
                                         ),
                                       ),
                                     ),
-                                    if (tagline != null)
-                                      Text(
-                                        tagline,
-                                        style: texts.title.copyWith(
-                                          color: colors.textPrimary,
-                                        ),
+                                  ),
+                                  if (tagline != null)
+                                    Text(
+                                      tagline,
+                                      style: texts.title.copyWith(
+                                        color: colors.textPrimary,
                                       ),
-                                    if (state.isTopLevel && !pre)
-                                      _Badge(
-                                        text: 'placement_result_top'.tr(),
-                                        background: colors.primary.surface,
-                                        foreground: colors.primary.text,
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
+                                    ),
+                                  if (state.isTopLevel && !pre)
+                                    _Badge(
+                                      text: 'placement_result_top'.tr(),
+                                      background: colors.primary.surface,
+                                      foreground: colors.primary.text,
+                                    ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             Opacity(
@@ -357,47 +352,61 @@ class _PlacementResultPageState extends State<PlacementResultPage>
               child: Padding(
                 padding: context.contentPadding(
                   const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xl,
-                    AppSpacing.xxl,
-                    AppSpacing.xl,
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
                     AppSpacing.xl,
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (level.canDo.isNotEmpty) ...[
-                      _SectionTitle(
-                        pre
-                            ? 'placement_result_first_week'.tr()
-                            : 'placement_result_can'.tr(),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      for (final (i, line) in level.canDo.indexed) ...[
-                        if (i > 0) const SizedBox(height: AppSpacing.md),
-                        _CanDo(line.of(language)),
-                      ],
-                    ],
-                    if (skills.isNotEmpty) ...[
-                      if (level.canDo.isNotEmpty)
-                        const SizedBox(height: AppSpacing.xxl),
-                      _SectionTitle('placement_result_skills'.tr()),
-                      const SizedBox(height: AppSpacing.md),
-                      for (final (i, skill) in skills.indexed) ...[
-                        if (i > 0) const SizedBox(height: AppSpacing.lg),
-                        _SkillRow(
-                          skill: skill,
-                          relative: strongest == 0
-                              ? 0
-                              : skill.score / strongest * bars,
-                          strongest:
-                              strongest != weakest && skill.score == strongest,
-                          weakest:
-                              strongest != weakest && skill.score == weakest,
+                    if (level.canDo.isNotEmpty)
+                      RaisedCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _SectionTitle(
+                              pre
+                                  ? 'placement_result_first_week'.tr()
+                                  : 'placement_result_can'.tr(),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            for (final (i, line) in level.canDo.indexed) ...[
+                              if (i > 0) const SizedBox(height: AppSpacing.md),
+                              _CanDo(line.of(language)),
+                            ],
+                          ],
                         ),
-                      ],
-                    ],
-                    const SizedBox(height: AppSpacing.xl),
+                      ),
+                    if (level.canDo.isNotEmpty && skills.isNotEmpty)
+                      const SizedBox(height: AppSpacing.md),
+                    if (skills.isNotEmpty)
+                      RaisedCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _SectionTitle('placement_result_skills'.tr()),
+                            const SizedBox(height: AppSpacing.md),
+                            for (final (i, skill) in skills.indexed) ...[
+                              if (i > 0) const SizedBox(height: AppSpacing.lg),
+                              _SkillRow(
+                                skill: skill,
+                                relative: strongest == 0
+                                    ? 0
+                                    : skill.score / strongest * bars,
+                                strongest:
+                                    strongest != weakest &&
+                                    skill.score == strongest,
+                                weakest:
+                                    strongest != weakest &&
+                                    skill.score == weakest,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: AppSpacing.lg),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -416,7 +425,7 @@ class _PlacementResultPageState extends State<PlacementResultPage>
                           child: Text(
                             'placement_result_note'.tr(),
                             style: texts.caption.copyWith(
-                              color: colors.textSecondary,
+                              color: colors.textPrimary,
                             ),
                           ),
                         ),
@@ -429,49 +438,53 @@ class _PlacementResultPageState extends State<PlacementResultPage>
           ],
         ),
       ),
-      footer: SafeArea(
-        top: false,
-        child: Opacity(
-          opacity: rest,
-          child: Padding(
-            padding: context.contentPadding(
-              const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl,
-                AppSpacing.sm,
-                AppSpacing.xl,
-                AppSpacing.sm,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppButton(
-                  label: pre
-                      ? 'onboarding_level_beginner_cta'.tr()
-                      : 'placement_result_start_from'.tr(
-                          namedArgs: {'code': isolated},
-                        ),
-                  size: AppButtonSize.large,
-                  isLoading: state.accepting,
-                  onPressed: cubit.accept,
+      footer: ColoredBox(
+        color: colors.background,
+        child: SafeArea(
+          top: false,
+          child: Opacity(
+            opacity: rest,
+            child: Padding(
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl,
+                  AppSpacing.lg,
+                  AppSpacing.xl,
+                  AppSpacing.sm,
                 ),
-                if (lower != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  TextButton(
-                    onPressed: state.accepting
-                        ? null
-                        : () => _askToLower(state),
-                    child: Text(
-                      'placement_result_lower'.tr(
-                        namedArgs: {
-                          'code': '${Unicode.LRI}${lower.code}${Unicode.PDI}',
-                        },
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppButton(
+                    label: pre
+                        ? 'onboarding_level_beginner_cta'.tr()
+                        : 'placement_result_start_from'.tr(
+                            namedArgs: {'code': isolated},
+                          ),
+                    size: AppButtonSize.large,
+                    isLoading: state.accepting,
+                    onPressed: cubit.accept,
+                  ),
+                  if (lower != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    TextButton(
+                      onPressed: state.accepting
+                          ? null
+                          : () => _askToLower(state),
+                      child: Text(
+                        'placement_result_lower'.tr(
+                          namedArgs: {
+                            'code': '${Unicode.LRI}${lower.code}${Unicode.PDI}',
+                          },
+                        ),
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -518,47 +531,37 @@ class _Loading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(AppSpacing.xxl),
+        Padding(
+          padding: context.contentPadding(
+            EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xl,
+              MediaQuery.paddingOf(context).top + _ladderTop,
+              AppSpacing.xl,
+              AppSpacing.xl,
             ),
           ),
-          child: Padding(
-            padding: context.contentPadding(
-              EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl,
-                MediaQuery.paddingOf(context).top + _ladderTop,
-                AppSpacing.xl,
-                AppSpacing.xl,
+          child: Column(
+            children: [
+              const LevelLadder(
+                codes: _steps,
+                level: 0,
+                waiting: true,
+                expression: MascotExpression.focused,
+                moment: LadderMoment(
+                  elapsed: Duration(seconds: 1),
+                  guidePosition: 0,
+                  showSparks: false,
+                ),
               ),
-            ),
-            child: Column(
-              children: [
-                const LevelLadder(
-                  codes: _steps,
-                  level: 0,
-                  waiting: true,
-                  expression: MascotExpression.focused,
-                  moment: LadderMoment(
-                    elapsed: Duration(seconds: 1),
-                    guidePosition: 0,
-                    showSparks: false,
-                  ),
+              const SizedBox(height: AppSpacing.xl),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  'placement_result_computing'.tr(),
+                  style: texts.bodyStrong.copyWith(color: colors.textPrimary),
                 ),
-                const SizedBox(height: AppSpacing.xl),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    'placement_result_computing'.tr(),
-                    style: texts.bodyStrong.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -583,6 +586,7 @@ class _Offline extends StatelessWidget {
   final VoidCallback onRetry;
 
   static const _bodyMaxWidth = 290.0;
+  static const _guide = 128.0;
 
   @override
   Widget build(BuildContext context) {
@@ -604,11 +608,9 @@ class _Offline extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const GuideCircle(
-                          child: Mascot(
-                            expression: MascotExpression.understand,
-                            size: GuideCircle.guideSize,
-                          ),
+                        const Mascot(
+                          expression: MascotExpression.understand,
+                          size: _guide,
                         ),
                         const SizedBox(height: AppSpacing.xl),
                         Semantics(
@@ -631,7 +633,7 @@ class _Offline extends StatelessWidget {
                             'placement_result_when_back'.tr(),
                             textAlign: TextAlign.center,
                             style: texts.body.copyWith(
-                              color: colors.textSecondary,
+                              color: colors.textPrimary,
                             ),
                           ),
                         ),
@@ -642,15 +644,7 @@ class _Offline extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: context.contentPadding(
-              const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl,
-                AppSpacing.sm,
-                AppSpacing.xl,
-                AppSpacing.md,
-              ),
-            ),
+          SceneFoot(
             child: AppButton(
               label: 'common_retry'.tr(),
               size: AppButtonSize.large,
@@ -731,7 +725,7 @@ class _SkillRow extends StatelessWidget {
 
   static const _nameWidth = 64.0;
   static const _badgeWidth = 96.0;
-  static const _barHeight = 8.0;
+  static const _barHeight = 10.0;
 
   @override
   Widget build(BuildContext context) {

@@ -14,6 +14,7 @@ import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/icon_square.dart';
 import 'package:englizia/core/design_system/widgets/raised_card.dart';
+import 'package:englizia/core/design_system/widgets/sea_band.dart';
 import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -27,7 +28,6 @@ import 'package:englizia/features/me/presentation/me/widgets/me_medals.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sections.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_week.dart';
-import 'package:englizia/features/me/presentation/me/widgets/sea_art.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -370,6 +370,7 @@ class _KidMeState extends State<_KidMe> {
                 onDark: true,
                 child: SheetShoulders(
                   head: SeaBand(
+                    farm: true,
                     height: MediaQuery.paddingOf(context).top + _band,
                     islandEnd: MediaQuery.sizeOf(context).width / 2,
                     drift: state.firstView,

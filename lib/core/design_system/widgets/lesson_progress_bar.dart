@@ -13,6 +13,7 @@ class LessonProgressBar extends StatelessWidget {
     required this.total,
     this.label,
     this.color,
+    this.from,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class LessonProgressBar extends StatelessWidget {
   /// The filled part's color, faded to when it changes; by default the
   /// primary.
   final Color? color;
+
+  /// The position it grows from as it comes; none stands where it is.
+  final int? from;
 
   static const height = 14.0;
 
@@ -58,6 +62,10 @@ class LessonProgressBar extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: TweenAnimationBuilder(
                 tween: Tween<double>(
+                  begin: switch (from) {
+                    final from? => tip(constraints.maxWidth, from, total),
+                    null => null,
+                  },
                   end: tip(constraints.maxWidth, position, total),
                 ),
                 duration: AppMotion.resolve(context, stretch),

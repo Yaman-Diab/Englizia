@@ -46,8 +46,6 @@ class _EmailCodePageState extends State<EmailCodePage> {
   final _code = TextEditingController();
   final _focus = FocusNode();
 
-  static const _mascotSize = 80.0;
-
   @override
   void dispose() {
     _code.dispose();
@@ -114,6 +112,20 @@ class _EmailCodePageState extends State<EmailCodePage> {
       canPop: !state.busy,
       child: AuthScaffold(
         onBack: state.busy ? null : widget.onChangeEmail,
+        header: AuthHeader(
+          title: 'email_code_title'.tr(),
+          // The address reads left to right inside either sentence.
+          subtitle: 'email_code_sent_to'.tr(
+            namedArgs: {'email': '\u2066${cubit.args.email}\u2069'},
+          ),
+          expression: switch (state) {
+            EmailCodeState(checking: true) => MascotExpression.focused,
+            EmailCodeState(problem: _?) ||
+            EmailCodeState(expired: true) => MascotExpression.understand,
+            _ => MascotExpression.welcome,
+          },
+          compact: keyboardOpen,
+        ),
         footer: AuthFooter(
           keyboardOpen: keyboardOpen,
           // ASSUMPTION(design): the last digit checks the code; the button
@@ -130,21 +142,6 @@ class _EmailCodePageState extends State<EmailCodePage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AuthHeader(
-              title: 'email_code_title'.tr(),
-              // The address reads left to right inside either sentence.
-              subtitle: 'email_code_sent_to'.tr(
-                namedArgs: {'email': '\u2066${cubit.args.email}\u2069'},
-              ),
-              expression: switch (state) {
-                EmailCodeState(checking: true) => MascotExpression.focused,
-                EmailCodeState(problem: _?) ||
-                EmailCodeState(expired: true) => MascotExpression.understand,
-                _ => MascotExpression.welcome,
-              },
-              compact: keyboardOpen,
-              mascotSize: _mascotSize,
-            ),
             SmoothSize(
               duration: AppMotion.medium,
               curve: AppMotion.smoothOut,

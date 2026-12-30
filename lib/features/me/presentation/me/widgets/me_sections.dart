@@ -20,7 +20,7 @@ import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
-import 'package:englizia/features/me/presentation/me/widgets/sea_art.dart';
+import 'package:englizia/features/me/presentation/me/widgets/island_chain.dart';
 import 'package:flutter/foundation.dart' show Unicode;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';

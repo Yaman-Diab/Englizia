@@ -20,8 +20,6 @@ final class MascotPalette {
     required this.spark,
     required this.outline,
     required this.shadow,
-    required this.stageRing,
-    required this.stageFill,
     this.isSilhouette = false,
   });
 
@@ -51,8 +49,6 @@ final class MascotPalette {
   final Color shadow;
 
   /// The circle behind the guide on hero screens.
-  final Color stageRing;
-  final Color stageFill;
 
   /// One flat color for the whole shape: no face, shadow or effects.
   final bool isSilhouette;
@@ -70,8 +66,6 @@ final class MascotPalette {
     spark: Color(0xFFF2A93B),
     outline: null,
     shadow: Color(0x240B1B3A),
-    stageRing: Color(0xFFDCE6F7),
-    stageFill: Color(0xFFE6EEFB),
   );
 
   static const dark = MascotPalette(
@@ -87,8 +81,6 @@ final class MascotPalette {
     spark: Color(0xFFF2A93B),
     outline: Color(0xFFCFE1FF),
     shadow: Color(0x59000000),
-    stageRing: Color(0xFF1C2944),
-    stageFill: Color(0xFF16213A),
   );
 
   /// The design's silhouette ("الخيال"): the shape alone, for a guide not
@@ -110,8 +102,6 @@ final class MascotPalette {
       spark = shape,
       outline = null,
       shadow = const Color(0x00000000),
-      stageRing = const Color(0x00000000),
-      stageFill = const Color(0x00000000),
       isSilhouette = true;
 
   static MascotPalette of(Brightness brightness) =>

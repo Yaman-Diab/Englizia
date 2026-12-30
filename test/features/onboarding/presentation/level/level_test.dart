@@ -342,7 +342,10 @@ void main() {
       cubit.choose(EnglishLevelChoice.some);
       await settle(tester);
 
-      await tester.tap(find.text('common_retry'.tr()));
+      final retry = find.text('common_retry'.tr());
+      await tester.ensureVisible(retry);
+      await settle(tester);
+      await tester.tap(retry);
       await settle(tester);
       expect(find.text('onboarding_level_dont_know'.tr()), findsOneWidget);
     });

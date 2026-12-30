@@ -1,10 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/illustrations/drawing.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/features/onboarding/domain/entities/onboarding_steps.dart';
 import 'package:englizia/features/onboarding/presentation/audience/cubit/audience_cubit.dart';
 import 'package:englizia/features/onboarding/presentation/audience/cubit/audience_state.dart';
+import 'package:englizia/features/onboarding/presentation/audience/widgets/person_option.dart';
 import 'package:englizia/features/onboarding/presentation/widgets/loaded_answers.dart';
-import 'package:englizia/features/onboarding/presentation/widgets/onboarding_option.dart';
 import 'package:englizia/features/onboarding/presentation/widgets/onboarding_question_scaffold.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
@@ -89,24 +91,15 @@ class _AudienceOption extends StatelessWidget {
         'onboarding_audience_school_desc'.tr(),
       ),
     };
-    // ASSUMPTION(design): the guide dressed per audience replaces the
-    // designs' human faces, pending the owner's approval (docs/STATUS.md).
-    final (expression, prop) = switch (audience) {
-      TrackAudience.self => (MascotExpression.understand, MascotProp.glasses),
-      TrackAudience.child => (MascotExpression.welcome, MascotProp.beanie),
-      TrackAudience.schoolStudent => (
-        MascotExpression.encourage,
-        MascotProp.gradCap,
-      ),
+    final colors = context.colors;
+    final (person, tint) = switch (audience) {
+      TrackAudience.self => (Drawing.adult, colors.primary.surface),
+      TrackAudience.child => (Drawing.kid, colors.speech.surface),
+      TrackAudience.schoolStudent => (Drawing.pupil, colors.success.surface),
     };
-    return OnboardingOption(
-      art: Mascot(
-        expression: expression,
-        prop: prop,
-        framing: MascotFraming.head,
-        size: 56,
-        animate: false,
-      ),
+    return PersonOption(
+      person: person,
+      tint: tint,
       title: title,
       description: description,
       selected: selected,

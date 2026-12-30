@@ -191,7 +191,9 @@ class HeroRoundButton extends StatelessWidget {
 
   final Widget child;
   final String label;
-  final VoidCallback onPressed;
+
+  /// Null while it can't be pressed.
+  final VoidCallback? onPressed;
   final bool solid;
 
   @override
@@ -206,6 +208,7 @@ class HeroRoundButton extends StatelessWidget {
       foregroundColor: solid
           ? context.colors.textPrimary
           : context.colors.onPrimaryStrong,
+      disabledBackgroundColor: solid ? context.colors.surface : null,
     ),
     icon: child,
   );

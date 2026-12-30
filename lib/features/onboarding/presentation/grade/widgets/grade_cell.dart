@@ -28,7 +28,7 @@ class GradeCell extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
 
-    return ChoiceSurface(
+    return ChoiceKey(
       selected: selected,
       onTap: onTap,
       child: SizedBox(

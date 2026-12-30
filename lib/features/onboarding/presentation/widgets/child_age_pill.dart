@@ -22,7 +22,7 @@ class ChildAgePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return ChoiceSurface(
+    return ChoiceKey(
       selected: selected,
       onTap: onTap,
       shape: ChoiceShape.pill,

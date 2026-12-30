@@ -157,6 +157,14 @@ class _SignUpPageState extends State<SignUpPage> {
       canPop: !state.sending,
       child: AuthScaffold(
         onBack: state.sending ? null : widget.onBack,
+        header: AuthHeader(
+          title: 'account_create_title'.tr(),
+          subtitle: cubit.upgradesGuest
+              ? 'account_upgrade_subtitle'.tr()
+              : 'account_create_subtitle'.tr(),
+          expression: expression,
+          waving: expression == MascotExpression.welcome,
+        ),
         footer: AuthFooter(
           keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
           above: _focus[SignUpField.email]!.hasFocus
@@ -179,14 +187,6 @@ class _SignUpPageState extends State<SignUpPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AuthHeader(
-              title: 'account_create_title'.tr(),
-              subtitle: cubit.upgradesGuest
-                  ? 'account_upgrade_subtitle'.tr()
-                  : 'account_create_subtitle'.tr(),
-              expression: expression,
-              waving: expression == MascotExpression.welcome,
-            ),
             SmoothSize(
               duration: AppMotion.medium,
               curve: AppMotion.smoothOut,

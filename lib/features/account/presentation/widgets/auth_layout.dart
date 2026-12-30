@@ -7,16 +7,21 @@ import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/hero_block.dart';
+import 'package:englizia/core/design_system/widgets/sea_band.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:flutter/material.dart';
 
-/// The frame of the account screens (designs "Create Account v2", "Login
-/// v2"): back, a scrolling body, and a footer that rides on the keyboard, so
-/// the body shrinks above it and a snack bar floats over the button.
+/// The frame of the account screens: a blue sea with the title and the guide
+/// ([header]), the form as a sheet over its foot, and a footer that rides on
+/// the keyboard, so the body shrinks above it and a snack bar floats over the
+/// button.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     required this.onBack,
     required this.body,
     required this.footer,
+    this.header,
     this.closes = false,
     super.key,
   });
@@ -26,97 +31,178 @@ class AuthScaffold extends StatelessWidget {
 
   /// A screen opened from a link has nothing to go back to: it closes.
   final bool closes;
+
+  /// None on a screen with a drawing of its own.
+  final AuthHeader? header;
   final Widget body;
   final Widget footer;
 
-  static const _topBarHeight = 56.0;
+  static const _topBarHeight = 64.0;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    resizeToAvoidBottomInset: false,
-    bottomNavigationBar: Padding(
-      padding: EdgeInsetsDirectional.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Entrance(
-          motion: EntranceMotion.up,
-          delay: FormEntrance.action,
-          child: footer,
+  Widget build(BuildContext context) {
+    final back = HeroRoundButton(
+      icon: closes ? Icons.close_rounded : Icons.arrow_back_rounded,
+      label: closes ? 'common_close'.tr() : 'common_back'.tr(),
+      onPressed: onBack,
+      solid: true,
+    );
+    final header = this.header;
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      bottomNavigationBar: Padding(
+        padding: EdgeInsetsDirectional.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Entrance(
+            motion: EntranceMotion.up,
+            delay: FormEntrance.action,
+            child: footer,
+          ),
         ),
       ),
-    ),
-    body: SafeArea(
-      bottom: false,
-      child: Column(
-        children: [
-          SizedBox(
-            height: _topBarHeight,
-            child: Padding(
-              padding: context.contentPadding(
-                const EdgeInsetsDirectional.only(start: AppSpacing.sm),
-              ),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: IconButton(
-                  onPressed: onBack,
-                  tooltip: closes ? 'common_close'.tr() : 'common_back'.tr(),
-                  icon: Icon(
-                    closes ? Icons.close_rounded : Icons.arrow_back_rounded,
-                  ),
-                ),
-              ),
+      body: header == null
+          ? _plain(context, back)
+          : SheetPage(
+              onDark: true,
+              sky: context.colors.primary.strong,
+              maxWidth: AppSizes.contentMaxWidth,
+              padding: _padding,
+              head: _Head(back: back, header: header),
+              children: [body],
+            ),
+    );
+  }
+
+  static const _padding = EdgeInsetsDirectional.fromSTEB(
+    AppSpacing.xl,
+    0,
+    AppSpacing.xl,
+    AppSpacing.lg + AppSpacing.xs,
+  );
+
+  Widget _plain(BuildContext context, Widget back) => SafeArea(
+    bottom: false,
+    child: Column(
+      children: [
+        SizedBox(
+          height: _topBarHeight,
+          child: Padding(
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.only(start: AppSpacing.lg),
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: back,
             ),
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: context.contentPadding(
-                const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl,
-                  0,
-                  AppSpacing.xl,
-                  AppSpacing.lg + AppSpacing.xs,
-                ),
-              ),
-              child: body,
-            ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: context.contentPadding(_padding),
+            child: body,
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }
 
-/// The title and its line at the start, the guide at the end. [compact]
-/// folds the line away and shrinks the guide, so the fields come up while
-/// the keyboard is open (design "Login v2").
+/// The sea behind the title, the guide on its island at the end.
+class _Head extends StatelessWidget {
+  const _Head({required this.back, required this.header});
+
+  final Widget back;
+  final AuthHeader header;
+
+  /// From the column's end to the island's middle.
+  static const _island = 84.0;
+
+  /// The guide's feet are a little into the grass.
+  static const _feet = SeaBand.ground - 8;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(
+        child: SeaBand(
+          deep: true,
+          islandEnd:
+              ContentWidth.marginIn(MediaQuery.sizeOf(context).width) + _island,
+        ),
+      ),
+      SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: context.contentPadding(
+            const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              0,
+              _feet,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(alignment: AlignmentDirectional.centerStart, child: back),
+              header,
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The title and its line at the start, over the sea, the guide on the island
+/// at the end. [compact] folds the line away and shrinks the guide, so the
+/// fields come up while the keyboard is open (design "Login v2").
 class AuthHeader extends StatelessWidget {
   const AuthHeader({
     required this.title,
-    required this.subtitle,
     required this.expression,
+    this.subtitle,
+    this.line,
+    this.prop = MascotProp.none,
     this.waving = false,
     this.compact = false,
-    this.mascotSize = defaultMascotSize,
     super.key,
-  });
+  }) : assert(subtitle == null || line == null, 'One line under the title');
 
   final String title;
-  final String subtitle;
+  final String? subtitle;
+
+  /// In place of [subtitle], when it is more than words.
+  final Widget? line;
   final MascotExpression expression;
+  final MascotProp prop;
+
   final bool waving;
   final bool compact;
-  final double mascotSize;
 
-  static const defaultMascotSize = 68.0;
-  static const compactMascotSize = 56.0;
+  static const _mascot = 108.0;
+  static const _compactMascot = 64.0;
+
+  /// Keeps the words over the waves.
+  static const _overWaves = AppSpacing.xxl;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final duration = AppMotion.resolve(context, AppMotion.fast);
+    final ink = colors.onPrimaryStrong;
+    final line =
+        this.line ??
+        switch (subtitle) {
+          final subtitle? => Text(
+            subtitle,
+            style: texts.body.copyWith(color: ink),
+          ),
+          null => null,
+        };
     return Entrance(
       motion: EntranceMotion.up,
       delay: FormEntrance.header,
@@ -124,44 +210,60 @@ class AuthHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: texts.display.copyWith(color: colors.textPrimary),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(
+                top: AppSpacing.sm,
+                bottom: _overWaves,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: texts.display.copyWith(color: ink),
+                    ),
                   ),
-                ),
-                SmoothSize(
-                  duration: AppMotion.fast,
-                  curve: AppMotion.out,
-                  alignment: AlignmentDirectional.topStart,
-                  child: compact
-                      ? const SizedBox(width: double.infinity)
-                      : Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            top: AppSpacing.xs,
-                          ),
-                          child: Text(
-                            subtitle,
-                            style: texts.body.copyWith(
-                              color: colors.textSecondary,
+                  if (line != null)
+                    SmoothSize(
+                      duration: AppMotion.fast,
+                      curve: AppMotion.out,
+                      alignment: AlignmentDirectional.topStart,
+                      child: compact
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                top: AppSpacing.xs,
+                              ),
+                              child: line,
                             ),
-                          ),
-                        ),
-                ),
-              ],
+                    ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: compact ? compactMascotSize : mascotSize),
-            duration: duration,
-            curve: AppMotion.out,
-            builder: (_, size, _) =>
-                Mascot(expression: expression, waving: waving, size: size),
+          const SizedBox(width: AppSpacing.sm),
+          // As wide as the island on its end's side, whatever the guide's
+          // size, so it stands in the middle.
+          SizedBox(
+            width: _Head._island + _mascot / 2,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(
+                end: _Head._island - _mascot / 2,
+              ),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: compact ? _compactMascot : _mascot),
+                duration: AppMotion.resolve(context, AppMotion.fast),
+                curve: AppMotion.out,
+                builder: (_, size, _) => Mascot(
+                  expression: expression,
+                  prop: prop,
+                  waving: waving,
+                  size: size,
+                ),
+              ),
+            ),
           ),
         ],
       ),

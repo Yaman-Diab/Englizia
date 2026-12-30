@@ -1,5 +1,6 @@
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:flutter/material.dart';
 
@@ -61,52 +62,58 @@ class AccountButton extends StatelessWidget {
                   2 +
               AppSpacing.xxs +
               _badgeRing;
-    final button = OutlinedButton(
-      onPressed: isLoading ? null : onPressed,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(_height),
-        padding: EdgeInsets.zero,
-        foregroundColor: colors.textPrimary,
-        backgroundColor: colors.surface,
-        // Waiting is not disabled: the button keeps its colors.
-        disabledForegroundColor: isLoading ? colors.textPrimary : null,
-        disabledBackgroundColor: isLoading ? colors.surface : null,
-        side: BorderSide(color: colors.border, width: AppSizes.outline),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+    final button = PressDown(
+      edge: colors.edge,
+      radius: AppRadius.lg,
+      thickness: AppSizes.keyEdge,
+      enabled: onPressed != null && !isLoading,
+      child: OutlinedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(_height),
+          padding: EdgeInsets.zero,
+          foregroundColor: colors.textPrimary,
+          backgroundColor: colors.surface,
+          // Waiting is not disabled: the button keeps its colors.
+          disabledForegroundColor: isLoading ? colors.textPrimary : null,
+          disabledBackgroundColor: isLoading ? colors.surface : null,
+          side: BorderSide(color: colors.border, width: AppSizes.outline),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          textStyle: texts.bodyStrong,
         ),
-        textStyle: texts.bodyStrong,
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          PositionedDirectional(
-            start: _markInset,
-            child: SizedBox.square(
-              dimension: _markSize,
-              // ASSUMPTION(design): 20 as "Login v2" draws it; "Save Progress"
-              // draws 22 (STATUS D-112).
-              child: isLoading
-                  ? Center(
-                      child: AppSpinner(
-                        size: AppSpinner.compactSize,
-                        color: colors.primaryStrong,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            PositionedDirectional(
+              start: _markInset,
+              child: SizedBox.square(
+                dimension: _markSize,
+                // ASSUMPTION(design): 20 as "Login v2" draws it; "Save Progress"
+                // draws 22 (STATUS D-112).
+                child: isLoading
+                    ? Center(
+                        child: AppSpinner(
+                          size: AppSpinner.compactSize,
+                          color: colors.primaryStrong,
+                        ),
+                      )
+                    : Opacity(
+                        opacity: onPressed == null ? .4 : 1,
+                        child: Center(child: mark),
                       ),
-                    )
-                  : Opacity(
-                      opacity: onPressed == null ? .4 : 1,
-                      child: Center(child: mark),
-                    ),
+              ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsetsDirectional.symmetric(
-              horizontal: _markInset + _markSize + AppSpacing.sm,
-              vertical: half,
+            Padding(
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: _markInset + _markSize + AppSpacing.sm,
+                vertical: half,
+              ),
+              child: Text(label, textAlign: TextAlign.center),
             ),
-            child: Text(label, textAlign: TextAlign.center),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     if (badge == null) return button;

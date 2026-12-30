@@ -4,9 +4,9 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/hero_block.dart';
+import 'package:englizia/core/design_system/widgets/sea_band.dart';
 import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
-import 'package:englizia/features/me/presentation/me/widgets/sea_art.dart';
 import 'package:flutter/material.dart';
 
 /// The sea with the guide on their island, the gear, and the learner's
@@ -59,6 +59,7 @@ class MeHeader extends StatelessWidget {
           children: [
             SheetShoulders(
               head: SeaBand(
+                farm: true,
                 height: band,
                 islandEnd: margin + SeaBand.island,
                 drift: drift,

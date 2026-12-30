@@ -47,7 +47,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   );
   final _focus = FocusNode();
 
-  static const _mascotSize = 80.0;
   static const _hintIconSize = 16.0;
 
   /// The check stays on the button this long before the next step (design:
@@ -115,6 +114,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       canPop: !busy,
       child: AuthScaffold(
         onBack: busy ? null : widget.onBack,
+        header: AuthHeader(
+          title: 'sign_in_forgot'.tr(),
+          subtitle: 'forgot_body'.tr(),
+          expression: MascotExpression.focused,
+          prop: MascotProp.key,
+          compact: MediaQuery.viewInsetsOf(context).bottom > 0,
+        ),
         footer: AuthFooter(
           keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
           submit: AppButton(
@@ -127,39 +133,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         ),
         body: Column(
           children: [
-            const Entrance(
-              motion: EntranceMotion.pop,
-              delay: FormEntrance.header,
-              child: Mascot(
-                expression: MascotExpression.focused,
-                prop: MascotProp.key,
-                size: _mascotSize,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Entrance(
-              motion: EntranceMotion.up,
-              delay: FormEntrance.header,
-              child: Column(
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'sign_in_forgot'.tr(),
-                      textAlign: TextAlign.center,
-                      style: texts.title.copyWith(color: colors.textPrimary),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'forgot_body'.tr(),
-                    textAlign: TextAlign.center,
-                    style: texts.body.copyWith(color: colors.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
             Entrance(
               motion: EntranceMotion.up,
               delay: FormEntrance.field(0),

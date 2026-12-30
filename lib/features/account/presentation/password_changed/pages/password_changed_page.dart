@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/hop_once.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/success_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -31,13 +32,11 @@ class PasswordChangedPage extends StatelessWidget {
   /// The system's back: home, never the password screen.
   final VoidCallback onLeave;
 
-  static const _circle = 168.0;
-  static const _guide = 140.0;
+  static const _scene = 168.0;
+  static const _guide = 160.0;
   static const _badge = 48.0;
   static const _badgeCheck = 26.0;
 
-  /// The design stands the guide a little above the circle's middle.
-  static const _guideLift = 8.0;
   static const _bodyMaxWidth = 290.0;
 
   @override
@@ -63,107 +62,88 @@ class PasswordChangedPage extends StatelessWidget {
         if (!didPop) onLeave();
       },
       child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: context.contentPadding(
-                      const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpacing.xl,
-                        vertical: AppSpacing.lg,
+        body: SceneBackdrop(
+          on: true,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: context.contentPadding(
+                        const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpacing.xl,
+                          vertical: AppSpacing.lg,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          SizedBox.square(
+                            dimension: _scene,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                const Positioned.fill(
+                                  child: Center(
+                                    child: HopOnce(
+                                      delay: PasswordChangedEntrance.hop,
+                                      child: guide,
+                                    ),
+                                  ),
+                                ),
+                                PositionedDirectional(
+                                  end: 1,
+                                  bottom: 1,
+                                  child: SuccessBadge(
+                                    size: _badge,
+                                    checkSize: _badgeCheck,
+                                    ringColor: colors.surface,
+                                    growDelay: PasswordChangedEntrance.badge,
+                                    checkDelay: PasswordChangedEntrance.check,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Semantics(
+                            liveRegion: true,
+                            child: Column(
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    'password_changed_title'.tr(),
+                                    textAlign: TextAlign.center,
+                                    style: texts.title.copyWith(
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: _bodyMaxWidth,
+                                  ),
+                                  child: Text(
+                                    signedIn
+                                        ? 'password_changed_signed_in'.tr()
+                                        : 'password_changed_sign_in'.tr(),
+                                    textAlign: TextAlign.center,
+                                    style: texts.body.copyWith(
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Column(
-                      children: [
-                        SizedBox.square(
-                          dimension: _circle,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Positioned.fill(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: colors.primary.surface,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Padding(
-                                    padding: EdgeInsetsDirectional.only(
-                                      bottom: _guideLift,
-                                    ),
-                                    child: Center(
-                                      child: HopOnce(
-                                        delay: PasswordChangedEntrance.hop,
-                                        child: guide,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              PositionedDirectional(
-                                end: 1,
-                                bottom: 1,
-                                child: SuccessBadge(
-                                  size: _badge,
-                                  checkSize: _badgeCheck,
-                                  ringColor: colors.background,
-                                  growDelay: PasswordChangedEntrance.badge,
-                                  checkDelay: PasswordChangedEntrance.check,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        Semantics(
-                          liveRegion: true,
-                          child: Column(
-                            children: [
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  'password_changed_title'.tr(),
-                                  textAlign: TextAlign.center,
-                                  style: texts.title.copyWith(
-                                    color: colors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: _bodyMaxWidth,
-                                ),
-                                child: Text(
-                                  signedIn
-                                      ? 'password_changed_signed_in'.tr()
-                                      : 'password_changed_sign_in'.tr(),
-                                  textAlign: TextAlign.center,
-                                  style: texts.body.copyWith(
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: context.contentPadding(
-                  const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xl,
-                    AppSpacing.sm,
-                    AppSpacing.xl,
-                    AppSpacing.md,
-                  ),
-                ),
-                child: SizedBox(
-                  width: double.infinity,
+                SceneFoot(
                   child: reduce
                       ? action
                       : action.animate().fadeIn(
@@ -172,8 +152,8 @@ class PasswordChangedPage extends StatelessWidget {
                           curve: AppMotion.out,
                         ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

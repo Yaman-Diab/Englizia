@@ -98,18 +98,28 @@ class UnitHead extends StatelessWidget {
                   onTap: onPressed,
                   child: PressScale(
                     scale: AppMotion.scaleSmall,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          unit.numberedLine,
-                          style: texts.caption.copyWith(color: ink),
-                        ),
-                        Text(
-                          contentText(unit.title),
-                          style: texts.title.copyWith(color: ink, height: 1.4),
-                        ),
-                      ],
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSizes.minTapTarget,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            unit.numberedLine,
+                            style: texts.caption.copyWith(color: ink),
+                          ),
+                          Text(
+                            contentText(unit.title),
+                            style: texts.title.copyWith(
+                              color: ink,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
