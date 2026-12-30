@@ -11,6 +11,7 @@ const routePolicies = <String, RoutePolicy>{
   // The steps a learner answers: also open to an account signed in with no
   // track yet, which they set up (ADR 23).
   AppRoutes.onboardingAudience: RoutePolicy.setup,
+  AppRoutes.onboardingTrack: RoutePolicy.setup,
   AppRoutes.onboardingChildProfile: RoutePolicy.setup,
   AppRoutes.onboardingGrade: RoutePolicy.setup,
   AppRoutes.onboardingReason: RoutePolicy.setup,
