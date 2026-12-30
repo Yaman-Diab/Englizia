@@ -23,6 +23,7 @@ import 'package:englizia/features/lessons/presentation/grammar/widgets/rule_summ
 import 'package:englizia/features/lessons/presentation/grammar/widgets/teacher_questions.dart';
 import 'package:englizia/features/lessons/presentation/video/lesson_player.dart';
 import 'package:englizia/features/lessons/presentation/video/video_fullscreen.dart';
+import 'package:englizia/features/lessons/presentation/video/watch_line.dart';
 import 'package:englizia/features/lessons/presentation/widgets/lesson_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -402,12 +403,9 @@ class _Footer extends StatelessWidget {
   final VoidCallback onWatch;
   final VoidCallback onStart;
 
-  static const _barHeight = 8.0;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final texts = context.texts;
     return BlocBuilder<GrammarLessonCubit, GrammarLessonState>(
       buildWhen: (before, now) =>
           before.watchedPercent != now.watchedPercent ||
@@ -447,39 +445,7 @@ class _Footer extends StatelessWidget {
                       : const SizedBox(width: double.infinity),
                 ),
                 if (showsPercent) ...[
-                  Text(
-                    'lesson_gv_watched'.tr(
-                      namedArgs: {
-                        'watched': '${state.watchedPercent}',
-                        'required': '$required',
-                      },
-                    ),
-                    style: texts.caption.copyWith(color: colors.textSecondary),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(_barHeight / 2),
-                    child: SizedBox(
-                      height: _barHeight,
-                      child: ColoredBox(
-                        color: context.scheme.outline,
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: AnimatedFractionallySizedBox(
-                            heightFactor: 1,
-                            duration: AppMotion.resolve(
-                              context,
-                              AppMotion.sheetIn,
-                            ),
-                            curve: AppMotion.out,
-                            widthFactor: (state.watchedPercent / required)
-                                .clamp(0, 1),
-                            child: ColoredBox(color: colors.primary.fill),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  WatchLine(watched: state.watchedPercent, required: required),
                   const SizedBox(height: AppSpacing.md),
                 ],
                 _MainButton(

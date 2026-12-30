@@ -294,16 +294,31 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
                 video: true,
                 onListen: _cubit.goTo,
               ),
-              BlocSelector<InteractiveVideoCubit, ReaderState, int>(
-                selector: (state) => state.saved.length,
-                builder: (context, saved) => ReaderEnd(
+              BlocSelector<
+                InteractiveVideoCubit,
+                ReaderState,
+                ({int saved, int watched, bool unlocked})
+              >(
+                selector: (state) => (
+                  saved: state.saved.length,
+                  watched: state.watchedPercent,
+                  unlocked: state.unlocked,
+                ),
+                builder: (context, end) => ReaderEnd(
                   key: _end,
                   title: 'reader_end_clip'.tr(),
                   sentences: content.sentences.length,
-                  savedCount: saved,
+                  savedCount: end.saved,
                   markedCount: content.spans.length,
                   hasShadowing: content.hasShadowing,
                   phrases: true,
+                  unwatched: end.unlocked
+                      ? null
+                      : (
+                          watched: end.watched,
+                          required: content.video?.requiredPercent ?? 0,
+                        ),
+                  onWatchRest: _cubit.watchRest,
                   guide: const Mascot(
                     expression: MascotExpression.happy,
                     size: _guide,

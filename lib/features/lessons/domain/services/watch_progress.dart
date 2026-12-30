@@ -29,6 +29,14 @@ final class WatchProgress {
   bool reached(int requiredPercent) =>
       total.inSeconds > 0 && seconds * 100 >= requiredPercent * total.inSeconds;
 
+  /// Where the first part not watched yet starts; null once all was.
+  Duration? get firstUnseen {
+    for (var second = 0; second < total.inSeconds; second++) {
+      if (!_seen.contains(second)) return Duration(seconds: second);
+    }
+    return null;
+  }
+
   List<(int, int)> get ranges {
     final sorted = _seen.toList()..sort();
     final ranges = <(int, int)>[];

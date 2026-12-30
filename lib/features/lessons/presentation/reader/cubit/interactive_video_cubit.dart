@@ -65,6 +65,8 @@ class InteractiveVideoCubit extends ReaderCubit implements PlayerActions {
     _reported = from;
     return ready.copyWith(
       position: from,
+      watchedPercent: watch.progress.percent,
+      unlocked: _completionSent,
       current: content.placeAt(from).sentence,
       resumeFrom: () => from > Duration.zero ? from : null,
       speed: video.defaultSpeed,
@@ -118,6 +120,12 @@ class InteractiveVideoCubit extends ReaderCubit implements PlayerActions {
 
   void _keepWatch(WatchKeeper? watch) {
     if (watch == null) return;
+    emit(
+      state.copyWith(
+        watchedPercent: watch.progress.percent,
+        unlocked: watch.progress.reached(_requiredPercent),
+      ),
+    );
     if (!_completionSent && watch.progress.reached(_requiredPercent)) {
       _completionSent = true;
       unawaited(watch.keep(state.position, send: true));
@@ -230,6 +238,20 @@ class InteractiveVideoCubit extends ReaderCubit implements PlayerActions {
     emit(state.copyWith(current: 0, word: () => null));
     if (!opened) return startPlaying(from: Duration.zero);
     return _open(from: Duration.zero);
+  }
+
+  /// «تابع المشاهدة» under the text's end: from the first part not watched.
+  Future<void> watchRest() {
+    final from = _watch?.progress.firstUnseen ?? Duration.zero;
+    stopAt = null;
+    emit(
+      state.copyWith(
+        current: state.content?.placeAt(from).sentence,
+        word: () => null,
+        finished: false,
+      ),
+    );
+    return startPlaying(from: from);
   }
 
   /// Short of the very end, which would finish it.

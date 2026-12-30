@@ -52,6 +52,8 @@ final class ReaderState extends Equatable implements PlayerState {
     this.following = true,
     this.showTip = false,
     this.finished = false,
+    this.watchedPercent = 0,
+    this.unlocked = true,
     this.speed = 1,
     this.stage = VideoStage.cover,
     this.resumeFrom,
@@ -96,6 +98,13 @@ final class ReaderState extends Equatable implements PlayerState {
   final bool following;
   final bool showTip;
   final bool finished;
+
+  /// How much of a video was really watched.
+  final int watchedPercent;
+
+  /// The way on is open: always in a text, and in a video once the panel's
+  /// share of it was watched (S §7.6).
+  final bool unlocked;
   @override
   final double speed;
   @override
@@ -147,6 +156,8 @@ final class ReaderState extends Equatable implements PlayerState {
     bool? following,
     bool? showTip,
     bool? finished,
+    int? watchedPercent,
+    bool? unlocked,
     double? speed,
     VideoStage? stage,
     Duration? Function()? resumeFrom,
@@ -174,6 +185,8 @@ final class ReaderState extends Equatable implements PlayerState {
     following: following ?? this.following,
     showTip: showTip ?? this.showTip,
     finished: finished ?? this.finished,
+    watchedPercent: watchedPercent ?? this.watchedPercent,
+    unlocked: unlocked ?? this.unlocked,
     speed: speed ?? this.speed,
     stage: stage ?? this.stage,
     resumeFrom: resumeFrom != null ? resumeFrom() : this.resumeFrom,
@@ -204,6 +217,8 @@ final class ReaderState extends Equatable implements PlayerState {
     following,
     showTip,
     finished,
+    watchedPercent,
+    unlocked,
     speed,
     stage,
     resumeFrom,

@@ -13,6 +13,7 @@ import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_text_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/reader_cubit.dart';
 import 'package:englizia/features/lessons/presentation/video/lesson_player.dart';
+import 'package:englizia/features/lessons/presentation/video/watch_line.dart';
 import 'package:englizia/features/lessons/presentation/widgets/lesson_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -438,6 +439,8 @@ class ReaderEnd extends StatelessWidget {
     required this.guide,
     required this.onContinue,
     this.phrases = false,
+    this.unwatched,
+    this.onWatchRest,
     super.key,
   });
 
@@ -450,6 +453,11 @@ class ReaderEnd extends StatelessWidget {
   final bool hasShadowing;
   final Widget guide;
   final VoidCallback onContinue;
+
+  /// A video not watched enough yet: how much was, of what is needed. The way
+  /// on is then [onWatchRest].
+  final ({int watched, int required})? unwatched;
+  final VoidCallback? onWatchRest;
 
   @override
   Widget build(BuildContext context) {
@@ -486,13 +494,22 @@ class ReaderEnd extends StatelessWidget {
             style: texts.caption.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
-          AppButton(
-            label: hasShadowing
-                ? 'reader_continue_shadowing'.tr()
-                : 'reader_continue_exercises'.tr(),
-            size: AppButtonSize.large,
-            onPressed: onContinue,
-          ),
+          if (unwatched case (:final watched, :final required)?) ...[
+            WatchLine(watched: watched, required: required),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              label: 'lesson_gv_keep_watching'.tr(),
+              size: AppButtonSize.large,
+              onPressed: onWatchRest,
+            ),
+          ] else
+            AppButton(
+              label: hasShadowing
+                  ? 'reader_continue_shadowing'.tr()
+                  : 'reader_continue_exercises'.tr(),
+              size: AppButtonSize.large,
+              onPressed: onContinue,
+            ),
         ],
       ),
     );

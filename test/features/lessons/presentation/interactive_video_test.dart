@@ -378,6 +378,26 @@ void main() {
       expect(lessons.watchesSent, hasLength(1));
     });
 
+    test('the way on opens at the panel’s share, and «تابع المشاهدة» plays the '
+        'first part not watched', () async {
+      final subject = cubit();
+      await subject.start();
+      expect(subject.state.unlocked, isFalse);
+      await subject.play();
+      final needed = _content.duration.inSeconds * 80 ~/ 100;
+
+      await watch(0, 10);
+      expect(subject.state.unlocked, isFalse);
+      expect(subject.state.watchedPercent, greaterThan(0));
+
+      await subject.watchRest();
+      expect(subject.state.position, const Duration(seconds: 10));
+      expect(subject.state.playing, isTrue);
+
+      await watch(10, needed + 2);
+      expect(subject.state.unlocked, isTrue);
+    });
+
     test('it is kept on the phone along the way', () async {
       final subject = cubit();
       await subject.start();
@@ -827,6 +847,26 @@ void main() {
         findsOneWidget,
       );
 
+      // Dragged to the end: nothing was watched, so there is no way on yet.
+      expect(said('reader_continue_shadowing'.tr()), findsNothing);
+      expect(said('lesson_gv_keep_watching'.tr()), findsOneWidget);
+      expect(
+        said(
+          'lesson_gv_watched'.tr(
+            namedArgs: {
+              'watched': '0',
+              'required': '${_content.video!.requiredPercent}',
+            },
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      for (var second = 0; second <= _content.duration.inSeconds; second++) {
+        engine.report(at(Duration(seconds: second)));
+        await tester.pump();
+      }
+      await tester.pump(_settled);
       final button = said('reader_continue_shadowing'.tr());
       await tester.ensureVisible(button);
       await tester.pump();
