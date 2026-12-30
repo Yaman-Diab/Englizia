@@ -39,7 +39,7 @@ Requirements: student doc §7.2 (the feedback after a wrong answer), §16.3 (dai
 
 | Field | Meaning |
 |---|---|
-| `status` | `ready`, or `quota_out` with no `explanation` when today's are used up: «استخدمت شروحات اليوم. تتجدد غدًا.», with the lesson's own explanation. The app then asks for none until the next day |
+| `status` | `ready`, or `quota_out` with no `explanation` when today's are used up: «استخدمت شروحات اليوم. تتجدد غدًا.», with the lesson's own explanation. The app still asks the next time: an explanation the server kept is free (FR-A18-02), so only it can say |
 | `yours[]`, `right[]` | «إجابتك» and «الصحيح», word by word: `wrong` words struck through, `fixed` ones strong in green. Both empty where there is no sentence to show; only «السبب» and «مثال آخر» are left |
 | `whyAr` | «السبب», in Arabic |
 | `example` | «مثال آخر» and its translation. The design gives it a voice, and the server will send none (2026-12-17): the button shows only with an `audioUrl`, so it stays hidden until the phone's own voice says it (STATUS D-162) |

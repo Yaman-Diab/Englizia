@@ -71,6 +71,8 @@ class _Remote implements ExplainRemoteDataSource {
   }
 }
 
+const _other = ExplainRequest(questionId: 'Q2', draft: ChoiceDraft('o1'));
+
 void main() {
   group('the model', () {
     test('the wrong word, the one put right, why, and an example', () {
@@ -270,24 +272,22 @@ void main() {
       },
     );
 
-    test('none left: the server isn\'t asked again until tomorrow', () async {
-      remote.left = 0;
-      final subject = repository();
+    test(
+      'none left: the server is still asked, as one it kept is free',
+      () async {
+        remote.left = 0;
+        final subject = repository();
+        await subject.explain(_request);
 
-      await subject.explain(_request);
-      final later = await subject.explain(
-        const ExplainRequest(questionId: 'Q2', draft: ChoiceDraft('o1')),
-      );
-      expect((later as Ok<ExplainOutcome>).value, isA<ExplainQuotaOut>());
-      expect(remote.asked, hasLength(1));
+        final refused = await subject.explain(_other);
+        expect((refused as Ok<ExplainOutcome>).value, isA<ExplainQuotaOut>());
+        expect(remote.asked, hasLength(2));
 
-      now = now.add(const Duration(days: 1));
-      remote.left = 3;
-      final tomorrow = await subject.explain(
-        const ExplainRequest(questionId: 'Q2', draft: ChoiceDraft('o1')),
-      );
-      expect((tomorrow as Ok<ExplainOutcome>).value, isA<ExplainReady>());
-    });
+        remote.left = 3;
+        final kept = await subject.explain(_other);
+        expect((kept as Ok<ExplainOutcome>).value, isA<ExplainReady>());
+      },
+    );
 
     test('a failure is said, and asking again works', () async {
       final subject = repository();

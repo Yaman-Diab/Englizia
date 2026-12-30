@@ -66,7 +66,7 @@ final class ExplainRepositoryImpl implements ExplainRepository {
     if (_given[key] case final given?) {
       return Ok(ExplainReady(given, left: _left, fresh: false));
     }
-    if (_left == 0) return const Ok(ExplainQuotaOut());
+    // Asked with none left too: the server gives one it has kept for nothing.
     final result = await guard(
       () async => (await _remote.explain(asked)).toEntity(),
     );
