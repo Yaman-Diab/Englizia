@@ -33,6 +33,7 @@ final class MicState extends Equatable {
     this.seconds = 0,
     this.transcript = '',
     this.words = '',
+    this.lost = false,
   });
 
   final MicPhase phase;
@@ -42,8 +43,12 @@ final class MicState extends Equatable {
   /// What is heard so far, while it is said, for a try that shows it.
   final String words;
 
+  /// With [MicPhase.notHeard]: the engine or the connection lost the try, not
+  /// the learner's voice.
+  final bool lost;
+
   @override
-  List<Object?> get props => [phase, seconds, transcript, words];
+  List<Object?> get props => [phase, seconds, transcript, words, lost];
 }
 
 /// One press to start and one to stop (requirements v3.0 §7.5). Its own cubit,
@@ -157,7 +162,7 @@ class MicCubit extends Cubit<MicState> {
     if (isClosed || state.phase == MicPhase.idle) return;
     emit(
       words == null || words.trim().isEmpty
-          ? const MicState(phase: MicPhase.notHeard)
+          ? MicState(phase: MicPhase.notHeard, lost: _listener.lost)
           : MicState(phase: MicPhase.heard, transcript: words),
     );
   }

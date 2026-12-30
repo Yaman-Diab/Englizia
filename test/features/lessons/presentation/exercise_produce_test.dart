@@ -205,6 +205,19 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('a try lost on the way is not put on the voice', (
+      tester,
+    ) async {
+      await pump(tester, exercise: first<RepeatSentenceExercise>());
+
+      speech.lost = true;
+      await say(tester, '');
+
+      expect(find.text('lesson_mic_lost'.tr()), findsOneWidget);
+      expect(find.text('lesson_mic_not_heard'.tr()), findsNothing);
+      await leave(tester);
+    });
+
     testWidgets('silence: not an attempt, and ready again', (tester) async {
       final subject = await pump(
         tester,

@@ -125,6 +125,7 @@ void main() {
   late _Recorder recorder;
   late _Transcriber transcriber;
   late CloudSpeech settings;
+  late bool online;
   late CloudSpeechListener listener;
   late _Live live;
   late _Voice voice;
@@ -136,14 +137,17 @@ void main() {
     recorder = _Recorder();
     transcriber = _Transcriber();
     settings = const CloudSpeech(on: true);
+    online = true;
     listener = CloudSpeechListener(
       device: device,
       recorder: recorder,
       transcriber: transcriber,
       settings: () async => settings,
+      online: () async => online,
       live: live,
       voice: voice,
       tail: Duration.zero,
+      rest: const Duration(milliseconds: 100),
     );
   });
 
@@ -243,13 +247,42 @@ void main() {
     expect(transcriber.sent, hasLength(1));
   });
 
-  test('a failure loses that try only; the phone hears the next', () async {
+  test('a failure loses that try only, and says so; the phone hears the next '
+      'ones, until the cloud has rested', () async {
     transcriber.answer = const NotTranscribed(forNow: false);
     expect(await say(), '');
+    expect(listener.lost, isTrue);
 
     transcriber.answer = const Transcribed('again');
     expect(await say(), device.says);
+    expect(listener.lost, isFalse);
+    expect(await say(), device.says);
+
+    await Future<void>.delayed(const Duration(milliseconds: 120));
     expect(await say(), 'again');
+  });
+
+  test('without a connection the phone hears it, and no try is lost', () async {
+    online = false;
+    expect(await say(), device.says);
+    expect(await say(), device.says);
+    expect(transcriber.sent, isEmpty);
+
+    online = true;
+    expect(await say(), 'Sara feeds the chickens.');
+  });
+
+  test('silence is not a lost try, and the phone\'s own failure is', () async {
+    transcriber.answer = const Transcribed('');
+    expect(await say(), '');
+    expect(listener.lost, isFalse);
+
+    online = false;
+    device
+      ..says = ''
+      ..lost = true;
+    expect(await say(), '');
+    expect(listener.lost, isTrue);
   });
 
   test('without the fallback, a failure is only not heard', () async {

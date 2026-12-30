@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:englizia/core/audio/hush.dart';
 import 'package:englizia/core/audio/live_speech.dart';
 import 'package:englizia/core/audio/pcm_sound.dart';
 import 'package:englizia/core/audio/record_voice_recorder.dart';
@@ -49,15 +50,16 @@ final class CloudSpeechListener implements SpeechListener {
     required VoiceRecorder recorder,
     required SpeechTranscriber transcriber,
     required Future<CloudSpeech> Function() settings,
+    required Future<bool> Function() online,
     required LiveSpeech live,
     required VoiceStream voice,
-    this.voiced = .3,
-    this.quiet = .18,
     this.tail = const Duration(milliseconds: 300),
+    this.rest = const Duration(minutes: 2),
   }) : _device = device,
        _recorder = recorder,
        _transcriber = transcriber,
        _settings = settings,
+       _online = online,
        _live = live,
        _voice = voice;
 
@@ -65,17 +67,16 @@ final class CloudSpeechListener implements SpeechListener {
   final VoiceRecorder _recorder;
   final SpeechTranscriber _transcriber;
   final Future<CloudSpeech> Function() _settings;
+  final Future<bool> Function() _online;
   final LiveSpeech _live;
   final VoiceStream _voice;
 
-  /// A level above which the learner is speaking.
-  final double voiced;
-
-  /// A level under which the room is quiet again.
-  final double quiet;
-
   /// The press comes on the last word: this much more is heard after it.
   final Duration tail;
+
+  /// After a failure the phone hears the tries for this long: each one the
+  /// cloud loses is a sentence the learner says again.
+  final Duration rest;
 
   /// The cloud refused this learner for now: the phone hears the rest of
   /// this run.
@@ -84,8 +85,10 @@ final class CloudSpeechListener implements SpeechListener {
   /// The server gives no live words in this run: a conversation is recorded.
   var _liveOff = false;
 
-  /// The cloud failed once: the phone hears the next try.
-  var _deviceNext = false;
+  /// Runs while the cloud is left alone after a failure.
+  Timer? _resting;
+
+  var _lost = false;
 
   Recording? _last;
   Completer<void>? _stopped;
@@ -102,6 +105,9 @@ final class CloudSpeechListener implements SpeechListener {
   Recording? get lastTry => _last;
 
   @override
+  bool get lost => _lost;
+
+  @override
   Future<String?> listen({
     required Duration silence,
     required Duration limit,
@@ -112,6 +118,7 @@ final class CloudSpeechListener implements SpeechListener {
   }) async {
     await _closing;
     await _forget();
+    _lost = false;
     final settings = await _settings();
     final attempt = _Try(silence, limit, onLevel, onWords, onEnded);
     final conversation = target?.conversationId;
@@ -121,8 +128,10 @@ final class CloudSpeechListener implements SpeechListener {
         settings.on &&
         (conversation == null || settings.conversations) &&
         !_refused &&
-        !_deviceNext;
-    _deviceNext = false;
+        !(_resting?.isActive ?? false) &&
+        // Without a connection the whole sentence would be recorded for
+        // nothing.
+        (!settings.fallbackToDevice || await _online());
     if (!cloud) return _onPhone(attempt);
     return conversation != null && settings.live && !_liveOff
         ? _spoken(attempt, target, conversation, settings)
@@ -135,7 +144,7 @@ final class CloudSpeechListener implements SpeechListener {
     CloudSpeech settings,
   ) async {
     final stopped = _stopped = Completer<void>();
-    final hush = _Hush(this, attempt.silence, stopped);
+    final hush = _hush(attempt.silence, stopped);
     final started = await _recorder.start(
       onLevel: (level) {
         attempt.onLevel(level);
@@ -186,7 +195,7 @@ final class CloudSpeechListener implements SpeechListener {
       return _onPhone(attempt);
     }
     // The server hears the end; this is for when it doesn't.
-    final hush = _Hush(this, attempt.silence * 2, stopped);
+    final hush = _hush(attempt.silence * 2, stopped);
     final kept = BytesBuilder(copy: false);
     final sound = StreamController<Uint8List>();
     final hearing = microphone.listen((pcm) {
@@ -227,10 +236,13 @@ final class CloudSpeechListener implements SpeechListener {
         final still = !stopped.isCompleted;
         hush.end();
         await closed;
-        if (!settings.fallbackToDevice) return '';
-        _refused = true;
-        // Refused as the learner began: the phone hears the rest.
-        return still ? _onPhone(attempt) : '';
+        if (settings.fallbackToDevice) {
+          _refused = true;
+          // Refused as the learner began: the phone hears the rest.
+          if (still) return _onPhone(attempt);
+        }
+        _lost = true;
+        return '';
       case LiveRefused(:final code):
         if (code != 'speech.live_busy') _liveOff = true;
       case LiveLost(words: final heard):
@@ -245,7 +257,9 @@ final class CloudSpeechListener implements SpeechListener {
       await _transcriber.transcribeSound(kept.takeBytes(), target),
       settings,
     );
-    return text.isEmpty ? words : text;
+    if (text.isNotEmpty || words.isEmpty) return text;
+    _lost = false;
+    return words;
   }
 
   String _textOf(Transcription heard, CloudSpeech settings) {
@@ -254,16 +268,25 @@ final class CloudSpeechListener implements SpeechListener {
         if (secondsLeft != null && secondsLeft <= 0) _refused = true;
         return text;
       case NotTranscribed(:final forNow):
+        _lost = true;
         if (settings.fallbackToDevice) {
           if (forNow) {
             _refused = true;
           } else {
-            _deviceNext = true;
+            _resting?.cancel();
+            _resting = Timer(rest, () {});
           }
         }
         return '';
     }
   }
+
+  Hush _hush(Duration silence, Completer<void> stopped) => Hush(
+    silence: silence,
+    onEnd: () {
+      if (!stopped.isCompleted) stopped.complete();
+    },
+  );
 
   Future<String?> _onPhone(_Try attempt) async {
     _onDevice = true;
@@ -276,6 +299,7 @@ final class CloudSpeechListener implements SpeechListener {
         onEnded: attempt.onEnded,
       );
     } finally {
+      _lost = _device.lost;
       _onDevice = false;
     }
   }
@@ -317,33 +341,4 @@ final class _Try {
   final void Function(double level) onLevel;
   final void Function(String words)? onWords;
   final void Function()? onEnded;
-}
-
-/// Ends a try once the learner has spoken and then been quiet for [silence].
-final class _Hush {
-  _Hush(this._listener, this.silence, this._stopped);
-
-  final CloudSpeechListener _listener;
-  final Completer<void> _stopped;
-  Duration silence;
-  var spoke = false;
-  Timer? _timer;
-
-  void hear(double level) {
-    if (level >= _listener.voiced) {
-      spoke = true;
-      cancel();
-    } else if (spoke && level < _listener.quiet) {
-      _timer ??= Timer(silence, end);
-    }
-  }
-
-  void cancel() {
-    _timer?.cancel();
-    _timer = null;
-  }
-
-  void end() {
-    if (!_stopped.isCompleted) _stopped.complete();
-  }
 }

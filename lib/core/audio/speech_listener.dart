@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:englizia/core/audio/hush.dart';
 import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/audio/voice_recorder.dart';
 import 'package:englizia/core/logging/app_logger.dart';
@@ -36,14 +37,27 @@ abstract interface class SpeechListener {
 
   /// The last try's recording, when it was recorded; deleted at the next.
   Recording? get lastTry;
+
+  /// The last try gave nothing because of the engine or the connection, not
+  /// because nothing was said: the learner isn't told to speak up.
+  bool get lost;
 }
 
-/// On the phone's own speech engine.
+/// On the phone's own speech engine. It is told when the learner is done by
+/// the voice as well as the words: an engine without a connection gives its
+/// words late, and would be stopped in the middle of a sentence.
 final class DeviceSpeechListener implements SpeechListener {
-  final _speech = SpeechToText();
+  DeviceSpeechListener([SpeechToText? speech])
+    : _speech = speech ?? SpeechToText();
+
+  final SpeechToText _speech;
   Completer<String?>? _done;
   void Function(String words)? _onWords;
-  String _words = '';
+  void Function()? _onEnded;
+  Hush? _hush;
+  Timer? _finalWords;
+  var _words = '';
+  var _lost = false;
 
   /// English sentences, whatever the app's or the phone's language.
   static const _locale = 'en_US';
@@ -51,6 +65,19 @@ final class DeviceSpeechListener implements SpeechListener {
   /// The engines report roughly -2 to 10.
   static const _quietest = -2.0;
   static const _loudest = 10.0;
+
+  /// The engine corrects and completes its words after it stops.
+  static const _finalWait = Duration(milliseconds: 1500);
+
+  /// With no new word for this many silences it ends, whatever the level: a
+  /// loud room never reads as quiet.
+  static const _wordless = 2.5;
+
+  /// The engine heard, and there was nothing to understand.
+  static const _nothingSaid = {'error_no_match', 'error_speech_timeout'};
+
+  @override
+  bool get lost => _lost;
 
   @override
   Future<String?> listen({
@@ -63,14 +90,17 @@ final class DeviceSpeechListener implements SpeechListener {
   }) async {
     final done = _done = Completer<String?>();
     _words = '';
+    _lost = false;
     _onWords = onWords;
+    _onEnded = onEnded;
     try {
       final ready = await _speech.initialize(
         onStatus: (status) {
-          if (status == SpeechToText.doneStatus) _finish();
+          if (status == SpeechToText.doneStatus) _wrapUp();
         },
         onError: (error) {
           AppLogger.info('Speech ended: ${error.errorMsg}');
+          _lost = _words.isEmpty && !_nothingSaid.contains(error.errorMsg);
           _finish();
         },
       );
@@ -78,14 +108,25 @@ final class DeviceSpeechListener implements SpeechListener {
         _done = null;
         return null;
       }
+      // Stopped before the engine was ready.
+      if (_finalWords != null || _done != done) return done.future;
+      final hush = _hush = Hush(
+        silence: silence,
+        onEnd: () => unawaited(stop()),
+      );
       await _speech.listen(
         onResult: _onResult,
-        onSoundLevelChange: (level) => onLevel(
-          ((level - _quietest) / (_loudest - _quietest)).clamp(0.0, 1.0),
-        ),
+        onSoundLevelChange: (reported) {
+          final level = ((reported - _quietest) / (_loudest - _quietest)).clamp(
+            0.0,
+            1.0,
+          );
+          onLevel(level);
+          if (_hush == hush) hush.hear(level);
+        },
         listenOptions: SpeechListenOptions(
           listenFor: limit,
-          pauseFor: silence,
+          pauseFor: silence * _wordless,
           localeId: _locale,
           listenMode: ListenMode.dictation,
           autoPunctuation: false,
@@ -94,6 +135,7 @@ final class DeviceSpeechListener implements SpeechListener {
       );
     } catch (error, stackTrace) {
       AppLogger.error(error, stackTrace, 'Speech recognition failed');
+      _hush = null;
       _done = null;
       return null;
     }
@@ -101,12 +143,30 @@ final class DeviceSpeechListener implements SpeechListener {
   }
 
   void _onResult(SpeechRecognitionResult result) {
-    _words = result.recognizedWords;
-    if (_done != null) _onWords?.call(_words);
+    if (_done == null) return;
+    final words = result.recognizedWords;
+    if (words.isNotEmpty && words != _words) {
+      _words = words;
+      _hush?.words();
+      _onWords?.call(words);
+    }
     if (result.finalResult) _finish();
   }
 
+  /// It stopped listening: its last words are still on their way.
+  void _wrapUp() {
+    if (_done == null || _finalWords != null) return;
+    _hush?.cancel();
+    _hush = null;
+    _finalWords = Timer(_finalWait, _finish);
+    _onEnded?.call();
+  }
+
   void _finish() {
+    _hush?.cancel();
+    _hush = null;
+    _finalWords?.cancel();
+    _finalWords = null;
     final done = _done;
     _done = null;
     if (done != null && !done.isCompleted) done.complete(_words);
@@ -114,8 +174,8 @@ final class DeviceSpeechListener implements SpeechListener {
 
   @override
   Future<void> stop() async {
+    _wrapUp();
     await _speech.stop();
-    _finish();
   }
 
   @override

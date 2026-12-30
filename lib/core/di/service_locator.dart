@@ -197,6 +197,7 @@ Future<void> setupCoreDependencies(GetIt sl) async {
               recorder: sl(),
               transcriber: ApiSpeechTranscriber(sl()),
               settings: sl<CloudSpeechSettings>().read,
+              online: sl<ConnectivityService>().isOnline,
               live: SocketLiveSpeech(sl()),
               voice: RecordVoiceStream(),
             ),

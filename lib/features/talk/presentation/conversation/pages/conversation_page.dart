@@ -532,7 +532,10 @@ class _ChatState extends State<_Chat> {
         _mic.reset();
       case MicPhase.notHeard:
         setState(() => _misses++);
-        _notice(AppIcon.infoCircle, 'lesson_mic_not_heard'.tr());
+        _notice(
+          AppIcon.infoCircle,
+          state.lost ? 'lesson_mic_lost'.tr() : 'lesson_mic_not_heard'.tr(),
+        );
         _mic.reset();
       case MicPhase.denied:
         setState(() => _typing = true);

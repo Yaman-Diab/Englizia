@@ -277,6 +277,9 @@ class FakeSpeechListener implements SpeechListener {
   @override
   Recording? lastTry;
 
+  @override
+  var lost = false;
+
   bool get listening => _done != null;
 
   /// The learner stops talking.

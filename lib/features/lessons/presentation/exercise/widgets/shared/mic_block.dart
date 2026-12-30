@@ -109,7 +109,7 @@ class MicBlock extends StatelessWidget {
         ),
         if (state.phase == MicPhase.notHeard) ...[
           const SizedBox(height: AppSpacing.md),
-          const _NotHeardNote(),
+          _NotHeardNote(lost: state.lost),
         ],
         const SizedBox(height: AppSpacing.sm),
         TextButton(
@@ -384,7 +384,9 @@ class _Recording extends StatelessWidget {
 }
 
 class _NotHeardNote extends StatelessWidget {
-  const _NotHeardNote();
+  const _NotHeardNote({required this.lost});
+
+  final bool lost;
 
   static const _iconSize = 18.0;
 
@@ -413,7 +415,7 @@ class _NotHeardNote extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
-                'lesson_mic_not_heard'.tr(),
+                lost ? 'lesson_mic_lost'.tr() : 'lesson_mic_not_heard'.tr(),
                 style: context.texts.caption.copyWith(color: colors.info.text),
               ),
             ),
