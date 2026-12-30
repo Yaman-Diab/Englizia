@@ -26,6 +26,13 @@ abstract interface class LessonRepository {
   /// The lesson with its exercises and keys.
   Future<Result<Lesson>> getLesson(String lessonId);
 
+  /// Gets a lesson ready before it is opened: its text, then its pictures
+  /// and clips, not its video. Never fails.
+  Future<void> loadAhead(String lessonId);
+
+  /// Fetches pictures and clips that come next in an open lesson. Never fails.
+  void mediaAhead(Iterable<String> urls);
+
   /// Keeps the answer on the phone and sends it when it can, under a stable
   /// attempt id, so the server ignores a repeat. Never fails. Returns that id.
   /// An answer to a template the server doesn't mark yet isn't kept.

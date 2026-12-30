@@ -1,17 +1,26 @@
 import 'dart:ui' as ui;
 
+import 'package:englizia/core/media/media_ahead.dart';
 import 'package:englizia/core/media/media_vault.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
-/// A lesson's picture, from the phone when the lesson was downloaded and
-/// from the network otherwise.
+/// A lesson's picture, from the phone when the lesson was downloaded or the
+/// picture came ahead, and from the network otherwise.
 abstract final class KeptMedia {
   /// Set once at startup. Without it every picture comes from the network.
   static MediaVault vault = const NoMediaVault();
 
-  static ImageProvider image(String url) =>
-      vault.has(url) ? KeptImage(url, vault) : NetworkImage(url);
+  /// Set once at startup too; none where the phone gives no cache.
+  static MediaAhead? ahead;
+
+  static ImageProvider image(String url) {
+    if (vault.has(url)) return KeptImage(url, vault);
+    return switch (ahead?.fileOf(url)) {
+      final file? => FileImage(file),
+      null => NetworkImage(url),
+    };
+  }
 }
 
 /// A picture the vault keeps, opened in memory only.

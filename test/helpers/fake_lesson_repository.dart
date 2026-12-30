@@ -113,6 +113,15 @@ class FakeLessonRepository implements LessonRepository {
   var sends = 0;
   var cleared = 0;
 
+  /// Files asked for before they are needed.
+  final ahead = <String>[];
+
+  @override
+  Future<void> loadAhead(String lessonId) => getLesson(lessonId);
+
+  @override
+  void mediaAhead(Iterable<String> urls) => ahead.addAll(urls);
+
   /// The lessons asked for, in order.
   final fetched = <String>[];
 

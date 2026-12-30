@@ -69,6 +69,18 @@ void main() {
       expect(subject.state.wordRun?.length, const Duration(milliseconds: 900));
     });
 
+    test('the next two cards’ sounds are asked for ahead', () async {
+      final subject = cubit();
+      await subject.start();
+      subject.soundsAhead(2);
+
+      expect(lessons.ahead, [
+        for (final word in _content.words.skip(1).take(2))
+          for (final url in [word.audioUrl, word.example?.audioUrl]) ?url,
+      ]);
+      expect(lessons.ahead, isNotEmpty);
+    });
+
     test('a lesson with no cards says so', () async {
       lessons.vocabulary = null;
       final subject = cubit();

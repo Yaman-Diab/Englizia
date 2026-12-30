@@ -5,6 +5,7 @@ import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/media/kept_lesson.dart';
+import 'package:englizia/core/media/media_ahead.dart';
 import 'package:englizia/core/media/media_vault.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
 import 'package:englizia/core/network/api_exception.dart';
@@ -41,6 +42,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     this._remote, {
     required SettingsStorageService settings,
     MediaVault vault = const NoMediaVault(),
+    MediaAhead? ahead,
     DateTime Function()? now,
     Future<void> Function()? onAccountGone,
     String? Function()? userId,
@@ -53,6 +55,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     Duration dayWait = const Duration(seconds: 3),
   }) : _settings = settings,
        _vault = vault,
+       _ahead = ahead,
        _now = now ?? DateTime.now,
        _onAccountGone = onAccountGone,
        _userId = userId ?? (() => null),
@@ -69,6 +72,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
 
   /// The lessons downloaded to open with no connection (ADR 22).
   final MediaVault _vault;
+
+  /// Where files fetched before they are needed go; null fetches none.
+  final MediaAhead? _ahead;
   final DateTime Function() _now;
 
   /// The server no longer has the account: the session ends here.
@@ -224,6 +230,21 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       if (kept != null) return Ok(kept);
     }
     return fetched;
+  }
+
+  @override
+  Future<void> loadAhead(String lessonId) async {
+    if (await getLesson(lessonId) is! Ok<Lesson>) return;
+    final json = _opened[lessonId]?.json;
+    if (json == null || _vault.hasJson(KeptLesson.nameOf(lessonId))) return;
+    mediaAhead(lessonMediaUrls(json));
+  }
+
+  @override
+  void mediaAhead(Iterable<String> urls) {
+    final ahead = _ahead;
+    if (ahead == null) return;
+    unawaited(ahead.load(urls.where((url) => !_vault.has(url))));
   }
 
   /// A lesson of the server's doesn't carry the numbers it is marked by (how

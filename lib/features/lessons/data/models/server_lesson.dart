@@ -164,6 +164,16 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
   };
 }
 
+/// The addresses of a server lesson's pictures and clips, its video left out.
+List<String> lessonMediaUrls(Map<String, Object?> json) {
+  final video = serverVideoId(json);
+  final media = json.readMap('media') ?? const <String, Object?>{};
+  return [
+    for (final id in media.keys)
+      if (id != video) ?media.readMap(id)?.readString('url'),
+  ];
+}
+
 /// A lesson's or a question's book page: the first of its pages, as the app
 /// shows one.
 Map<String, Object?>? _bookPage(Map<String, Object?>? pages) =>

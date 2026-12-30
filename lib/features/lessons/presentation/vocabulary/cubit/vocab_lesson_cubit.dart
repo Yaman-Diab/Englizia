@@ -233,6 +233,13 @@ class VocabLessonCubit extends Cubit<VocabLessonState> {
     if (state.covered(state.index)) _guess = Timer(guessHold, uncover);
   }
 
+  /// The next [count] cards' sounds, so a slow line doesn't hold them up
+  /// (S §8.5); their pictures are the page's to get ready.
+  void soundsAhead(int count) => _lessons.mediaAhead([
+    for (final word in state.words.skip(state.index + 1).take(count))
+      for (final url in [word.audioUrl, word.example?.audioUrl]) ?url,
+  ]);
+
   /// «أظهر المعنى», or the moment to guess is over.
   void uncover() {
     _guess?.cancel();

@@ -28,6 +28,7 @@ import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/mail/mail_app.dart';
 import 'package:englizia/core/media/device_storage.dart';
 import 'package:englizia/core/media/kept_media.dart';
+import 'package:englizia/core/media/media_ahead.dart';
 import 'package:englizia/core/media/media_vault.dart';
 import 'package:englizia/core/media/screen_awake.dart';
 import 'package:englizia/core/media/vault_cipher.dart';
@@ -72,6 +73,9 @@ Future<void> setupCoreDependencies(GetIt sl) async {
   final packageInfo = await PackageInfo.fromPlatform();
   final vault = await _openVault();
   KeptMedia.vault = vault;
+  final media = AppConfig.isMock ? const FakeMediaClient() : DioMediaClient();
+  final ahead = await _openAhead(media);
+  KeptMedia.ahead = ahead;
   final etags = await _openEtags();
 
   sl
@@ -155,7 +159,8 @@ Future<void> setupCoreDependencies(GetIt sl) async {
       () => JustAudioClipPlayer(
         sounds: sl(),
         bundled: AppConfig.isMock ? MockClips.assetFor : null,
-        kept: vault.playable,
+        kept: (url) async =>
+            await vault.playable(url) ?? ahead?.fileOf(url)?.uri,
         signed: AppConfig.isMock
             ? null
             : (url) => switch (sl<ServerVoices>()) {
@@ -198,9 +203,7 @@ Future<void> setupCoreDependencies(GetIt sl) async {
     ..registerLazySingleton<ExternalLink>(() => const PlatformExternalLink())
     ..registerLazySingleton<ShareSheet>(() => const PlatformShareSheet())
     ..registerSingleton<MediaVault>(vault)
-    ..registerLazySingleton<MediaClient>(
-      () => AppConfig.isMock ? const FakeMediaClient() : DioMediaClient(),
-    )
+    ..registerSingleton<MediaClient>(media)
     ..registerLazySingleton<DeviceStorage>(() => const PlatformDeviceStorage())
     ..registerLazySingleton(
       () => AppStore(
@@ -218,6 +221,22 @@ String _platformName() => switch (defaultTargetPlatform) {
   TargetPlatform.iOS => 'ios',
   final other => other.name,
 };
+
+/// What is fetched before it is needed, in the phone's cache. None in mock
+/// mode, whose files are made up, nor on a phone that gives no folder.
+Future<MediaAhead?> _openAhead(MediaClient media) async {
+  if (AppConfig.isMock) return null;
+  try {
+    final cache = await getTemporaryDirectory();
+    return MediaAhead(media, Directory('${cache.path}/ahead'));
+  } on MissingPluginException {
+    // No such plugin where the app's tests run.
+    return null;
+  } on Object catch (error, stackTrace) {
+    AppLogger.error(error, stackTrace, 'No folder for media ahead');
+    return null;
+  }
+}
 
 /// The downloaded lessons' vault, in the app's own support folder: not the
 /// cache, which the system empties, and nowhere another app can read

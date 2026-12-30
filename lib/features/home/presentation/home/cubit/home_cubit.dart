@@ -459,13 +459,14 @@ class HomeCubit extends Cubit<HomeState> {
     _preload(home);
   }
 
-  /// The current lesson, so «تابع» opens offline too.
+  /// The current lesson, so «تابع» opens offline too, and its pictures and
+  /// clips with it.
   void _preload(HomeSnapshot home) {
     final unit = home.currentUnit;
     if (unit == null) return;
     final index = unit.currentLesson;
     if (index >= unit.lessons.length) return;
-    unawaited(_lessons.getLesson(unit.lessons[index].id));
+    unawaited(_lessons.loadAhead(unit.lessons[index].id));
   }
 
   /// A new learner's day rolls today over on the phone at once, opens

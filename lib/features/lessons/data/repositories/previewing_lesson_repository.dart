@@ -49,6 +49,12 @@ final class PreviewingLessonRepository
   }
 
   @override
+  Future<void> loadAhead(String lessonId) => _lessons.loadAhead(lessonId);
+
+  @override
+  void mediaAhead(Iterable<String> urls) => _lessons.mediaAhead(urls);
+
+  @override
   Future<String> saveAttempt(ExerciseAttempt attempt) async =>
       _previewed(attempt.lessonId)
       ? SettingsStorageService.randomId()

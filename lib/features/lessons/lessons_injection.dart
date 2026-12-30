@@ -1,4 +1,5 @@
 import 'package:englizia/core/config/app_config.dart';
+import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/core/media/media_vault.dart';
 import 'package:englizia/core/network/server_clock.dart';
 import 'package:englizia/core/progress/learner_day.dart';
@@ -106,6 +107,7 @@ void registerLessonDependencies(GetIt sl) {
           sl(),
           settings: sl(),
           vault: sl(),
+          ahead: KeptMedia.ahead,
           // Deleted on the server while its token still works: the same end
           // as a session the server no longer takes.
           onAccountGone: () => sl<AppSessionController>().expire(),

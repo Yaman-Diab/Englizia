@@ -15,6 +15,7 @@ import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/design_system/widgets/sky_ground.dart';
 import 'package:englizia/core/design_system/widgets/word_image.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
+import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 import 'package:englizia/features/lessons/presentation/reader/widgets/reader_controls.dart';
@@ -70,13 +71,15 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
     if (mounted) _cubit.wordsShown();
   }
 
-  /// The next cards' pictures, so a slow connection doesn't hold them up.
+  /// The next cards' pictures and sounds, so a slow connection doesn't hold
+  /// them up.
   void _loadAhead(VocabLessonState state) {
+    _cubit.soundsAhead(_ahead);
     for (var i = state.index + 1; i <= state.index + _ahead; i++) {
       if (i >= state.words.length) break;
       final url = state.words[i].imageUrl;
       if (url != null && url.startsWith('http')) {
-        unawaited(precacheImage(NetworkImage(url), context));
+        unawaited(precacheImage(KeptMedia.image(url), context));
       }
     }
   }

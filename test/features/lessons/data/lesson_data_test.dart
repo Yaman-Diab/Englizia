@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/media/media_ahead.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/learner_day_interceptor.dart';
+import 'package:englizia/core/network/media_client.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/progress/completed_lessons.dart';
 import 'package:englizia/core/progress/learner_day.dart';
@@ -24,6 +27,7 @@ import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/grammar_model.dart';
 import 'package:englizia/features/lessons/data/models/lesson_result_model.dart';
 import 'package:englizia/features/lessons/data/models/reader_model.dart';
+import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/data/models/sync_model.dart';
 import 'package:englizia/features/lessons/data/models/vocabulary_model.dart';
 import 'package:englizia/features/lessons/data/repositories/lesson_repository_impl.dart';
@@ -2342,6 +2346,34 @@ void main() {
       });
     });
 
+    test('a lesson gets ready ahead with its pictures and clips, not its '
+        'video', () async {
+      final folder = Directory.systemTemp.createTempSync('ahead');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final files = _Files();
+      final ahead = MediaAhead(files, folder);
+      remote.lesson = asJsonMap(
+        ApiClient.unwrap(apiFixture('app_lesson_grammar_video')),
+      );
+      final phone = LessonRepositoryImpl(
+        remote,
+        settings: settings,
+        ahead: ahead,
+      );
+      addTearDown(phone.dispose);
+
+      await phone.loadAhead('les');
+      await ahead.load(const []);
+
+      final media = remote.lesson.readMap('media')!;
+      final video = serverVideoId(remote.lesson);
+      expect(files.asked, [
+        for (final id in media.keys)
+          if (id != video) ?media.readMap(id)!.readString('url'),
+      ]);
+      expect(video, isNotNull);
+    });
+
     group('a star on a lesson of the server’s', () {
       late LessonRepositoryImpl texts;
       late SavedWord word;
@@ -3812,4 +3844,17 @@ void main() {
       expect(await repository.getLesson('never'), isA<Err<Lesson>>());
     });
   });
+}
+
+final class _Files implements MediaClient {
+  final asked = <String>[];
+
+  @override
+  Future<Uint8List> fetch(
+    Uri uri, {
+    void Function(int received)? onReceived,
+  }) async {
+    asked.add('$uri');
+    return Uint8List(4);
+  }
 }
