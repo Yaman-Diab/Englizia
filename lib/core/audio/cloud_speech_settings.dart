@@ -12,8 +12,8 @@ import 'package:englizia/core/storage/settings_storage_service.dart';
 /// Whether this learner's tries go to the cloud now: `system/config`'s
 /// `speechToText`, a full account
 /// that isn't a trial, a grown learner, and their own yes (privacy policy
-/// 3.4). Every server says `device` today (the backend's decision,
-/// 2026-12-08), so the phone hears them all.
+/// 3.4). The dev server says `cloud` since 2026-12-30; the others say
+/// `device`, so the phone hears them all there.
 final class CloudSpeechSettings implements CloudSpeechConsent {
   CloudSpeechSettings(
     ApiClient client,
