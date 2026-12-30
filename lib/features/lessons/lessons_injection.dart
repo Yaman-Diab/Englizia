@@ -176,6 +176,7 @@ void registerLessonDependencies(GetIt sl) {
         // The mock's sound is silent, but its time passes (D-050).
         AppConfig.isMock ? SilentAudioEngine() : sl<VideoEngine>(),
         lessonId: lessonId,
+        places: sl(),
       ),
     )
     ..registerFactoryParam<InteractiveVideoCubit, String, void>(
@@ -189,6 +190,7 @@ void registerLessonDependencies(GetIt sl) {
         // The mock's video is silent, but its time passes (D-050).
         AppConfig.isMock ? SilentAudioEngine() : sl<VideoEngine>(),
         lessonId: lessonId,
+        places: sl(),
       ),
     )
     ..registerFactoryParam<VocabLessonCubit, String, void>(

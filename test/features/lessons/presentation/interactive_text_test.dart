@@ -5,7 +5,9 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/stop_places.dart';
 import 'package:englizia/core/state/load_status.dart';
+import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/core/video/silent_audio_engine.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
@@ -17,6 +19,7 @@ import 'package:englizia/features/lessons/presentation/reader/pages/interactive_
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/api_fixtures.dart';
 import '../../../helpers/fake_lesson_repository.dart';
@@ -39,13 +42,24 @@ void main() {
   late FakeLessonRepository lessons;
   late FakeVideoEngine engine;
 
-  setUp(() {
+  late StopPlaces places;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    places = StopPlaces(
+      SettingsStorageService(await SharedPreferences.getInstance()),
+    );
     lessons = FakeLessonRepository(exercises: const [])..reader = _content;
     engine = FakeVideoEngine();
   });
 
   InteractiveTextCubit cubit() {
-    final subject = InteractiveTextCubit(lessons, engine, lessonId: 'les');
+    final subject = InteractiveTextCubit(
+      lessons,
+      engine,
+      lessonId: 'les',
+      places: places,
+    );
     addTearDown(subject.close);
     return subject;
   }
@@ -57,6 +71,25 @@ void main() {
     engine.report(snapshot);
     await Future<void>.delayed(Duration.zero);
   }
+
+  test('left on the way, it opens again at the same sentence, silent; read to '
+      'its end, from the start', () async {
+    final left = cubit();
+    await left.start();
+    await left.goTo(2);
+
+    final again = cubit();
+    await again.start();
+    expect(again.state.current, 2);
+    expect(again.state.position, _content.sentences[2].start);
+    expect(again.state.playing, isFalse);
+
+    again.reachedEnd();
+    await again.goTo(1);
+    final after = cubit();
+    await after.start();
+    expect(after.state.current, 0);
+  });
 
   group('following the sound', () {
     test('nothing plays by itself, and opening asks for the sound', () async {

@@ -6,6 +6,7 @@ import 'package:englizia/core/audio/clip_player.dart';
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/progress/kid_stars.dart';
+import 'package:englizia/core/progress/stop_places.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/text/plain_words.dart';
 import 'package:englizia/core/video/video_engine.dart';
@@ -370,8 +371,10 @@ class KidLessonCubit extends Cubit<KidLessonState> {
     this._sounds,
     this._video, {
     required this.lessonId,
+    StopPlaces? places,
     DateTime Function()? now,
-  }) : _voice = ClipPlayback(player),
+  }) : _places = places,
+       _voice = ClipPlayback(player),
        _now = now ?? DateTime.now,
        super(const KidLessonState());
 
@@ -399,6 +402,9 @@ class KidLessonCubit extends Cubit<KidLessonState> {
   final VideoEngine _video;
   final DateTime Function() _now;
   final String lessonId;
+
+  /// Where the child stopped, to open there again.
+  final StopPlaces? _places;
 
   /// The letter's video, whose picture the page shows.
   VideoEngine get engine => _video;
@@ -437,8 +443,21 @@ class KidLessonCubit extends Cubit<KidLessonState> {
     if (isClosed) return;
     switch (result) {
       case Ok(:final value) when value.kids != null:
-        _startedAt = _now();
-        emit(state.copyWith(stage: KidStage.playing, lesson: value));
+        final left = _places?.of(lessonId, version: '${value.version}');
+        final at = left != null && left.step < value.kids!.steps.length
+            ? left
+            : const StopPlace();
+        _startedAt = _now().subtract(Duration(seconds: at.seconds));
+        _rightFirstTime = at.right;
+        emit(
+          state.copyWith(
+            stage: KidStage.playing,
+            lesson: value,
+            step: at.step,
+            progress: at.step,
+            won: at.won,
+          ),
+        );
         _enter();
       case Ok():
         emit(
@@ -566,6 +585,18 @@ class KidLessonCubit extends Cubit<KidLessonState> {
         step: step,
         progress: state.progress,
         won: state.won,
+      ),
+    );
+    unawaited(
+      _places?.keep(
+        lessonId,
+        StopPlace(
+          step: step,
+          right: _rightFirstTime,
+          won: state.won,
+          seconds: _now().difference(_startedAt).inSeconds,
+        ),
+        version: '${state.lesson!.version}',
       ),
     );
     _enter();
@@ -745,6 +776,7 @@ class KidLessonCubit extends Cubit<KidLessonState> {
 
   void _finish() {
     final lesson = state.lesson!;
+    unawaited(_places?.forget(lessonId));
     final questions = lesson.kids!.steps.whereType<KidQuestionStep>().length;
     final earned = KidStars.lesson(
       firstTry: _rightFirstTime,

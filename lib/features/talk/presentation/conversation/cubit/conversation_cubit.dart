@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:englizia/core/audio/clip_playback.dart';
 import 'package:englizia/core/audio/clip_player.dart';
 import 'package:englizia/core/error/failure.dart';
+import 'package:englizia/core/progress/stop_places.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/text/plain_words.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
@@ -83,6 +84,7 @@ final class ConversationState extends Equatable {
     this.turn = 0,
     this.heard,
     this.notes,
+    this.resumes = false,
   });
 
   final TalkStage stage;
@@ -118,6 +120,9 @@ final class ConversationState extends Equatable {
   /// wait for.
   final TalkNotes? notes;
 
+  /// A written conversation left half done carries on: «تابع المحادثة».
+  final bool resumes;
+
   bool get written => scenario?.kind == TalkKind.written;
 
   bool get allDone =>
@@ -146,6 +151,7 @@ final class ConversationState extends Equatable {
     int? turn,
     List<bool>? Function()? heard,
     TalkNotes? Function()? notes,
+    bool? resumes,
   }) => ConversationState(
     stage: stage ?? this.stage,
     failure: failure != null ? failure() : this.failure,
@@ -163,6 +169,7 @@ final class ConversationState extends Equatable {
     turn: turn ?? this.turn,
     heard: heard != null ? heard() : this.heard,
     notes: notes != null ? notes() : this.notes,
+    resumes: resumes ?? this.resumes,
   );
 
   @override
@@ -183,6 +190,7 @@ final class ConversationState extends Equatable {
     turn,
     heard,
     notes,
+    resumes,
   ];
 }
 
@@ -203,10 +211,14 @@ class ConversationCubit extends Cubit<ConversationState> {
     this.notesRetry = const Duration(seconds: 3),
     this.notesTries = 5,
     Random? random,
-  }) : _playback = ClipPlayback(player),
+    StopPlaces? places,
+  }) : _places = places,
+       _playback = ClipPlayback(player),
        _random = random ?? Random(),
        super(const ConversationState());
 
+  /// What was said in a written conversation left half done.
+  final StopPlaces? _places;
   final TalkRepository _talk;
   final ClipPlayback _playback;
   final Random _random;
@@ -226,6 +238,9 @@ class ConversationCubit extends Cubit<ConversationState> {
   final int notesTries;
 
   String? _conversationId;
+
+  /// What the learner said in a written conversation, each after its way.
+  var _said = <String>[];
   Timer? _introTimer;
   Timer? _scriptTimer;
   Timer? _notesTimer;
@@ -248,7 +263,13 @@ class ConversationCubit extends Cubit<ConversationState> {
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
-        emit(state.copyWith(stage: TalkStage.intro, scenario: value));
+        emit(
+          state.copyWith(
+            stage: TalkStage.intro,
+            scenario: value,
+            resumes: _resumed(value) != null,
+          ),
+        );
         _introTimer = Timer(introDelay, playIntro);
       case Err(:final failure):
         emit(state.copyWith(stage: TalkStage.failed, failure: () => failure));
@@ -268,7 +289,14 @@ class ConversationCubit extends Cubit<ConversationState> {
     _stopLine();
     final scenario = state.scenario!;
     if (scenario.kind == TalkKind.written) {
-      return _open(scenario.shuffled(_random), scenario.script.length);
+      final shuffled = scenario.shuffled(_random);
+      _said = [];
+      if (_resumed(shuffled) case final resumed?) {
+        _said = [...?_kept(scenario)?.lines];
+        emit(resumed);
+        return;
+      }
+      return _open(shuffled, scenario.script.length);
     }
     emit(state.copyWith(starting: true, startFailure: () => null));
     final result = await _talk.start(scenario);
@@ -280,6 +308,68 @@ class ConversationCubit extends Cubit<ConversationState> {
       case Err(:final failure):
         emit(state.copyWith(starting: false, startFailure: () => failure));
     }
+  }
+
+  static String _placeOf(Scenario scenario) => 'talk/${scenario.id}';
+
+  StopPlace? _kept(Scenario scenario) =>
+      _places?.of(_placeOf(scenario), version: scenario.versionId);
+
+  /// A written conversation as it was left, with all that was said; null when
+  /// nothing was, or its script no longer has it.
+  ConversationState? _resumed(Scenario scenario) {
+    final lines = _kept(scenario)?.lines ?? const [];
+    if (scenario.kind != TalkKind.written || lines.isEmpty) return null;
+    final messages = [
+      for (final line in scenario.opening) TalkMessage.character(line),
+    ];
+    final tasks = <String>{};
+    var turn = 0;
+    for (final line in lines) {
+      final cut = line.indexOf(':');
+      final via = cut < 0
+          ? null
+          : SaidVia.values.asNameMap()[line.substring(0, cut)];
+      if (via == null || turn >= scenario.script.length) return null;
+      final text = line.substring(cut + 1);
+      final asked = messages.where((message) => !message.mine).lastOrNull;
+      final List<TalkLine> replies;
+      switch (scenario.script[turn]) {
+        case RepeatTurn(:final sentence, replies: final next, :final taskId):
+          if (sentence.english != text) return null;
+          replies = next;
+          if (via == SaidVia.mic && taskId != null) tasks.add(taskId);
+          turn++;
+        case ChooseTurn(:final options):
+          final option = options
+              .where((option) => option.said.english == text)
+              .firstOrNull;
+          if (option == null) return null;
+          replies = [
+            ...option.replies,
+            if (!option.suitable && asked != null) asked.line,
+          ];
+          if (option.taskId case final taskId?) tasks.add(taskId);
+          if (option.suitable) turn++;
+      }
+      messages
+        ..add(TalkMessage.mine(text, via))
+        ..addAll(replies.map(TalkMessage.character));
+    }
+    final resumed = ConversationState(
+      stage: TalkStage.chat,
+      scenario: scenario,
+      messages: messages,
+      tasksDone: tasks,
+      turn: turn,
+      turnsLeft: scenario.script.length - turn,
+      suggestions: scenario.suggestions,
+    );
+    return resumed.copyWith(
+      phase: resumed.allDone || resumed.turnsLeft <= 0
+          ? TalkPhase.ended
+          : TalkPhase.turn,
+    );
   }
 
   Future<void> _open(Scenario scenario, int turns) {
@@ -377,6 +467,15 @@ class ConversationCubit extends Cubit<ConversationState> {
     bool again = false,
   }) {
     if (isClosed) return;
+    final scenario = state.scenario!;
+    _said.add('${via.name}:$text');
+    unawaited(
+      _places?.keep(
+        _placeOf(scenario),
+        StopPlace(lines: _said),
+        version: scenario.versionId,
+      ),
+    );
     emit(
       state.copyWith(
         messages: [...state.messages, TalkMessage.mine(text, via)],
@@ -486,6 +585,7 @@ class ConversationCubit extends Cubit<ConversationState> {
     _scriptTimer?.cancel();
     _stopLine();
     final said = state.messages.any((message) => message.mine);
+    if (state.written) unawaited(_places?.forget(_placeOf(state.scenario!)));
     if (state.written && said) {
       unawaited(_talk.addRun(state.scenario!, tasksDone: state.tasksDone));
     }

@@ -1,14 +1,25 @@
 import 'dart:async';
 
+import 'package:englizia/core/progress/stop_places.dart';
+import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/reader_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// An interactive text (requirements v3.0 §8.2–§8.3, design "Interactive Text"):
 /// the reader over a sound, completed by reaching its end.
 class InteractiveTextCubit extends ReaderCubit {
-  InteractiveTextCubit(super.lessons, super.engine, {required super.lessonId});
+  InteractiveTextCubit(
+    super.lessons,
+    super.engine, {
+    required super.lessonId,
+    StopPlaces? places,
+  }) : _places = places;
+
+  /// Where the learner stopped, to open there again.
+  final StopPlaces? _places;
 
   /// The speeds, in the order the button goes through them.
   static const _speeds = [1.0, 1.25, .75];
@@ -26,7 +37,33 @@ class InteractiveTextCubit extends ReaderCubit {
     ReaderContent content,
   ) {
     _lessonVersion = lesson.version;
-    return ready.copyWith(showTip: !lessons.readerTipSeen);
+    final at = _places?.of(lessonId, version: '$_lessonVersion')?.step ?? 0;
+    return ready.copyWith(
+      showTip: !lessons.readerTipSeen,
+      current: at < content.sentences.length ? at : 0,
+      position: at > 0 && at < content.sentences.length
+          ? content.sentences[at].start
+          : null,
+    );
+  }
+
+  /// Each sentence come to is where to open again, until the end is reached.
+  @override
+  void onChange(Change<ReaderState> change) {
+    super.onChange(change);
+    final now = change.nextState;
+    if (change.currentState.current == now.current ||
+        change.currentState.load != LoadStatus.ready ||
+        _endToldServer) {
+      return;
+    }
+    unawaited(
+      _places?.keep(
+        lessonId,
+        StopPlace(step: now.current),
+        version: '$_lessonVersion',
+      ),
+    );
   }
 
   @override
@@ -56,6 +93,7 @@ class InteractiveTextCubit extends ReaderCubit {
   void reachedEnd() {
     if (_endToldServer) return;
     _endToldServer = true;
+    unawaited(_places?.forget(lessonId));
     unawaited(lessons.sendContentDone(lessonId, _lessonVersion));
   }
 

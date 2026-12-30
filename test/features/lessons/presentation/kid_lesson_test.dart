@@ -5,6 +5,8 @@ import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/progress/kid_stars.dart';
+import 'package:englizia/core/progress/stop_places.dart';
+import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
@@ -14,6 +16,7 @@ import 'package:englizia/features/lessons/presentation/kids/pages/kid_lesson_pag
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fake_lesson_repository.dart';
 import '../../../helpers/fakes.dart';
@@ -30,8 +33,13 @@ void main() {
   late FakeClipPlayer player;
   late FakeSoundPlayer sounds;
   late FakeVideoEngine video;
+  late StopPlaces places;
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    places = StopPlaces(
+      SettingsStorageService(await SharedPreferences.getInstance()),
+    );
     final lesson = kidLesson();
     lessons = FakeLessonRepository(exercises: lesson.exercises)
       ..kids = lesson.kids;
@@ -41,7 +49,14 @@ void main() {
   });
 
   KidLessonCubit cubit() => closeAtEnd(
-    KidLessonCubit(lessons, player, sounds, video, lessonId: 'les_kid'),
+    KidLessonCubit(
+      lessons,
+      player,
+      sounds,
+      video,
+      lessonId: 'les_kid',
+      places: places,
+    ),
   );
 
   /// Lets the voice say what it has to.
@@ -87,6 +102,18 @@ void main() {
       }
       return subject;
     }
+
+    testOnClock('left on the way, it opens again at the same screen', () async {
+      final left = await at(2);
+      final step = left.state.step;
+      expect(step, greaterThan(0));
+
+      final again = cubit();
+      await again.start();
+      expect(again.state.step, step);
+      expect(again.state.progress, step);
+      expect(again.state.stage, KidStage.playing);
+    });
 
     testOnClock('each screen says its instruction, then the word', () async {
       final subject = cubit();

@@ -5,8 +5,10 @@ import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/content_text.dart';
+import 'package:englizia/core/progress/stop_places.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/state/load_status.dart';
+import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
 import 'package:englizia/features/talk/presentation/conversation/cubit/conversation_cubit.dart';
 import 'package:englizia/features/talk/presentation/conversation/pages/conversation_page.dart';
@@ -17,6 +19,7 @@ import 'package:englizia/features/talk/presentation/talk/pages/talk_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fake_talk_repository.dart';
 import '../../../helpers/fakes.dart';
@@ -47,8 +50,13 @@ void main() {
   late FakeTalkRepository talk;
   late FakeClipPlayer player;
   late FakeConnectivityService connectivity;
+  late StopPlaces places;
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    places = StopPlaces(
+      SettingsStorageService(await SharedPreferences.getInstance()),
+    );
     talk = FakeTalkRepository();
     player = FakeClipPlayer(length: _clip);
     connectivity = FakeConnectivityService();
@@ -317,6 +325,7 @@ void main() {
         notesRetry: _hold,
         notesTries: 2,
         random: random,
+        places: places,
       ),
     );
 
@@ -646,6 +655,39 @@ void main() {
             {'t_price', 't_bye'},
           ]);
           expect(talk.ended, isEmpty);
+        },
+      );
+
+      testOnClock(
+        'left half done, it carries on with all that was said; ended, '
+        'it starts again',
+        () async {
+          final left = await chatting();
+          left.heard('How much is this bag?');
+          await later(_hold * 1.5);
+          await next(left);
+          left.choose(2);
+          await next(left);
+          await heard();
+          final before = left.state;
+          expect(before.phase, TalkPhase.turn);
+
+          final again = cubit();
+          await again.start();
+          expect(again.state.resumes, isTrue);
+          await again.begin();
+          expect(again.state.messages, before.messages);
+          expect(again.state.tasksDone, before.tasksDone);
+          expect(again.state.turn, before.turn);
+          expect(again.state.turnsLeft, before.turnsLeft);
+          expect(again.state.phase, TalkPhase.turn);
+
+          again.choose(0);
+          await next(again);
+          again.finish();
+          final fresh = cubit();
+          await fresh.start();
+          expect(fresh.state.resumes, isFalse);
         },
       );
 

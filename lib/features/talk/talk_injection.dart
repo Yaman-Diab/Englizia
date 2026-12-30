@@ -19,6 +19,7 @@ void registerTalkDependencies(GetIt sl) {
     )
     ..registerFactory(() => TalkCubit(sl(), sl()))
     ..registerFactoryParam<ConversationCubit, String, void>(
-      (scenarioId, _) => ConversationCubit(sl(), sl(), scenarioId: scenarioId),
+      (scenarioId, _) =>
+          ConversationCubit(sl(), sl(), scenarioId: scenarioId, places: sl()),
     );
 }

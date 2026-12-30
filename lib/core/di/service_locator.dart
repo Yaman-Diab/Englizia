@@ -46,6 +46,7 @@ import 'package:englizia/core/notifications/notification_permission.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
 import 'package:englizia/core/progress/completed_lessons.dart';
 import 'package:englizia/core/progress/learner_day.dart';
+import 'package:englizia/core/progress/stop_places.dart';
 import 'package:englizia/core/security/screen_protection.dart';
 import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
@@ -171,6 +172,7 @@ Future<void> setupCoreDependencies(GetIt sl) async {
       ),
     )
     ..registerLazySingleton(LearnerAudience.new)
+    ..registerLazySingleton(() => StopPlaces(sl()))
     ..registerLazySingleton<VoiceRecorder>(
       () => AppConfig.isMock ? const NoVoiceRecorder() : RecordVoiceRecorder(),
     )

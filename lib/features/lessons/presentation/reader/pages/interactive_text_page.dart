@@ -106,6 +106,16 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
                   before.playing != now.playing),
           listener: (_, _) => _bringCurrentIntoView(),
         ),
+        // Opened again where the learner stopped.
+        BlocListener<InteractiveTextCubit, ReaderState>(
+          listenWhen: (before, now) =>
+              before.load != now.load &&
+              now.load == LoadStatus.ready &&
+              now.current > 0,
+          listener: (_, _) => WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _bringCurrentIntoView();
+          }),
+        ),
         BlocListener<InteractiveTextCubit, ReaderState>(
           listenWhen: (before, now) => !before.finished && now.finished,
           listener: (_, _) => _bringEndIntoView(),

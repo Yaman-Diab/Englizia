@@ -243,12 +243,19 @@ class _Intro extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  BlocSelector<ConversationCubit, ConversationState, bool>(
-                    selector: (state) => state.starting,
-                    builder: (context, starting) => AppButton(
-                      label: 'talk_start'.tr(),
+                  BlocSelector<
+                    ConversationCubit,
+                    ConversationState,
+                    ({bool starting, bool resumes})
+                  >(
+                    selector: (state) =>
+                        (starting: state.starting, resumes: state.resumes),
+                    builder: (context, start) => AppButton(
+                      label: start.resumes
+                          ? 'talk_keep_on'.tr()
+                          : 'talk_start'.tr(),
                       onPressed: cubit.begin,
-                      isLoading: starting,
+                      isLoading: start.starting,
                       tone: ai ? AppButtonTone.ai : AppButtonTone.primary,
                       size: AppButtonSize.large,
                     ),

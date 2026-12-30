@@ -22,6 +22,7 @@ final class SettingsStorageService {
   static const _answerQueueKey = 'app.answer_queue';
   static const _lessonCacheKey = 'account.lesson_cache';
   static const _videoWatchKey = 'account.video_watch';
+  static const _stopPlacesKey = 'account.stop_places';
   static const _videoQualityKey = 'settings.video_quality';
   static const _readerPrefsKey = 'settings.reader_prefs';
   static const _cardsGuessKey = 'settings.cards_guess_first';
@@ -163,6 +164,13 @@ final class SettingsStorageService {
 
   Future<void> setVideoWatch(String json) async {
     await _prefs.setString(_videoWatchKey, json);
+  }
+
+  /// Where lessons and conversations were left half done.
+  String? get stopPlaces => _prefs.getString(_stopPlacesKey);
+
+  Future<void> setStopPlaces(String json) async {
+    await _prefs.setString(_stopPlacesKey, json);
   }
 
   /// The quality the learner chose, for every video (S §8.1).
@@ -456,6 +464,7 @@ final class SettingsStorageService {
       await _prefs.remove(_lessonProgressKey);
       await _prefs.remove(_lessonCacheKey);
       await _prefs.remove(_videoWatchKey);
+      await _prefs.remove(_stopPlacesKey);
       await _prefs.remove(_savedWordsKey);
       await _prefs.remove(_wordBankKey);
       await _prefs.remove(_wordBankSourcesKey);
