@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
+import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:flutter/material.dart';
 
@@ -21,8 +22,10 @@ class ContentAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// The page's own column.
   final double maxWidth;
 
+  static const _height = 68.0;
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(_height);
 
   @override
   Widget build(BuildContext context) {
@@ -31,16 +34,36 @@ class ContentAppBar extends StatelessWidget implements PreferredSizeWidget {
       maxWidth: maxWidth,
     );
     return AppBar(
-      leadingWidth: margin + kToolbarHeight,
+      // The page's own ground.
+      forceMaterialTransparency: true,
+      toolbarHeight: _height,
+      leadingWidth: margin + AppSpacing.lg + AppSizes.minTapTarget,
       leading: Padding(
-        padding: EdgeInsetsDirectional.only(start: margin),
-        child: IconButton(
-          tooltip: 'common_back'.tr(),
-          onPressed: onBack,
-          icon: const Icon(Icons.arrow_back_rounded),
+        padding: EdgeInsetsDirectional.only(start: margin + AppSpacing.lg),
+        child: Center(
+          child: IconButton(
+            tooltip: 'common_back'.tr(),
+            onPressed: onBack,
+            style: IconButton.styleFrom(
+              fixedSize: const Size.square(AppSizes.minTapTarget),
+              backgroundColor: context.colors.surface,
+              side: BorderSide(
+                color: context.colors.border,
+                width: AppSizes.outline,
+              ),
+            ),
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
         ),
       ),
-      title: Text(title),
+      titleSpacing: AppSpacing.md,
+      centerTitle: false,
+      title: Text(
+        title,
+        style: context.texts.display.copyWith(
+          color: context.colors.textPrimary,
+        ),
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/play_sound.dart';
+import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
@@ -50,17 +51,39 @@ class _CelebrationPageState extends State<CelebrationPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.colors.background,
-    body: SafeArea(
-      child: _Moment(
-        key: ValueKey(_index),
-        celebration: widget.celebrations[_index],
-        onDone: _next,
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final celebration = widget.celebrations[_index];
+    return Scaffold(
+      backgroundColor: colors.background,
+      // A light of the moment's own colour from above.
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, .7],
+            colors: [_toneOf(context, celebration).surface, colors.background],
+          ),
+        ),
+        child: SafeArea(
+          child: _Moment(
+            key: ValueKey(_index),
+            celebration: celebration,
+            onDone: _next,
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
+
+ToneColors _toneOf(BuildContext context, Celebration celebration) =>
+    switch (celebration) {
+      StreakGrew() => context.colors.streak,
+      StreakFrozen() => context.colors.ice,
+      MedalWon(:final line) => medalTone(context, line.kind),
+    };
 
 class _Moment extends StatefulWidget {
   const _Moment({required this.celebration, required this.onDone, super.key});
@@ -192,11 +215,7 @@ class _MomentState extends State<_Moment> with TickerProviderStateMixin {
 
   // What each kind says.
 
-  Color get _tone => switch (widget.celebration) {
-    StreakGrew() => context.colors.streak.text,
-    StreakFrozen() => context.colors.info.text,
-    MedalWon(:final line) => medalTone(context, line.kind).text,
-  };
+  Color get _tone => _toneOf(context, widget.celebration).text;
 
   ({int from, int to}) get _number => switch (widget.celebration) {
     StreakGrew(:final from, :final to) => (from: from, to: to),

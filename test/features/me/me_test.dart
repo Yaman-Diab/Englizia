@@ -669,7 +669,8 @@ void main() {
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
-      await pump(tester, kids: true);
+      // Tall enough for all three.
+      await pump(tester, kids: true, size: const Size(375, 1400));
       final stars = profiles.profile.stars;
       expect(
         find.bySemanticsLabel(
@@ -683,7 +684,8 @@ void main() {
         ),
         findsNothing,
       );
-      await tester.scrollUntilVisible(find.text('me_medals_all'.tr()), 200);
+      await tester.ensureVisible(find.text('me_medals_all'.tr()));
+      await settle(tester);
       await tester.tap(find.text('me_medals_all'.tr()));
       await settle(tester);
       expect(find.text('me_medals_note_kids'.tr()), findsOneWidget);

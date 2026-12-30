@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -217,7 +218,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.soft,
       appBar: ContentAppBar(
         title: 'settings_title'.tr(),
         onBack: _actions.onBack,
@@ -259,6 +260,9 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  /// The rows' squares are coloured by what they are about.
+  CategoryTiles get tiles => context.colors.tiles;
+
   List<Widget> _account(MeState me) {
     final profile = me.profile;
     if (profile == null) return const [];
@@ -270,6 +274,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final rows = <Widget>[
       SettingsRow(
         label: 'settings_name'.tr(),
+        icon: Icons.person_outline_rounded,
+        tile: tiles.blue,
         value: profile.name,
         onPressed: () => _rename(profile),
       ),
@@ -279,6 +285,8 @@ class _SettingsPageState extends State<SettingsPage> {
       else if (me.guest)
         SettingsRow(
           label: 'me_create_account'.tr(),
+          icon: Icons.person_add_alt_rounded,
+          tile: tiles.blue,
           onPressed: _actions.onCreateAccount,
         )
       else ...[
@@ -286,6 +294,8 @@ class _SettingsPageState extends State<SettingsPage> {
         if (email != null)
           SettingsRow(
             label: 'settings_email'.tr(),
+            icon: Icons.mail_outline_rounded,
+            tile: tiles.sky,
             value: email,
             valueDirection: TextDirection.ltr,
             badge: profile.emailVerified ? const VerifiedBadge() : null,
@@ -296,13 +306,22 @@ class _SettingsPageState extends State<SettingsPage> {
         if (password)
           SettingsRow(
             label: 'settings_password'.tr(),
+            icon: Icons.key_rounded,
+            tile: tiles.navy,
             value: 'settings_change'.tr(),
             onPressed: _password,
           )
         else if (ways.canAddPassword)
-          SettingsRow(label: 'ways_add_password'.tr(), onPressed: _addPassword),
+          SettingsRow(
+            label: 'ways_add_password'.tr(),
+            icon: Icons.key_rounded,
+            tile: tiles.navy,
+            onPressed: _addPassword,
+          ),
         SettingsRow(
           label: 'settings_sign_in'.tr(),
+          icon: Icons.verified_user_outlined,
+          tile: tiles.green,
           value: switch (profile.signIn) {
             SignInMethod.password => 'settings_sign_in_email'.tr(),
             SignInMethod.google => 'settings_google'.tr(),
@@ -351,6 +370,8 @@ class _SettingsPageState extends State<SettingsPage> {
           if (me.profile?.active?.audience != TrackAudience.child)
             SettingsRow(
               label: 'settings_goal'.tr(),
+              icon: Icons.track_changes_rounded,
+              tile: tiles.green,
               value: 'settings_goal_value'.tr(
                 args: ['${preferences.dailyGoalMinutes}'],
               ),
@@ -358,6 +379,8 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           SettingsRow(
             label: 'settings_reminder'.tr(),
+            icon: Icons.schedule_rounded,
+            tile: tiles.blue,
             value: hour == null
                 ? 'settings_reminder_none'.tr()
                 : formatClock(hour, preferences.reminderMinute),
@@ -366,6 +389,8 @@ class _SettingsPageState extends State<SettingsPage> {
           if (track != null && track.isSchool)
             SettingsRow(
               label: 'settings_grade'.tr(),
+              icon: Icons.school_outlined,
+              tile: tiles.sky,
               value: track.levelName,
               onPressed: _grade,
             ),
@@ -374,11 +399,16 @@ class _SettingsPageState extends State<SettingsPage> {
       SettingsGroup(
         title: 'settings_notifications'.tr(),
         above: state.phoneBlocks
-            ? NotificationsBlocked(onOpen: cubit.openPhoneSettings)
+            ? NotificationsBlocked(
+                onOpen: cubit.openPhoneSettings,
+                prominent: true,
+              )
             : null,
         rows: [
           SettingsSwitchRow(
             label: 'settings_notifications_allow'.tr(),
+            icon: Icons.notifications_none_rounded,
+            tile: tiles.blue,
             subtitle: 'settings_notifications_hint'.tr(),
             on: state.notificationsOn,
             enabled: !state.phoneBlocks,
@@ -396,6 +426,8 @@ class _SettingsPageState extends State<SettingsPage> {
       rows: [
         SettingsRow(
           label: 'settings_app_language'.tr(),
+          icon: Icons.language_rounded,
+          tile: tiles.sky,
           value: context.locale.languageCode == 'en'
               ? 'settings_language_en'.tr()
               : 'settings_language_ar'.tr(),
@@ -403,6 +435,8 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         SettingsRow(
           label: 'settings_theme'.tr(),
+          icon: Icons.dark_mode_outlined,
+          tile: tiles.navy,
           value: themeName(device.themeMode),
           onPressed: () => _appearance(device.themeMode),
         ),
@@ -418,29 +452,42 @@ class _SettingsPageState extends State<SettingsPage> {
         rows: [
           SettingsSwitchRow(
             label: 'settings_sound_effects'.tr(),
+            icon: Icons.volume_up_rounded,
+            tile: tiles.blue,
             on: device.soundEffects,
             onChanged: (on) => settings.setSoundEffects(on: on),
           ),
           SettingsSwitchRow(
             label: 'settings_vibration'.tr(),
+            icon: Icons.vibration_rounded,
+            tile: tiles.navy,
             on: device.vibration,
             onChanged: (on) => settings.setVibration(on: on),
           ),
           if (device.cloudSpeech case final cloud?)
             SettingsSwitchRow(
               label: 'settings_cloud_speech'.tr(),
+              icon: Icons.mic_none_rounded,
+              tile: tiles.sky,
               subtitle: 'settings_cloud_speech_hint'.tr(),
               on: cloud,
               onChanged: (on) => settings.setCloudSpeech(on: on),
             ),
           SettingsRow(
             label: 'settings_video_quality'.tr(),
+            icon: Icons.smart_display_outlined,
+            tile: tiles.sky,
             subtitle: 'settings_video_hint'.tr(),
             value: qualityName(state.videoQuality),
             onPressed: () => _quality(state),
           ),
           if (_actions.onDownloads case final open?)
-            SettingsRow(label: 'downloads_settings_row'.tr(), onPressed: open),
+            SettingsRow(
+              label: 'downloads_settings_row'.tr(),
+              icon: Icons.download_rounded,
+              tile: tiles.green,
+              onPressed: open,
+            ),
         ],
       ),
     ];
@@ -457,12 +504,16 @@ class _SettingsPageState extends State<SettingsPage> {
           Builder(
             builder: (row) => SettingsRow(
               label: 'settings_share'.tr(),
+              icon: Icons.share_outlined,
+              tile: tiles.blue,
               onPressed: () => _actions.onShare(shareLink, _boundsOf(row)),
             ),
           ),
         if (whatsapp != null)
           SettingsRow(
             label: 'settings_whatsapp'.tr(),
+            icon: Icons.chat_bubble_outline_rounded,
+            tile: tiles.green,
             onPressed: () => _actions.onWhatsApp(whatsapp),
           ),
         // ASSUMPTION(design): the design's support group has no email row;
@@ -470,17 +521,25 @@ class _SettingsPageState extends State<SettingsPage> {
         if (email != null)
           SettingsRow(
             label: 'settings_support_email'.tr(),
+            icon: Icons.mail_outline_rounded,
+            tile: tiles.sky,
             onPressed: () => _actions.onEmail(email),
           ),
         SettingsRow(
           label: 'settings_privacy'.tr(),
+          icon: Icons.shield_outlined,
           onPressed: _actions.onPrivacy,
         ),
-        SettingsRow(label: 'settings_terms'.tr(), onPressed: _actions.onTerms),
+        SettingsRow(
+          label: 'settings_terms'.tr(),
+          icon: Icons.description_outlined,
+          onPressed: _actions.onTerms,
+        ),
         // ASSUMPTION(design): the design has no row for the licences the
         // stores ask the app to show; it follows the terms.
         SettingsRow(
           label: 'settings_licenses'.tr(),
+          icon: Icons.code_rounded,
           onPressed: _actions.onLicenses,
         ),
       ],
@@ -492,11 +551,17 @@ class _SettingsPageState extends State<SettingsPage> {
     rows: [
       SettingsRow(
         label: 'settings_sign_out'.tr(),
+        icon: Icons.logout_rounded,
         chevron: false,
         onPressed: () => _signOut(me.guest),
       ),
       SettingsRow(
         label: 'settings_delete'.tr(),
+        icon: Icons.delete_outline_rounded,
+        tile: TileColors(
+          background: context.colors.error.surface,
+          icon: context.colors.error.text,
+        ),
         chevron: false,
         danger: true,
         onPressed: _actions.onDelete,

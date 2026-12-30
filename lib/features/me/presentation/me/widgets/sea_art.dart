@@ -1,52 +1,41 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
-import 'package:englizia/core/design_system/app_spacing.dart';
+import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/illustrations/drawing.dart';
+import 'package:englizia/core/design_system/land_palette.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/core/design_system/sea/island_blob.dart';
-import 'package:englizia/core/design_system/sea_palette.dart';
-import 'package:englizia/core/design_system/widgets/content_width.dart';
-import 'package:englizia/features/me/domain/entities/profile.dart';
-import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
-/// The sea a track is drawn in.
-SeaTone seaOf(ProfileTrack? track) => switch (track?.audience) {
-  TrackAudience.schoolStudent => SeaTone.emar,
-  TrackAudience.child => SeaTone.kids,
-  _ => SeaTone.general,
-};
-
-/// «أنا»'s header: sky and sea, clouds, three lines of waves, and an island
-/// with the current unit's medal; the shore meets the page.
+/// «أنا»'s head: a blue sea under clouds, and the guide on a small island
+/// with a barn and a tree.
 class SeaBand extends StatefulWidget {
   const SeaBand({
-    required this.tone,
     required this.height,
-    this.coverUrl,
+    required this.islandEnd,
+    this.guide,
+    this.guideSize = 0,
     this.drift = false,
     super.key,
   });
 
-  final SeaTone tone;
   final double height;
 
-  /// The current unit's cover, in the medal.
-  final String? coverUrl;
+  /// From the page's end to the island's middle.
+  final double islandEnd;
+
+  /// Who stands on it, [guideSize] high.
+  final Widget? guide;
+  final double guideSize;
 
   /// The waves drift once: the day's first view.
   final bool drift;
 
-  /// Where the island stands from the start side, in the design's 360 width.
-  static double islandX(SeaTone tone) => tone == SeaTone.kids ? 70 : 82;
+  /// The island's middle on a phone.
+  static const island = 96.0;
 
-  /// The design's width, and the widest phone the drawing grows to. A tablet
-  /// has more sea instead: grown to its width, the island would lose its top.
-  static const _width = 360.0;
-  static const _widest = 480.0;
-  static const _medal = 20.0;
+  /// The island's grass over the band's foot, clear of the sheet's shoulders.
+  static const _ground = 52.0;
 
   @override
   State<SeaBand> createState() => _SeaBandState();
@@ -76,244 +65,194 @@ class _SeaBandState extends State<SeaBand> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final mirrored = Directionality.of(context) == TextDirection.ltr;
-    final sea = SeaPalette.of(context);
     final colors = context.colors;
-    final cover = widget.coverUrl;
-    return SizedBox(
-      height: widget.height,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final scale = (width / SeaBand._width).clamp(
-            1.0,
-            SeaBand._widest / SeaBand._width,
-          );
-          // What the design's box is wide at that scale, and the island in
-          // it, by the page's column.
-          final drawn = math.max(SeaBand._width, width / scale);
-          final crop = (width - drawn * scale) / 2;
-          final margin = ContentWidth.marginIn(
-            width,
-            maxWidth: AppSizes.overviewMaxWidth,
-          );
-          final islandX = SeaBand.islandX(widget.tone) + margin / scale;
-          final fromRight = islandX * scale + crop;
-          final medalTop =
-              (widget.height - 96) * scale + widget.height * (1 - scale);
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _waves,
-                  builder: (context, _) => CustomPaint(
-                    painter: _BandPainter(
-                      tone: widget.tone,
-                      width: drawn,
-                      islandX: islandX,
-                      height: widget.height,
-                      sea: sea,
-                      post: colors.border,
-                      medal: colors.surface,
-                      shore: colors.background,
-                      drift: AppMotion.meWavesCurve.transform(_waves.value),
-                      mirrored: mirrored,
-                    ),
+    final land = LandPalette.of(context);
+    final guide = widget.guide;
+    const ground = SeaBand._ground;
+    // Its place is by the middle; a drawing is placed by its own edge.
+    Widget on(Drawing drawing, double height, double aside) =>
+        PositionedDirectional(
+          bottom: ground,
+          end: widget.islandEnd + aside - height * drawing.ratio / 2,
+          child: DrawingView(drawing, height: height),
+        );
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: widget.height,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _waves,
+                builder: (context, _) => CustomPaint(
+                  painter: _SeaPainter(
+                    tone: colors.primary,
+                    cloud: colors.onPrimaryStrong,
+                    sand: land.trail,
+                    grass: land.hills.$2,
+                    dark: Theme.of(context).brightness == Brightness.dark,
+                    islandEnd: widget.islandEnd,
+                    drift: AppMotion.meWavesCurve.transform(_waves.value),
+                    fromLeft: Directionality.of(context) == TextDirection.rtl,
                   ),
                 ),
               ),
-              if (cover != null)
-                PositionedDirectional(
-                  top: medalTop - SeaBand._medal * scale,
-                  end: fromRight - SeaBand._medal * scale,
-                  child: ClipOval(
-                    child: SizedBox.square(
-                      dimension: SeaBand._medal * 2 * scale,
-                      child: cover.startsWith('http')
-                          ? Image.network(
-                              cover,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  const SizedBox.shrink(),
-                            )
-                          : SvgPicture.asset(cover, fit: BoxFit.cover),
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
+            ),
+            on(Drawing.tree, 46, -56),
+            on(Drawing.barn, 44, -22),
+            if (guide != null)
+              PositionedDirectional(
+                bottom: ground - 8,
+                end: widget.islandEnd + 14 - widget.guideSize / 2,
+                child: guide,
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _BandPainter extends CustomPainter {
-  _BandPainter({
+class _SeaPainter extends CustomPainter {
+  const _SeaPainter({
     required this.tone,
-    required this.width,
-    required this.islandX,
-    required this.height,
-    required this.sea,
-    required this.post,
-    required this.medal,
-    required this.shore,
+    required this.cloud,
+    required this.sand,
+    required this.grass,
+    required this.dark,
+    required this.islandEnd,
     required this.drift,
-    required this.mirrored,
+    required this.fromLeft,
   });
 
-  final SeaTone tone;
-
-  /// The box it is drawn in, and the island's place in it.
-  final double width;
-  final double islandX;
-  final double height;
-  final SeaPalette sea;
-  final Color post;
-  final Color medal;
-  final Color shore;
+  final ToneColors tone;
+  final Color cloud;
+  final Color sand;
+  final Color grass;
+  final bool dark;
+  final double islandEnd;
   final double drift;
-  final bool mirrored;
 
-  Path _wave(double y) {
-    final path = Path()..moveTo(-80, y);
-    for (var x = -80.0; x < width + 80; x += 40) {
+  /// The page's end is on the left: Arabic.
+  final bool fromLeft;
+
+  static const _wave = 48.0;
+
+  void _waveAt(Canvas canvas, Size size, double y, double shift, Color color) {
+    final path = Path()..moveTo(-_wave * 2 + shift, y);
+    for (var x = -_wave * 2; x < size.width + _wave * 2; x += _wave * 2) {
       path
-        ..relativeQuadraticBezierTo(10, -4, 20, 0)
-        ..relativeQuadraticBezierTo(10, 4, 20, 0);
+        ..relativeQuadraticBezierTo(_wave / 2, -12, _wave, 0)
+        ..relativeQuadraticBezierTo(_wave / 2, 12, _wave, 0);
     }
-    return path;
+    path
+      ..lineTo(size.width + _wave * 4, size.height)
+      ..lineTo(-_wave * 4, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
   }
 
-  void _cloud(Canvas canvas, double x, double y, double scale) {
-    final paint = Paint()..color = sea.fog.withValues(alpha: sea.fog.a * .9);
+  void _cloudAt(Canvas canvas, Offset at, double scale, double alpha) {
+    final paint = Paint()..color = cloud.withValues(alpha: alpha);
     canvas
       ..save()
-      ..translate(x, y)
+      ..translate(at.dx, at.dy)
       ..scale(scale)
-      ..drawCircle(const Offset(10, 0), 9, paint)
-      ..drawCircle(const Offset(22, -4), 11, paint)
-      ..drawCircle(const Offset(33, 1), 7, paint)
-      ..drawRRect(RRect.fromLTRBR(2, 0, 38, 8, const Radius.circular(4)), paint)
+      ..saveLayer(null, paint);
+    final white = Paint()..color = cloud;
+    canvas
+      ..drawCircle(const Offset(-20, 4), 13, white)
+      ..drawCircle(const Offset(0, -4), 19, white)
+      ..drawCircle(const Offset(21, 4), 14, white)
+      ..drawRRect(
+        RRect.fromLTRBR(-34, 2, 36, 18, const Radius.circular(8)),
+        white,
+      )
+      ..restore()
       ..restore();
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    paintInBox(
+    final low = size.height;
+    double x(double end) => fromLeft ? end : size.width - end;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? [tone.surface, tone.edge]
+              // Pale enough for the guide, blue too, to stand out.
+              : [
+                  Color.lerp(tone.fill, cloud, .3)!,
+                  Color.lerp(tone.fill, cloud, .62)!,
+                ],
+        ).createShader(Offset.zero & size),
+    );
+    final air = dark ? .3 : 1.0;
+    _cloudAt(canvas, Offset(x(islandEnd + 124), low - 146), .8, .85 * air);
+    _cloudAt(canvas, Offset(x(islandEnd + 214), low - 116), .6, .7 * air);
+    if (size.width > 600) {
+      _cloudAt(canvas, Offset(x(islandEnd + 420), low - 150), .9, .8 * air);
+    }
+    final shift = _wave * 2 * drift;
+    _waveAt(
       canvas,
       size,
-      width,
-      height,
-      cover: true,
-      mirrored: mirrored,
-      draw: () {
-        final shoreY = height - 8;
-        // The design's island stands on the left of its right-to-left page.
-        final ix = islandX;
-        final iy = height - 46;
-        final my = iy - 50;
-        final island = sea.islandOf(tone);
-        canvas.drawRect(
-          Rect.fromLTWH(0, 0, width, height),
-          Paint()
-            ..shader = ui.Gradient.linear(
-              Offset.zero,
-              Offset(0, height),
-              [sea.haze, sea.sea(tone), sea.depth(tone)],
-              const [0, .5, 1],
-            ),
-        );
-        _cloud(canvas, 262, 50, .9);
-        _cloud(canvas, 150, 64, .6);
-        final wave = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round;
-        canvas
-          ..save()
-          ..translate(80 * drift, 0);
-        for (final (offset, alpha) in const [
-          (46.0, 1.0),
-          (30.0, .8),
-          (14.0, .6),
-        ]) {
-          wave.color = sea.wave.withValues(alpha: sea.wave.a * alpha);
-          canvas.drawPath(_wave(shoreY - offset), wave);
-        }
-        canvas
-          ..restore()
-          ..drawPath(
-            islandBlob(ix, iy + 2, 68, 21, 7),
-            Paint()..color = sea.shallow,
-          )
-          ..drawPath(
-            islandBlob(ix, iy, 56, 16, 9),
-            Paint()..color = island.sandEdge,
-          )
-          ..drawPath(
-            islandBlob(ix, iy - 1, 52, 14, 11),
-            Paint()..color = island.sand,
-          )
-          ..drawPath(
-            islandBlob(ix + 4, iy - 4, 36, 9, 13),
-            Paint()..color = island.grass,
-          )
-          ..drawPath(
-            islandBlob(ix + 20, iy - 5, 12, 4, 17),
-            Paint()..color = island.grassDeep,
-          )
-          ..drawRRect(
-            RRect.fromLTRBR(
-              ix - 1.5,
-              my + 20,
-              ix + 1.5,
-              iy - 4,
-              const Radius.circular(1.5),
-            ),
-            Paint()..color = post,
-          )
-          ..drawCircle(Offset(ix, my), 23, Paint()..color = medal);
-        final edge = Path()..moveTo(0, shoreY);
-        for (var i = 0; i * 90 < width; i++) {
-          edge.relativeQuadraticBezierTo(45, i.isEven ? -8 : 8, 90, 0);
-        }
-        edge
-          ..lineTo(width, height)
-          ..lineTo(0, height)
-          ..close();
-        canvas.drawPath(edge, Paint()..color = shore);
-      },
+      low - 66,
+      shift - _wave,
+      Color.lerp(tone.fill, tone.strong, dark ? 1 : .5)!,
+    );
+    final middle = x(islandEnd);
+    canvas
+      ..drawOval(
+        Rect.fromCenter(
+          center: Offset(middle, low - SeaBand._ground + 7),
+          width: 172,
+          height: 34,
+        ),
+        Paint()..color = sand,
+      )
+      ..drawOval(
+        Rect.fromCenter(
+          center: Offset(middle, low - SeaBand._ground + 1),
+          width: 144,
+          height: 25,
+        ),
+        Paint()..color = grass,
+      );
+    _waveAt(
+      canvas,
+      size,
+      low - 34,
+      -shift,
+      dark ? Color.lerp(tone.strong, tone.edge, .5)! : tone.strong,
     );
   }
 
   @override
-  bool shouldRepaint(_BandPainter old) =>
+  bool shouldRepaint(_SeaPainter old) =>
       old.drift != drift ||
       old.tone != tone ||
-      old.width != width ||
-      old.islandX != islandX ||
-      old.sea != sea ||
-      old.shore != shore ||
-      old.mirrored != mirrored;
+      old.dark != dark ||
+      old.sand != sand ||
+      old.islandEnd != islandEnd ||
+      old.fromLeft != fromLeft;
 }
 
-/// A track's units as a chain of islands (Me v2): those done in colour, the
-/// current one bigger with a medal and a pulsing ring, the rest dashed. It
+/// A track's units as a chain of islands on its blue card: those reached in
+/// green, a flag and a pulsing ring at the current one, the rest faint. It
 /// fits any number of units, smaller as there are more.
 class IslandChain extends StatefulWidget {
-  const IslandChain({
-    required this.tone,
-    required this.unit,
-    required this.units,
-    super.key,
-  });
+  const IslandChain({required this.unit, required this.units, super.key});
 
-  final SeaTone tone;
   final int unit;
   final int units;
 
-  static const height = 72.0;
+  static const height = 82.0;
 
   @override
   State<IslandChain> createState() => _IslandChainState();
@@ -344,208 +283,138 @@ class _IslandChainState extends State<IslandChain>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return SizedBox(
-      height: IslandChain.height,
-      child: AnimatedBuilder(
-        animation: _pulse,
-        builder: (context, _) => CustomPaint(
-          size: Size.infinite,
-          painter: _ChainPainter(
-            unit: widget.unit,
-            units: widget.units,
-            sea: SeaPalette.of(context),
-            island: SeaPalette.of(context).islandOf(widget.tone),
-            surface: colors.surface,
-            border: colors.border,
-            ring: colors.primary.fill,
-            medal: colors.primaryStrong,
-            pulse: _pulse.value,
-            mirrored: Directionality.of(context) == TextDirection.ltr,
-          ),
+  Widget build(BuildContext context) => SizedBox(
+    height: IslandChain.height,
+    child: AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) => CustomPaint(
+        size: Size.infinite,
+        painter: _ChainPainter(
+          unit: widget.unit,
+          units: widget.units,
+          line: context.colors.onPrimaryStrong,
+          pulse: _pulse.value,
+          fromRight: Directionality.of(context) == TextDirection.rtl,
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _ChainPainter extends CustomPainter {
-  _ChainPainter({
+  const _ChainPainter({
     required this.unit,
     required this.units,
-    required this.sea,
-    required this.island,
-    required this.surface,
-    required this.border,
-    required this.ring,
-    required this.medal,
+    required this.line,
     required this.pulse,
-    required this.mirrored,
+    required this.fromRight,
   });
 
   final int unit;
   final int units;
-  final SeaPalette sea;
-  final IslandPalette island;
-  final Color surface;
-  final Color border;
-  final Color ring;
-  final Color medal;
+  final Color line;
   final double pulse;
-  final bool mirrored;
+  final bool fromRight;
 
-  static const _width = 300.0;
-  static const _pad = 22.0;
+  static const _pad = 26.0;
 
-  /// A round-capped line drawn as dots [gap] apart, as a dashed `0 gap` line.
-  void _dots(Canvas canvas, Path path, double gap, double width, Color color) {
-    final paint = Paint()..color = color;
-    for (final metric in path.computeMetrics()) {
-      for (var at = 0.0; at <= metric.length; at += gap) {
-        final point = metric.getTangentForOffset(at)?.position;
-        if (point != null) canvas.drawCircle(point, width / 2, paint);
-      }
-    }
-  }
-
-  void _dashes(Canvas canvas, Path path, Paint paint) {
-    for (final metric in path.computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += 5.5) {
-        canvas.drawPath(metric.extractPath(at, at + 3), paint);
-      }
-    }
-  }
+  /// The islands are at their full size this far apart.
+  static const _apart = 40.0;
+  static const _dot = 2.0;
+  static const _dotGap = 11.0;
+  static const _widest = 520.0;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (units < 1) return;
-    paintInBox(
-      canvas,
-      size,
-      _width,
-      IslandChain.height,
-      cover: false,
-      mirrored: mirrored,
-      draw: () {
-        final step = units == 1 ? 0.0 : (_width - _pad * 2) / (units - 1);
-        final z = units == 1 ? 1.0 : math.min(1.0, step / 34);
-        final m = math.max(.75, z);
-        final amp = 6 * math.max(.5, z).toDouble();
-        final points = [
-          for (var i = 0; i < units; i++)
-            Offset(_width - _pad - i * step, 46 + (i.isOdd ? -amp : amp)),
-        ];
-        for (var i = 1; i < units; i++) {
-          final a = points[i - 1];
-          final b = points[i];
-          final bridge = Path()
-            ..moveTo(a.dx, a.dy)
-            ..cubicTo(a.dx - step / 2, a.dy, b.dx + step / 2, b.dy, b.dx, b.dy);
-          final done = i < unit;
-          _dots(
-            canvas,
-            bridge,
-            done ? math.max(5, 7 * z).toDouble() : math.max(4.5, 6 * z),
-            done ? 3 : 2,
-            done ? sea.bridge : sea.bridgeTodo,
-          );
+    // The card is blue in the dark too: the islands keep their daylight.
+    const land = LandPalette.light;
+    final width = math.min(size.width, _widest);
+    final step = units == 1 ? 0.0 : (width - _pad * 2) / (units - 1);
+    final z = units == 1 ? 1.0 : (step / _apart).clamp(.35, 1.0);
+    final sway = 7 * z;
+    final points = [
+      for (var i = 0; i < units; i++)
+        Offset(
+          fromRight ? size.width - _pad - i * step : _pad + i * step,
+          54 + (i.isOdd ? -sway : sway),
+        ),
+    ];
+    final dots = Paint()..color = line.withValues(alpha: .6);
+    for (var i = 1; i < units; i++) {
+      final (a, b) = (points[i - 1], points[i]);
+      final mid = (a.dx + b.dx) / 2;
+      final way = Path()
+        ..moveTo(a.dx, a.dy)
+        ..cubicTo(mid, a.dy, mid, b.dy, b.dx, b.dy);
+      for (final metric in way.computeMetrics()) {
+        for (var at = 0.0; at <= metric.length; at += _dotGap * z) {
+          final point = metric.getTangentForOffset(at)?.position;
+          if (point != null) canvas.drawCircle(point, _dot * z, dots);
         }
-        for (final (i, point) in points.indexed) {
-          final seed = 11 + i * 37;
-          final (x, y) = (point.dx, point.dy);
-          if (i > unit - 1) {
-            final shape = islandBlob(
-              x,
-              y,
-              12 * z,
-              6.5 * z,
-              seed,
-              wobble: .12,
-              count: 8,
-            );
-            canvas.drawPath(
-              shape,
-              Paint()..color = surface.withValues(alpha: .55),
-            );
-            _dashes(
-              canvas,
-              shape,
-              Paint()
-                ..color = border
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 1.2,
-            );
-            continue;
-          }
-          final current = i == unit - 1;
-          final k = (current ? (z < 1 ? 1.2 : 1.35) : 1) * z;
-          if (current) {
-            final grow = 1 + .45 * pulse;
-            canvas.drawOval(
-              Rect.fromCenter(
-                center: Offset(x, y + 1),
-                width: 44 * z * grow,
-                height: 24 * z * grow,
-              ),
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 2
-                ..color = ring.withValues(alpha: .9 * (1 - pulse)),
-            );
-          }
-          canvas
-            ..drawPath(
-              islandBlob(x, y + 1, 15 * k, 8 * k, seed, wobble: .12, count: 8),
-              Paint()..color = sea.shallow,
-            )
-            ..drawPath(
-              islandBlob(
-                x,
-                y,
-                12 * k,
-                6.5 * k,
-                seed + 1,
-                wobble: .12,
-                count: 8,
-              ),
-              Paint()..color = island.sand,
-            )
-            ..drawPath(
-              islandBlob(
-                x + 1,
-                y - 1.5 * k,
-                8 * k,
-                4 * k,
-                seed + 2,
-                wobble: .14,
-                count: 8,
-              ),
-              Paint()..color = island.grass,
-            );
-          if (current) {
-            canvas
-              ..drawRect(
-                Rect.fromLTWH(x - 1, y - 24 * m, 2, 20 * m),
-                Paint()..color = border,
-              )
-              ..drawCircle(
-                Offset(x, y - 26 * m),
-                7.5 * m,
-                Paint()..color = surface,
-              )
-              ..drawCircle(
-                Offset(x, y - 26 * m),
-                7.5 * m,
-                Paint()
-                  ..style = PaintingStyle.stroke
-                  ..strokeWidth = 2.5
-                  ..color = medal,
-              );
-          }
-        }
-      },
-    );
+      }
+    }
+    void isle(Offset at, double width, double height, Color color) =>
+        canvas.drawOval(
+          Rect.fromCenter(center: at, width: width, height: height),
+          Paint()..color = color,
+        );
+    for (final (i, at) in points.indexed) {
+      if (i >= unit) {
+        isle(
+          at + Offset(0, 5 * z),
+          30 * z,
+          14 * z,
+          // Faint, and still seen over the blue.
+          Color.lerp(line.withValues(alpha: 0), line, .38)!,
+        );
+        continue;
+      }
+      final current = i == unit - 1;
+      final (sandWide, sandHigh) = current ? (48.0, 20.0) : (30.0, 14.0);
+      final (grassWide, grassHigh) = current ? (36.0, 14.0) : (22.0, 9.0);
+      if (current && pulse > 0) {
+        final grow = 1 + .5 * pulse;
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: at + Offset(0, 5 * z),
+            width: sandWide * z * grow,
+            height: sandHigh * z * grow,
+          ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = line.withValues(alpha: .9 * (1 - pulse)),
+        );
+      }
+      isle(at + Offset(0, 5 * z), sandWide * z, sandHigh * z, land.trail);
+      isle(at + Offset(0, 2 * z), grassWide * z, grassHigh * z, land.hills.$2);
+      if (!current) continue;
+      // The flag keeps its size however many units there are.
+      final m = math.max(.75, z);
+      final top = at.dy - 34 * m;
+      canvas
+        ..drawLine(
+          Offset(at.dx, at.dy + z),
+          Offset(at.dx, top),
+          Paint()
+            ..color = line
+            ..strokeWidth = 3.5 * m
+            ..strokeCap = StrokeCap.round,
+        )
+        ..drawPath(
+          Path()
+            ..moveTo(at.dx, top)
+            ..relativeLineTo(22 * m, 0)
+            ..relativeLineTo(-6 * m, 7 * m)
+            ..relativeLineTo(6 * m, 7 * m)
+            ..relativeLineTo(-22 * m, 0)
+            ..close(),
+          Paint()
+            ..color = LandPalette.flag
+            ..strokeJoin = StrokeJoin.round,
+        );
+    }
   }
 
   @override
@@ -553,6 +422,6 @@ class _ChainPainter extends CustomPainter {
       old.pulse != pulse ||
       old.unit != unit ||
       old.units != units ||
-      old.sea != sea ||
-      old.mirrored != mirrored;
+      old.line != line ||
+      old.fromRight != fromRight;
 }

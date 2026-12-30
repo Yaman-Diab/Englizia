@@ -1,3 +1,4 @@
+import 'package:englizia/core/design_system/app_palette.dart';
 import 'package:flutter/material.dart';
 
 /// The ground: its flat, and the two hills that take turns over it.
@@ -22,6 +23,9 @@ final class LandPalette {
     required this.hills,
     required this.soil,
   });
+
+  /// The flag where the learner stands on a map.
+  static const flag = AppPalette.orange400;
 
   static LandPalette of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;

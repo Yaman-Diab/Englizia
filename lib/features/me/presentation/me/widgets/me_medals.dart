@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_semantic_colors.dart';
@@ -9,7 +10,7 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/motion/when_seen.dart';
-import 'package:englizia/core/design_system/widgets/dashed_border.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/features/me/domain/entities/medals.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sections.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
@@ -24,10 +25,15 @@ ToneColors medalTone(BuildContext context, MedalKind kind) {
   return switch (kind) {
     MedalKind.streak => colors.streak,
     MedalKind.lessons => colors.success,
-    MedalKind.words => colors.info,
+    MedalKind.words => colors.speech,
     MedalKind.points => colors.reward,
   };
 }
+
+/// The icon on a medal of [kind]: white, but dark on the points' amber.
+Color medalInk(BuildContext context, MedalKind kind) => kind == MedalKind.points
+    ? context.colors.onStreakStrong
+    : context.colors.onPrimaryStrong;
 
 Widget medalIcon(
   MedalKind kind, {
@@ -98,27 +104,17 @@ class MedalsCard extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text('me_medals'.tr(), style: context.texts.bodyStrong),
-            ),
+      MeHeading(
+        'me_medals'.tr(),
+        action: TextButton(
+          onPressed: onAll,
+          child: Text(
+            'me_medals_all'.tr(),
+            semanticsLabel: 'me_medals_all_semantics'.tr(),
           ),
-          TextButton(
-            onPressed: onAll,
-            child: Text(
-              'me_medals_all'.tr(),
-              semanticsLabel: 'me_medals_all_semantics'.tr(),
-            ),
-          ),
-        ],
+        ),
       ),
-      const SizedBox(height: AppSpacing.xs),
-      Container(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-        decoration: meCard(context),
+      RaisedCard(
         child: Column(
           children: [
             for (var i = 0; i < medals.length; i += 2) ...[
@@ -160,10 +156,10 @@ class _MedalTile extends StatelessWidget {
   final bool grow;
   final bool kids;
 
-  static const _medal = 72.0;
-  static const _kidsMedal = 96.0;
-  static const _bar = 6.0;
-  static const _kidsBar = 10.0;
+  static const _medal = 92.0;
+  static const _kidsMedal = 104.0;
+  static const _bar = 10.0;
+  static const _kidsBar = 12.0;
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +184,12 @@ class _MedalTile extends StatelessWidget {
           child: FractionallySizedBox(
             alignment: AlignmentDirectional.centerStart,
             widthFactor: share,
-            child: ColoredBox(color: medalTone(context, line.kind).fill),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: medalTone(context, line.kind).fill,
+                borderRadius: BorderRadius.circular(height / 2),
+              ),
+            ),
           ),
         ),
       ),
@@ -251,14 +252,14 @@ class _MedalTile extends StatelessWidget {
   }
 }
 
-/// One medal: a rosette with its ribbons once [won], and until then a dashed
-/// ring with the icon grey, so the shape says it and not the color alone.
+/// One medal: a six-sided face with its ribbons once [won], and until then a
+/// dashed outline with the icon grey, so the shape says it and not the color alone.
 class Medal extends StatelessWidget {
   const Medal({
     required this.kind,
     required this.step,
     required this.won,
-    this.size = 56,
+    this.size = 64,
     this.kids = false,
     super.key,
   });
@@ -268,13 +269,13 @@ class Medal extends StatelessWidget {
   final bool won;
   final bool kids;
 
-  /// The ring's; the number hangs under it.
+  /// The face's; the number hangs under it.
   final double size;
 
-  static const _pill = 20.0;
+  static const _pill = 24.0;
 
-  /// How much of the number's pill hangs under the ring.
-  static const _hang = 10.0;
+  /// How much of the number's pill hangs under the face.
+  static const _hang = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -283,7 +284,7 @@ class Medal extends StatelessWidget {
     final icon = medalIcon(
       kind,
       size: size * .4,
-      color: won ? tone.text : colors.textSecondary,
+      color: won ? medalInk(context, kind) : colors.textSecondary,
     );
     return Semantics(
       label: won
@@ -301,17 +302,16 @@ class Medal extends StatelessWidget {
               dimension: size,
               child: won
                   ? CustomPaint(
-                      painter: RosettePainter(
-                        rim: tone.fill,
-                        face: tone.surface,
+                      painter: MedalPainter(
+                        rim: tone.edge,
+                        face: tone.fill,
+                        light: colors.onPrimaryStrong,
                       ),
-                      child: Center(child: icon),
+                      child: MedalPainter.onFace(icon),
                     )
-                  : DashedBorder(
-                      color: context.scheme.outline,
-                      radius: size / 2,
-                      width: 1.5,
-                      child: Center(child: icon),
+                  : CustomPaint(
+                      painter: _MedalAheadPainter(context.scheme.outline),
+                      child: MedalPainter.onFace(icon),
                     ),
             ),
             PositionedDirectional(
@@ -326,7 +326,8 @@ class Medal extends StatelessWidget {
                   color: colors.surface,
                   borderRadius: BorderRadius.circular(_pill / 2),
                   border: Border.all(
-                    color: won ? tone.fill : context.scheme.outlineVariant,
+                    color: won ? tone.edge : context.scheme.outlineVariant,
+                    width: AppSizes.outline,
                   ),
                 ),
                 child: Center(
@@ -351,11 +352,12 @@ class Medal extends StatelessWidget {
   }
 }
 
-/// A round face in a scalloped rim, two ribbons under it.
-class RosettePainter extends CustomPainter {
-  const RosettePainter({
+/// A six-sided face with a lighter heart, in a dark rim, two ribbons under it.
+class MedalPainter extends CustomPainter {
+  const MedalPainter({
     required this.rim,
     required this.face,
+    required this.light,
     this.rimGrown = 1,
     this.ribbonsGrown = 1,
   });
@@ -363,51 +365,133 @@ class RosettePainter extends CustomPainter {
   final Color rim;
   final Color face;
 
-  /// How far the scallops stand out of the disc and the ribbons hang, from 0
+  /// Laid thinly over the face's heart.
+  final Color light;
+
+  /// How far the corners stand out of the disc and the ribbons hang, from 0
   /// to 1: a medal opens as it is won.
   final double rimGrown;
   final double ribbonsGrown;
 
-  static const _scallops = 14;
+  static const _corners = .88;
+  static const _disc = .7;
+  static const _heart = .64;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2;
-    final paint = Paint()..color = rim;
-    double hang(double y) =>
-        center.dy + radius * (.5 + (y - .5) * ribbonsGrown);
-    for (final side
-        in ribbonsGrown > 0 ? const [-1.0, 1.0] : const <double>[]) {
-      final ribbon = Path()
-        ..moveTo(center.dx + side * radius * .12, hang(.6))
-        ..lineTo(center.dx + side * radius * .62, hang(.5))
-        ..lineTo(center.dx + side * radius * .74, hang(1.22))
-        ..lineTo(center.dx + side * radius * .48, hang(1.08))
-        ..lineTo(center.dx + side * radius * .28, hang(1.26))
-        ..close();
-      canvas.drawPath(ribbon, paint);
+  /// The face stands a little over the box's middle, for the ribbons.
+  static const _rise = .1;
+  static const _steps = 72;
+
+  /// [icon] in the middle of the face.
+  static Widget onFace(Widget icon) =>
+      Align(alignment: const Alignment(0, -_rise * 1.6), child: icon);
+
+  static Offset _middle(Size size) =>
+      size.center(Offset.zero) - Offset(0, size.shortestSide / 2 * _rise);
+
+  /// From a disc at 0 to a hexagon standing on a corner at 1.
+  static Path _outline(Offset middle, double radius, double grown) {
+    final path = Path();
+    for (var i = 0; i < _steps; i++) {
+      final angle = math.pi * 2 * i / _steps;
+      final aside = (angle + math.pi / 6) % (math.pi / 3) - math.pi / 6;
+      final hexagon =
+          radius *
+          _corners *
+          math.cos(math.pi / 6) /
+          math.cos(aside.abs() - math.pi / 6);
+      final reach = radius * _disc + (hexagon - radius * _disc) * grown;
+      // The first corner is at the top.
+      final point = middle + Offset.fromDirection(angle - math.pi / 2, reach);
+      i == 0
+          ? path.moveTo(point.dx, point.dy)
+          : path.lineTo(point.dx, point.dy);
     }
-    const turn = math.pi * 2 / _scallops;
-    final bump = radius * .2;
-    for (var i = 0; i < _scallops; i++) {
-      canvas.drawCircle(
-        center + Offset.fromDirection(i * turn, radius - bump * (2 - rimGrown)),
-        bump,
-        paint,
-      );
-    }
-    canvas
-      ..drawCircle(center, radius - bump, paint)
-      ..drawCircle(center, radius * .74, Paint()..color = face);
+    return path..close();
   }
 
   @override
-  bool shouldRepaint(RosettePainter old) =>
+  void paint(Canvas canvas, Size size) {
+    final middle = _middle(size);
+    final radius = size.shortestSide / 2;
+    final dark = Paint()..color = rim;
+    double hang(double y) =>
+        middle.dy + radius * (.5 + (y - .5) * ribbonsGrown);
+    for (final side
+        in ribbonsGrown > 0 ? const [-1.0, 1.0] : const <double>[]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(middle.dx + side * radius * .04, hang(.5))
+          ..lineTo(middle.dx + side * radius * .5, hang(.4))
+          ..lineTo(middle.dx + side * radius * .68, hang(1.16))
+          ..lineTo(middle.dx + side * radius * .38, hang(1.02))
+          ..lineTo(middle.dx + side * radius * .2, hang(1.2))
+          ..close(),
+        dark,
+      );
+    }
+    final outline = _outline(middle, radius, rimGrown);
+    final heart = Path()
+      ..addPath(outline, Offset.zero, matrix4: _about(middle, _heart));
+    canvas
+      ..drawPath(outline, Paint()..color = face)
+      ..drawPath(
+        outline,
+        Paint()
+          ..color = rim
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = radius * .09
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawPath(heart, Paint()..color = light.withValues(alpha: _thin));
+  }
+
+  static const _thin = .24;
+
+  static Float64List _about(Offset middle, double scale) =>
+      (Matrix4.translationValues(middle.dx, middle.dy, 0)
+            ..scaleByDouble(scale, scale, 1, 1)
+            ..translateByDouble(-middle.dx, -middle.dy, 0, 1))
+          .storage;
+
+  @override
+  bool shouldRepaint(MedalPainter old) =>
       rim != old.rim ||
       face != old.face ||
+      light != old.light ||
       rimGrown != old.rimGrown ||
       ribbonsGrown != old.ribbonsGrown;
+}
+
+/// The place of a medal not won yet: its outline, dashed.
+class _MedalAheadPainter extends CustomPainter {
+  const _MedalAheadPainter(this.color);
+
+  final Color color;
+
+  static const _dash = 6.0;
+  static const _gap = 5.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = AppSizes.outline
+      ..strokeCap = StrokeCap.round;
+    final outline = MedalPainter._outline(
+      MedalPainter._middle(size),
+      size.shortestSide / 2,
+      1,
+    );
+    for (final metric in outline.computeMetrics()) {
+      for (var at = 0.0; at < metric.length; at += _dash + _gap) {
+        canvas.drawPath(metric.extractPath(at, at + _dash), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MedalAheadPainter old) => old.color != color;
 }
 
 /// Every medal, won and ahead, by kind.

@@ -169,18 +169,21 @@ class _HillPainter extends CustomPainter {
   bool shouldRepaint(_HillPainter old) => old.color != color;
 }
 
-/// A round button on a coloured block.
+/// A round button on a coloured block: see-through white, or on the page's own
+/// surface with [solid].
 class HeroRoundButton extends StatelessWidget {
   const HeroRoundButton({
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.solid = false,
     super.key,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
+  final bool solid;
 
   @override
   Widget build(BuildContext context) => IconButton(
@@ -188,10 +191,12 @@ class HeroRoundButton extends StatelessWidget {
     tooltip: label,
     style: IconButton.styleFrom(
       fixedSize: const Size.square(AppSizes.minTapTarget),
-      backgroundColor: context.colors.onPrimaryStrong.withValues(
-        alpha: HeroPill._glass,
-      ),
-      foregroundColor: context.colors.onPrimaryStrong,
+      backgroundColor: solid
+          ? context.colors.surface
+          : context.colors.onPrimaryStrong.withValues(alpha: HeroPill._glass),
+      foregroundColor: solid
+          ? context.colors.textPrimary
+          : context.colors.onPrimaryStrong,
     ),
     icon: Icon(icon),
   );

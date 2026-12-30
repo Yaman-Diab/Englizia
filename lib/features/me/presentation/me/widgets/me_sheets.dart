@@ -13,7 +13,7 @@ import 'package:englizia/core/design_system/widgets/streak_flame.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
-import 'package:englizia/features/me/presentation/me/widgets/me_sections.dart';
+import 'package:englizia/features/me/presentation/me/widgets/me_week.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:englizia/features/tracks/domain/entities/track_level.dart';
 import 'package:flutter/material.dart';
@@ -188,7 +188,7 @@ class _StreakSheet extends StatelessWidget {
             vertical: 14,
           ),
           decoration: BoxDecoration(
-            color: colors.info.surface,
+            color: colors.ice.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Column(
@@ -196,16 +196,12 @@ class _StreakSheet extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.ac_unit_rounded,
-                    size: 20,
-                    color: colors.info.fill,
-                  ),
+                  Icon(Icons.ac_unit_rounded, size: 20, color: colors.ice.fill),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
                       'me_freeze_title'.tr(),
-                      style: texts.bodyStrong.copyWith(color: colors.info.text),
+                      style: texts.bodyStrong.copyWith(color: colors.ice.text),
                     ),
                   ),
                   ExcludeSemantics(
@@ -217,7 +213,7 @@ class _StreakSheet extends StatelessWidget {
                         },
                       ),
                       style: texts.captionStrong.copyWith(
-                        color: colors.info.text,
+                        color: colors.ice.text,
                       ),
                     ),
                   ),
@@ -241,12 +237,12 @@ class _StreakSheet extends StatelessWidget {
                           height: AppSpacing.sm,
                           decoration: BoxDecoration(
                             color: slot < streak.freezes
-                                ? colors.info.fill
+                                ? colors.ice.fill
                                 : null,
                             border: slot < streak.freezes
                                 ? null
                                 : Border.all(
-                                    color: colors.info.fill,
+                                    color: colors.ice.fill,
                                     width: 1.5,
                                   ),
                             borderRadius: BorderRadius.circular(AppSpacing.xs),
@@ -345,7 +341,7 @@ class _HistoryRow extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: day.frozen
-                  ? colors.info.surface
+                  ? colors.ice.surface
                   : met
                   ? colors.primary.surface
                   : null,
@@ -355,7 +351,7 @@ class _HistoryRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: day.frozen
-                ? Icon(Icons.ac_unit_rounded, size: 14, color: colors.info.fill)
+                ? Icon(Icons.ac_unit_rounded, size: 14, color: colors.ice.fill)
                 : met
                 ? AppIconView(
                     AppIcon.check,

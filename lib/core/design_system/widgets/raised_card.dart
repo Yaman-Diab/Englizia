@@ -49,11 +49,15 @@ class RaisedCard extends StatelessWidget {
               ? null
               : Border.all(color: outline, width: AppSizes.outline),
         ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: corners,
-          child: Padding(padding: padding, child: child),
-        ),
+        // Without a press it is only a ground: a screen reader goes through
+        // what is on it.
+        child: onTap == null
+            ? Padding(padding: padding, child: child)
+            : InkWell(
+                onTap: onTap,
+                borderRadius: corners,
+                child: Padding(padding: padding, child: child),
+              ),
       ),
     );
     if (!(raised ?? onTap != null)) return card;

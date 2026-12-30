@@ -1,25 +1,32 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/core/design_system/sea_palette.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
+import 'package:englizia/core/design_system/widgets/icon_square.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/me/domain/entities/profile.dart';
 import 'package:englizia/features/me/presentation/child/widgets/child_sheet.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
+import 'package:englizia/features/me/presentation/me/widgets/me_achievements.dart';
+import 'package:englizia/features/me/presentation/me/widgets/me_header.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_medals.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sections.dart';
 import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
+import 'package:englizia/features/me/presentation/me/widgets/me_week.dart';
 import 'package:englizia/features/me/presentation/me/widgets/sea_art.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
@@ -232,47 +239,25 @@ class _Me extends StatelessWidget {
                       draw: state.firstView,
                       onRetest: actions.onRetest,
                     ),
-                  DecoratedBox(
-                    decoration: meCard(context),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(meCardRadius),
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (questions case final questions?) ...[
-                              questions,
-                              Divider(
-                                height: 1,
-                                color: context.scheme.outlineVariant,
-                              ),
-                            ],
-                            MeMenuRow(
-                              icon: Icons.settings_outlined,
-                              label: 'me_settings'.tr(),
-                              tone: null,
-                              onPressed: actions.onSettings,
-                            ),
-                            if (whatsapp != null) ...[
-                              Divider(
-                                height: 1,
-                                color: context.scheme.outlineVariant,
-                              ),
-                              MeMenuRow(
-                                icon: Icons.chat_bubble_outline_rounded,
-                                label: 'me_whatsapp'.tr(),
-                                tone: colors.info,
-                                onPressed: () => actions.onWhatsApp(whatsapp),
-                                below: account == null
-                                    ? null
-                                    : AccountNumberLine(number: account),
-                              ),
-                            ],
-                          ],
-                        ),
+                  RowsCard(
+                    rows: [
+                      ?questions,
+                      MeMenuRow(
+                        icon: Icons.settings_outlined,
+                        label: 'me_settings'.tr(),
+                        onPressed: actions.onSettings,
                       ),
-                    ),
+                      if (whatsapp != null)
+                        MeMenuRow(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          label: 'me_whatsapp'.tr(),
+                          tile: context.colors.tiles.green,
+                          onPressed: () => actions.onWhatsApp(whatsapp),
+                          below: account == null
+                              ? null
+                              : AccountNumberLine(number: account),
+                        ),
+                    ],
                   ),
                   Center(
                     child: TextButton(
@@ -309,8 +294,8 @@ class _KidMe extends StatefulWidget {
 class _KidMeState extends State<_KidMe> {
   var _asking = false;
 
-  static const _band = 184.0;
-  static const _guide = 120.0;
+  static const _band = 216.0;
+  static const _guide = 132.0;
   static const _card = 200.0;
 
   Future<void> _gate() async {
@@ -342,37 +327,38 @@ class _KidMeState extends State<_KidMe> {
     final whatsapp = profile.whatsapp;
     final stars = profile.stars;
     final words = profile.wordBank?.kidsWords ?? profile.wordsSaved ?? 0;
-    Widget tally(Widget mark, String text, String semantics, Color color) =>
-        Expanded(
-          child: Semantics(
-            label: semantics,
-            excludeSemantics: true,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: _card),
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: AppSpacing.lg,
-              ),
-              decoration: meCard(context),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  mark,
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    text,
-                    textAlign: TextAlign.center,
-                    style: texts.title.copyWith(
-                      color: color,
-                      fontSize: 26,
-                      height: 36 / 26,
-                    ),
+    Widget tally(Widget mark, String text, ToneColors tone) => Expanded(
+      child: Semantics(
+        label: text,
+        excludeSemantics: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _card),
+          child: RaisedCard(
+            color: tone.surface,
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                mark,
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: texts.title.copyWith(
+                    color: tone.text,
+                    fontSize: 26,
+                    height: 36 / 26,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        );
+        ),
+      ),
+    );
     return CustomScrollView(
       slivers: [
         SliverFillRemaining(
@@ -380,34 +366,23 @@ class _KidMeState extends State<_KidMe> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 236,
-                child: Stack(
-                  children: [
-                    SeaBand(
-                      tone: SeaTone.kids,
-                      height: _band,
-                      coverUrl: profile.active?.unitCoverUrl,
-                      drift: state.firstView,
+              StatusBarInk(
+                onDark: true,
+                child: SheetShoulders(
+                  head: SeaBand(
+                    height: MediaQuery.paddingOf(context).top + _band,
+                    islandEnd: MediaQuery.sizeOf(context).width / 2,
+                    drift: state.firstView,
+                    guideSize: _guide,
+                    guide: Mascot(
+                      expression: _asking
+                          ? MascotExpression.cover
+                          : MascotExpression.welcome,
+                      waving: !_asking,
+                      size: _guide,
+                      sparkles: false,
                     ),
-                    PositionedDirectional(
-                      top: 112,
-                      start: 0,
-                      end: 0,
-                      child: Center(
-                        child: ExcludeSemantics(
-                          child: Mascot(
-                            expression: _asking
-                                ? MascotExpression.cover
-                                : MascotExpression.welcome,
-                            waving: !_asking,
-                            size: _guide,
-                            sparkles: false,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               Semantics(
@@ -433,19 +408,17 @@ class _KidMeState extends State<_KidMe> {
                     tally(
                       const KidStar(size: 64),
                       'me_kid_stars'.plural(stars),
-                      'me_kid_stars'.plural(stars),
-                      colors.reward.text,
+                      colors.reward,
                     ),
                     const SizedBox(width: 14),
                     tally(
                       Icon(
                         Icons.style_outlined,
                         size: 64,
-                        color: colors.primary.fill,
+                        color: colors.primary.text,
                       ),
                       'kid_words_count'.plural(words),
-                      'kid_words_count'.plural(words),
-                      colors.textPrimary,
+                      colors.primary,
                     ),
                   ],
                 ),
@@ -488,17 +461,13 @@ class _KidMeState extends State<_KidMe> {
                         onLock: context.read<MeCubit>().lockParent,
                       )
                     : Center(
-                        child: OutlinedButton.icon(
+                        child: AppButton(
+                          label: 'me_parent'.tr(),
                           onPressed: _gate,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(
-                              0,
-                              AppSizes.kidsMinTapTarget,
-                            ),
-                            foregroundColor: colors.textSecondary,
-                          ),
-                          icon: const Icon(Icons.lock_outline_rounded),
-                          label: Text('me_parent'.tr()),
+                          icon: Icons.lock_outline_rounded,
+                          variant: AppButtonVariant.secondary,
+                          size: AppButtonSize.large,
+                          expand: false,
                         ),
                       ),
               ),
@@ -527,85 +496,63 @@ class _ParentPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final whatsapp = this.whatsapp;
-    final divider = Divider(height: 1, color: context.scheme.outlineVariant);
-    return DecoratedBox(
-      decoration: meCard(context),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(meCardRadius),
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return RowsCard(
+      rows: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.lg,
+            AppSpacing.xs,
+            AppSpacing.sm,
+            AppSpacing.xs,
+          ),
+          child: Row(
             children: [
-              SizedBox(
-                height: 56,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.xs + 2,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.lock_open_rounded,
-                        size: 20,
-                        color: colors.textSecondary,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'me_parent'.tr(),
-                          style: context.texts.captionStrong.copyWith(
-                            color: colors.textSecondary,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: onLock,
-                        icon: const Icon(Icons.lock_outline_rounded, size: 18),
-                        label: Text('me_lock'.tr()),
-                      ),
-                    ],
+              Icon(
+                Icons.lock_open_rounded,
+                size: AppSizes.iconMd - AppSpacing.xs,
+                color: colors.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'me_parent'.tr(),
+                  style: context.texts.captionStrong.copyWith(
+                    color: colors.textSecondary,
                   ),
                 ),
               ),
-              divider,
-              MeMenuRow(
-                icon: Icons.face_outlined,
-                label: 'me_child_title'.tr(),
-                tone: null,
-                onPressed: () => unawaited(showChildSheet(context)),
-              ),
-              divider,
-              MeMenuRow(
-                icon: Icons.settings_outlined,
-                label: 'me_settings'.tr(),
-                tone: null,
-                onPressed: actions.onSettings,
-              ),
-              if (whatsapp != null) ...[
-                divider,
-                MeMenuRow(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  label: 'me_whatsapp'.tr(),
-                  tone: colors.info,
-                  onPressed: () => actions.onWhatsApp(whatsapp),
-                ),
-              ],
-              divider,
-              MeMenuRow(
-                icon: Icons.logout_rounded,
-                label: 'me_sign_out'.tr(),
-                tone: null,
-                onPressed: onSignOut,
+              TextButton.icon(
+                onPressed: onLock,
+                icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                label: Text('me_lock'.tr()),
               ),
             ],
           ),
         ),
-      ),
+        MeMenuRow(
+          icon: Icons.face_outlined,
+          label: 'me_child_title'.tr(),
+          tile: colors.tiles.blue,
+          onPressed: () => unawaited(showChildSheet(context)),
+        ),
+        MeMenuRow(
+          icon: Icons.settings_outlined,
+          label: 'me_settings'.tr(),
+          onPressed: actions.onSettings,
+        ),
+        if (whatsapp != null)
+          MeMenuRow(
+            icon: Icons.chat_bubble_outline_rounded,
+            label: 'me_whatsapp'.tr(),
+            tile: colors.tiles.green,
+            onPressed: () => actions.onWhatsApp(whatsapp),
+          ),
+        MeMenuRow(
+          icon: Icons.logout_rounded,
+          label: 'me_sign_out'.tr(),
+          onPressed: onSignOut,
+        ),
+      ],
     );
   }
 }

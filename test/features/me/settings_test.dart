@@ -275,15 +275,12 @@ void main() {
     testWidgets('one switch for notifications, no reading size', (
       tester,
     ) async {
-      await pump(tester);
+      // Tall enough for every row.
+      await pump(tester, size: const Size(375, 2200));
 
       expect(find.text('settings_notifications_allow'.tr()), findsOneWidget);
       expect(find.byType(Switch), findsNWidgets(3));
-      expect(find.text('settings_version'.tr(args: ['1.0.0'])), findsNothing);
-      await tester.scrollUntilVisible(
-        find.text('settings_version'.tr(args: ['1.0.0'])),
-        300,
-      );
+      expect(find.text('settings_version'.tr(args: ['1.0.0'])), findsOneWidget);
       expect(find.text('settings_terms'.tr()), findsOneWidget);
     });
 

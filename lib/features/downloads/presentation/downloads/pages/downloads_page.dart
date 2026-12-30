@@ -53,7 +53,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.soft,
       appBar: ContentAppBar(
         title: 'downloads_title'.tr(),
         onBack: widget.onBack,
@@ -82,6 +82,8 @@ class _DownloadsPageState extends State<DownloadsPage> {
                 rows: [
                   SettingsSwitchRow(
                     label: 'downloads_wifi_only'.tr(),
+                    icon: Icons.wifi_rounded,
+                    tile: colors.tiles.blue,
                     subtitle: 'downloads_wifi_only_hint'.tr(),
                     on: state.wifiOnly,
                     onChanged: (on) => _cubit.setWifiOnly(on: on),
@@ -97,6 +99,8 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     for (final lesson in lessons)
                       SettingsRow(
                         label: contentText(lesson.title),
+                        icon: Icons.play_lesson_outlined,
+                        tile: colors.tiles.green,
                         subtitle: [
                           if (lesson.unitTitle.isNotEmpty)
                             contentText(lesson.unitTitle),
@@ -108,6 +112,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                       ),
                     SettingsRow(
                       label: 'downloads_remove_all'.tr(),
+                      icon: Icons.delete_outline_rounded,
                       chevron: false,
                       danger: true,
                       onPressed: _removeAll,

@@ -58,7 +58,7 @@ class CelebrationWeek extends StatelessWidget {
               (week.days.length + 1)
         : -1.0;
     ToneColors toneOf(int index) =>
-        week.days[index].frozen ? colors.info : colors.streak;
+        week.days[index].frozen ? colors.ice : colors.streak;
     return Row(
       children: [
         for (final (i, day) in week.days.indexed)

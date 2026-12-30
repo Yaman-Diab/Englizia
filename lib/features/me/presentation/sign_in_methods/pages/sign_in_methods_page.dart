@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/widgets/app_text_field.dart';
 import 'package:englizia/core/design_system/widgets/content_app_bar.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
+import 'package:englizia/core/design_system/widgets/icon_square.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -150,7 +151,7 @@ class _SignInMethodsPageState extends State<SignInMethodsPage> {
     final state = context.watch<SignInMethodsCubit>().state;
     final ways = state.ways;
     return Scaffold(
-      backgroundColor: context.colors.background,
+      backgroundColor: context.colors.soft,
       appBar: ContentAppBar(
         title: 'settings_sign_in'.tr(),
         onBack: widget.onBack,
@@ -351,18 +352,21 @@ class _WayRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox.square(
-              dimension: 24,
-              child: switch (mark) {
-                _Mark(:final brand?) => BrandMarkView(brand),
-                _Mark(:final icon?) => AppIconView(
-                  icon,
-                  size: 22,
-                  color: colors.textSecondary,
+            switch (mark) {
+              _Mark(:final icon?) => IconSquare.app(
+                icon,
+                tile: colors.tiles.navy,
+              ),
+              _Mark(:final brand) => SizedBox.square(
+                dimension: IconSquare.side,
+                child: Center(
+                  child: SizedBox.square(
+                    dimension: AppSizes.iconMd,
+                    child: brand == null ? null : BrandMarkView(brand),
+                  ),
                 ),
-                _ => null,
-              },
-            ),
+              ),
+            },
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -371,7 +375,7 @@ class _WayRow extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: texts.body.copyWith(
+                    style: texts.bodyStrong.copyWith(
                       fontSize: 15,
                       height: 24 / 15,
                       color: colors.textPrimary,

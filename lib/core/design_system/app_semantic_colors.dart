@@ -276,6 +276,13 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   /// Saying a sentence out loud, to practise it.
   final ToneColors speech;
 
+  /// A frozen day and the freezes kept: the teal of [speech], always with the
+  /// snowflake.
+  ToneColors get ice => speech;
+
+  /// What is written on the streak's solid orange, where white is too faint.
+  Color get onStreakStrong => AppPalette.orangeInk;
+
   final Color textPrimary;
   final Color textSecondary;
   final Color background;

@@ -34,11 +34,14 @@ class CelebrationSubject extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final celebration = this.celebration;
-    final ink = SubjectInk.of(context, switch (celebration) {
-      StreakGrew() => colors.streak,
-      StreakFrozen() => colors.info,
-      MedalWon(:final line) => medalTone(context, line.kind),
-    });
+    final ink = switch (celebration) {
+      StreakGrew() => SubjectInk.flame(context),
+      StreakFrozen() => SubjectInk.of(context, colors.ice),
+      MedalWon(:final line) => SubjectInk.of(
+        context,
+        medalTone(context, line.kind),
+      ),
+    };
     final effects = EffectsPainter(
       ms: ms,
       ink: ink,
@@ -68,7 +71,7 @@ class CelebrationSubject extends StatelessWidget {
             leaving: leaving,
             ink: ink,
             frozen: celebration is StreakFrozen,
-            flame: SubjectInk.of(context, colors.streak),
+            flame: SubjectInk.flame(context),
           ),
         ),
       },
@@ -98,7 +101,7 @@ class CelebrationSubject extends StatelessWidget {
           (_medalUp - _discUp) * pose.ribbons.clamp(0, 1) -
           pose.lift * SubjectBox.unit,
     );
-    final rim = Color.lerp(ink.off, tone.fill, pose.color)!;
+    final rim = Color.lerp(ink.off, tone.edge, pose.color)!;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -125,9 +128,10 @@ class CelebrationSubject extends StatelessWidget {
               alignment: Alignment.bottomCenter,
               transform: Matrix4.diagonal3Values(pose.width, pose.height, 1),
               child: CustomPaint(
-                painter: RosettePainter(
+                painter: MedalPainter(
                   rim: rim,
-                  face: Color.lerp(ink.offHeart, tone.surface, pose.color)!,
+                  face: Color.lerp(ink.offHeart, tone.fill, pose.color)!,
+                  light: context.colors.onPrimaryStrong,
                   rimGrown: pose.rim,
                   ribbonsGrown: pose.ribbons,
                 ),
@@ -135,11 +139,15 @@ class CelebrationSubject extends StatelessWidget {
                   at: pose.shine,
                   color: ink.heart.withValues(alpha: .6),
                 ),
-                child: Center(
-                  child: medalIcon(
+                child: MedalPainter.onFace(
+                  medalIcon(
                     won.line.kind,
-                    size: _medalSize * .42,
-                    color: Color.lerp(ink.off, tone.text, pose.color)!,
+                    size: _medalSize * .4,
+                    color: Color.lerp(
+                      ink.off,
+                      medalInk(context, won.line.kind),
+                      pose.color,
+                    )!,
                   ),
                 ),
               ),

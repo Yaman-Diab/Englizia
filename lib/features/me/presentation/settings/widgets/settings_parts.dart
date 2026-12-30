@@ -1,16 +1,22 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/hero_block.dart';
+import 'package:englizia/core/design_system/widgets/icon_square.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/core/design_system/widgets/theme_preview.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/onboarding/presentation/goal/widgets/goal_preview.dart';
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
 import 'package:flutter/material.dart';
 
-/// A group of settings under its caption: one surface with fine dividers.
+/// A group of settings under its caption, in one card.
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({
     required this.title,
@@ -54,28 +60,7 @@ class SettingsGroup extends StatelessWidget {
             above,
             const SizedBox(height: AppSpacing.sm + 2),
           ],
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              border: Border.all(color: colors.border, width: AppSizes.outline),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.lg - 1),
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (index, row) in rows.indexed) ...[
-                      if (index > 0) Divider(height: 1, color: colors.border),
-                      row,
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
+          RowsCard(rows: rows),
         ],
       ),
     );
@@ -87,6 +72,8 @@ class SettingsGroup extends StatelessWidget {
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     required this.label,
+    this.icon,
+    this.tile,
     this.value,
     this.valueDirection,
     this.subtitle,
@@ -99,6 +86,10 @@ class SettingsRow extends StatelessWidget {
   });
 
   final String label;
+
+  /// In a square at the row's start, in [tile]'s colour; grey when null.
+  final IconData? icon;
+  final TileColors? tile;
   final String? value;
   final TextDirection? valueDirection;
   final String? subtitle;
@@ -114,6 +105,8 @@ class SettingsRow extends StatelessWidget {
   /// An action that loses something, in the error color.
   final bool danger;
 
+  static const _minHeight = 60.0;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -123,7 +116,7 @@ class SettingsRow extends StatelessWidget {
     return InkWell(
       onTap: onPressed,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: const BoxConstraints(minHeight: _minHeight),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
             AppSpacing.lg,
@@ -133,56 +126,63 @@ class SettingsRow extends StatelessWidget {
           ),
           child: Row(
             children: [
+              if (icon case final icon?) ...[
+                IconSquare(icon, tile: tile),
+                const SizedBox(width: AppSpacing.md),
+              ],
+              // What it is set to moves under the label where both don't fit.
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
                   children: [
-                    Text(
-                      label,
-                      style: texts.body.copyWith(
-                        fontSize: 15,
-                        height: 24 / 15,
-                        color: danger ? colors.error.text : colors.textPrimary,
-                      ),
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle,
-                        style: texts.caption.copyWith(
-                          color: colors.textSecondary,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style: texts.bodyStrong.copyWith(
+                            fontSize: 15,
+                            height: 24 / 15,
+                            color: danger
+                                ? colors.error.text
+                                : colors.textPrimary,
+                          ),
                         ),
-                      ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle,
+                            style: texts.caption.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.xs + 2,
+                      children: [
+                        ?leading,
+                        if (value != null && value.isNotEmpty)
+                          Text(
+                            value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: valueDirection,
+                            style: texts.body.copyWith(
+                              fontSize: 14,
+                              height: 22 / 14,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ?badge,
+                      ],
+                    ),
                   ],
                 ),
               ),
-              if (leading case final leading?) ...[
-                const SizedBox(width: AppSpacing.sm),
-                leading,
-              ],
-              if (value != null && value.isNotEmpty) ...[
-                const SizedBox(width: AppSpacing.sm),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * .45,
-                  ),
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textDirection: valueDirection,
-                    style: texts.body.copyWith(
-                      fontSize: 14,
-                      height: 22 / 14,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-              if (badge case final badge?) ...[
-                const SizedBox(width: AppSpacing.xs + 2),
-                badge,
-              ],
               if (chevron) ...[
                 const SizedBox(width: AppSpacing.xs),
                 Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
@@ -199,6 +199,8 @@ class SettingsRow extends StatelessWidget {
 class SettingsSwitchRow extends StatelessWidget {
   const SettingsSwitchRow({
     required this.label,
+    this.icon,
+    this.tile,
     required this.on,
     required this.onChanged,
     this.subtitle,
@@ -207,6 +209,8 @@ class SettingsSwitchRow extends StatelessWidget {
   });
 
   final String label;
+  final IconData? icon;
+  final TileColors? tile;
   final String? subtitle;
   final bool on;
   final ValueChanged<bool> onChanged;
@@ -225,7 +229,9 @@ class SettingsSwitchRow extends StatelessWidget {
         child: InkWell(
           onTap: enabled ? () => onChanged(!on) : null,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
+            constraints: const BoxConstraints(
+              minHeight: SettingsRow._minHeight,
+            ),
             child: Padding(
               padding: const EdgeInsetsDirectional.symmetric(
                 horizontal: AppSpacing.lg,
@@ -233,6 +239,10 @@ class SettingsSwitchRow extends StatelessWidget {
               ),
               child: Row(
                 children: [
+                  if (icon case final icon?) ...[
+                    IconSquare(icon, tile: tile),
+                    const SizedBox(width: AppSpacing.md),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,7 +250,7 @@ class SettingsSwitchRow extends StatelessWidget {
                       children: [
                         Text(
                           label,
-                          style: texts.body.copyWith(
+                          style: texts.bodyStrong.copyWith(
                             fontSize: 15,
                             height: 24 / 15,
                           ),
@@ -311,12 +321,14 @@ class VerifiedBadge extends StatelessWidget {
 }
 
 /// The phone has notifications off: the app can't turn them on by itself.
-/// «أنا» shows the same band for reminders put off ([text], [action]).
+/// «أنا» shows a quiet band for reminders put off ([text], [action]); the
+/// settings show it [prominent], in blue with the guide.
 class NotificationsBlocked extends StatelessWidget {
   const NotificationsBlocked({
     required this.onOpen,
     this.text,
     this.action,
+    this.prominent = false,
     super.key,
   });
 
@@ -325,40 +337,86 @@ class NotificationsBlocked extends StatelessWidget {
   /// The settings' words when null.
   final String? text;
   final String? action;
+  final bool prominent;
+
+  static const _guide = 84.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final texts = context.texts;
+    final words = text ?? 'settings_notifications_off'.tr();
+    final open = action ?? 'settings_open_phone'.tr();
     return Semantics(
       liveRegion: true,
-      child: Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
-        decoration: BoxDecoration(
-          color: colors.info.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Row(
-          children: [
-            AppIconView(AppIcon.bellOff, size: 20, color: colors.info.fill),
-            const SizedBox(width: AppSpacing.sm + 2),
-            Expanded(
-              child: Text(
-                text ?? 'settings_notifications_off'.tr(),
-                style: context.texts.caption.copyWith(color: colors.info.text),
+      container: true,
+      child: prominent
+          ? RaisedCard(
+              gradient: heroGradient(colors.primary),
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          words,
+                          style: texts.bodyStrong.copyWith(
+                            color: colors.onPrimaryStrong,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        AppButton(
+                          label: open,
+                          onPressed: onOpen,
+                          tone: AppButtonTone.light,
+                          expand: false,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  const ExcludeSemantics(
+                    child: Mascot(size: _guide, sparkles: false),
+                  ),
+                ],
+              ),
+            )
+          : RaisedCard(
+              color: colors.soft,
+              padding: const EdgeInsetsDirectional.all(
+                AppSpacing.sm + AppSpacing.xxs,
+              ),
+              child: Row(
+                children: [
+                  const IconSquare.app(AppIcon.bellOff),
+                  const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
+                  Expanded(
+                    child: Text(
+                      words,
+                      style: texts.caption.copyWith(color: colors.textPrimary),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * .4,
+                    ),
+                    child: AppButton(
+                      label: open,
+                      onPressed: onOpen,
+                      expand: false,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            FilledButton.tonal(
-              onPressed: onOpen,
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.surface,
-                foregroundColor: colors.primary.text,
-              ),
-              child: Text(action ?? 'settings_open_phone'.tr()),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -423,7 +481,7 @@ class _Choice extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.lg),
             side: BorderSide(
               color: selected ? colors.primaryStrong : colors.border,
-              width: selected ? 2 : 1,
+              width: AppSizes.outline,
             ),
           ),
           clipBehavior: Clip.antiAlias,
@@ -594,7 +652,7 @@ class _Appearance extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(
             color: selected ? colors.primaryStrong : colors.border,
-            width: selected ? 2 : 1,
+            width: AppSizes.outline,
           ),
         ),
         clipBehavior: Clip.antiAlias,

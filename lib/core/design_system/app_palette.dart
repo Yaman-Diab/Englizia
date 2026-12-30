@@ -44,6 +44,9 @@ abstract final class AppPalette {
   static const orange800 = Color(0xFFC9571F);
   static const orange900 = Color(0xFF4A3329);
 
+  /// Ink on orange500 and orange600, where white is too faint.
+  static const orangeInk = Color(0xFF3A1604);
+
   static const amber100 = Color(0xFFFFF2D2);
   static const amber300 = Color(0xFFF3CD7D);
   static const amber400 = Color(0xFFFFC95C);

@@ -25,7 +25,7 @@ class MyQuestionsRow extends StatelessWidget {
   Widget build(BuildContext context) => MeMenuRow(
     icon: Icons.question_answer_outlined,
     label: 'my_questions_title'.tr(),
-    tone: context.colors.primary,
+    tile: context.colors.tiles.blue,
     badge:
         context.select<MyQuestionsCubit, bool>(
           (cubit) => cubit.state.questions.unread > 0,

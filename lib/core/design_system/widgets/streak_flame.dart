@@ -14,6 +14,8 @@ class StreakFlame extends StatelessWidget {
     required this.size,
     this.celebrateAfter,
     this.inner = true,
+    this.color,
+    this.heart,
     super.key,
   });
 
@@ -22,6 +24,10 @@ class StreakFlame extends StatelessWidget {
 
   /// The amber heart of the flame, too fine to draw when it is small.
   final bool inner;
+
+  /// Other than the streak's own: on a ground of the streak's colour.
+  final Color? color;
+  final Color? heart;
 
   static const _sparksAfter = Duration(milliseconds: 120);
   static const _sparksApart = Duration(milliseconds: 90);
@@ -44,7 +50,7 @@ class StreakFlame extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final flame = SvgPicture.string(
-      _svg(colors.streak.fill, colors.reward.fill),
+      _svg(color ?? colors.streak.fill, heart ?? colors.reward.fill),
       width: size,
       height: size,
     );
