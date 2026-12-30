@@ -319,8 +319,11 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
                           required: content.video?.requiredPercent ?? 0,
                         ),
                   onWatchRest: _cubit.watchRest,
-                  guide: const Mascot(
-                    expression: MascotExpression.happy,
+                  // It cheers once enough was watched, not before.
+                  guide: Mascot(
+                    expression: end.unlocked
+                        ? MascotExpression.happy
+                        : MascotExpression.welcome,
                     size: _guide,
                     animate: false,
                   ),

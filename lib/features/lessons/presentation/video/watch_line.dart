@@ -32,7 +32,7 @@ class WatchLine extends StatelessWidget {
           child: SizedBox(
             height: _barHeight,
             child: ColoredBox(
-              color: context.scheme.outline,
+              color: colors.border,
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: AnimatedFractionallySizedBox(
