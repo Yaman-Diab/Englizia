@@ -20,6 +20,7 @@ import 'package:englizia/features/me/presentation/sign_in_methods/cubit/sign_in_
 import 'package:englizia/features/settings/domain/entities/support_links.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -374,6 +375,30 @@ void main() {
       await settle(tester);
       await tester.tap(email);
       expect(did, ['email support@example.com']);
+    });
+
+    testWidgets('the account’s number is there to give support, copied by a '
+        'press', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      await pump(tester);
+      final row = find.text('settings_account_number'.tr());
+      await tester.scrollUntilVisible(row, 300);
+      await tester.ensureVisible(row);
+      await settle(tester);
+      await tester.tap(row);
+      await tester.pump();
+
+      expect(copied, mockProfile().accountNumber);
+      expect(copied, isNotNull);
     });
 
     testWidgets('no address in the panel, no row', (tester) async {

@@ -278,6 +278,7 @@ void main() {
     Future<NotificationPromptCubit> pumpPrompt(
       WidgetTester tester, {
       bool kids = false,
+      Future<bool> Function()? askParent,
       LayoutCase? layout,
     }) async {
       profiles = FakeProfileRepository(mockProfile());
@@ -302,7 +303,11 @@ void main() {
       await tester.pumpLocalized(
         BlocProvider.value(
           value: cubit,
-          child: NotificationPromptPage(kids: kids, onDone: () => done++),
+          child: NotificationPromptPage(
+            kids: kids,
+            askParent: askParent,
+            onDone: () => done++,
+          ),
         ),
         locale: layout?.locale ?? const Locale('ar'),
         size: layout?.size ?? defaultViewport,
@@ -311,6 +316,26 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       return cubit;
     }
+
+    testWidgets('a child’s reminders turn on only past the parent’s gate', (
+      tester,
+    ) async {
+      var parent = false;
+      await pumpPrompt(tester, kids: true, askParent: () async => parent);
+      final enable = find.text('notification_prompt_enable_kids'.tr());
+
+      await tester.ensureVisible(enable);
+      await tester.tap(enable);
+      await tester.pump(const Duration(seconds: 1));
+      expect(permission.prompts, 0);
+      expect(done, 0);
+
+      parent = true;
+      await tester.tap(enable);
+      await tester.pump(const Duration(seconds: 1));
+      expect(permission.prompts, 1);
+      expect(done, 1);
+    });
 
     testLayouts('fits, and a child\'s too', (tester, layout) async {
       await pumpPrompt(tester, layout: layout);

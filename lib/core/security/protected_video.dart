@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
-import 'package:englizia/core/di/service_locator.dart';
+import 'package:englizia/core/security/protected_screen.dart';
 import 'package:englizia/core/security/screen_protection.dart';
 import 'package:flutter/material.dart';
 
@@ -33,10 +33,7 @@ class ProtectedVideo extends StatefulWidget {
 
 class _ProtectedVideoState extends State<ProtectedVideo> {
   late final ScreenProtection _protection =
-      widget.protection ??
-      (sl.isRegistered<ScreenProtection>()
-          ? sl<ScreenProtection>()
-          : const NoScreenProtection());
+      widget.protection ?? appScreenProtection();
   VoidCallback? _release;
   var _captured = false;
   StreamSubscription<bool>? _changes;

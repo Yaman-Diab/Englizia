@@ -1,4 +1,6 @@
+import 'package:englizia/app/shell/practice_due.dart';
 import 'package:englizia/core/di/service_locator.dart';
+import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/features/account/account_injection.dart';
 import 'package:englizia/features/celebrations/celebrations_injection.dart';
 import 'package:englizia/features/downloads/downloads_injection.dart';
@@ -33,4 +35,8 @@ Future<void> configureDependencies() async {
   registerLaunchDependencies(sl);
   registerNotificationsDependencies(sl);
   registerDownloadsDependencies(sl);
+  final due = PracticeDue();
+  sl.registerSingleton(due);
+  // One account's count.
+  sl<AppSessionController>().onClearing(() async => due.value = 0);
 }

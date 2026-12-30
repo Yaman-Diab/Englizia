@@ -85,7 +85,7 @@ void main() {
             create: (_) => sl<InAppNotificationsCubit>(),
             child: TabShell(
               current: AppTab.learn,
-              badges: {AppTab.practice: badge},
+              due: ValueNotifier(badge),
               onSelect: selected.add,
               child: const SizedBox.expand(),
             ),

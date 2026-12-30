@@ -22,6 +22,7 @@ import 'package:englizia/features/onboarding/presentation/reminder/widgets/remin
 import 'package:englizia/features/settings/domain/entities/effective_settings.dart';
 import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// What the settings lead to outside themselves.
@@ -493,10 +494,22 @@ class _SettingsPageState extends State<SettingsPage> {
     ];
   }
 
+  Future<void> _copyAccount(String number) async {
+    await Clipboard.setData(ClipboardData(text: number));
+    if (!mounted) return;
+    showNoticeSnackBar(
+      context,
+      icon: AppIcon.checkCircle,
+      text: 'me_copied_semantics'.tr(),
+      tone: context.colors.success,
+    );
+  }
+
   Widget _support(MeState me, PreferencesState state) {
     final shareLink = state.shareLink;
     final whatsapp = me.profile?.whatsapp;
     final email = state.supportEmail;
+    final account = me.profile?.accountNumber;
     return SettingsGroup(
       title: 'settings_support'.tr(),
       rows: [
@@ -524,6 +537,17 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: Icons.mail_outline_rounded,
             tile: tiles.sky,
             onPressed: () => _actions.onEmail(email),
+          ),
+        // What support asks for (FR-A21-04).
+        if (account != null)
+          SettingsRow(
+            label: 'settings_account_number'.tr(),
+            icon: Icons.tag_rounded,
+            tile: tiles.navy,
+            value: account,
+            valueDirection: TextDirection.ltr,
+            chevron: false,
+            onPressed: () => _copyAccount(account),
           ),
         SettingsRow(
           label: 'settings_privacy'.tr(),

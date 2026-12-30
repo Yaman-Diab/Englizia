@@ -10,6 +10,7 @@ import 'package:englizia/app/shell/foundation_page.dart';
 import 'package:englizia/app/shell/kid_tab_shell.dart';
 import 'package:englizia/app/shell/learning_timed.dart';
 import 'package:englizia/app/shell/pending_page.dart';
+import 'package:englizia/app/shell/practice_due.dart';
 import 'package:englizia/app/shell/tab_shell.dart';
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
@@ -27,6 +28,7 @@ import 'package:englizia/core/links/share_sheet.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/router/app_redirect.dart';
 import 'package:englizia/core/router/stream_refresh.dart';
+import 'package:englizia/core/security/protected_screen.dart';
 import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/auth_tokens.dart';
@@ -122,6 +124,7 @@ import 'package:englizia/features/lessons/presentation/vocabulary/pages/vocab_le
 import 'package:englizia/features/me/presentation/legal/pages/legal_page.dart';
 import 'package:englizia/features/me/presentation/me/cubit/me_cubit.dart';
 import 'package:englizia/features/me/presentation/me/pages/me_page.dart';
+import 'package:englizia/features/me/presentation/me/widgets/me_sheets.dart';
 import 'package:englizia/features/me/presentation/owner_proof/cubit/owner_proof_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/delete_account_cubit.dart';
 import 'package:englizia/features/me/presentation/settings/cubit/preferences_cubit.dart';
@@ -250,7 +253,11 @@ GoRouter createAppRouter(
         onSpent: (time) =>
             unawaited(sl<LearningTimeRepository>().add(kind, time)),
         // The page's own context is under the count, to end it itself.
-        child: Builder(builder: (context) => page(context, state)),
+        child: Builder(
+          builder: (context) => _protects(kind)
+              ? ProtectedScreen(child: page(context, state))
+              : page(context, state),
+        ),
       );
 
   // The dev page's last restart of home: a later way there without one
@@ -1095,12 +1102,17 @@ GoRouter createAppRouter(
       GoRoute(
         path: AppRoutes.practice,
         builder: (context, _) => BlocProvider(
-          create: (_) => sl<PracticeCubit>()..start(),
-          child: BlocSelector<PracticeCubit, PracticeState, int>(
-            selector: (state) => state.badge,
-            builder: (context, badge) => TabShell(
+          create: (_) {
+            final practice = sl<PracticeCubit>();
+            sl<PracticeDue>().follow(
+              practice.stream.map((s) => s.bank == null ? null : s.badge),
+            );
+            return practice..start();
+          },
+          child: Builder(
+            builder: (context) => TabShell(
               current: AppTab.practice,
-              badges: {AppTab.practice: badge},
+              due: sl<PracticeDue>(),
               onSelect: (tab) => _openTab(context, tab),
               child: PracticePage(
                 onReview: () => context.push<void>(AppRoutes.practiceReview),
@@ -1191,6 +1203,7 @@ GoRouter createAppRouter(
           create: (_) => sl<TalkCubit>()..start(),
           child: TabShell(
             current: AppTab.talk,
+            due: sl<PracticeDue>(),
             onSelect: (tab) => _openTab(context, tab),
             child: TalkPage(
               onOpen: (scenario) =>
@@ -1322,6 +1335,7 @@ GoRouter createAppRouter(
                       )
                     : TabShell(
                         current: AppTab.me,
+                        due: sl<PracticeDue>(),
                         onSelect: (tab) => _openTab(context, tab),
                         child: page,
                       ),
@@ -1494,6 +1508,8 @@ GoRouter createAppRouter(
           create: (_) => sl<NotificationPromptCubit>()..start(),
           child: NotificationPromptPage(
             kids: state.extra == true,
+            // A child's reminders are the parent's to turn on (FR-A15-05).
+            askParent: state.extra == true ? () => askParent(context) : null,
             onDone: () => _back(context),
           ),
         ),
@@ -1630,6 +1646,17 @@ GoRouter createAppRouter(
     ],
   );
 }
+
+/// A lesson's screens and a unit's test can't be captured (NFR-14); in a build
+/// for trying the app they can, so a tester can send what they see.
+bool _protects(LearningKind kind) =>
+    AppConfig.isProd &&
+    switch (kind) {
+      LearningKind.lesson ||
+      LearningKind.shadowing ||
+      LearningKind.unitTest => true,
+      _ => false,
+    };
 
 /// The last sign-in method kept for an email sign-in, which no badge marks.
 const _byEmail = 'email';
@@ -1972,7 +1999,15 @@ Widget _homeTab(
   key: ObjectKey(restart),
   child: MultiBlocProvider(
     providers: [
-      BlocProvider(create: (_) => sl<HomeCubit>()..start()),
+      BlocProvider(
+        create: (_) {
+          final home = sl<HomeCubit>();
+          sl<PracticeDue>().follow(
+            home.stream.map((s) => s.home == null ? null : s.badge),
+          );
+          return home..start();
+        },
+      ),
       BlocProvider(create: (_) => sl<VerifyEmailCubit>()..load()),
       BlocProvider(create: (_) => sl<MeCubit>()),
     ],
@@ -2024,27 +2059,25 @@ Widget _homeTab(
                   : null,
             ),
           );
-          final shell =
-              BlocSelector<HomeCubit, HomeState, ({bool kids, int badge})>(
-                selector: (state) =>
-                    (kids: HomePage.isKids(state), badge: state.badge),
-                builder: (context, tab) => tab.kids
-                    ? KidTabShell(
-                        current: KidTab.learn,
-                        onSelect: (tab) => switch (tab) {
-                          KidTab.learn => null,
-                          KidTab.words => context.go(AppRoutes.kidsWords),
-                          KidTab.me => context.go(AppRoutes.me),
-                        },
-                        child: page,
-                      )
-                    : TabShell(
-                        current: AppTab.learn,
-                        badges: {AppTab.practice: tab.badge},
-                        onSelect: (tab) => _openTab(context, tab),
-                        child: page,
-                      ),
-              );
+          final shell = BlocSelector<HomeCubit, HomeState, bool>(
+            selector: HomePage.isKids,
+            builder: (context, kids) => kids
+                ? KidTabShell(
+                    current: KidTab.learn,
+                    onSelect: (tab) => switch (tab) {
+                      KidTab.learn => null,
+                      KidTab.words => context.go(AppRoutes.kidsWords),
+                      KidTab.me => context.go(AppRoutes.me),
+                    },
+                    child: page,
+                  )
+                : TabShell(
+                    current: AppTab.learn,
+                    due: sl<PracticeDue>(),
+                    onSelect: (tab) => _openTab(context, tab),
+                    child: page,
+                  ),
+          );
           // A newer version is offered once home has settled, never to a
           // child (design App Update 03).
           return BlocListener<HomeCubit, HomeState>(

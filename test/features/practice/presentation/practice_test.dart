@@ -132,7 +132,7 @@ void main() {
             selector: (state) => state.badge,
             builder: (context, badge) => TabShell(
               current: AppTab.practice,
-              badges: {AppTab.practice: badge},
+              due: ValueNotifier(badge),
               onSelect: (_) {},
               child: PracticePage(
                 onReview: () async => onReview?.call(),

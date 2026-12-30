@@ -4,6 +4,7 @@ import 'package:englizia/app/shell/tab_tap.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/features/notifications/presentation/banner/cubit/in_app_notifications_cubit.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -19,7 +20,7 @@ class TabShell extends StatelessWidget {
     required this.current,
     required this.onSelect,
     required this.child,
-    this.badges = const {},
+    this.due,
     super.key,
   });
 
@@ -27,15 +28,15 @@ class TabShell extends StatelessWidget {
   final ValueChanged<AppTab> onSelect;
   final Widget child;
 
-  /// What waits on a tab, as «تدرّب»'s reviews due today.
-  final Map<AppTab, int> badges;
+  /// What is due for review today, on «تدرّب»'s badge.
+  final ValueListenable<int>? due;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: child,
     bottomNavigationBar: _TabBar(
       current: current,
-      badges: badges,
+      due: due,
       onSelect: onSelect,
     ),
   );
@@ -44,12 +45,12 @@ class TabShell extends StatelessWidget {
 class _TabBar extends StatelessWidget {
   const _TabBar({
     required this.current,
-    required this.badges,
+    required this.due,
     required this.onSelect,
   });
 
   final AppTab current;
-  final Map<AppTab, int> badges;
+  final ValueListenable<int>? due;
   final ValueChanged<AppTab> onSelect;
 
   static const _height = 74.0;
@@ -60,7 +61,8 @@ class _TabBar extends StatelessWidget {
     final meDot = context.select(
       (InAppNotificationsCubit notifications) => notifications.state.meDot,
     );
-    return TabsBar(
+    final due = this.due;
+    Widget bar(int waiting) => TabsBar(
       height: _height,
       items: [
         for (final tab in AppTab.values)
@@ -84,11 +86,17 @@ class _TabBar extends StatelessWidget {
               AppTab.talk => colors.ai,
             },
             current: tab == current,
-            badge: badges[tab] ?? 0,
+            badge: tab == AppTab.practice ? waiting : 0,
             dot: tab == AppTab.me && meDot,
             onTap: tabTap(tab, current: current, onSelect: onSelect),
           ),
       ],
     );
+    return due == null
+        ? bar(0)
+        : ValueListenableBuilder(
+            valueListenable: due,
+            builder: (_, waiting, _) => bar(waiting),
+          );
   }
 }

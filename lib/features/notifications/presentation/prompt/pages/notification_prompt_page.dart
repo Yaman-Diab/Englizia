@@ -25,10 +25,14 @@ class NotificationPromptPage extends StatefulWidget {
   const NotificationPromptPage({
     required this.kids,
     required this.onDone,
+    this.askParent,
     super.key,
   });
 
   final bool kids;
+
+  /// Asked before a child's reminders turn on; true lets them.
+  final Future<bool> Function()? askParent;
 
   /// Answered, or put off: the prompt closes.
   final VoidCallback onDone;
@@ -56,6 +60,12 @@ class _NotificationPromptPageState extends State<NotificationPromptPage> {
       initial: state.custom ?? state.evening ?? state.morning ?? _fallbackTime,
     );
     if (time != null) cubit.setCustom(time);
+  }
+
+  Future<void> _enable() async {
+    final cubit = context.read<NotificationPromptCubit>();
+    if (widget.askParent case final ask? when !await ask()) return;
+    await cubit.enable();
   }
 
   /// Where the wheel starts with no time to start from (design: 9:30 م).
@@ -242,7 +252,7 @@ class _NotificationPromptPageState extends State<NotificationPromptPage> {
               ? 'notification_prompt_enable_kids'.tr()
               : 'notification_prompt_enable'.tr(),
           size: kids ? AppButtonSize.kids : AppButtonSize.large,
-          onPressed: state.canEnable ? cubit.enable : null,
+          onPressed: state.canEnable ? _enable : null,
         ),
         SizedBox(height: kids ? 6 : AppSpacing.xs),
         TextButton(

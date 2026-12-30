@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- The page of the student's book on a question that has one.
+- Your account's number in Settings, under support, copied by a press.
 - «احفظ تقدّمك» opens the terms and the privacy policy themselves, in the app.
 - A guest signing in to an account that already exists is told first that the guest's progress stays behind, and can stay a guest.
 - When an audience has more than one track, onboarding asks which one.
@@ -24,6 +26,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.
 
 ### Changed
+- A child's reminders turn on only after the parent's number.
+- Shadowing starts together with the voice from A2, and by repeating before it; what you choose stays.
+- «تدرّب»'s badge shows on every tab.
+- On home, confirming the email comes before a level's suggestion.
+- A question's options keep the same order for you on any phone.
+- On Android a lesson's screens can't be captured, not its video alone.
 - The welcome, sign-in and every account screen, onboarding's questions and the placement test's intro and result have the new design: the guide on its island over the sea, the form as a sheet, answers as keys that go down under the finger, and a person drawn on each «من سيتعلّم معنا؟» card.
 - Shadowing, «مفاهيم للتقوية» and its session, a unit's test, «أسئلتي للمدرس» and «اشرح لي» have the new design: the lesson's sky behind them, each part on a white card, the buttons on one foot, and the ways to say a sentence and its speed as bigger keys.
 - A unit's screen has the new design: its cover up behind the status bar, the page as a sheet over it, and its lessons as stones on one thick line; a child's lesson cards go down under the finger.

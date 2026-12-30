@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
@@ -1004,6 +1006,13 @@ String numberInWords(int number) {
 /// «لوليّ الأمر فقط»: the number in words to type. What was typed, or null.
 Future<String?> showParentGate(BuildContext context, int number) =>
     showMeSheet<String>(context, (_) => _GateSheet(number: number));
+
+/// The gate over something outside «أنا»: whether the right number was given.
+Future<bool> askParent(BuildContext context, {Random? random}) async {
+  final number = MeCubit.gateNumber(random ?? Random());
+  final answer = await showParentGate(context, number);
+  return answer != null && MeCubit.isGate(answer, number);
+}
 
 class _GateSheet extends StatefulWidget {
   const _GateSheet({required this.number});

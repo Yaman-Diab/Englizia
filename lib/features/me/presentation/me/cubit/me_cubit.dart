@@ -312,18 +312,23 @@ class MeCubit extends Cubit<MeState> {
 
   /// Kids: the parent typed [answer]. Either way the next question differs.
   bool tryGate(String answer) {
-    final right = int.tryParse(normalDigits(answer)) == state.gate;
+    final right = isGate(answer, state.gate);
     emit(state.copyWith(parentOpen: right, gate: _nextGate()));
     return right;
   }
 
+  static bool isGate(String answer, int number) =>
+      int.tryParse(normalDigits(answer)) == number;
+
   void lockParent() => emit(state.copyWith(parentOpen: false));
 
-  /// A two-digit number with both its digits, so it reads as two words.
-  int _nextGate() {
+  int _nextGate() => gateNumber(_random, not: state.gate);
+
+  /// The gate's number: two digits, neither a zero, so it reads as two words.
+  static int gateNumber(Random random, {int? not}) {
     while (true) {
-      final number = 21 + _random.nextInt(79);
-      if (number % 10 != 0 && number != state.gate) return number;
+      final number = 21 + random.nextInt(79);
+      if (number % 10 != 0 && number != not) return number;
     }
   }
 
