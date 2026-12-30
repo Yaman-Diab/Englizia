@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/clip_player.dart';
+import 'package:englizia/core/audio/cloud_speech_consent.dart';
 import 'package:englizia/core/audio/device_volume.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/audio/sound_player.dart';
@@ -242,6 +243,20 @@ class FakeSoundPlayer implements SoundPlayer {
 }
 
 /// Hears what it is told to, when it is told to.
+/// Asks for the learner's yes until [answers] has one.
+class FakeCloudSpeechConsent implements CloudSpeechConsent {
+  /// Whether the cloud would hear a try now.
+  var cloud = true;
+  final answers = <bool>[];
+
+  @override
+  Future<bool> needed(SpeechTarget? target) async =>
+      cloud && target != null && !target.kids && answers.isEmpty;
+
+  @override
+  Future<void> answer({required bool yes}) async => answers.add(yes);
+}
+
 class FakeSpeechListener implements SpeechListener {
   /// What it will have understood; null when the phone can't do this.
   String? says = 'Sara feeds the chickens before school.';

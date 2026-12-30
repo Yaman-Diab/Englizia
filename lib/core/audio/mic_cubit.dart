@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:englizia/core/audio/app_sound.dart';
+import 'package:englizia/core/audio/cloud_speech_consent.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/audio/speech_listener.dart';
@@ -50,7 +51,9 @@ class MicCubit extends Cubit<MicState> {
     this._listener,
     this._permission, {
     SoundPlayer sounds = const SilentSoundPlayer(),
+    CloudSpeechConsent cloudConsent = const NoCloudSpeechConsent(),
   }) : _sounds = sounds,
+       _cloudConsent = cloudConsent,
        super(const MicState());
 
   /// Stops by itself after this much silence, or this long (S §7.5).
@@ -60,12 +63,21 @@ class MicCubit extends Cubit<MicState> {
   final SpeechListener _listener;
   final MicPermission _permission;
   final SoundPlayer _sounds;
+  final CloudSpeechConsent _cloudConsent;
   final _levels = StreamController<double>.broadcast();
   Timer? _clock;
 
   Stream<double> get levels => _levels.stream;
 
   Future<MicAccess> access() => _permission.status();
+
+  /// The learner must say yes or no before the cloud hears [target]
+  /// (privacy policy 3.4); asked once an account.
+  Future<bool> needsCloudConsent(SpeechTarget? target) =>
+      _cloudConsent.needed(target);
+
+  Future<void> answerCloudConsent({required bool yes}) =>
+      _cloudConsent.answer(yes: yes);
 
   /// Asks the phone, after the learner has read why, and listens if it agrees.
   Future<void> ask() async {

@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/motion/count_up.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/cloud_speech_sheet.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
@@ -95,6 +96,8 @@ class _ShadowingPageState extends State<ShadowingPage>
     if (mic.state.phase == MicPhase.thinking) return;
     switch (await mic.access()) {
       case MicAccess.granted:
+        await askCloudSpeechIfNeeded(context, mic, _cubit.speechTarget);
+        if (!mounted) return;
         unawaited(AppHaptics.selectionClick());
         await _listen();
       case MicAccess.denied:

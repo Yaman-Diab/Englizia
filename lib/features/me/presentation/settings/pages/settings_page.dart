@@ -426,6 +426,13 @@ class _SettingsPageState extends State<SettingsPage> {
             on: device.vibration,
             onChanged: (on) => settings.setVibration(on: on),
           ),
+          if (device.cloudSpeech case final cloud?)
+            SettingsSwitchRow(
+              label: 'settings_cloud_speech'.tr(),
+              subtitle: 'settings_cloud_speech_hint'.tr(),
+              on: cloud,
+              onChanged: (on) => settings.setCloudSpeech(on: on),
+            ),
           SettingsRow(
             label: 'settings_video_quality'.tr(),
             subtitle: 'settings_video_hint'.tr(),

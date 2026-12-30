@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:englizia/core/audio/asset_sound_player.dart';
 import 'package:englizia/core/audio/clip_player.dart';
+import 'package:englizia/core/audio/cloud_speech_consent.dart';
 import 'package:englizia/core/audio/cloud_speech_listener.dart';
 import 'package:englizia/core/audio/cloud_speech_settings.dart';
 import 'package:englizia/core/audio/device_volume.dart';
@@ -169,6 +170,12 @@ Future<void> setupCoreDependencies(GetIt sl) async {
       () => AppConfig.isMock ? const NoVoiceRecorder() : RecordVoiceRecorder(),
     )
     // The phone's engine, or the cloud's when the panel says so (N-24).
+    ..registerLazySingleton(() => CloudSpeechSettings(sl(), sl(), sl(), sl()))
+    ..registerLazySingleton<CloudSpeechConsent>(
+      () => AppConfig.isMock
+          ? const NoCloudSpeechConsent()
+          : sl<CloudSpeechSettings>(),
+    )
     ..registerLazySingleton<SpeechListener>(
       () => AppConfig.isMock
           ? DeviceSpeechListener()
@@ -176,11 +183,13 @@ Future<void> setupCoreDependencies(GetIt sl) async {
               device: DeviceSpeechListener(),
               recorder: sl(),
               transcriber: ApiSpeechTranscriber(sl()),
-              settings: CloudSpeechSettings(sl(), sl(), sl()).read,
+              settings: sl<CloudSpeechSettings>().read,
             ),
     )
     ..registerLazySingleton<MicPermission>(() => const PlatformMicPermission())
-    ..registerFactory(() => MicCubit(sl(), sl(), sounds: sl()))
+    ..registerFactory(
+      () => MicCubit(sl(), sl(), sounds: sl(), cloudConsent: sl()),
+    )
     ..registerLazySingleton<DeviceVolume>(PlatformDeviceVolume.new)
     ..registerLazySingleton<ScreenAwake>(PlatformScreenAwake.new)
     ..registerLazySingleton<MailApp>(() => const PlatformMailApp())

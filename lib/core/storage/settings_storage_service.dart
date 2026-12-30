@@ -55,6 +55,7 @@ final class SettingsStorageService {
   static const _goalBannerOffKey = 'account.goal_banner_off_day';
   static const _notifPromptShownKey = 'app.notification_prompt_shown';
   static const _notifPromptSkipsKey = 'app.notification_prompt_skips';
+  static const _cloudSpeechKey = 'account.cloud_speech_consent';
 
   final SharedPreferences _prefs;
 
@@ -196,6 +197,14 @@ final class SettingsStorageService {
 
   Future<void> setSoundEffects({required bool on}) async {
     await _prefs.setBool(_soundEffectsKey, on);
+  }
+
+  /// The learner's answer to «نسمعك عبر خادمنا؟» (privacy policy 3.4):
+  /// null until asked. Belongs to the account in use.
+  bool? get cloudSpeechConsent => _prefs.getBool(_cloudSpeechKey);
+
+  Future<void> setCloudSpeechConsent({required bool on}) async {
+    await _prefs.setBool(_cloudSpeechKey, on);
   }
 
   bool get vibration => _prefs.getBool(_vibrationKey) ?? true;
@@ -468,6 +477,7 @@ final class SettingsStorageService {
       await _prefs.remove(_pushTokenSentKey);
       await _prefs.remove(_meDotKey);
       await _prefs.remove(_goalBannerOffKey);
+      await _prefs.remove(_cloudSpeechKey);
     } catch (error, stackTrace) {
       AppLogger.error(error, stackTrace, 'Clearing account data failed');
     }

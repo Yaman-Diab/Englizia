@@ -13,6 +13,7 @@ class SettingsCubit extends Cubit<SettingsState> {
           themeMode: _storage.themeMode,
           soundEffects: _storage.soundEffects,
           vibration: _storage.vibration,
+          cloudSpeech: _storage.cloudSpeechConsent,
         ),
       ) {
     AppHaptics.enabled = state.vibration;
@@ -35,5 +36,11 @@ class SettingsCubit extends Cubit<SettingsState> {
     AppHaptics.enabled = on;
     emit(state.copyWith(vibration: on));
     await _storage.setVibration(on: on);
+  }
+
+  /// Takes back, or gives again, the yes of the cloud speech sheet.
+  Future<void> setCloudSpeech({required bool on}) async {
+    emit(state.copyWith(cloudSpeech: on));
+    await _storage.setCloudSpeechConsent(on: on);
   }
 }

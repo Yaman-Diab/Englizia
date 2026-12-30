@@ -8,6 +8,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/cloud_speech_sheet.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
 import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/said_word.dart';
@@ -93,6 +94,8 @@ class _RepeatSentenceBodyState extends State<RepeatSentenceBody>
     widget.clip.onStop();
     switch (await mic.access()) {
       case MicAccess.granted:
+        await askCloudSpeechIfNeeded(context, mic, widget.speech);
+        if (!mounted) return;
         unawaited(AppHaptics.selectionClick());
         await mic.listen(target: widget.speech);
       case MicAccess.denied:

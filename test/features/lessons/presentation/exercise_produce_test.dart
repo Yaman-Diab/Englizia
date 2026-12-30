@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
@@ -25,6 +26,7 @@ void main() {
   late FakeMicPermission permission;
   late FakeSoundPlayer sounds;
   late MicCubit mic;
+  late FakeCloudSpeechConsent consent;
   late List<Exercise> all;
 
   setUp(() {
@@ -32,6 +34,7 @@ void main() {
     lessons = FakeLessonRepository(exercises: all);
     speech = FakeSpeechListener();
     permission = FakeMicPermission();
+    consent = FakeCloudSpeechConsent()..cloud = false;
     sounds = FakeSoundPlayer();
   });
 
@@ -53,7 +56,7 @@ void main() {
       sounds,
       lessonId: 'les',
     );
-    mic = MicCubit(speech, permission);
+    mic = MicCubit(speech, permission, cloudConsent: consent);
     addTearDown(subject.close);
     addTearDown(mic.close);
     await tester.pumpLocalized(
@@ -280,6 +283,58 @@ void main() {
       expect(lessons.saved['les']?.done, {repeat.id});
       expect(subject.state.uncounted, {repeat.id});
       await leave(tester);
+    });
+
+    group('the cloud\'s speech to text', () {
+      const target = SpeechTarget.question(
+        lessonVersionId: 'v1',
+        questionVersionId: 'q1',
+      );
+
+      testWidgets('asks once before the first try it would hear', (
+        tester,
+      ) async {
+        consent.cloud = true;
+        lessons.target = target;
+        await pump(tester, exercise: first<RepeatSentenceExercise>());
+
+        await tester.tap(find.byIcon(Icons.mic_rounded));
+        await tester.pump();
+        await tester.settleEntrance(_settled);
+        expect(find.text('cloud_speech_title'.tr()), findsOneWidget);
+        expect(speech.targets, isEmpty);
+
+        await tester.tap(find.text('cloud_speech_yes'.tr()));
+        await tester.pump();
+        await tester.settleEntrance(_settled);
+
+        expect(consent.answers, [true]);
+        expect(speech.targets, [target]);
+        speech.finish();
+        await tester.pump();
+        await leave(tester);
+      });
+
+      testWidgets('closed with no answer, the phone hears this try', (
+        tester,
+      ) async {
+        consent.cloud = true;
+        lessons.target = target;
+        await pump(tester, exercise: first<RepeatSentenceExercise>());
+        await tester.tap(find.byIcon(Icons.mic_rounded));
+        await tester.pump();
+        await tester.settleEntrance(_settled);
+
+        await tester.tapAt(const Offset(20, 40));
+        await tester.pump();
+        await tester.settleEntrance(_settled);
+
+        expect(consent.answers, isEmpty);
+        expect(mic.state.phase, MicPhase.listening);
+        speech.finish();
+        await tester.pump();
+        await leave(tester);
+      });
     });
 
     group('the permission', () {

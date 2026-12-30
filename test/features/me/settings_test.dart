@@ -174,6 +174,22 @@ void main() {
       expect(settings.state.vibration, isFalse);
       await settings.setVibration(on: true);
     });
+
+    test('the cloud\'s yes is taken back where it was given', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = SettingsStorageService(
+        await SharedPreferences.getInstance(),
+      );
+      expect(SettingsCubit(storage).state.cloudSpeech, isNull);
+
+      await storage.setCloudSpeechConsent(on: true);
+      final settings = SettingsCubit(storage);
+      addTearDown(settings.close);
+      expect(settings.state.cloudSpeech, isTrue);
+
+      await settings.setCloudSpeech(on: false);
+      expect(storage.cloudSpeechConsent, isFalse);
+    });
   });
 
   group('the page', () {

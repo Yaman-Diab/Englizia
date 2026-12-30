@@ -116,13 +116,15 @@ void main() {
     late AppSessionController session;
     late LearnerAudience audience;
     late Map<String, Object?> config;
+    late SettingsStorageService storage;
     late CloudSpeechSettings settings;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
+      storage = SettingsStorageService(await SharedPreferences.getInstance());
       session = AppSessionController(
         tokens: FakeTokenStorage(),
-        settings: SettingsStorageService(await SharedPreferences.getInstance()),
+        settings: storage,
       );
       audience = LearnerAudience();
       config = {
@@ -137,6 +139,7 @@ void main() {
         ),
         session,
         audience,
+        storage,
       );
     });
 
@@ -149,6 +152,7 @@ void main() {
       () async {
         await signIn(AccountKind.member);
         audience.kids.value = false;
+        await settings.answer(yes: true);
 
         final read = await settings.read();
         expect(read.on, isTrue);
@@ -156,9 +160,40 @@ void main() {
       },
     );
 
+    test('only after the learner said yes, asked once', () async {
+      await signIn(AccountKind.member);
+      audience.kids.value = false;
+      const target = SpeechTarget.sentence(lessonVersionId: 'v', itemId: 's1');
+
+      expect(await settings.needed(target), isTrue);
+      expect((await settings.read()).on, isFalse);
+      expect(await settings.needed(null), isFalse);
+      expect(
+        await settings.needed(
+          const SpeechTarget.sentence(
+            lessonVersionId: 'v',
+            itemId: 's1',
+            kids: true,
+          ),
+        ),
+        isFalse,
+      );
+
+      await settings.answer(yes: false);
+      expect(await settings.needed(target), isFalse);
+      expect((await settings.read()).on, isFalse);
+
+      // Taken back or given again in the settings, then a new account.
+      await storage.setCloudSpeechConsent(on: true);
+      expect((await settings.read()).on, isTrue);
+      await storage.clearAccountData();
+      expect(await settings.needed(target), isTrue);
+    });
+
     test(
       'never a child, before home says otherwise, a guest or a trial',
       () async {
+        await settings.answer(yes: true);
         await signIn(AccountKind.member);
         expect((await settings.read()).on, isFalse);
 
@@ -176,8 +211,15 @@ void main() {
       };
       await signIn(AccountKind.member);
       audience.kids.value = false;
+      await settings.answer(yes: true);
 
       expect((await settings.read()).on, isFalse);
+      expect(
+        await settings.needed(
+          const SpeechTarget.sentence(lessonVersionId: 'v', itemId: 's1'),
+        ),
+        isFalse,
+      );
     });
   });
 }

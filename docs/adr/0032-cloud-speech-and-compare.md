@@ -13,6 +13,6 @@ The requirements ask for speech to text on the phone or in the cloud as the pane
 
 ## Consequences
 - With every server on `device`, nothing is recorded yet and «قارن» is unchanged for learners (STATUS D-082, D-188).
-- Turning the cloud on needs the privacy policy's new text and a consent first; that is the owner's and the backend's step, not the app's (D-188).
+- Turning the cloud on needs the privacy policy's new text and the learner's consent first. Both are in (2026-12-30): the policy's text in `docs/legal/publish/`, and a sheet before the first try the cloud would hear, its answer kept per account and changed in Settings. `CloudSpeechSettings.read` says `on` only after a yes (D-188).
 - The phone's engine and the recorder never run together, as on Android they would fight for the microphone: a try heard on the phone has nothing to play back.
 - A shadowing question's own sentences don't go to the cloud: the cubit doesn't know the question's version.
