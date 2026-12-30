@@ -827,10 +827,9 @@ String _required(String? value) =>
 
 BookReference? _bookReference(Map<String, Object?>? json) {
   final page = json?.readInt('page');
-  final exercise = json?.readInt('exercise');
-  return page == null || exercise == null
+  return page == null
       ? null
-      : BookReference(page: page, exercise: exercise);
+      : BookReference(page: page, exercise: json?.readInt('exercise'));
 }
 
 ExerciseOption _option(Map<String, Object?> json) {

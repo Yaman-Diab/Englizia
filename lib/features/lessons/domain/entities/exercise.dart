@@ -86,10 +86,12 @@ final class Lesson extends Equatable {
 
 /// Where a question sits in the student's book, on Imaar lessons.
 final class BookReference extends Equatable {
-  const BookReference({required this.page, required this.exercise});
+  const BookReference({required this.page, this.exercise});
 
   final int page;
-  final int exercise;
+
+  /// Its number there; the server tells the page alone.
+  final int? exercise;
 
   @override
   List<Object?> get props => [page, exercise];

@@ -6,6 +6,8 @@ import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/video/silent_audio_engine.dart';
 import 'package:englizia/core/video/video_engine.dart';
 import 'package:englizia/core/video/video_player_engine.dart';
+import 'package:englizia/features/home/domain/entities/home.dart';
+import 'package:englizia/features/home/domain/repositories/home_repository.dart';
 import 'package:englizia/features/lessons/data/answers_sync.dart';
 import 'package:englizia/features/lessons/data/content_reports.dart';
 import 'package:englizia/features/lessons/data/datasources/concept_remote_data_source.dart';
@@ -60,6 +62,13 @@ import 'package:englizia/features/tracks/domain/entities/learning_track.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
+/// Repeating up to A1, together from A2 (S §9); at a level with no name of
+/// the kind, a grade's, repeating.
+ShadowingMode shadowingAt(HomeCefr? level) => switch (level) {
+  null || HomeCefr.preA1 || HomeCefr.a1 => ShadowingMode.repeat,
+  _ => ShadowingMode.together,
+};
+
 void registerLessonDependencies(GetIt sl) {
   // The server explains to full accounts alone, and nothing in a kids' track.
   bool mayExplain() {
@@ -104,6 +113,11 @@ void registerLessonDependencies(GetIt sl) {
           completed: sl(),
           reports: sl(),
           explains: mayExplain,
+          shadowingMode: () => switch (sl<HomeRepository>().keptHome) {
+            null => null,
+            final home when home.kids => ShadowingMode.repeat,
+            final home => shadowingAt(home.level.cefr),
+          },
           sendTime: () async {
             final time = sl<LearningTimeRepository>();
             await time.sendPending();

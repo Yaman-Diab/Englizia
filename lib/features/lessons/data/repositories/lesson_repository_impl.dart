@@ -48,6 +48,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     CompletedLessons? completed,
     ContentReports? reports,
     bool Function()? explains,
+    ShadowingMode? Function()? shadowingMode,
     Future<bool> Function()? sendTime,
     Duration dayWait = const Duration(seconds: 3),
   }) : _settings = settings,
@@ -59,6 +60,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
        _completed = completed,
        _reports = reports,
        _explains = explains ?? (() => true),
+       _shadowingMode = shadowingMode ?? (() => null),
        _sendTime = sendTime,
        _dayWait = dayWait;
 
@@ -86,6 +88,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
 
   /// Whether this account may ask for «اشرح لي», where the panel has it on.
   final bool Function() _explains;
+
+  /// How shadowing starts at the learner's level; null when it isn't known.
+  final ShadowingMode? Function() _shadowingMode;
 
   /// Texts answered whole in this opening, by question: what a report on one
   /// of their questions names.
@@ -199,7 +204,8 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
         () => (today: today, streak: _day?.streak?.readInt('current')),
       );
     }
-    final seed = await _settings.installationId();
+    // The learner's own order of options, on any of their phones (FR-A5-04).
+    final seed = _userId() ?? await _settings.installationId();
     final cached = _cachedLesson(lessonId, seed);
     // A lesson in progress carries on with the version it started on.
     if (cached != null && !progress(lessonId).isEmpty) return Ok(cached);
@@ -228,11 +234,14 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   /// out: the lesson still opens, with nothing to watch, no slip forgiven,
   /// no points on an answer, and from its start.
   Future<LessonModel> _withExtras(String lessonId, LessonModel model) async {
-    final json = model.json;
-    if (!isServerLesson(json)) return model;
+    if (!isServerLesson(model.json)) return model;
+    final json = {
+      ...model.json,
+      ServerLessonExtras.shadowingMode: ?_shadowingMode()?.name,
+    };
     final video = serverVideoId(json) != null;
     final asked = json.readList('questions')?.isNotEmpty ?? false;
-    if (!video && !asked) return model;
+    if (!video && !asked) return LessonModel(json);
     Future<T?> ask<T>(Future<T?> Function() call, String what) async {
       try {
         return await call();

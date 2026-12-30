@@ -3173,6 +3173,31 @@ void main() {
         session.onGuestLeft(phone.forgetAnswers);
       });
 
+      test('options keep one order for a learner on any phone', () async {
+        Future<List<String>> order(LessonRepositoryImpl phone) async {
+          final lesson = (await phone.getLesson('les') as Ok<Lesson>).value;
+          return [
+            for (final one in lesson.exercises.whereType<ChoiceExercise>())
+              for (final option in one.options) '${one.id}/${option.id}',
+          ];
+        }
+
+        await session.signIn(ahmad);
+        final here = await order(phone);
+        SharedPreferences.setMockInitialValues({});
+        final other = LessonRepositoryImpl(
+          remote,
+          settings: SettingsStorageService(
+            await SharedPreferences.getInstance(),
+          ),
+          userId: () => session.userId,
+        );
+        addTearDown(other.dispose);
+
+        expect(here, isNotEmpty);
+        expect(await order(other), here);
+      });
+
       Future<void> answerOffline() async {
         await phone.getLesson('les');
         remote.offline = true;

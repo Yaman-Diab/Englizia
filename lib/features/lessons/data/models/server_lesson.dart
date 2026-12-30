@@ -65,6 +65,9 @@ abstract final class ServerLessonExtras {
 
   /// `system/config`'s `aiEnabled.explain`: whether «اشرح لي» is on.
   static const aiExplain = 'appAiExplain';
+
+  /// How shadowing starts for this learner, by their level.
+  static const shadowingMode = 'appShadowingMode';
 }
 
 /// `system/config`'s numbers a lesson is marked by and its assistant's
@@ -145,7 +148,13 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
       video,
       watching,
     ),
-    'reader': ?_reader(json.readMap('content'), url, video, watching),
+    'reader': ?_reader(
+      json.readMap('content'),
+      url,
+      video,
+      watching,
+      json.readString(ServerLessonExtras.shadowingMode),
+    ),
     'vocabulary': ?_vocabulary(json.readMap('content'), url),
     'kids': ?kidsFromServer(json, url),
     'exercises': [
@@ -155,7 +164,8 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
   };
 }
 
-/// The lesson's book page: the first of its pages, as the app shows one.
+/// A lesson's or a question's book page: the first of its pages, as the app
+/// shows one.
 Map<String, Object?>? _bookPage(Map<String, Object?>? pages) =>
     switch (pages?.readInt('from')) {
       final page? => {'page': page},
@@ -374,6 +384,7 @@ Map<String, Object?>? _reader(
   String? Function(String?) url,
   Map<String, Object?>? video,
   Map<String, Object?> watching,
+  String? shadowingMode,
 ) {
   final type = content?.readString('type');
   // An interactive video with no video yet can't be shown.
@@ -387,6 +398,7 @@ Map<String, Object?>? _reader(
       if (sentence is Map) sentence.cast<String, Object?>(),
   ];
   return {
+    'shadowingMode': ?shadowingMode,
     if (type == 'interactive_video') ...{
       'video': video,
       ...watching,
@@ -570,6 +582,7 @@ Map<String, Object?> _question(
     'id': json.readString('versionId'),
     'template': _templates[template] ?? template,
     'instructionAr': json.readString('instructionAr'),
+    'bookRef': ?_bookPage(json.readMap('bookPages')),
     if (hint != null) 'hint': {'ar': hint},
     if (explanation != null) 'explanation': {'ar': explanation},
     ...switch (template) {

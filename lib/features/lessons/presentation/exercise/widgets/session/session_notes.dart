@@ -87,12 +87,17 @@ class BookBadge extends StatelessWidget {
           const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: Text(
-              'lesson_book_ref'.tr(
-                namedArgs: {
-                  'page': '${reference.page}',
-                  'exercise': '${reference.exercise}',
-                },
-              ),
+              switch (reference.exercise) {
+                final exercise? => 'lesson_book_ref'.tr(
+                  namedArgs: {
+                    'page': '${reference.page}',
+                    'exercise': '$exercise',
+                  },
+                ),
+                null => 'lesson_gv_book_page'.tr(
+                  namedArgs: {'page': '${reference.page}'},
+                ),
+              },
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.texts.caption.copyWith(

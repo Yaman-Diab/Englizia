@@ -5,6 +5,7 @@ import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/text/plain_words.dart';
+import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/data/models/sync_model.dart';
@@ -14,6 +15,7 @@ import 'package:englizia/features/lessons/domain/entities/grammar_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dart';
+import 'package:englizia/features/lessons/lessons_injection.dart';
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 
 /// The dev server's own answers (`test/fixtures/api`).
@@ -134,6 +136,29 @@ void main() {
       expect(reply.lessonXp, isEmpty);
     });
   });
+
+  test(
+    'a question’s page in the student’s book, with no exercise’s number',
+    () {
+      final json = _lessonJson();
+      final lesson = LessonModel({
+        ...json,
+        'questions': [
+          for (final (i, question) in json.readList('questions')!.indexed)
+            {
+              ...asJsonMap(question),
+              'bookPages': i == 0 ? {'from': 24, 'to': 25} : null,
+            },
+        ],
+      }).toEntity('seed');
+
+      expect(
+        lesson.exercises.first.bookReference,
+        const BookReference(page: 24),
+      );
+      expect(lesson.exercises.last.bookReference, isNull);
+    },
+  );
 
   group('the server’s lesson', () {
     late Lesson lesson;
@@ -324,6 +349,23 @@ void main() {
   });
 
   group('an interactive text (the dev server’s own, B-21)', () {
+    test('shadowing starts as the learner’s level says, else repeating', () {
+      final json = _data('app_lesson_interactive_text');
+      ShadowingMode? mode(Map<String, Object?> json) =>
+          LessonModel(json).toEntity('seed').reader?.shadowingMode;
+
+      expect(mode(json), ShadowingMode.repeat);
+      expect(
+        mode({
+          ...json,
+          ServerLessonExtras.shadowingMode: shadowingAt(HomeCefr.a2).name,
+        }),
+        ShadowingMode.together,
+      );
+      expect(shadowingAt(HomeCefr.a1), ShadowingMode.repeat);
+      expect(shadowingAt(null), ShadowingMode.repeat);
+    });
+
     late Lesson lesson;
     late ReaderContent reader;
 

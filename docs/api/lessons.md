@@ -32,7 +32,8 @@ The published lesson, whole, with its questions and their keys: «تحقق» has
 | `content.withVideo`, `video` | With no video the exercises are open at once. With one, `video` names it (below); said to have one that isn't there yet (`video: null`), the lesson's content can't be shown, and the page says so |
 | `questions[].versionId` | The question's only id; an answer names it (`questionVersionId`) |
 | `instructionAr`, `hintAr`, `explanationAr` | Shown as they are, in Arabic, in both app languages |
-| `instructionAudioMediaId`, `bookPages`, `objectiveAr`, `minutes` | Not shown yet (D-123) |
+| `bookPages`, a question's | Its first page, on the badge over the question («كتاب الطالب، صفحة 24»); the server tells no exercise's number |
+| `instructionAudioMediaId`, `objectiveAr`, `minutes` | Not shown yet (D-123) |
 | `media` | Each file once, by id; a `…MediaId` names one. Its links are public, with no token, and don't run out |
 
 The six templates, each with its `body` and `answerKey`:
@@ -46,7 +47,7 @@ The six templates, each with its `body` and `answerKey`:
 | `word_order` | `meaningAr`, `chips[]`: the answer's and the extra ones | `{chips[], alternatives[][]}`, each alternative as its words | `wordOrder` |
 | `matching` | `rightKind` (`text` or `image`), `left[]`, `right[{text, imageMediaId}]` | `{pairs[]}`: for each of `left`, the place in `right` of what goes with it | `matching` |
 
-The app puts this lesson in its own shape before reading it (`server_lesson.dart`), so one reader serves it and the mock's lessons. Options are shuffled on the phone, the same for this phone each time. A question the app can't read is skipped and logged, and a template it doesn't know is left out (question 5). A picture has no text for a screen reader (question 3).
+The app puts this lesson in its own shape before reading it (`server_lesson.dart`), so one reader serves it and the mock's lessons. Options are shuffled on the phone by the account's id, the same for this learner on any phone (by the phone's own where no account is known). A question the app can't read is skipped and logged, and a template it doesn't know is left out (question 5). A picture has no text for a screen reader (question 3).
 
 ### An interactive text's `content` (live)
 
@@ -327,7 +328,7 @@ An interactive text and an interactive video both have `reader` (designs `Intera
 | `reader.defaultSpeed` | number | With `video`: the speed it opens at, from the panel, as 0.75 for kids. Default 1 |
 | `reader.watch` | `{videoId, positionSeconds, watched[]}` | With `video`: as the server last heard, from any phone |
 | `reader.sentences[]` | `{id, ar, words[], image?, imageAlt?, speaker?, shadowing?, waveform?}` | In order. `speaker`: shown above the sentence, in every way of showing it. `shadowing`: practised after the text; with none, the text goes on to the exercises | `waveform`: its sound's loudness, 0 to 1, for «قارن»; with none, the words' timings draw it. A video's sentence's `image` is its still for shadowing
-| `reader.shadowingMode` | `repeat`, `together` or `hidden` | How shadowing starts, by the learner's level: `repeat` for Pre-A1, A1 and kids, `together` from A2 (S §9). The learner's own choice then stays on the phone. Default `repeat` |
+| `reader.shadowingMode` | `repeat`, `together` or `hidden` | How shadowing starts, by the learner's level: `repeat` for Pre-A1, A1 and kids, `together` from A2 (S §9). The learner's own choice then stays on the phone. Default `repeat`. The server's lesson carries none: the app picks by the level home shows (`shadowingAt`, FR-A11-01) |
 | `reader.sentences[].words[]` | `{id, text, startMs, endMs, gloss?}` | Punctuation stuck to its word (`leave.`). `gloss`: its meaning when it is in no span; with none, pressing it shows nothing, as no AI is asked |
 | `reader.spans[]` | `{id, sentenceId, wordIds[], kind, base, ar, note?, noteExample?}` | `kind`: `word`, `phrasalVerb`, `idiom`. Words side by side or not, in one sentence, and no word in two spans. `noteExample[]`: `{text, strong?}`, shown under the note |
 
@@ -340,7 +341,7 @@ A question the app can't read is skipped and logged, so it can't leave the learn
 - A reading's title: `title_ar` in the package, English in the design.
 - Whether a question the app skipped still counts towards completing the lesson (it must not).
 - English instructions and hints: the package has only Arabic, so both app languages show Arabic (S §7.1 says "Arabic instructions"), read right to left.
-- The order of options is shuffled on the phone, per installation and question (S §7.1), so the server must send them in any order and needs nothing for this.
+- The order of options is shuffled on the phone, per account and question (S §7.1), so the server must send them in any order and needs nothing for this.
 
 ### A kids' lesson (`kids`)
 
