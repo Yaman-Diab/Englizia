@@ -5,20 +5,25 @@ import 'package:englizia/core/media/kept_media.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// A picture from the server, on a soft circle. Mock lessons name bundled files.
+/// A picture from the server, on a soft circle or, with a [radius], a rounded
+/// square. Mock lessons name bundled files.
 class LessonPicture extends StatelessWidget {
-  const LessonPicture({required this.url, super.key});
+  const LessonPicture({required this.url, this.radius, super.key});
 
   final String url;
+  final double? radius;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final radius = this.radius;
     return ExcludeSemantics(
-      child: DecoratedBox(
+      child: Container(
+        clipBehavior: radius == null ? Clip.none : Clip.antiAlias,
         decoration: BoxDecoration(
           color: colors.primary.surface,
-          shape: BoxShape.circle,
+          shape: radius == null ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: radius == null ? null : BorderRadius.circular(radius),
         ),
         child: url.startsWith('http')
             ? Image(

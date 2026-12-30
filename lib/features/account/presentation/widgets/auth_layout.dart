@@ -209,7 +209,9 @@ class AuthFooter extends StatelessWidget {
         color: colors.background,
         border: keyboardOpen
             ? null
-            : Border(top: BorderSide(color: colors.border)),
+            : Border(
+                top: BorderSide(color: colors.border, width: AppSizes.outline),
+              ),
       ),
       child: Padding(
         padding: context.contentPadding(

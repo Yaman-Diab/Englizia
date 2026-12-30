@@ -83,7 +83,9 @@ class ChatPillButton extends StatelessWidget {
         backgroundColor: filled ? colors.primaryStrong : colors.surface,
         foregroundColor: ink,
         shape: StadiumBorder(
-          side: outlined ? BorderSide(color: colors.border) : BorderSide.none,
+          side: outlined
+              ? BorderSide(color: colors.border, width: AppSizes.outline)
+              : BorderSide.none,
         ),
         textStyle: context.texts.captionStrong,
       ),
@@ -153,7 +155,10 @@ class CharacterBubble extends StatelessWidget {
                           : colors.surface,
                       border: kind == TalkKind.ai
                           ? null
-                          : Border.all(color: colors.border),
+                          : Border.all(
+                              color: colors.border,
+                              width: AppSizes.outline,
+                            ),
                       borderRadius: characterCorners,
                     ),
                     child: Column(
@@ -487,7 +492,9 @@ class TaskPanel extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: colors.surface,
-          border: Border(bottom: BorderSide(color: colors.border)),
+          border: Border(
+            bottom: BorderSide(color: colors.border, width: AppSizes.outline),
+          ),
           boxShadow: [
             BoxShadow(
               color: colors.textPrimary.withValues(alpha: .1),
@@ -548,7 +555,9 @@ class TaskPanel extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: isDone ? colors.success.fill : null,
-        border: isDone ? null : Border.all(color: colors.border, width: 1.5),
+        border: isDone
+            ? null
+            : Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: isDone
           ? Icon(
@@ -629,7 +638,10 @@ class Suggestions extends StatelessWidget {
                     backgroundColor: colors.surface,
                     foregroundColor: colors.textPrimary,
                     disabledForegroundColor: colors.textPrimary,
-                    side: BorderSide(color: colors.border),
+                    side: BorderSide(
+                      color: colors.border,
+                      width: AppSizes.outline,
+                    ),
                     shape: const StadiumBorder(),
                   ),
                   icon: Icon(
@@ -702,7 +714,9 @@ class ChatEnded extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: allDone ? colors.success.surface : colors.surface,
-          border: allDone ? null : Border.all(color: colors.border),
+          border: allDone
+              ? null
+              : Border.all(color: colors.border, width: AppSizes.outline),
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Row(
@@ -826,7 +840,10 @@ class MicBar extends StatelessWidget {
                     fixedSize: const Size.square(_keyboard),
                     backgroundColor: colors.surface,
                     foregroundColor: colors.textSecondary,
-                    side: BorderSide(color: colors.border),
+                    side: BorderSide(
+                      color: colors.border,
+                      width: AppSizes.outline,
+                    ),
                   ),
                   iconSize: AppSizes.iconMd - AppSpacing.xxs,
                   icon: const Icon(Icons.keyboard_alt_outlined),
@@ -879,7 +896,7 @@ class TypeBar extends StatelessWidget {
               fixedSize: const Size.square(_mic),
               backgroundColor: colors.surface,
               foregroundColor: colors.primaryStrong,
-              side: BorderSide(color: colors.border),
+              side: BorderSide(color: colors.border, width: AppSizes.outline),
             ),
             iconSize: AppSizes.iconMd - AppSpacing.xs,
             icon: const Icon(Icons.mic_none_rounded),
@@ -1009,7 +1026,7 @@ class RepeatCard extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
@@ -1163,7 +1180,10 @@ class ChooseCards extends StatelessWidget {
                     color: colors.surface,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.lg),
-                      side: BorderSide(color: colors.border),
+                      side: BorderSide(
+                        color: colors.border,
+                        width: AppSizes.outline,
+                      ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: ConstrainedBox(

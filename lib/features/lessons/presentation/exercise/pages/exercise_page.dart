@@ -244,40 +244,46 @@ class _ExercisePageState extends State<ExercisePage> {
           child: SceneGuideScope(
             guide: _guide,
             child: Scaffold(
-              body: SafeArea(
-                // The sheet's color reaches the phone's edge; each footer
-                // keeps its own distance from it.
-                bottom: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                      height: ExercisePage._topBarHeight,
-                      child: ExerciseTopBar(
-                        position: state.position,
-                        total: state.total,
-                        last: state.last,
-                        note: _note,
-                        hintCalls: _hintCalls,
-                        hasHint: state.question?.hint != null,
-                        hintOpen: state.hintOpen,
-                        hintUsed: state.hintUsed,
-                        cheerRun: state.cheerRun,
-                        checked: state.checked,
-                        onExit: () => _askToLeave(),
-                        onHint: context.read<ExerciseCubit>().toggleHint,
+              body: SceneBackdrop(
+                on: switch (state.question) {
+                  final question? => exerciseFills(question),
+                  null => state.part == SittingPart.offer,
+                },
+                child: SafeArea(
+                  // The sheet's color reaches the phone's edge; each footer
+                  // keeps its own distance from it.
+                  bottom: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: ExercisePage._topBarHeight,
+                        child: ExerciseTopBar(
+                          position: state.position,
+                          total: state.total,
+                          last: state.last,
+                          note: _note,
+                          hintCalls: _hintCalls,
+                          hasHint: state.question?.hint != null,
+                          hintOpen: state.hintOpen,
+                          hintUsed: state.hintUsed,
+                          cheerRun: state.cheerRun,
+                          checked: state.checked,
+                          onExit: () => _askToLeave(),
+                          onHint: context.read<ExerciseCubit>().toggleHint,
+                        ),
                       ),
-                    ),
-                    SmoothSize(
-                      duration: AppMotion.fast,
-                      curve: AppMotion.out,
-                      alignment: AlignmentDirectional.topStart,
-                      child: state.online
-                          ? const SizedBox(width: double.infinity)
-                          : const OfflineBand(),
-                    ),
-                    Expanded(child: _body(context, state)),
-                  ],
+                      SmoothSize(
+                        duration: AppMotion.fast,
+                        curve: AppMotion.out,
+                        alignment: AlignmentDirectional.topStart,
+                        child: state.online
+                            ? const SizedBox(width: double.infinity)
+                            : const OfflineBand(),
+                      ),
+                      Expanded(child: _body(context, state)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -319,10 +325,13 @@ class _ExercisePageState extends State<ExercisePage> {
                     ),
             ),
           ),
-          _Footer(
-            state: state,
-            question: question,
-            onExplain: widget.onExplain,
+          ColoredBox(
+            color: context.colors.background,
+            child: _Footer(
+              state: state,
+              question: question,
+              onExplain: widget.onExplain,
+            ),
           ),
         ],
       ),

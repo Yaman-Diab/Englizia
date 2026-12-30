@@ -30,7 +30,7 @@ class PassageCard extends StatefulWidget {
 }
 
 class _PassageCardState extends State<PassageCard> {
-  static const _headerHeight = 52.0;
+  static const _headerHeight = 64.0;
 
   /// The whole-screen sheet follows the clip too, though it is on its own route.
   late final _clip = ValueNotifier(widget.clip);
@@ -72,14 +72,22 @@ class _PassageCardState extends State<PassageCard> {
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: context.scheme.outline),
+          border: Border.all(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
         ),
         child: Column(
           children: [
             Container(
               height: _headerHeight,
               decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: colors.border)),
+                border: Border(
+                  bottom: BorderSide(
+                    color: colors.border,
+                    width: AppSizes.outline,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
@@ -251,7 +259,9 @@ class _WholePassage extends StatelessWidget {
           DecoratedBox(
             decoration: BoxDecoration(
               color: colors.background,
-              border: Border(top: BorderSide(color: colors.border)),
+              border: Border(
+                top: BorderSide(color: colors.border, width: AppSizes.outline),
+              ),
             ),
             child: Padding(
               padding: EdgeInsetsDirectional.fromSTEB(

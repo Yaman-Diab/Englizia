@@ -46,116 +46,125 @@ class ConceptSessionPage extends StatelessWidget {
     final cubit = context.read<ConceptSessionCubit>();
     final colors = context.colors;
     return Scaffold(
-      body: SafeArea(
-        child: BlocBuilder<ConceptSessionCubit, ConceptSessionState>(
-          builder: (context, state) {
-            final concept = state.concept;
-            final total = state.concepts.length;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (state.stage != ConceptStage.done)
-                  SizedBox(
-                    height: AppSizes.minTapTarget + AppSpacing.sm,
-                    child: Padding(
-                      padding: context.contentPadding(
-                        const EdgeInsetsDirectional.only(
-                          start: AppSpacing.md,
-                          end: AppSpacing.xl - AppSpacing.xs,
+      body: BlocBuilder<ConceptSessionCubit, ConceptSessionState>(
+        builder: (context, state) {
+          final concept = state.concept;
+          final total = state.concepts.length;
+          final question = concept?.question;
+          return SceneBackdrop(
+            on:
+                state.stage == ConceptStage.question &&
+                question != null &&
+                exerciseFills(question),
+            child: SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (state.stage != ConceptStage.done)
+                    SizedBox(
+                      height: AppSizes.minTapTarget + AppSpacing.sm,
+                      child: Padding(
+                        padding: context.contentPadding(
+                          const EdgeInsetsDirectional.only(
+                            start: AppSpacing.md,
+                            end: AppSpacing.xl - AppSpacing.xs,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              onPressed: () => onExit(cubit.mastered),
+                              tooltip: 'concept_end'.tr(),
+                              color: colors.textSecondary,
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Expanded(
+                              child: LessonProgressBar(
+                                position:
+                                    state.index +
+                                    (state.stage == ConceptStage.result
+                                        ? 1
+                                        : 0),
+                                total: total,
+                                label: 'concept_progress'.tr(),
+                              ),
+                            ),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: AppSizes.minTapTarget - 4,
+                              ),
+                              child: Text(
+                                'concept_counter'.tr(
+                                  namedArgs: {
+                                    'at': '${state.index + 1}',
+                                    'of': '$total',
+                                  },
+                                ),
+                                textAlign: TextAlign.end,
+                                style: context.texts.caption.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            onPressed: () => onExit(cubit.mastered),
-                            tooltip: 'concept_end'.tr(),
-                            color: colors.textSecondary,
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Expanded(
-                            child: LessonProgressBar(
-                              position:
-                                  state.index +
-                                  (state.stage == ConceptStage.result ? 1 : 0),
-                              total: total,
-                              label: 'concept_progress'.tr(),
+                    ),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: AppMotion.resolve(context, AppMotion.fast),
+                      switchInCurve: AppMotion.out,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: Offset(
+                              Directionality.of(context) == TextDirection.rtl
+                                  ? .12
+                                  : -.12,
+                              0,
                             ),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: KeyedSubtree(
+                        key: ValueKey('${state.index}:${state.stage}'),
+                        child: switch (state.stage) {
+                          ConceptStage.card => _Card(
+                            concept: concept!,
+                            days: state.rule.days,
+                            // With no question, the card alone, then the next.
+                            onTry: concept.question == null
+                                ? null
+                                : cubit.tryQuestion,
+                            onNext: cubit.skip,
                           ),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: AppSizes.minTapTarget - 4,
-                            ),
-                            child: Text(
-                              'concept_counter'.tr(
-                                namedArgs: {
-                                  'at': '${state.index + 1}',
-                                  'of': '$total',
-                                },
-                              ),
-                              textAlign: TextAlign.end,
-                              style: context.texts.caption.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                            ),
+                          ConceptStage.question => _Question(
+                            state: state,
+                            concept: concept!,
+                            onExplain: onExplain,
                           ),
-                        ],
+                          ConceptStage.result => _Result(
+                            concept: concept!,
+                            outcome: state.outcome!,
+                            onNext: cubit.nextConcept,
+                          ),
+                          ConceptStage.done => _Done(
+                            state: state,
+                            onFinish: () => onExit(cubit.mastered),
+                          ),
+                        },
                       ),
                     ),
                   ),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: AppMotion.resolve(context, AppMotion.fast),
-                    switchInCurve: AppMotion.out,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: Offset(
-                            Directionality.of(context) == TextDirection.rtl
-                                ? .12
-                                : -.12,
-                            0,
-                          ),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    ),
-                    child: KeyedSubtree(
-                      key: ValueKey('${state.index}:${state.stage}'),
-                      child: switch (state.stage) {
-                        ConceptStage.card => _Card(
-                          concept: concept!,
-                          days: state.rule.days,
-                          // With no question, the card alone, then the next.
-                          onTry: concept.question == null
-                              ? null
-                              : cubit.tryQuestion,
-                          onNext: cubit.skip,
-                        ),
-                        ConceptStage.question => _Question(
-                          state: state,
-                          concept: concept!,
-                          onExplain: onExplain,
-                        ),
-                        ConceptStage.result => _Result(
-                          concept: concept!,
-                          outcome: state.outcome!,
-                          onNext: cubit.nextConcept,
-                        ),
-                        ConceptStage.done => _Done(
-                          state: state,
-                          onFinish: () => onExit(cubit.mastered),
-                        ),
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -359,7 +368,10 @@ class _Card extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: colors.surface,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: colors.border),
+                    border: Border.all(
+                      color: colors.border,
+                      width: AppSizes.outline,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -475,54 +487,57 @@ class _Question extends StatelessWidget {
               ),
             ),
           ),
-          AnimatedSwitcher(
-            duration: AppMotion.resolve(context, AppMotion.quick),
-            child: evaluation != null
-                ? FeedbackSheet(
-                    key: ValueKey('feedback:${question.id}'),
-                    exercise: question,
-                    evaluation: evaluation,
-                    draft: state.draft,
-                    hinted: false,
-                    xp: null,
-                    explainEnabled:
-                        concept.explainEnabled && question.explainable,
-                    clip: FeedbackClip(
-                      playing: state.audio == ClipStatus.playing,
-                      onToggle: cubit.toggleAnswerClip,
-                    ),
-                    onNext: cubit.answered,
-                    onExplain: () => onExplain(
-                      ExplainRequest(
-                        questionId: question.id,
-                        conceptId: concept.id,
-                        draft: state.draft!,
-                        lessonExplanation: question.explanation,
+          ColoredBox(
+            color: context.colors.background,
+            child: AnimatedSwitcher(
+              duration: AppMotion.resolve(context, AppMotion.quick),
+              child: evaluation != null
+                  ? FeedbackSheet(
+                      key: ValueKey('feedback:${question.id}'),
+                      exercise: question,
+                      evaluation: evaluation,
+                      draft: state.draft,
+                      hinted: false,
+                      xp: null,
+                      explainEnabled:
+                          concept.explainEnabled && question.explainable,
+                      clip: FeedbackClip(
+                        playing: state.audio == ClipStatus.playing,
+                        onToggle: cubit.toggleAnswerClip,
+                      ),
+                      onNext: cubit.answered,
+                      onExplain: () => onExplain(
+                        ExplainRequest(
+                          questionId: question.id,
+                          conceptId: concept.id,
+                          draft: state.draft!,
+                          lessonExplanation: question.explanation,
+                        ),
+                      ),
+                      onReport: state.reports ? cubit.report : null,
+                      onRetry: cubit.retry,
+                      onSkip: cubit.skip,
+                      turn: state.index,
+                    )
+                  : question.checksItself
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      key: const ValueKey('check'),
+                      padding: context.contentPadding(
+                        const EdgeInsetsDirectional.fromSTEB(
+                          AppSpacing.lg,
+                          AppSpacing.md,
+                          AppSpacing.lg,
+                          AppSpacing.md,
+                        ),
+                      ),
+                      child: AppButton(
+                        label: 'lesson_check'.tr(),
+                        size: AppButtonSize.large,
+                        onPressed: state.canCheck ? cubit.check : null,
                       ),
                     ),
-                    onReport: state.reports ? cubit.report : null,
-                    onRetry: cubit.retry,
-                    onSkip: cubit.skip,
-                    turn: state.index,
-                  )
-                : question.checksItself
-                ? const SizedBox.shrink()
-                : Padding(
-                    key: const ValueKey('check'),
-                    padding: context.contentPadding(
-                      const EdgeInsetsDirectional.fromSTEB(
-                        AppSpacing.lg,
-                        AppSpacing.md,
-                        AppSpacing.lg,
-                        AppSpacing.md,
-                      ),
-                    ),
-                    child: AppButton(
-                      label: 'lesson_check'.tr(),
-                      size: AppButtonSize.large,
-                      onPressed: state.canCheck ? cubit.check : null,
-                    ),
-                  ),
+            ),
           ),
         ],
       ),
@@ -830,7 +845,7 @@ class _Done extends StatelessWidget {
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: colors.border),
+              border: Border.all(color: colors.border, width: AppSizes.outline),
             ),
             child: Column(
               children: [

@@ -505,7 +505,7 @@ class _Rating extends StatelessWidget {
             fixedSize: const Size.square(_thumb),
             minimumSize: const Size.square(_thumb),
             foregroundColor: colors.textSecondary,
-            side: BorderSide(color: colors.border),
+            side: BorderSide(color: colors.border, width: AppSizes.outline),
           ),
           iconSize: AppSizes.iconSm + AppSpacing.xxs,
           icon: Icon(icon),
@@ -513,7 +513,12 @@ class _Rating extends StatelessWidget {
     final left = state.left;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: context.scheme.outlineVariant)),
+        border: Border(
+          top: BorderSide(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(

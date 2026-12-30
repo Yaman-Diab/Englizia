@@ -575,7 +575,9 @@ class _Translation extends StatelessWidget {
     margin: const EdgeInsetsDirectional.only(top: AppSpacing.sm),
     padding: const EdgeInsetsDirectional.only(top: AppSpacing.sm),
     decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: context.scheme.outline)),
+      border: Border(
+        top: BorderSide(color: context.colors.border, width: AppSizes.outline),
+      ),
     ),
     child: _Arabic(text: text, strong: false),
   );

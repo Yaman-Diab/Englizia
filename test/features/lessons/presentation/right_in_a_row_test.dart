@@ -389,7 +389,8 @@ void main() {
           find.descendant(of: bar, matching: find.byType(DecoratedBox)),
         )
         .map((box) => (box.decoration as BoxDecoration).color!)
-        .last;
+        // The line of light on it is see-through.
+        .lastWhere((color) => color.a == 1);
 
     testLayouts('lights up, rides along and goes back', (tester, layout) async {
       final subject = await pump(tester, layout: layout);

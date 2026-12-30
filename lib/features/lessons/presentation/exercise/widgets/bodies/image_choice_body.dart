@@ -1,11 +1,11 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
+import 'package:englizia/core/design_system/widgets/lesson_picture.dart';
 import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/answer_card.dart';
-import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/lesson_picture.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/scene_question.dart';
 import 'package:flutter/material.dart';
 

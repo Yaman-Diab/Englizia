@@ -143,7 +143,7 @@ class _AppTextFieldState extends State<AppTextField> {
     final direction = widget.textDirection ?? ambient;
 
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       borderSide: BorderSide(color: color, width: width),
     );
 
@@ -213,9 +213,9 @@ class _AppTextFieldState extends State<AppTextField> {
                     ),
                   )
                 : null,
-            enabledBorder: border(accent, error ? 2 : 1),
-            focusedBorder: border(accent, 2),
-            disabledBorder: border(accent, 1),
+            enabledBorder: border(accent, AppSizes.outline),
+            focusedBorder: border(accent, AppSizes.outline),
+            disabledBorder: border(accent, AppSizes.outline),
           ),
         );
       },
@@ -239,7 +239,7 @@ class _AppTextFieldState extends State<AppTextField> {
               duration: AppMotion.resolve(context, AppMotion.fast),
               curve: AppMotion.out,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 boxShadow: [
                   BoxShadow(color: halo, spreadRadius: AppTextField._halo),
                 ],

@@ -241,6 +241,7 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.ai,
     required this.error,
     required this.info,
+    required this.speech,
     required this.textPrimary,
     required this.textSecondary,
     required this.background,
@@ -271,6 +272,9 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 
   /// Listening and information: audio buttons, hints, info messages.
   final ToneColors info;
+
+  /// Saying a sentence out loud, to practise it.
+  final ToneColors speech;
 
   final Color textPrimary;
   final Color textSecondary;
@@ -347,6 +351,13 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       edge: AppPalette.red800,
     ),
     info: ToneColors(
+      fill: AppPalette.blue500,
+      text: AppPalette.blue700,
+      surface: AppPalette.blue100,
+      strong: AppPalette.blue600,
+      edge: AppPalette.blue700,
+    ),
+    speech: ToneColors(
       fill: AppPalette.cyan500,
       text: AppPalette.cyan700,
       surface: AppPalette.cyan100,
@@ -418,6 +429,13 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       edge: AppPalette.red800,
     ),
     info: ToneColors(
+      fill: AppPalette.blue400,
+      text: AppPalette.blue300,
+      surface: AppPalette.blue900,
+      strong: AppPalette.blue600Dark,
+      edge: AppPalette.blue700,
+    ),
+    speech: ToneColors(
       fill: AppPalette.cyan400,
       text: AppPalette.cyan300,
       surface: AppPalette.cyan900,
@@ -454,6 +472,7 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     ToneColors? ai,
     ToneColors? error,
     ToneColors? info,
+    ToneColors? speech,
     Color? textPrimary,
     Color? textSecondary,
     Color? background,
@@ -473,6 +492,7 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     ai: ai ?? this.ai,
     error: error ?? this.error,
     info: info ?? this.info,
+    speech: speech ?? this.speech,
     textPrimary: textPrimary ?? this.textPrimary,
     textSecondary: textSecondary ?? this.textSecondary,
     background: background ?? this.background,
@@ -497,6 +517,7 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       ai: ToneColors.lerp(ai, other.ai, t),
       error: ToneColors.lerp(error, other.error, t),
       info: ToneColors.lerp(info, other.info, t),
+      speech: ToneColors.lerp(speech, other.speech, t),
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       background: Color.lerp(background, other.background, t)!,

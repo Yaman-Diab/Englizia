@@ -68,7 +68,10 @@ class StationDots extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: i < passed
                       ? null
-                      : Border.all(color: colors.border, width: 1.5),
+                      : Border.all(
+                          color: colors.border,
+                          width: AppSizes.outline,
+                        ),
                 ),
               ),
             ],

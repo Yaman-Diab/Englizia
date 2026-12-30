@@ -267,7 +267,10 @@ class _CorrectionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: context.scheme.outline),
+        border: Border.all(
+          color: context.colors.border,
+          width: AppSizes.outline,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

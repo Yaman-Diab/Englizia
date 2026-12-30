@@ -68,7 +68,10 @@ class ReaderCard extends StatelessWidget {
       _margin,
       width - _margin - _arrow,
     );
-    final side = BorderSide(color: context.scheme.outline);
+    final side = BorderSide(
+      color: context.colors.border,
+      width: AppSizes.outline,
+    );
     final appDirection = Directionality.of(context);
     final card = Stack(
       clipBehavior: Clip.none,

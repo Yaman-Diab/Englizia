@@ -213,7 +213,10 @@ class _Summary extends StatelessWidget {
               decoration: BoxDecoration(
                 color: colors.background,
                 border: Border(
-                  top: BorderSide(color: context.scheme.outlineVariant),
+                  top: BorderSide(
+                    color: context.colors.border,
+                    width: AppSizes.outline,
+                  ),
                 ),
               ),
               child: Padding(
@@ -293,7 +296,7 @@ class _Tasks extends StatelessWidget {
           decoration: BoxDecoration(
             color: colors.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: colors.border),
+            border: Border.all(color: colors.border, width: AppSizes.outline),
           ),
           child: Column(
             children: [
@@ -354,7 +357,7 @@ class _Tasks extends StatelessWidget {
       height: _circle,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: colors.border, width: 1.5),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
     );
     if (!done) return ring;
@@ -836,7 +839,10 @@ class _TranscriptViewState extends State<TranscriptView> {
               ),
               decoration: BoxDecoration(
                 border: Border(
-                  bottom: BorderSide(color: context.scheme.outlineVariant),
+                  bottom: BorderSide(
+                    color: context.colors.border,
+                    width: AppSizes.outline,
+                  ),
                 ),
               ),
               child: Row(
@@ -956,7 +962,12 @@ class _TranscriptViewState extends State<TranscriptView> {
                 padding: bubblePadding,
                 decoration: BoxDecoration(
                   color: ai ? colors.ai.surface : colors.surface,
-                  border: ai ? null : Border.all(color: colors.border),
+                  border: ai
+                      ? null
+                      : Border.all(
+                          color: colors.border,
+                          width: AppSizes.outline,
+                        ),
                   borderRadius: characterCorners,
                 ),
                 child: _english(context, message.shown.english),

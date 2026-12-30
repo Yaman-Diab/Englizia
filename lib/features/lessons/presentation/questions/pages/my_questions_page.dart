@@ -102,7 +102,9 @@ class _Row extends StatelessWidget {
       onTap: onPressed,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.border)),
+          border: Border(
+            bottom: BorderSide(color: colors.border, width: AppSizes.outline),
+          ),
         ),
         child: Padding(
           padding: context.contentPadding(

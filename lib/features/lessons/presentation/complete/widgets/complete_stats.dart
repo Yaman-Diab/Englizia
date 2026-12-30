@@ -86,7 +86,10 @@ class CompleteStats extends StatelessWidget {
                   border: i == 0
                       ? null
                       : BorderDirectional(
-                          start: BorderSide(color: context.scheme.outline),
+                          start: BorderSide(
+                            color: context.colors.border,
+                            width: AppSizes.outline,
+                          ),
                         ),
                 ),
                 child: Padding(
@@ -150,7 +153,7 @@ class CompleteExtras extends StatelessWidget {
     final texts = context.texts;
     final words = state.result?.wordsSaved ?? 0;
     final concepts = state.result?.concepts ?? const <String>[];
-    final divider = BorderSide(color: colors.border);
+    final divider = BorderSide(color: colors.border, width: AppSizes.outline);
     final review = !state.perfect && concepts.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

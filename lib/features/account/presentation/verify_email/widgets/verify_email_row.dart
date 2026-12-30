@@ -30,7 +30,7 @@ class VerifyEmailRow extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              side: BorderSide(color: colors.border),
+              side: BorderSide(color: colors.border, width: AppSizes.outline),
             ),
             child: InkWell(
               onTap: verified ? null : () => showVerifyEmailSheet(context),

@@ -100,7 +100,10 @@ class TeacherQuestionsSection extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: colors.surface,
                       borderRadius: BorderRadius.circular(_countHeight / 2),
-                      border: Border.all(color: context.scheme.outline),
+                      border: Border.all(
+                        color: context.colors.border,
+                        width: AppSizes.outline,
+                      ),
                     ),
                     child: Text(
                       '$count',
@@ -363,7 +366,9 @@ class _QuestionsSheetState extends State<_QuestionsSheet> {
     final texts = context.texts;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.border)),
+        border: Border(
+          bottom: BorderSide(color: colors.border, width: AppSizes.outline),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.only(
@@ -459,7 +464,9 @@ class _QuestionsSheetState extends State<_QuestionsSheet> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border(top: BorderSide(color: colors.border)),
+        border: Border(
+          top: BorderSide(color: colors.border, width: AppSizes.outline),
+        ),
       ),
       child: SafeArea(
         top: false,

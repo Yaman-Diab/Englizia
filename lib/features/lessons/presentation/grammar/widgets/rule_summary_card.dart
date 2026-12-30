@@ -37,7 +37,10 @@ class RuleSummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: context.scheme.outline),
+        border: Border.all(
+          color: context.colors.border,
+          width: AppSizes.outline,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,7 +84,10 @@ class RuleSummaryCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(_chipHeight / 2),
-                  border: Border.all(color: context.scheme.outline),
+                  border: Border.all(
+                    color: context.colors.border,
+                    width: AppSizes.outline,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -259,7 +265,14 @@ class _Example extends StatelessWidget {
       textDirection: TextDirection.ltr,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: first ? null : Border(top: BorderSide(color: colors.border)),
+          border: first
+              ? null
+              : Border(
+                  top: BorderSide(
+                    color: colors.border,
+                    width: AppSizes.outline,
+                  ),
+                ),
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(

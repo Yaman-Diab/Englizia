@@ -36,7 +36,7 @@ class AnswerTextField extends StatelessWidget {
         ? colors.success.fill
         : colors.error.fill;
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       borderSide: BorderSide(color: color, width: width),
     );
     return TextField(
@@ -59,12 +59,12 @@ class AnswerTextField extends StatelessWidget {
       decoration: InputDecoration(
         hintText: 'lesson_write_hint'.tr(),
         filled: true,
-        fillColor: colors.surface,
+        fillColor: colors.soft,
         enabledBorder: border(
           judged ?? context.scheme.outline,
-          judged == null ? 1 : 2,
+          AppSizes.outline,
         ),
-        focusedBorder: border(judged ?? colors.primaryStrong, 2),
+        focusedBorder: border(judged ?? colors.primaryStrong, AppSizes.outline),
       ),
     );
   }

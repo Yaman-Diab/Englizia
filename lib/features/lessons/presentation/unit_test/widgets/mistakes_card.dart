@@ -2,12 +2,12 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/widgets/lesson_picture.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_test.dart';
 import 'package:englizia/features/lessons/domain/services/answer_given.dart';
-import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/lesson_picture.dart';
 import 'package:flutter/material.dart';
 
 /// «راجع قبل أن تعيد»: a failed test's wrong questions, each with what the
@@ -33,7 +33,10 @@ class MistakesCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: context.scheme.outline),
+        border: Border.all(
+          color: context.colors.border,
+          width: AppSizes.outline,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -38,7 +38,7 @@ class ReminderPreview extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
         boxShadow: [
           if (Theme.of(context).brightness == Brightness.light)
             BoxShadow(

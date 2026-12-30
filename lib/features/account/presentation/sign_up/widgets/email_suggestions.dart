@@ -60,7 +60,10 @@ class EmailSuggestions extends StatelessWidget {
                       ),
                       foregroundColor: colors.textPrimary,
                       backgroundColor: colors.surface,
-                      side: BorderSide(color: colors.border),
+                      side: BorderSide(
+                        color: colors.border,
+                        width: AppSizes.outline,
+                      ),
                       shape: const StadiumBorder(),
                       textStyle: context.texts.caption,
                     ),

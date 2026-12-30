@@ -77,7 +77,9 @@ class TalkKindBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: ai ? colors.ai.surface : colors.background,
         borderRadius: BorderRadius.circular(height / 2),
-        border: ai ? null : Border.all(color: colors.border),
+        border: ai
+            ? null
+            : Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

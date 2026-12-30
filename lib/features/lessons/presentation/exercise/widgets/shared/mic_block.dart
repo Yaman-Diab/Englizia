@@ -139,7 +139,7 @@ class _KeyboardButton extends StatelessWidget {
     style: IconButton.styleFrom(
       padding: EdgeInsetsDirectional.zero,
       fixedSize: const Size.square(size),
-      side: BorderSide(color: context.scheme.outline),
+      side: BorderSide(color: context.colors.border, width: AppSizes.outline),
     ),
     icon: const Icon(Icons.keyboard_alt_outlined),
   );

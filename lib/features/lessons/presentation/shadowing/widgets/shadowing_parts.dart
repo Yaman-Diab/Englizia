@@ -171,7 +171,7 @@ class _LiveWaveState extends State<LiveWave>
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: Directionality(
         textDirection: TextDirection.ltr,
@@ -312,7 +312,10 @@ class ShadowingModeSwitch extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.background,
           borderRadius: BorderRadius.circular(_height / 2),
-          border: Border.all(color: context.scheme.outlineVariant),
+          border: Border.all(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
         ),
         child: Stack(
           children: [
@@ -332,7 +335,10 @@ class ShadowingModeSwitch extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: colors.surface,
                       borderRadius: BorderRadius.circular(_height / 2),
-                      border: Border.all(color: colors.border),
+                      border: Border.all(
+                        color: colors.border,
+                        width: AppSizes.outline,
+                      ),
                     ),
                   ),
                 ),

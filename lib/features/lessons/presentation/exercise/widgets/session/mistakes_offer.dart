@@ -28,7 +28,7 @@ class MistakesOffer extends StatelessWidget {
       padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
       child: FillColumn(
         fills: FillPart.over,
-        gap: AppSpacing.lg,
+        gap: QuestionScene.gap,
         maxFill: QuestionScene.maxHeight,
         over: QuestionScene(
           face: MascotExpression.encourage,

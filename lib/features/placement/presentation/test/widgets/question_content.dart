@@ -18,6 +18,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 const _english = Locale('en');
 
+/// The kinds asked in a scene; a text to read keeps its own card.
+bool questionHasScene(PlacementQuestionKind kind) => switch (kind) {
+  PlacementQuestionKind.reading => false,
+  _ => true,
+};
+
 /// One question: its instruction in the app's language, then its content and
 /// options in English, left to right, whatever the app's language.
 class QuestionContent extends StatelessWidget {
@@ -114,7 +120,7 @@ class QuestionContent extends StatelessWidget {
               ),
               under: options,
               fills: FillPart.over,
-              gap: AppSpacing.lg,
+              gap: QuestionScene.gap,
               maxFill: QuestionScene.maxHeight,
             )
           : Column(
@@ -176,7 +182,7 @@ class _PassageCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: colors.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: colors.border),
+            border: Border.all(color: colors.border, width: AppSizes.outline),
           ),
           child: FadingScroll(
             padding: const EdgeInsetsDirectional.symmetric(

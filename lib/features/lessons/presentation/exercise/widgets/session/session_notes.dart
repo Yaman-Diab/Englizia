@@ -74,7 +74,7 @@ class BookBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(_height / 2),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

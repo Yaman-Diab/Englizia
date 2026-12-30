@@ -7,12 +7,12 @@ import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/dashed_border.dart';
+import 'package:englizia/core/design_system/widgets/lesson_picture.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/bodies/body_props.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/answer_card.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/chip_stage.dart';
-import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/lesson_picture.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/scene_question.dart';
 import 'package:englizia/features/lessons/presentation/exercise/widgets/shared/word_chip.dart';
 import 'package:flutter/material.dart';
@@ -193,7 +193,10 @@ class _CharacterBubble extends StatelessWidget {
                         bottomStart: Radius.circular(_bubbleRadius),
                         bottomEnd: Radius.circular(_bubbleRadius),
                       ),
-                      border: Border.all(color: context.scheme.outline),
+                      border: Border.all(
+                        color: context.colors.border,
+                        width: AppSizes.outline,
+                      ),
                     ),
                     child: Padding(
                       padding: const EdgeInsetsDirectional.symmetric(

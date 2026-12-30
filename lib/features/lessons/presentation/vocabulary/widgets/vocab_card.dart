@@ -113,7 +113,10 @@ class VocabCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: context.scheme.outline),
+          border: Border.all(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -524,7 +527,7 @@ class _KindBadge extends StatelessWidget {
     ),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(_height / 2),
-      border: Border.all(color: context.scheme.outline),
+      border: Border.all(color: context.colors.border, width: AppSizes.outline),
     ),
     child: Center(
       widthFactor: 1,

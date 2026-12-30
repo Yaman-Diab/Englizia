@@ -108,7 +108,10 @@ class _SaveStarState extends State<SaveStar> {
                   color: widget.raised ? colors.surface : null,
                   border: widget.raised
                       ? null
-                      : Border.all(color: context.scheme.outline),
+                      : Border.all(
+                          color: context.colors.border,
+                          width: AppSizes.outline,
+                        ),
                   boxShadow: widget.raised
                       ? [
                           BoxShadow(

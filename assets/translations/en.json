@@ -984,6 +984,10 @@
     "one": "{} word to review today",
     "other": "{} words to review today"
   },
+  "practice_due_words": {
+    "one": "word to review today",
+    "other": "words to review today"
+  },
   "practice_none_due_in": {
     "one": "No words to review today. The next review is tomorrow",
     "other": "No words to review today. The next review is in {} days"

@@ -178,7 +178,9 @@ class _Question extends StatelessWidget {
     ].join(' · ');
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.border)),
+        border: Border(
+          bottom: BorderSide(color: colors.border, width: AppSizes.outline),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpacing.lg),

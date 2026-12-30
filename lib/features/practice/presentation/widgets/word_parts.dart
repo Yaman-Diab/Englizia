@@ -278,7 +278,10 @@ class WordBack extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(_smallSay / 2),
-                      border: Border.all(color: colors.border),
+                      border: Border.all(
+                        color: colors.border,
+                        width: AppSizes.outline,
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

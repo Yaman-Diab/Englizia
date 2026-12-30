@@ -282,7 +282,7 @@ class _CardArea extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
     );
     return LayoutBuilder(
@@ -425,7 +425,7 @@ class _Card extends StatelessWidget {
           decoration: BoxDecoration(
             color: colors.surface,
             borderRadius: BorderRadius.circular(AppRadius.xl),
-            border: Border.all(color: colors.border),
+            border: Border.all(color: colors.border, width: AppSizes.outline),
           ),
           child: back
               ? Padding(
@@ -637,7 +637,10 @@ class _Done extends StatelessWidget {
               decoration: BoxDecoration(
                 color: colors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: colors.border),
+                border: Border.all(
+                  color: colors.border,
+                  width: AppSizes.outline,
+                ),
               ),
               child: Column(
                 children: [

@@ -435,7 +435,10 @@ class _SidewaysState extends State<_Sideways> {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: colors.surface,
-                        border: Border.all(color: context.scheme.outline),
+                        border: Border.all(
+                          color: context.colors.border,
+                          width: AppSizes.outline,
+                        ),
                         borderRadius: const BorderRadiusDirectional.horizontal(
                           start: Radius.circular(AppRadius.md),
                         ),

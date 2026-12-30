@@ -2,11 +2,11 @@ import 'dart:math' as math;
 
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
-import 'package:englizia/core/design_system/illustrations/guide_isle.dart';
+import 'package:englizia/core/design_system/illustrations/drawing.dart';
+import 'package:englizia/core/design_system/land_palette.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
-import 'package:englizia/core/design_system/sea_palette.dart';
 import 'package:englizia/core/design_system/widgets/speech_bubble.dart';
 import 'package:englizia/core/design_system/widgets/spoken_line.dart';
 import 'package:flutter/rendering.dart';
@@ -98,11 +98,54 @@ class _SceneGuideHostState extends State<SceneGuideHost> {
       SceneGuideScope(guide: _guide, child: widget.child);
 }
 
-/// What a question shows, big and in the middle of a card of sky and sea. It
-/// takes the height it is given, and in what its content leaves the guide
-/// stands on its island; with too little, there is only the sea.
-// ASSUMPTION(design): the owner's reference of 2026-12-29, drawn with the
-// app's own sea, island and guide.
+/// Behind a page with a [QuestionScene]: the sky, up to the window's top. The
+/// scene brings the hills, and the sheet its answers are on. Off, it is the
+/// page's own background.
+class SceneBackdrop extends StatelessWidget {
+  const SceneBackdrop({required this.on, required this.child, super.key});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final land = LandPalette.of(context);
+    final page = context.colors.background;
+    return AnimatedContainer(
+      duration: AppMotion.resolve(context, AppMotion.fast),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: on ? [land.skyTop, land.skyLow] : [page, page],
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // The answers' sheet goes on under the phone's own bar.
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: ColoredBox(
+              color: page,
+              child: SizedBox(
+                width: double.infinity,
+                height: MediaQuery.paddingOf(context).bottom,
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// What a question shows, big in a bubble under the sky, over hills as wide
+/// as the window that end at the sheet its answers are on. It takes the
+/// height it is given, and in what the bubble leaves the guide stands on the
+/// grass; with too little, there is only the grass. On a [SceneBackdrop].
+// ASSUMPTION(design): the pictures the owner approved on 2026-12-30.
 class QuestionScene extends StatelessWidget {
   const QuestionScene({
     required this.child,
@@ -116,9 +159,12 @@ class QuestionScene extends StatelessWidget {
   final MascotExpression face;
 
   /// The tallest a scene grows: past it a question's parts drift apart.
-  static const maxHeight = 440.0;
+  static const maxHeight = 460.0;
 
-  static const _side = AppSpacing.lg;
+  /// Between a scene and the answers under it, on the sheet.
+  static const gap = AppSpacing.xl;
+
+  static const _shadow = .1;
 
   static const _large = (size: 28.0, line: 42.0);
   static const _medium = (size: 24.0, line: 38.0);
@@ -144,53 +190,40 @@ class QuestionScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sea = SeaPalette.of(context);
+    final land = LandPalette.of(context);
+    final colors = context.colors;
     final guide = SceneGuideScope.maybeOf(context);
-    final radius = BorderRadius.circular(AppRadius.xl);
-    return DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: context.scheme.outlineVariant),
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [sea.haze, sea.general],
+    return _SceneLayout(
+      guide: guide,
+      window: MediaQuery.sizeOf(context).width,
+      hills: land.hills,
+      sheet: colors.background,
+      bubble: colors.surface,
+      direction: Directionality.of(context),
+      content: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          boxShadow: [
+            BoxShadow(
+              color: context.scheme.shadow.withValues(alpha: _shadow),
+              offset: const Offset(0, AppSpacing.sm),
+              blurRadius: AppSpacing.xl,
             ),
-          ),
-          child: _SceneLayout(
-            guide: guide,
-            sea: sea.deep,
-            crest: sea.wave,
-            cloud: sea.fog,
-            direction: Directionality.of(context),
-            content: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: _side),
-              child: child,
-            ),
-            stand: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.md,
-              ),
-              child: _Stand(
-                face: face,
-                line: guide?.line,
-                away: guide?.away ?? false,
-              ),
-            ),
-          ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: child,
         ),
       ),
+      stand: _Stand(face: face, line: guide?.line, away: guide?.away ?? false),
     );
   }
 }
 
-/// The guide on its island at the start, and what it says beside it.
+/// The guide on the grass at the start, and beside it what it says, or a
+/// barn and its trees.
 class _Stand extends StatelessWidget {
   const _Stand({required this.face, required this.line, required this.away});
 
@@ -199,88 +232,100 @@ class _Stand extends StatelessWidget {
   final bool away;
 
   static const _widen = 1.2;
-  static const _isle = .3;
-  static const _feet = .1;
   static const _stir = .08;
 
-  /// Below the card's edge, island and all.
+  /// Behind the answers' sheet.
   static const _down = 1.3;
 
   @override
   Widget build(BuildContext context) {
-    final sea = SeaPalette.of(context);
-    final land = sea.island;
     final line = this.line;
     return LayoutBuilder(
       builder: (context, box) {
         final size = box.maxHeight;
         final width = size * _widen;
-        return AnimatedSlide(
-          offset: Offset(0, away ? _down : 0),
-          duration: AppMotion.resolve(context, AppMotion.fast),
-          curve: AppMotion.inOut,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              ExcludeSemantics(
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            ExcludeSemantics(
+              child: AnimatedSlide(
+                offset: Offset(0, away ? _down : 0),
+                duration: AppMotion.resolve(context, AppMotion.fast),
+                curve: AppMotion.inOut,
                 child: SizedBox(
                   width: width,
-                  height: size,
-                  child: Stack(
-                    clipBehavior: Clip.none,
+                  child: Pulse(
+                    trigger: line,
+                    growth: line == null ? 0 : _stir,
                     alignment: Alignment.bottomCenter,
-                    children: [
-                      PositionedDirectional(
-                        start: 0,
-                        end: 0,
-                        bottom: 0,
-                        height: size * _isle,
-                        child: CustomPaint(
-                          painter: GuideIslePainter(
-                            shore: sea.wave,
-                            edge: land.sandEdge,
-                            sand: land.sand,
-                            grass: land.grass,
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsetsDirectional.only(
-                          bottom: size * _feet,
-                        ),
-                        child: Pulse(
-                          trigger: line,
-                          growth: line == null ? 0 : _stir,
-                          alignment: Alignment.bottomCenter,
-                          child: Mascot(
-                            expression: line == null
-                                ? face
-                                : MascotExpression.encourage,
-                            size: size * (1 - _feet),
-                            sparkles: false,
-                            shadow: false,
-                          ),
-                        ),
-                      ),
-                    ],
+                    child: Mascot(
+                      expression: line == null
+                          ? face
+                          : MascotExpression.encourage,
+                      size: size,
+                      sparkles: false,
+                    ),
                   ),
                 ),
               ),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: AppMotion.resolve(context, AppMotion.bubbleIn),
-                  switchInCurve: AppMotion.out,
-                  child: line == null
-                      ? const SizedBox.shrink()
-                      : _Says(line, height: size, key: ValueKey(line)),
-                ),
+            ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: AppMotion.resolve(context, AppMotion.bubbleIn),
+                switchInCurve: AppMotion.out,
+                child: line == null
+                    ? _Farm(height: size)
+                    : _Says(line, height: size, key: ValueKey(line)),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
   }
+}
+
+/// What stands behind the guide, away from it.
+class _Farm extends StatelessWidget {
+  const _Farm({required this.height});
+
+  final double height;
+
+  static const _barn = .4;
+  static const _tree = .36;
+  static const _fence = .18;
+  static const _flower = .14;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: ClipRect(
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            end: height * .3,
+            bottom: height * .24,
+            child: DrawingView(Drawing.tree, height: height * _tree),
+          ),
+          PositionedDirectional(
+            end: 0,
+            bottom: height * .3,
+            child: DrawingView(Drawing.barn, height: height * _barn),
+          ),
+          PositionedDirectional(
+            end: height * .62,
+            bottom: height * .06,
+            child: DrawingView(Drawing.fence, height: height * _fence),
+          ),
+          PositionedDirectional(
+            end: height * .08,
+            bottom: height * .04,
+            child: DrawingView(Drawing.flowerCoral, height: height * _flower),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Says extends StatelessWidget {
@@ -317,18 +362,20 @@ class _SceneLayout
     required this.content,
     required this.stand,
     required this.guide,
-    required this.sea,
-    required this.crest,
-    required this.cloud,
+    required this.window,
+    required this.hills,
+    required this.sheet,
+    required this.bubble,
     required this.direction,
   });
 
   final Widget content;
   final Widget stand;
   final SceneGuide? guide;
-  final Color sea;
-  final Color crest;
-  final Color cloud;
+  final double window;
+  final (Color, Color) hills;
+  final Color sheet;
+  final Color bubble;
   final TextDirection direction;
 
   @override
@@ -343,9 +390,10 @@ class _SceneLayout
   @override
   _RenderScene createRenderObject(BuildContext context) => _RenderScene(
     guide: guide,
-    sea: sea,
-    crest: crest,
-    cloud: cloud,
+    window: window,
+    hills: hills,
+    sheet: sheet,
+    bubble: bubble,
     direction: direction,
   );
 
@@ -353,32 +401,40 @@ class _SceneLayout
   void updateRenderObject(BuildContext context, _RenderScene renderObject) =>
       renderObject
         ..guide = guide
-        ..setLook(sea: sea, crest: crest, cloud: cloud, direction: direction);
+        ..setLook(
+          window: window,
+          hills: hills,
+          sheet: sheet,
+          bubble: bubble,
+          direction: direction,
+        );
 }
 
 /// Lays the content out, then the guide's stand in what is left, and draws
-/// the clouds and the sea behind them.
+/// the hills behind them and the answers' sheet under them.
 class _RenderScene extends RenderBox
     with SlottedContainerRenderObjectMixin<_Part, RenderBox> {
   _RenderScene({
     required SceneGuide? guide,
-    required Color sea,
-    required Color crest,
-    required Color cloud,
+    required double window,
+    required (Color, Color) hills,
+    required Color sheet,
+    required Color bubble,
     required TextDirection direction,
   }) : _guide = guide,
-       _sea = sea,
-       _crest = crest,
-       _cloud = cloud,
+       _window = window,
+       _hills = hills,
+       _sheet = sheet,
+       _bubble = bubble,
        _direction = direction;
 
-  static const _top = 20.0;
-  static const _water = 22.0;
-  static const _overWater = 14.0;
-  static const _feet = 6.0;
-  static const _between = 12.0;
+  static const _grass = 32.0;
+  static const _between = 20.0;
   static const _least = 84.0;
-  static const _most = 132.0;
+  static const _most = 150.0;
+
+  /// The bubble's tail: half its side, and how far it comes out.
+  static const _tail = 11.0;
 
   SceneGuide? _guide;
   set guide(SceneGuide? value) {
@@ -387,26 +443,30 @@ class _RenderScene extends RenderBox
     value?._shown = _standing;
   }
 
-  Color _sea;
-  Color _crest;
-  Color _cloud;
+  double _window;
+  (Color, Color) _hills;
+  Color _sheet;
+  Color _bubble;
   TextDirection _direction;
 
   void setLook({
-    required Color sea,
-    required Color crest,
-    required Color cloud,
+    required double window,
+    required (Color, Color) hills,
+    required Color sheet,
+    required Color bubble,
     required TextDirection direction,
   }) {
-    if (sea == _sea &&
-        crest == _crest &&
-        cloud == _cloud &&
+    if (window == _window &&
+        hills == _hills &&
+        sheet == _sheet &&
+        bubble == _bubble &&
         direction == _direction) {
       return;
     }
-    _sea = sea;
-    _crest = crest;
-    _cloud = cloud;
+    _window = window;
+    _hills = hills;
+    _sheet = sheet;
+    _bubble = bubble;
     _direction = direction;
     markNeedsPaint();
   }
@@ -423,7 +483,7 @@ class _RenderScene extends RenderBox
   }
 
   static double _height(BoxConstraints constraints, double content) =>
-      math.max(constraints.minHeight, _top + content + _overWater + _water);
+      math.max(constraints.minHeight, content + _grass);
 
   @override
   double computeMinIntrinsicWidth(double height) =>
@@ -435,11 +495,11 @@ class _RenderScene extends RenderBox
 
   @override
   double computeMinIntrinsicHeight(double width) =>
-      _top + _content.getMinIntrinsicHeight(width) + _overWater + _water;
+      _content.getMinIntrinsicHeight(width) + _grass;
 
   @override
   double computeMaxIntrinsicHeight(double width) =>
-      _top + _content.getMaxIntrinsicHeight(width) + _overWater + _water;
+      _content.getMaxIntrinsicHeight(width) + _grass;
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
@@ -459,103 +519,117 @@ class _RenderScene extends RenderBox
     size = constraints.constrain(
       Size(width, _height(constraints, content.size.height)),
     );
-    final room = size.height - _feet - _between - _top - content.size.height;
+    final room = size.height - _between - content.size.height;
     _standing = room >= _least;
     _guide?._shown = _standing;
     final tall = room.clamp(_least, _most);
     _stand.layout(BoxConstraints.tightFor(width: width, height: tall));
-    final floor = _standing
-        ? size.height - _feet - tall - _between
-        : size.height - _water - _overWater;
+    final floor = size.height - (_standing ? tall + _between : _grass);
     (content.parentData! as BoxParentData).offset = Offset(
       0,
-      _top + math.max(0, floor - _top - content.size.height) / 2,
+      math.max(0, floor - content.size.height) / 2,
     );
     (_stand.parentData! as BoxParentData).offset = Offset(
       0,
-      size.height - _feet - tall,
+      size.height - tall,
     );
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final canvas = context.canvas
+    context.canvas
       ..save()
       ..translate(offset.dx, offset.dy);
-    if (_standing) {
-      _paintCloud(canvas, away: .8, up: 112, width: 58);
-      _paintCloud(canvas, away: .58, up: 62, width: 40);
-    }
-    _paintSea(canvas);
-    canvas.restore();
-    context.paintChild(
-      _content,
-      offset + (_content.parentData! as BoxParentData).offset,
-    );
+    _paintHills(context.canvas);
+    context.canvas.restore();
     if (_standing) {
       context.paintChild(
         _stand,
         offset + (_stand.parentData! as BoxParentData).offset,
       );
     }
+    // A child may have moved the painting on to another canvas.
+    context.canvas
+      ..save()
+      ..translate(offset.dx, offset.dy);
+    _paintSheet(context.canvas);
+    context.canvas.restore();
+    context.paintChild(
+      _content,
+      offset + (_content.parentData! as BoxParentData).offset,
+    );
+    if (!_standing) return;
+    context.canvas
+      ..save()
+      ..translate(offset.dx, offset.dy);
+    _paintTail(context.canvas);
+    context.canvas.restore();
   }
 
-  /// A cloud [away] across from the start and [up] from the card's edge.
-  void _paintCloud(
-    Canvas canvas, {
-    required double away,
-    required double up,
-    required double width,
-  }) {
-    final x =
-        size.width * (_direction == TextDirection.rtl ? 1 - away : away) -
-        width / 2;
-    final height = width * .3;
-    final top = size.height - up;
-    // Never behind what the question says.
-    final said = (_content.parentData! as BoxParentData).offset.dy;
-    if (top - height < said + _content.size.height) return;
-    final shape = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, top, width, height),
-          Radius.circular(height / 2),
-        ),
+  /// The hills go on to the window's sides, past the page's own margins.
+  double get _bleed => math.max(0, (_window - size.width) / 2);
+
+  void _paintHills(Canvas canvas) {
+    final left = -_bleed;
+    final wide = size.width + _bleed * 2;
+    final tall = _standing ? _stand.size.height : _grass;
+    final bottom = size.height + AppRadius.sheet;
+    final (far, near) = _hills;
+    Path hill(double top, double first, double second) => Path()
+      ..moveTo(left, top)
+      ..cubicTo(
+        left + wide * .3,
+        top - tall * first,
+        left + wide * .62,
+        top + tall * second,
+        left + wide,
+        top - tall * first * .4,
       )
-      ..addOval(
-        Rect.fromLTWH(
-          x + width * .22,
-          top - height * .7,
-          width * .4,
-          width * .4,
-        ),
-      );
-    canvas.drawPath(shape, Paint()..color = _cloud.withValues(alpha: .75));
-  }
-
-  void _paintSea(Canvas canvas) {
-    const wave = 28.0;
-    const rise = 4.0;
-    final top = size.height - _water;
-    final line = Path()..moveTo(0, top);
-    for (var x = 0.0; x < size.width; x += wave) {
-      line
-        ..quadraticBezierTo(x + wave / 4, top - rise, x + wave / 2, top)
-        ..quadraticBezierTo(x + wave * 3 / 4, top + rise, x + wave, top);
-    }
-    final water = Path.from(line)
-      ..lineTo(size.width + wave, size.height)
-      ..lineTo(0, size.height)
+      ..lineTo(left + wide, bottom)
+      ..lineTo(left, bottom)
       ..close();
     canvas
-      ..drawPath(water, Paint()..color = _sea)
+      ..drawPath(hill(size.height - tall * .62, .42, .2), Paint()..color = far)
       ..drawPath(
-        line,
-        Paint()
-          ..color = _crest
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
+        hill(size.height - tall * .3, .18, .06),
+        Paint()..color = near,
       );
+  }
+
+  /// Where the answers are, down past the end of the page.
+  void _paintSheet(Canvas canvas) => canvas.drawRRect(
+    RRect.fromRectAndCorners(
+      Rect.fromLTRB(
+        -_bleed,
+        size.height,
+        size.width + _bleed,
+        size.height + _window * 4,
+      ),
+      topLeft: const Radius.circular(AppRadius.sheet),
+      topRight: const Radius.circular(AppRadius.sheet),
+    ),
+    Paint()..color = _sheet,
+  );
+
+  /// From the bubble down to the guide's head.
+  void _paintTail(Canvas canvas) {
+    final content = (_content.parentData! as BoxParentData).offset;
+    final guide = _stand.size.height * _Stand._widen / 2;
+    canvas
+      ..save()
+      ..translate(
+        _direction == TextDirection.rtl ? size.width - guide : guide,
+        content.dy + _content.size.height - 2,
+      )
+      ..rotate(math.pi / 4)
+      ..drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCircle(center: Offset.zero, radius: _tail),
+          const Radius.circular(4),
+        ),
+        Paint()..color = _bubble,
+      )
+      ..restore();
   }
 
   @override

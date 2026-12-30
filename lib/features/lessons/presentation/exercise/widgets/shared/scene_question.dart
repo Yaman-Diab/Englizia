@@ -47,7 +47,7 @@ class SceneQuestion extends StatelessWidget {
             over: card,
             under: inScene ? answers : MarkedAnswer(child: answers),
             fills: FillPart.over,
-            gap: AppSpacing.lg,
+            gap: QuestionScene.gap,
             maxFill: QuestionScene.maxHeight,
           );
   }

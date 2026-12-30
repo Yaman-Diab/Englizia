@@ -9,6 +9,7 @@ import 'package:englizia/core/design_system/app_theme.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/di/service_locator.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
 import 'package:englizia/core/l10n/synced_strings.dart';
@@ -311,7 +312,10 @@ class _AppFrame extends StatelessWidget {
     final content = MediaQuery.withClampedTextScaling(
       minScaleFactor: _minTextScale,
       maxScaleFactor: _maxTextScale,
-      child: child ?? const SizedBox.shrink(),
+      child: StatusBarInk(
+        onDark: Theme.of(context).brightness == Brightness.dark,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
     if (AppConfig.isProd || AppConfig.appEnv.isEmpty) return content;
     return Banner(

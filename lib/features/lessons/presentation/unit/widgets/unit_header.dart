@@ -136,7 +136,10 @@ class UnitTopBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.background,
         border: Border(
-          bottom: BorderSide(color: context.scheme.outlineVariant),
+          bottom: BorderSide(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
         ),
       ),
       child: Row(
@@ -260,7 +263,7 @@ class _LevelChip extends StatelessWidget {
       padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.sm),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
         borderRadius: BorderRadius.circular(_height / 2),
       ),
       child: Text(
@@ -296,7 +299,7 @@ class _BookPages extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
         borderRadius: BorderRadius.circular(_height / 2),
       ),
       child: Row(

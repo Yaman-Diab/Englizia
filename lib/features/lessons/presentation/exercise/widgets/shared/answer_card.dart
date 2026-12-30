@@ -184,8 +184,9 @@ class TextAnswer extends StatelessWidget {
   final VoidCallback? onTap;
   final bool tile;
 
+  static const _radius = 20.0;
   static const _minHeight = 60.0;
-  static const _tileHeight = 84.0;
+  static const _tileHeight = 72.0;
   static const _tileInset = AppSpacing.sm;
   static const _badge = 26.0;
 
@@ -223,7 +224,7 @@ class TextAnswer extends StatelessWidget {
       child: AnswerCard.raised(
         look: look,
         onTap: onTap,
-        radius: AppRadius.lg,
+        radius: _radius,
         badge: tile && look.mark != null
             ? AnswerMark(look: look, showRing: false, size: _badge)
             : null,

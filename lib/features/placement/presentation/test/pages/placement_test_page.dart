@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/features/placement/presentation/test/cubit/placement_test_cubit.dart';
 import 'package:englizia/features/placement/presentation/test/widgets/question_content.dart';
@@ -81,25 +82,31 @@ class PlacementTestPage extends StatelessWidget {
           if (!didPop) _askToStop(context);
         },
         child: Scaffold(
-          body: SafeArea(
-            child: Column(
-              children: [
-                _header(context, state),
-                if (state.stageSizes.isNotEmpty)
-                  Padding(
-                    padding: context.contentPadding(
-                      const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpacing.lg,
+          body: SceneBackdrop(
+            on: switch (state.question) {
+              final question? => questionHasScene(question.kind),
+              null => false,
+            },
+            child: SafeArea(
+              child: Column(
+                children: [
+                  _header(context, state),
+                  if (state.stageSizes.isNotEmpty)
+                    Padding(
+                      padding: context.contentPadding(
+                        const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpacing.lg,
+                        ),
+                      ),
+                      child: StageBar(
+                        sizes: state.stageSizes,
+                        stage: state.stage,
+                        progress: state.stageProgress,
                       ),
                     ),
-                    child: StageBar(
-                      sizes: state.stageSizes,
-                      stage: state.stage,
-                      progress: state.stageProgress,
-                    ),
-                  ),
-                Expanded(child: _content(context, state)),
-              ],
+                  Expanded(child: _content(context, state)),
+                ],
+              ),
             ),
           ),
         ),
@@ -188,39 +195,42 @@ class PlacementTestPage extends StatelessWidget {
                   : _StageEnd(state: state),
             ),
           ),
-          footer: Padding(
-            padding: context.contentPadding(
-              const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                AppSpacing.md,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (state.view == PlacementView.offline) ...[
-                  NoticeCard(
-                    icon: AppIcon.wifiOff,
-                    title: 'placement_offline_next'.tr(),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                AppButton(
-                  label: switch (state.view) {
-                    PlacementView.offline => 'common_retry'.tr(),
-                    PlacementView.question => 'placement_next'.tr(),
-                    _ => 'placement_go_on'.tr(),
-                  },
-                  size: AppButtonSize.large,
-                  isLoading: state.sending,
-                  onPressed: onQuestion
-                      ? (state.canGoOn ? cubit.next : null)
-                      : cubit.goOn,
+          footer: ColoredBox(
+            color: context.colors.background,
+            child: Padding(
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.md,
                 ),
-              ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (state.view == PlacementView.offline) ...[
+                    NoticeCard(
+                      icon: AppIcon.wifiOff,
+                      title: 'placement_offline_next'.tr(),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  AppButton(
+                    label: switch (state.view) {
+                      PlacementView.offline => 'common_retry'.tr(),
+                      PlacementView.question => 'placement_next'.tr(),
+                      _ => 'placement_go_on'.tr(),
+                    },
+                    size: AppButtonSize.large,
+                    isLoading: state.sending,
+                    onPressed: onQuestion
+                        ? (state.canGoOn ? cubit.next : null)
+                        : cubit.goOn,
+                  ),
+                ],
+              ),
             ),
           ),
         );

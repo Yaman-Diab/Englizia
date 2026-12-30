@@ -285,7 +285,7 @@ class _ScenarioRow extends StatelessWidget {
             color: colors.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              side: BorderSide(color: colors.border),
+              side: BorderSide(color: colors.border, width: AppSizes.outline),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -314,7 +314,10 @@ class _ScenarioRow extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: colors.surface,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: colors.border),
+                                  border: Border.all(
+                                    color: colors.border,
+                                    width: AppSizes.outline,
+                                  ),
                                 ),
                                 alignment: Alignment.center,
                                 child: AppIconView(

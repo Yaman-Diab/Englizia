@@ -347,7 +347,10 @@ class _WordRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: _height),
           decoration: BoxDecoration(
             border: Border(
-              bottom: BorderSide(color: context.scheme.outlineVariant),
+              bottom: BorderSide(
+                color: context.colors.border,
+                width: AppSizes.outline,
+              ),
             ),
           ),
           child: Row(

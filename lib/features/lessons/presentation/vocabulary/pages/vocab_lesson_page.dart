@@ -560,7 +560,9 @@ class _PreviousButton extends StatelessWidget {
           excludeSemantics: true,
           child: Material(
             color: colors.surface,
-            shape: CircleBorder(side: BorderSide(color: colors.border)),
+            shape: CircleBorder(
+              side: BorderSide(color: colors.border, width: AppSizes.outline),
+            ),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
@@ -788,7 +790,7 @@ class _ReviewTile extends StatelessWidget {
           color: colors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            side: BorderSide(color: colors.border),
+            side: BorderSide(color: colors.border, width: AppSizes.outline),
           ),
           child: InkWell(
             customBorder: RoundedRectangleBorder(

@@ -54,7 +54,7 @@ class ExerciseTopBar extends StatelessWidget {
   static const _call = .35;
 
   static const _endInset = 20.0;
-  static const _hintCircle = 40.0;
+  static const _hintCircle = 44.0;
   static const _hintIcon = 22.0;
 
   @override
@@ -107,11 +107,11 @@ class ExerciseTopBar extends StatelessWidget {
                   height: _hintCircle,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: hintUsed ? colors.info.surface : Colors.transparent,
+                    color: hintUsed ? colors.info.surface : colors.surface,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: hintUsed ? Colors.transparent : colors.info.fill,
-                      width: 1.5,
+                      color: hintUsed ? colors.info.fill : colors.edge,
+                      width: AppSizes.outline,
                     ),
                   ),
                   child: AppIconView(

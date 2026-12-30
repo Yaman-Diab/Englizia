@@ -406,7 +406,10 @@ class _Tasks extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: colors.border, width: 1.5),
+                    border: Border.all(
+                      color: colors.border,
+                      width: AppSizes.outline,
+                    ),
                   ),
                   child: Text(
                     '${index + 1}',
@@ -697,7 +700,10 @@ class _ChatState extends State<_Chat> {
       decoration: BoxDecoration(
         color: colors.background,
         border: Border(
-          bottom: BorderSide(color: context.scheme.outlineVariant),
+          bottom: BorderSide(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
         ),
       ),
       child: Row(
@@ -791,7 +797,7 @@ class _ChatState extends State<_Chat> {
                 ),
                 backgroundColor: colors.surface,
                 foregroundColor: colors.textPrimary,
-                side: BorderSide(color: colors.border),
+                side: BorderSide(color: colors.border, width: AppSizes.outline),
                 shape: const StadiumBorder(),
               ),
               icon: const Icon(
@@ -918,7 +924,12 @@ class _ChatState extends State<_Chat> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.background,
-        border: Border(top: BorderSide(color: context.scheme.outlineVariant)),
+        border: Border(
+          top: BorderSide(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.only(

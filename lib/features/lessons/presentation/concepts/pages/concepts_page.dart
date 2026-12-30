@@ -177,7 +177,10 @@ class _List extends StatelessWidget {
           DecoratedBox(
             decoration: BoxDecoration(
               border: Border(
-                top: BorderSide(color: context.scheme.outlineVariant),
+                top: BorderSide(
+                  color: context.colors.border,
+                  width: AppSizes.outline,
+                ),
               ),
             ),
             child: Padding(
@@ -215,7 +218,7 @@ class _ConceptRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,7 +346,7 @@ class _Empty extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: Column(
         children: [
@@ -440,7 +443,8 @@ class _Later extends StatelessWidget {
                         decoration: BoxDecoration(
                           border: Border(
                             bottom: BorderSide(
-                              color: context.scheme.outlineVariant,
+                              color: context.colors.border,
+                              width: AppSizes.outline,
                             ),
                           ),
                         ),

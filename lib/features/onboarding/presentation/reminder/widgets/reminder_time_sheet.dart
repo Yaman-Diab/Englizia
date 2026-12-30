@@ -283,7 +283,7 @@ class _PeriodSwitch extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.md + AppSpacing.xxs),
-          border: Border.all(color: colors.border),
+          border: Border.all(color: colors.border, width: AppSizes.outline),
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.all(AppSpacing.xs),

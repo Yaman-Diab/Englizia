@@ -20,7 +20,7 @@ void main() {
   // Light fills below 3:1 on white. States always pair the color with an icon
   // and text, so the color is never the only signal; white on a block uses the
   // tone's strong, checked below.
-  const docFillsBelowThree = {'success', 'streak', 'reward', 'info'};
+  const docFillsBelowThree = {'success', 'streak', 'reward', 'speech'};
 
   for (final (name, c) in [
     ('light', AppSemanticColors.light),
@@ -35,7 +35,14 @@ void main() {
       });
 
       test('a white label on every strong block that takes one', () {
-        for (final tone in [c.primary, c.success, c.ai, c.error, c.info]) {
+        for (final tone in [
+          c.primary,
+          c.success,
+          c.ai,
+          c.error,
+          c.info,
+          c.speech,
+        ]) {
           expect(
             contrast(c.onPrimaryStrong, tone.strong),
             greaterThanOrEqualTo(textMin),
@@ -52,6 +59,7 @@ void main() {
         'ai': c.ai,
         'error': c.error,
         'info': c.info,
+        'speech': c.speech,
       };
 
       for (final MapEntry(key: tone, value: colors) in tones.entries) {
@@ -103,7 +111,7 @@ void main() {
       'ERROR': (light.error.fill, 0xFFEE5F55),
       'ERROR_STRONG': (light.error.strong, 0xFFC5433A),
       'ERROR_SURFACE': (light.error.surface, 0xFFFFE8E5),
-      'INFO_COMMUNICATION': (light.info.fill, 0xFF3FA3C4),
+      'SPEECH': (light.speech.fill, 0xFF3FA3C4),
       'TEXT_PRIMARY': (light.textPrimary, 0xFF1F2D4D),
       'TEXT_SECONDARY': (light.textSecondary, 0xFF5F6E8C),
       'BACKGROUND': (light.background, 0xFFFFFFFF),

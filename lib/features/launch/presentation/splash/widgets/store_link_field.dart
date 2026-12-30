@@ -107,7 +107,10 @@ class _StoreLinkFieldState extends State<StoreLinkField> {
                   decoration: BoxDecoration(
                     color: colors.surface,
                     borderRadius: BorderRadius.circular(AppRadius.sm + 2),
-                    border: Border.all(color: colors.border),
+                    border: Border.all(
+                      color: colors.border,
+                      width: AppSizes.outline,
+                    ),
                   ),
                   child: Row(
                     children: [

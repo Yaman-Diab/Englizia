@@ -270,7 +270,10 @@ class ReaderPlayerBar extends StatelessWidget {
                   onPressed: cubit.cycleSpeed,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: colors.textPrimary,
-                    side: BorderSide(color: context.scheme.outline),
+                    side: BorderSide(
+                      color: context.colors.border,
+                      width: AppSizes.outline,
+                    ),
                     minimumSize: const Size.square(AppSizes.minTapTarget),
                     padding: const EdgeInsetsDirectional.symmetric(
                       horizontal: AppSpacing.xs,

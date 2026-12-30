@@ -1,6 +1,7 @@
 import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:flutter/material.dart';
 
 /// The redesign's coloured blocks: from the tone's strong to a little darker,
@@ -28,23 +29,26 @@ class HeroHead extends StatelessWidget {
   static const edge = 6.0;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: tone.edge,
-      borderRadius: const BorderRadius.vertical(
-        bottom: Radius.circular(AppRadius.sheet),
-      ),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: edge),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: heroGradient(tone),
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(AppRadius.sheet),
-          ),
+  Widget build(BuildContext context) => StatusBarInk(
+    onDark: true,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: tone.edge,
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(AppRadius.sheet),
         ),
-        child: SafeArea(bottom: false, top: safeTop, child: child),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: edge),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: heroGradient(tone),
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(AppRadius.sheet),
+            ),
+          ),
+          child: SafeArea(bottom: false, top: safeTop, child: child),
+        ),
       ),
     ),
   );

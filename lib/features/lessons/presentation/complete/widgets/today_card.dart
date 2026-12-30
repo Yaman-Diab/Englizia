@@ -48,7 +48,10 @@ class TodayCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: context.scheme.outline),
+        border: Border.all(
+          color: context.colors.border,
+          width: AppSizes.outline,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -197,7 +200,12 @@ class TodayCard extends StatelessWidget {
                 margin: const EdgeInsetsDirectional.only(top: AppSpacing.md),
                 padding: const EdgeInsetsDirectional.only(top: AppSpacing.md),
                 decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: colors.border)),
+                  border: Border(
+                    top: BorderSide(
+                      color: colors.border,
+                      width: AppSizes.outline,
+                    ),
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,

@@ -10,6 +10,7 @@ import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/presentation/practice/cubit/practice_cubit.dart';
 import 'package:englizia/features/practice/presentation/practice/pages/practice_page.dart';
+import 'package:englizia/features/practice/presentation/practice/widgets/word_garden.dart';
 import 'package:englizia/features/practice/presentation/review/cubit/review_cubit.dart';
 import 'package:englizia/features/practice/presentation/review/pages/review_page.dart';
 import 'package:englizia/features/practice/presentation/widgets/word_parts.dart';
@@ -170,7 +171,7 @@ void main() {
       await pump(tester, onReview: () => reviews++, onWords: () => lists++);
 
       expect(said('practice_words_count'.plural(12)), findsOneWidget);
-      expect(said('practice_due'.plural(9)), findsOneWidget);
+      expect(find.bySemanticsLabel('practice_due'.plural(9)), findsOneWidget);
       expect(find.byType(StrengthChart), findsOneWidget);
       expect(said('practice_concepts'.plural(3)), findsOneWidget);
       expect(said('practice_sentences'.plural(12)), findsOneWidget);

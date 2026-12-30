@@ -451,7 +451,7 @@ class _SentenceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: Column(
         children: [
@@ -668,7 +668,10 @@ class _SpeedSwitch extends StatelessWidget {
           decoration: BoxDecoration(
             color: colors.background,
             borderRadius: BorderRadius.circular(_height / 2),
-            border: Border.all(color: context.scheme.outlineVariant),
+            border: Border.all(
+              color: context.colors.border,
+              width: AppSizes.outline,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -918,7 +921,7 @@ class _CompareCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.border, width: AppSizes.outline),
       ),
       child: Column(
         children: [
@@ -1101,7 +1104,9 @@ class _Footer extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: context.scheme.outlineVariant)),
+      border: Border(
+        top: BorderSide(color: context.colors.border, width: AppSizes.outline),
+      ),
     ),
     child: Padding(
       padding: context.contentPadding(

@@ -13,6 +13,7 @@ import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/question_scroll.dart';
 import 'package:englizia/core/design_system/widgets/question_title.dart';
 import 'package:englizia/core/design_system/widgets/xp_amount.dart';
@@ -88,31 +89,39 @@ class UnitTestPage extends StatelessWidget {
             if (!didPop) _askToLeave(context);
           },
           child: Scaffold(
-            body: SafeArea(
-              child: switch (state.phase) {
-                UnitTestPhase.loading => const AppStateView.loading(),
-                UnitTestPhase.failure => AppStateView.error(
-                  message: state.failure is NetworkFailure
-                      ? 'unit_test_needs_connection'.tr()
-                      : state.failure.messageOrUnknown,
-                  onRetry: context.read<UnitTestCubit>().start,
-                ),
-                UnitTestPhase.intro => _Intro(
-                  state: state,
-                  onExit: () => _askToLeave(context),
-                ),
-                UnitTestPhase.answering || UnitTestPhase.sending => _Questions(
-                  state: state,
-                  onExit: () => _askToLeave(context),
-                ),
-                // A pass is heard as it shows; a fail is left quiet.
-                UnitTestPhase.result when state.result?.passed ?? false =>
-                  SoundOnShow(
-                    sound: AppSound.lessonComplete,
-                    child: _result(state),
-                  ),
-                UnitTestPhase.result => _result(state),
+            body: SceneBackdrop(
+              on: switch ((state.phase, state.question)) {
+                (UnitTestPhase.answering || UnitTestPhase.sending, final it?) =>
+                  exerciseFills(it),
+                _ => false,
               },
+              child: SafeArea(
+                child: switch (state.phase) {
+                  UnitTestPhase.loading => const AppStateView.loading(),
+                  UnitTestPhase.failure => AppStateView.error(
+                    message: state.failure is NetworkFailure
+                        ? 'unit_test_needs_connection'.tr()
+                        : state.failure.messageOrUnknown,
+                    onRetry: context.read<UnitTestCubit>().start,
+                  ),
+                  UnitTestPhase.intro => _Intro(
+                    state: state,
+                    onExit: () => _askToLeave(context),
+                  ),
+                  UnitTestPhase.answering ||
+                  UnitTestPhase.sending => _Questions(
+                    state: state,
+                    onExit: () => _askToLeave(context),
+                  ),
+                  // A pass is heard as it shows; a fail is left quiet.
+                  UnitTestPhase.result when state.result?.passed ?? false =>
+                    SoundOnShow(
+                      sound: AppSound.lessonComplete,
+                      child: _result(state),
+                    ),
+                  UnitTestPhase.result => _result(state),
+                },
+              ),
             ),
           ),
         ),
@@ -339,38 +348,43 @@ class _Questions extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: context.contentPadding(
-            const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.lg,
-              AppSpacing.md,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (state.sendFailed) ...[
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    'unit_test_send_failed'.tr(),
-                    textAlign: TextAlign.center,
-                    style: texts.caption.copyWith(color: colors.textSecondary),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              AppButton(
-                label: state.isLast
-                    ? 'unit_test_send'.tr()
-                    : 'unit_test_next'.tr(),
-                size: AppButtonSize.large,
-                isLoading: sending,
-                onPressed: state.canGoOn && !sending ? cubit.next : null,
+        ColoredBox(
+          color: colors.background,
+          child: Padding(
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.md,
               ),
-            ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.sendFailed) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      'unit_test_send_failed'.tr(),
+                      textAlign: TextAlign.center,
+                      style: texts.caption.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                AppButton(
+                  label: state.isLast
+                      ? 'unit_test_send'.tr()
+                      : 'unit_test_next'.tr(),
+                  size: AppButtonSize.large,
+                  isLoading: sending,
+                  onPressed: state.canGoOn && !sending ? cubit.next : null,
+                ),
+              ],
+            ),
           ),
         ),
       ],

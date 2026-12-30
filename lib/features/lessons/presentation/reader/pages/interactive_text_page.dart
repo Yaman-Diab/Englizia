@@ -219,7 +219,10 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
                 decoration: BoxDecoration(
                   color: context.colors.surface,
                   border: Border(
-                    top: BorderSide(color: context.scheme.outline),
+                    top: BorderSide(
+                      color: context.colors.border,
+                      width: AppSizes.outline,
+                    ),
                   ),
                 ),
                 child: Column(

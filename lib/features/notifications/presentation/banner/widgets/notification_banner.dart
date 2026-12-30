@@ -282,7 +282,10 @@ class _BannerCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(_radius),
-        border: Border.all(color: context.scheme.outlineVariant),
+        border: Border.all(
+          color: context.colors.border,
+          width: AppSizes.outline,
+        ),
         boxShadow: [
           BoxShadow(
             color: shadow.withValues(alpha: _shadowFar),
