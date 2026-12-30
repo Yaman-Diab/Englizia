@@ -44,6 +44,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     MediaVault vault = const NoMediaVault(),
     MediaAhead? ahead,
     DateTime Function()? now,
+    Duration patience = const Duration(milliseconds: 1500),
     Future<void> Function()? onAccountGone,
     String? Function()? userId,
     LearnerDay? day,
@@ -57,6 +58,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
        _vault = vault,
        _ahead = ahead,
        _now = now ?? DateTime.now,
+       _patience = patience,
        _onAccountGone = onAccountGone,
        _userId = userId ?? (() => null),
        _day = day,
@@ -210,33 +212,87 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
         () => (today: today, streak: _day?.streak?.readInt('current')),
       );
     }
-    // The learner's own order of options, on any of their phones (FR-A5-04).
-    final seed = _userId() ?? await _settings.installationId();
+    final seed = await _seed();
+    if (_late.remove(lessonId) case final late?
+        when progress(lessonId).isEmpty) {
+      await _cacheLesson(lessonId, late.json);
+    }
     final cached = _cachedLesson(lessonId, seed);
     // A lesson in progress carries on with the version it started on.
     if (cached != null && !progress(lessonId).isEmpty) return Ok(cached);
-    final fetched = await guard(() async {
-      final model = await _withExtras(
-        lessonId,
-        await _remote.getLesson(lessonId),
-      );
-      final lesson = _open(lessonId, model, seed);
-      await _cacheLesson(lessonId, model.json);
-      await _carryOn(lessonId, model);
-      return lesson;
-    });
-    if (fetched case Err(failure: NetworkFailure())) {
-      final kept = cached ?? await _downloadedLesson(lessonId, seed);
-      if (kept != null) return Ok(kept);
+    final ready = _readyAt.remove(lessonId);
+    if (cached != null &&
+        ready != null &&
+        _now().difference(ready) < _readyFor) {
+      return Ok(cached);
     }
-    return fetched;
+    // On the phone, whether it was opened before or downloaded.
+    final kept = cached ?? await _downloadedLesson(lessonId, seed);
+    final asked = _ask(lessonId);
+    final answer = kept == null
+        ? await asked
+        : await asked
+              .then<Result<LessonModel>?>((answer) => answer)
+              .timeout(_patience, onTimeout: () => null);
+    switch (answer) {
+      case Ok(:final value):
+        final opened = await guard(() => _take(lessonId, value, seed));
+        final json = _opened[lessonId]?.json;
+        if (opened is Ok && json != null) _mediaOf(lessonId, json);
+        return opened;
+      case Err(:final failure):
+        return failure is NetworkFailure && kept != null
+            ? Ok(kept)
+            : Err(failure);
+      case null:
+        unawaited(
+          asked.then((answer) {
+            if (answer case Ok(:final value)) _late[lessonId] = value;
+          }),
+        );
+        return Ok(kept!);
+    }
+  }
+
+  /// How long the phone's own copy of a lesson waits for the server's
+  /// (NFR-15): on a slow line it opens, and what comes later is the next
+  /// opening's.
+  final Duration _patience;
+  final _late = <String, LessonModel>{};
+
+  /// A lesson got ready ahead opens at once for this long.
+  static const _readyFor = Duration(minutes: 30);
+  final _readyAt = <String, DateTime>{};
+
+  /// The learner's own order of options, on any of their phones (FR-A5-04).
+  Future<String> _seed() async => _userId() ?? await _settings.installationId();
+
+  Future<Result<LessonModel>> _ask(String lessonId) => guard(
+    () async => _withExtras(lessonId, await _remote.getLesson(lessonId)),
+  );
+
+  /// The server's lesson, open and kept on the phone.
+  Future<Lesson> _take(String lessonId, LessonModel model, String seed) async {
+    final lesson = _open(lessonId, model, seed);
+    await _cacheLesson(lessonId, model.json);
+    await _carryOn(lessonId, model);
+    return lesson;
   }
 
   @override
   Future<void> loadAhead(String lessonId) async {
-    if (await getLesson(lessonId) is! Ok<Lesson>) return;
-    final json = _opened[lessonId]?.json;
-    if (json == null || _vault.hasJson(KeptLesson.nameOf(lessonId))) return;
+    if (!progress(lessonId).isEmpty && _cache().containsKey(lessonId)) return;
+    final asked = await _ask(lessonId);
+    if (asked is! Ok<LessonModel>) return;
+    final seed = await _seed();
+    if (await guard(() => _take(lessonId, asked.value, seed)) is! Ok) return;
+    _readyAt[lessonId] = _now();
+    _mediaOf(lessonId, asked.value.json);
+  }
+
+  /// The rest of a lesson's pictures and clips, unless it was downloaded.
+  void _mediaOf(String lessonId, Map<String, Object?> json) {
+    if (_ahead == null || _vault.hasJson(KeptLesson.nameOf(lessonId))) return;
     mediaAhead(lessonMediaUrls(json));
   }
 

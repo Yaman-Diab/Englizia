@@ -142,8 +142,15 @@ class _Remote implements LessonRemoteDataSource {
   Future<LessonModel> getLesson(String lessonId) async {
     if (offline) throw const NetworkException('connectionError');
     if (failWith case final error?) throw error;
-    return LessonModel(lesson);
+    asked++;
+    final answer = lesson;
+    await line?.future;
+    return LessonModel(answer);
   }
+
+  /// Set, the lesson comes once it is completed.
+  Completer<void>? line;
+  var asked = 0;
 
   @override
   Future<LessonModel> getPreview(String externalId) =>
@@ -2343,6 +2350,63 @@ void main() {
         expect(remote.practices.single, containsPair('itemId', 'sp4'));
         expect(remote.practices.single, containsPair('heard', [0, 2]));
         expect(unsent(), isEmpty);
+      });
+    });
+
+    group('on a slow line', () {
+      late LessonRepositoryImpl phone;
+      late DateTime now;
+
+      setUp(() {
+        now = DateTime(2026, 12, 30, 9);
+        remote.asked = 0;
+        phone = LessonRepositoryImpl(
+          remote,
+          settings: settings,
+          now: () => now,
+          patience: const Duration(milliseconds: 20),
+        );
+        addTearDown(phone.dispose);
+      });
+
+      Future<Lesson> open() async =>
+          (await phone.getLesson('les') as Ok<Lesson>).value;
+
+      test('a lesson opened before opens from the phone, and what came late '
+          'at the next opening', () async {
+        final version = (await open()).version;
+        remote
+          ..lesson = {...remote.lesson, 'version': version + 1}
+          ..line = Completer();
+
+        expect((await open()).version, version);
+
+        remote.line!.complete();
+        await pumpEventQueue();
+        remote.offline = true;
+        expect((await open()).version, version + 1);
+      });
+
+      test('one never opened waits for the server', () async {
+        remote.line = Completer();
+        final opening = open();
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        remote.line!.complete();
+        expect((await opening).exercises, isNotEmpty);
+      });
+
+      test('one got ready ahead opens without asking, for a while', () async {
+        await phone.loadAhead('les');
+        expect(remote.asked, 1);
+        await open();
+        expect(remote.asked, 1);
+        await open();
+        expect(remote.asked, 2);
+
+        await phone.loadAhead('les');
+        now = now.add(const Duration(hours: 1));
+        await open();
+        expect(remote.asked, 4);
       });
     });
 
