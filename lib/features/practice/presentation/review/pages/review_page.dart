@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
@@ -10,6 +11,11 @@ import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
+import 'package:englizia/core/design_system/widgets/sky_ground.dart';
+import 'package:englizia/core/design_system/widgets/word_card.dart';
+import 'package:englizia/core/design_system/widgets/word_image.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -30,7 +36,7 @@ class ReviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
+    body: SkyGround(
       child: BlocBuilder<ReviewCubit, ReviewState>(
         buildWhen: (before, now) =>
             before.done != now.done || before.load != now.load,
@@ -144,7 +150,7 @@ class _SessionState extends State<_Session> with TickerProviderStateMixin {
                     IconButton(
                       onPressed: widget.onExit,
                       tooltip: 'practice_end_review'.tr(),
-                      color: colors.textSecondary,
+                      color: colors.textPrimary,
                       icon: const Icon(Icons.close_rounded),
                     ),
                     const SizedBox(width: AppSpacing.xs),
@@ -165,8 +171,8 @@ class _SessionState extends State<_Session> with TickerProviderStateMixin {
                           },
                         ),
                         textAlign: TextAlign.end,
-                        style: texts.caption.copyWith(
-                          color: colors.textSecondary,
+                        style: texts.captionStrong.copyWith(
+                          color: colors.textPrimary,
                         ),
                       ),
                     ),
@@ -221,6 +227,7 @@ class _SessionState extends State<_Session> with TickerProviderStateMixin {
                         Expanded(
                           child: AppButton(
                             label: 'practice_known'.tr(),
+                            tone: AppButtonTone.success,
                             size: AppButtonSize.large,
                             icon: Icons.check_rounded,
                             onPressed: state.flash == null
@@ -274,17 +281,10 @@ class _CardArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final reduce = AppMotion.reduceMotion(context);
     final side = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
     final flash = state.flash;
-    final card = DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: colors.border, width: AppSizes.outline),
-      ),
-    );
+    const card = CardGround(child: SizedBox.expand());
     return LayoutBuilder(
       builder: (context, box) => Stack(
         children: [
@@ -419,16 +419,10 @@ class _Card extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onFlip,
-        child: Container(
-          constraints: BoxConstraints(minHeight: minHeight),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            border: Border.all(color: colors.border, width: AppSizes.outline),
-          ),
-          child: back
-              ? Padding(
+        child: back
+            ? CardGround(
+                minHeight: minHeight,
+                child: Padding(
                   padding: const EdgeInsetsDirectional.all(
                     AppSpacing.xl - AppSpacing.xs,
                   ),
@@ -437,70 +431,41 @@ class _Card extends StatelessWidget {
                     onSayWord: onSayWord,
                     onSaySentence: onSaySentence,
                   ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 16 / 10,
-                      child: WordPicture(word: word),
-                    ),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        AppSpacing.xl - AppSpacing.xs,
-                        AppSpacing.xl,
-                        AppSpacing.xl - AppSpacing.xs,
-                        AppSpacing.xl,
+                ),
+              )
+            : WordCardFace(
+                minHeight: minHeight,
+                picture: WordImage(word: word.word, url: word.imageUrl),
+                say: SayButton(
+                  label: 'practice_listen'.tr(),
+                  look: SayLook.key,
+                  size: WordCardFace.sayWidth,
+                  onTap: onSayWord,
+                ),
+                children: [
+                  WordName(word.word),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.touch_app_outlined,
+                        size: AppSizes.iconMd - 4,
+                        color: colors.textSecondary,
                       ),
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                word.word,
-                                textAlign: TextAlign.center,
-                                locale: const Locale('en'),
-                                style: texts.display.copyWith(
-                                  color: colors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            SayButton(
-                              label: 'practice_listen'.tr(),
-                              onTap: onSayWord,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        bottom: AppSpacing.xl - AppSpacing.xs,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.touch_app_outlined,
-                            size: AppSizes.iconSm,
+                      const SizedBox(width: AppSpacing.sm),
+                      Flexible(
+                        child: Text(
+                          'practice_tap_meaning'.tr(),
+                          style: texts.body.copyWith(
                             color: colors.textSecondary,
                           ),
-                          const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
-                          Text(
-                            'practice_tap_meaning'.tr(),
-                            style: texts.caption.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-        ),
+                    ],
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -515,7 +480,7 @@ class _Line extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final color = flash.known ? colors.primary.text : colors.textSecondary;
+    final color = flash.known ? colors.success.text : colors.textPrimary;
     return Semantics(
       liveRegion: true,
       child: TweenAnimationBuilder<double>(
@@ -556,121 +521,114 @@ class _Done extends StatelessWidget {
   final ReviewState state;
   final VoidCallback onFinish;
 
-  static const _halo = 140.0;
-  static const _guide = 120.0;
-  static const _rowHeight = 52.0;
-  static const _dot = 28.0;
+  static const _guide = 168.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final texts = context.texts;
     final known = state.known;
-    final again = state.answers.length - known;
-    Widget row(
-      IconData icon,
-      Color tint,
-      Color ink,
-      String text,
-      bool strong,
-    ) => ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _rowHeight),
-      child: Row(
-        children: [
-          Container(
-            width: _dot,
-            height: _dot,
-            decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-            child: Icon(icon, size: AppSizes.iconSm, color: ink),
-          ),
-          const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
-          Expanded(
-            child: Text(
-              text,
-              style: (strong ? texts.bodyStrong : texts.body).copyWith(
-                color: strong ? colors.textPrimary : colors.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
+    const side = EdgeInsetsDirectional.symmetric(
+      horizontal: AppSpacing.lg + AppSpacing.xs,
     );
-    return SingleChildScrollView(
-      padding: context.contentPadding(
-        const EdgeInsetsDirectional.all(AppSpacing.xl),
-      ),
-      child: Column(
-        children: [
-          const SizedBox(height: AppSpacing.xl),
-          Container(
-            width: _halo,
-            height: _halo,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.primary.surface,
-              shape: BoxShape.circle,
-            ),
-            child: const Mascot(
-              expression: MascotExpression.happy,
-              size: _guide,
-              animate: false,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Semantics(
-            header: true,
-            liveRegion: true,
-            child: Text(
-              'practice_done'.plural(state.answers.length),
-              textAlign: TextAlign.center,
-              style: texts.title.copyWith(color: colors.textPrimary),
-            ),
-          ),
-          // «راجع على أي حال» moved no card: it says how many, and no more.
-          if (!state.free) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Container(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(
-                  color: colors.border,
-                  width: AppSizes.outline,
-                ),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: context.contentPadding(side),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  row(
-                    Icons.north_rounded,
-                    colors.primary.surface,
-                    colors.primary.fill,
-                    'practice_done_up'.plural(known),
-                    true,
+                  const Center(
+                    child: Mascot(
+                      expression: MascotExpression.happy,
+                      size: _guide,
+                      animate: false,
+                    ),
                   ),
-                  Divider(height: 1, color: context.scheme.outlineVariant),
-                  row(
-                    Icons.replay_rounded,
-                    colors.background,
-                    colors.textSecondary,
-                    'practice_done_again'.plural(again),
-                    false,
+                  const SizedBox(height: AppSpacing.lg),
+                  Semantics(
+                    header: true,
+                    liveRegion: true,
+                    child: Text(
+                      'practice_done'.plural(state.answers.length),
+                      textAlign: TextAlign.center,
+                      style: context.texts.display.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
                   ),
+                  // «راجع على أي حال» moved no card: it says how many, and no more.
+                  if (!state.free) ...[
+                    const SizedBox(height: AppSpacing.xl),
+                    _DoneLine(
+                      icon: Icons.north_rounded,
+                      tone: colors.success,
+                      text: 'practice_done_up'.plural(known),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _DoneLine(
+                      icon: Icons.replay_rounded,
+                      tone: colors.primary,
+                      text: 'practice_done_again'.plural(
+                        state.answers.length - known,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-          ],
-          const SizedBox(height: AppSpacing.xl),
-          AppButton(
+          ),
+        ),
+        Padding(
+          padding: context.contentPadding(
+            side.add(const EdgeInsets.symmetric(vertical: AppSpacing.md)),
+          ),
+          child: AppButton(
             label: 'practice_finish'.tr(),
             size: AppButtonSize.large,
             onPressed: onFinish,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
+}
+
+class _DoneLine extends StatelessWidget {
+  const _DoneLine({required this.icon, required this.tone, required this.text});
+
+  final IconData icon;
+  final ToneColors tone;
+  final String text;
+
+  static const _box = 44.0;
+
+  @override
+  Widget build(BuildContext context) => RaisedCard(
+    padding: const EdgeInsetsDirectional.all(AppSpacing.md),
+    child: Row(
+      children: [
+        Container(
+          width: _box,
+          height: _box,
+          decoration: BoxDecoration(
+            color: tone.surface,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Icon(icon, color: tone.text),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Text(
+            text,
+            style: context.texts.bodyStrong.copyWith(
+              color: context.colors.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

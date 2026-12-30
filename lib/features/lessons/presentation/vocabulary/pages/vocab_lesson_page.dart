@@ -10,10 +10,11 @@ import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/key_icon_button.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
-import 'package:englizia/core/design_system/widgets/letter_panel.dart';
+import 'package:englizia/core/design_system/widgets/sky_ground.dart';
+import 'package:englizia/core/design_system/widgets/word_image.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
-import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 import 'package:englizia/features/lessons/presentation/reader/widgets/reader_controls.dart';
@@ -22,7 +23,6 @@ import 'package:englizia/features/lessons/presentation/vocabulary/widgets/vocab_
 import 'package:englizia/features/lessons/presentation/vocabulary/widgets/vocab_deck.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 /// A vocabulary lesson's cards (requirements v3.0 §8.5, design "Vocab Lesson"),
 /// then the lesson's words together, before its exercises.
@@ -90,7 +90,7 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
           if (state.load == LoadStatus.ready) _loadAhead(state);
         },
         child: Scaffold(
-          body: SafeArea(
+          body: SkyGround(
             child: BlocBuilder<VocabLessonCubit, VocabLessonState>(
               buildWhen: (before, now) =>
                   before.load != now.load ||
@@ -213,8 +213,10 @@ class _VocabLessonPageState extends State<VocabLessonPage> {
               )
             : Row(
                 children: [
-                  _PreviousButton(
-                    onTap: loaded.index == 0 ? null : _cubit.previous,
+                  KeyIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    label: 'vocab_previous'.tr(),
+                    onPressed: loaded.index == 0 ? null : _cubit.previous,
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -258,7 +260,7 @@ class _TopBar extends StatelessWidget {
             IconButton(
               onPressed: onExit,
               tooltip: 'lesson_gv_exit'.tr(),
-              color: colors.textSecondary,
+              color: colors.textPrimary,
               icon: const Icon(Icons.close_rounded),
             ),
             const SizedBox(width: AppSpacing.xs),
@@ -294,13 +296,13 @@ class _TopBar extends StatelessWidget {
                   AppIcon.headphones,
                   color: state.handsFree
                       ? colors.info.fill
-                      : colors.textSecondary,
+                      : colors.textPrimary,
                 ),
               ),
               IconButton(
                 onPressed: () => _showCardSettings(context),
                 tooltip: 'vocab_settings'.tr(),
-                color: colors.textSecondary,
+                color: colors.textPrimary,
                 icon: const Icon(Icons.tune_rounded),
               ),
             ],
@@ -320,7 +322,7 @@ class _Counter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final quiet = context.colors.textSecondary;
+    final quiet = context.colors.textPrimary;
     final text = 'vocab_counter'.tr(namedArgs: {'at': '$at', 'of': '$of'});
     return TextButton(
       onPressed: () => _showAllWords(context),
@@ -539,48 +541,6 @@ class _TopCard extends StatelessWidget {
   }
 }
 
-class _PreviousButton extends StatelessWidget {
-  const _PreviousButton({required this.onTap});
-
-  final VoidCallback? onTap;
-
-  static const _size = 56.0;
-  static const _dimmed = .38;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Opacity(
-      opacity: onTap == null ? _dimmed : 1,
-      child: PressScale(
-        child: Semantics(
-          button: true,
-          enabled: onTap != null,
-          label: 'vocab_previous'.tr(),
-          excludeSemantics: true,
-          child: Material(
-            color: colors.surface,
-            shape: CircleBorder(
-              side: BorderSide(color: colors.border, width: AppSizes.outline),
-            ),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox.square(
-                dimension: _size,
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Over the buttons: the sound's trouble, and that a word was saved.
 class _Notices extends StatelessWidget {
   const _Notices({required this.onShowWords});
@@ -780,7 +740,6 @@ class _ReviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final url = word.imageUrl;
     return PressScale(
       child: Semantics(
         button: true,
@@ -813,22 +772,11 @@ class _ReviewTile extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          if (url == null)
-                            LetterPanel(word: word.word, size: _letter)
-                          else
-                            ColoredBox(
-                              color: colors.tiles.neutral.background,
-                              child: url.startsWith('http')
-                                  ? Image(
-                                      image: KeptMedia.image(url),
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) => LetterPanel(
-                                        word: word.word,
-                                        size: _letter,
-                                      ),
-                                    )
-                                  : SvgPicture.asset(url),
-                            ),
+                          WordImage(
+                            word: word.word,
+                            url: word.imageUrl,
+                            letter: _letter,
+                          ),
                           PositionedDirectional(
                             end: AppSpacing.sm,
                             top: AppSpacing.sm,

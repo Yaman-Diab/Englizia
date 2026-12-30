@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
@@ -7,8 +8,9 @@ import 'package:flutter/material.dart';
 /// The redesign's coloured blocks: from the tone's strong to a little darker,
 /// so what is written on it in white is as readable at its lightest.
 LinearGradient heroGradient(ToneColors tone) => LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
+  // The light is from the upper left in both languages.
+  begin: const Alignment(-1, -1),
+  end: const Alignment(1, 1),
   colors: [tone.strong, Color.lerp(tone.strong, tone.edge, .4)!],
 );
 
@@ -39,7 +41,7 @@ class HeroHead extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.only(bottom: edge),
+        padding: const EdgeInsetsDirectional.only(bottom: edge),
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: heroGradient(tone),
@@ -106,5 +108,139 @@ class HeroIconBox extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.lg),
     ),
     child: child,
+  );
+}
+
+/// A coloured ground up behind the status bar with a pale hill low on it: the
+/// head of a [SheetPage] or over [SheetShoulders].
+class HeroGround extends StatelessWidget {
+  const HeroGround({required this.tone, required this.child, super.key});
+
+  final ToneColors tone;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => StatusBarInk(
+    onDark: true,
+    child: DecoratedBox(
+      decoration: BoxDecoration(gradient: heroGradient(tone)),
+      child: CustomPaint(
+        painter: _HillPainter(
+          context.colors.onPrimaryStrong.withValues(alpha: _hill),
+        ),
+        child: SafeArea(bottom: false, child: child),
+      ),
+    ),
+  );
+
+  static const _hill = .14;
+}
+
+class _HillPainter extends CustomPainter {
+  const _HillPainter(this.color);
+
+  final Color color;
+
+  static const _high = 82.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final low = size.height;
+    final w = size.width;
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, low - _high * .8)
+        ..cubicTo(
+          w * .3,
+          low - _high * 1.5,
+          w * .6,
+          low - _high * .3,
+          w,
+          low - _high,
+        )
+        ..lineTo(w, low)
+        ..lineTo(0, low)
+        ..close(),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HillPainter old) => old.color != color;
+}
+
+/// A round button on a coloured block.
+class HeroRoundButton extends StatelessWidget {
+  const HeroRoundButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onPressed,
+    tooltip: label,
+    style: IconButton.styleFrom(
+      fixedSize: const Size.square(AppSizes.minTapTarget),
+      backgroundColor: context.colors.onPrimaryStrong.withValues(
+        alpha: HeroPill._glass,
+      ),
+      foregroundColor: context.colors.onPrimaryStrong,
+    ),
+    icon: Icon(icon),
+  );
+}
+
+/// The first line of a coloured head: the way back, the screen's name and what
+/// can be done with it.
+class HeroBar extends StatelessWidget {
+  const HeroBar({
+    required this.title,
+    required this.onBack,
+    this.actions = const [],
+    super.key,
+  });
+
+  final String title;
+
+  /// Null on a tab, which has nothing to go back to.
+  final VoidCallback? onBack;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      if (onBack case final onBack?) ...[
+        HeroRoundButton(
+          icon: Icons.arrow_back_rounded,
+          label: 'common_back'.tr(),
+          onPressed: onBack,
+        ),
+        const SizedBox(width: AppSpacing.md),
+      ],
+      Expanded(
+        child: Semantics(
+          header: true,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.texts.display.copyWith(
+              color: context.colors.onPrimaryStrong,
+            ),
+          ),
+        ),
+      ),
+      for (final action in actions) ...[
+        const SizedBox(width: AppSpacing.sm),
+        action,
+      ],
+    ],
   );
 }

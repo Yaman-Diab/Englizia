@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/app/shell/tab_shell.dart';
 import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/design_system/widgets/note_box.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/features/lessons/presentation/vocabulary/widgets/vocab_card.dart';
+import 'package:englizia/core/design_system/widgets/word_card.dart';
 import 'package:flutter/material.dart';
 
 /// The cards one over the other, the next one's edge showing behind (design
@@ -133,7 +133,9 @@ class _VocabDeckState extends State<VocabDeck> with TickerProviderStateMixin {
                     child: Transform.translate(
                       offset: const Offset(0, _behindDrop),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(VocabCard.radius),
+                        borderRadius: BorderRadius.circular(
+                          WordCardFace.radius,
+                        ),
                         child: OverflowBox(
                           alignment: Alignment.topCenter,
                           maxHeight: double.infinity,

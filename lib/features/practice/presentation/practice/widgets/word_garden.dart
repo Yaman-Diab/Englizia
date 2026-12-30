@@ -111,9 +111,9 @@ class WordGarden extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Positioned(
-                    left: 0,
-                    right: 0,
+                  PositionedDirectional(
+                    start: 0,
+                    end: 0,
                     top: AppSpacing.sm - _guide,
                     child: Center(
                       child: Stack(
@@ -194,7 +194,7 @@ class StrengthChart extends StatelessWidget {
         ),
         child: ContentWidth.overview(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
+            padding: const EdgeInsetsDirectional.fromSTEB(
               AppSpacing.sm,
               AppSpacing.lg,
               AppSpacing.sm,
@@ -209,10 +209,10 @@ class StrengthChart extends StatelessWidget {
                       clipBehavior: Clip.none,
                       alignment: Alignment.topCenter,
                       children: [
-                        Positioned(
+                        PositionedDirectional(
                           top: _root - plant - AppSpacing.lg,
-                          left: -AppSpacing.md,
-                          right: -AppSpacing.md,
+                          start: -AppSpacing.md,
+                          end: -AppSpacing.md,
                           height: plant,
                           child: AnimatedOpacity(
                             duration: duration,

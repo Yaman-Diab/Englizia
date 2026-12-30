@@ -5,11 +5,17 @@ import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/illustrations/drawing.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/hero_block.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
+import 'package:englizia/core/design_system/widgets/word_image.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/presentation/widgets/word_parts.dart';
 import 'package:englizia/features/practice/presentation/words/cubit/my_words_cubit.dart';
@@ -59,84 +65,35 @@ class _MyWordsPageState extends State<MyWordsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final texts = context.texts;
     return Scaffold(
-      body: SafeArea(
-        child: BlocBuilder<MyWordsCubit, MyWordsState>(
-          builder: (context, state) {
-            final shown = _cubit.shown;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: AppSizes.minTapTarget + AppSpacing.sm,
-                  child: Padding(
-                    padding: context.contentPadding(
-                      const EdgeInsetsDirectional.only(
-                        start: AppSpacing.xs,
-                        end: AppSpacing.sm,
-                      ),
-                      maxWidth: AppSizes.overviewMaxWidth,
-                    ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: widget.onBack,
-                          tooltip: 'common_back'.tr(),
-                          color: colors.textPrimary,
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        if (state.searching)
-                          Expanded(
-                            child: _SearchField(
-                              controller: _query,
-                              onChanged: _cubit.search,
-                              onClose: _closeSearch,
-                            ),
-                          )
-                        else ...[
-                          Expanded(
-                            child: Semantics(
-                              header: true,
-                              child: Text(
-                                'practice_my_words'.tr(),
-                                style: texts.bodyStrong.copyWith(
-                                  color: colors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: _cubit.openSearch,
-                            tooltip: 'practice_search'.tr(),
-                            color: colors.textPrimary,
-                            icon: const Icon(Icons.search_rounded),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+      body: BlocBuilder<MyWordsCubit, MyWordsState>(
+        builder: (context, state) {
+          final shown = _cubit.shown;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SheetShoulders(
+                head: _Head(
+                  onBack: widget.onBack,
+                  onSearch: _cubit.openSearch,
+                  search: state.searching
+                      ? _SearchField(
+                          controller: _query,
+                          onChanged: _cubit.search,
+                          onClose: _closeSearch,
+                        )
+                      : null,
                 ),
-                _Filters(selected: state.filter, onPick: _cubit.setFilter),
-                Expanded(
+              ),
+              _Filters(selected: state.filter, onPick: _cubit.setFilter),
+              Expanded(
+                child: SafeArea(
+                  top: false,
                   child: state.loading
                       ? const AppStateView.loading()
                       : shown.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            top: AppSpacing.xxl,
-                          ),
-                          child: Text(
-                            'practice_no_results'.tr(),
-                            textAlign: TextAlign.center,
-                            style: texts.body.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        )
-                      : ListView.builder(
+                      ? const _NoResults()
+                      : ListView.separated(
                           padding: context.contentPadding(
                             const EdgeInsetsDirectional.fromSTEB(
                               AppSpacing.lg,
@@ -147,6 +104,11 @@ class _MyWordsPageState extends State<MyWordsPage> {
                             maxWidth: AppSizes.overviewMaxWidth,
                           ),
                           itemCount: shown.length,
+                          separatorBuilder: (context, _) => Divider(
+                            height: AppSizes.outline,
+                            thickness: AppSizes.outline,
+                            color: context.colors.border,
+                          ),
                           itemBuilder: (context, i) => _WordRow(
                             word: shown[i],
                             onTap: () => _open(shown[i]),
@@ -154,13 +116,131 @@ class _MyWordsPageState extends State<MyWordsPage> {
                           ),
                         ),
                 ),
-              ],
-            );
-          },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The green head: the way back, the search, and the garden the words grow
+/// into, which makes room while the learner types.
+class _Head extends StatelessWidget {
+  const _Head({
+    required this.onBack,
+    required this.onSearch,
+    required this.search,
+  });
+
+  final VoidCallback onBack;
+  final VoidCallback onSearch;
+  final Widget? search;
+
+  static const _garden = 72.0;
+  static const _plants = [
+    (Drawing.plant4, 74.0),
+    (Drawing.plant2, 60.0),
+    (Drawing.plant1, 44.0),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final search = this.search;
+    return HeroGround(
+      tone: context.colors.success,
+      child: ContentWidth.overview(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            SheetPage.overlap,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (search == null)
+                HeroBar(
+                  title: 'practice_my_words'.tr(),
+                  onBack: onBack,
+                  actions: [
+                    HeroRoundButton(
+                      icon: Icons.search_rounded,
+                      label: 'practice_search'.tr(),
+                      onPressed: onSearch,
+                    ),
+                  ],
+                )
+              else
+                Row(
+                  children: [
+                    HeroRoundButton(
+                      icon: Icons.arrow_back_rounded,
+                      label: 'common_back'.tr(),
+                      onPressed: onBack,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: search),
+                  ],
+                ),
+              AnimatedContainer(
+                duration: AppMotion.resolve(context, AppMotion.quick),
+                height: search == null ? _garden : AppSpacing.md,
+                alignment: AlignmentDirectional.bottomEnd,
+                child: search != null
+                    ? null
+                    : ExcludeSemantics(
+                        child: OverflowBox(
+                          alignment: AlignmentDirectional.bottomEnd,
+                          maxHeight: double.infinity,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            spacing: AppSpacing.md,
+                            children: [
+                              for (final (plant, height) in _plants.reversed)
+                                DrawingView(plant, height: height),
+                            ],
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _NoResults extends StatelessWidget {
+  const _NoResults();
+
+  static const _guide = 120.0;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+    child: Column(
+      children: [
+        const Mascot(
+          expression: MascotExpression.curious,
+          size: _guide,
+          animate: false,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'practice_no_results'.tr(),
+          textAlign: TextAlign.center,
+          style: context.texts.body.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _SearchField extends StatelessWidget {
@@ -174,7 +254,7 @@ class _SearchField extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onClose;
 
-  static const _height = 44.0;
+  static const _height = AppSizes.minTapTarget;
 
   @override
   Widget build(BuildContext context) {
@@ -187,8 +267,7 @@ class _SearchField extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(_height / 2),
-        border: Border.all(color: colors.primaryStrong, width: 2),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Row(
         children: [
@@ -239,7 +318,7 @@ class _Filters extends StatelessWidget {
   final WordFilter selected;
   final ValueChanged<WordFilter> onPick;
 
-  static const _height = 36.0;
+  static const _height = 42.0;
 
   String _name(WordFilter filter) => switch (filter) {
     WordFilter.all => 'practice_filter_all'.tr(),
@@ -276,31 +355,32 @@ class _Filters extends StatelessWidget {
                 label: _name(filter),
                 excludeSemantics: true,
                 child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => onPick(filter),
-                  child: AnimatedContainer(
-                    duration: AppMotion.resolve(context, AppMotion.quick),
-                    height: _height,
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpacing.md + AppSpacing.xxs,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: (AppSizes.minTapTarget - _height) / 2,
                     ),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: filter == selected
-                          ? colors.primary.surface
-                          : colors.surface,
-                      borderRadius: BorderRadius.circular(_height / 2),
-                      border: Border.all(
-                        color: filter == selected
-                            ? colors.primaryStrong
-                            : colors.border,
+                    child: AnimatedContainer(
+                      duration: AppMotion.resolve(context, AppMotion.quick),
+                      height: _height,
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpacing.md + AppSpacing.xxs,
                       ),
-                    ),
-                    child: Text(
-                      _name(filter),
-                      style: context.texts.captionStrong.copyWith(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
                         color: filter == selected
-                            ? colors.primary.text
-                            : colors.textPrimary,
+                            ? colors.success.strong
+                            : colors.soft,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Text(
+                        _name(filter),
+                        style: context.texts.captionStrong.copyWith(
+                          color: filter == selected
+                              ? colors.onPrimaryStrong
+                              : colors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -325,8 +405,9 @@ class _WordRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onSay;
 
-  static const _height = 72.0;
-  static const _say = 40.0;
+  static const _picture = 60.0;
+  static const _radius = 19.0;
+  static const _letter = 26.0;
 
   @override
   Widget build(BuildContext context) {
@@ -343,18 +424,24 @@ class _WordRow extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: _height),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: context.colors.border,
-                width: AppSizes.outline,
-              ),
-            ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            vertical: AppSpacing.sm + AppSpacing.xxs,
           ),
           child: Row(
             children: [
+              SizedBox.square(
+                dimension: _picture,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(_radius),
+                  child: WordImage(
+                    word: word.word,
+                    url: word.imageUrl,
+                    letter: _letter,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: ExcludeSemantics(
                   child: Column(
@@ -380,13 +467,9 @@ class _WordRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
-              StrengthBars(box: word.box),
+              StrengthPlant(box: word.box),
               const SizedBox(width: AppSpacing.sm),
-              SayButton(
-                label: 'practice_listen'.tr(),
-                size: _say,
-                onTap: onSay,
-              ),
+              SayButton(label: 'practice_listen'.tr(), onTap: onSay),
             ],
           ),
         ),
@@ -460,21 +543,14 @@ class _WordSheetState extends State<_WordSheet> {
                       onPressed: () => setState(() => _asking = false),
                     ),
                     const SizedBox(height: AppSpacing.sm + AppSpacing.xxs),
-                    OutlinedButton(
+                    AppButton(
+                      label: 'practice_delete_confirm'.tr(),
+                      variant: AppButtonVariant.destructive,
+                      size: AppButtonSize.large,
                       onPressed: () async {
                         Navigator.of(context).pop();
                         await widget.onRemove();
                       },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: colors.error.text,
-                        side: BorderSide(color: colors.error.fill),
-                        minimumSize: const Size.fromHeight(
-                          AppSizes.minTapTarget + AppSpacing.sm,
-                        ),
-                        shape: const StadiumBorder(),
-                        textStyle: texts.button,
-                      ),
-                      child: Text('practice_delete_confirm'.tr()),
                     ),
                   ],
                 )

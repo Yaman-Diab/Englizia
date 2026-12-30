@@ -823,7 +823,7 @@ class _PathPageState extends State<PathPage>
           ),
           slivers: [
             const SliverPadding(
-              padding: EdgeInsets.only(top: PathScaffold.overlap),
+              padding: EdgeInsetsDirectional.only(top: PathScaffold.overlap),
             ),
             for (final (i, unit) in home.units.indexed)
               SliverToBoxAdapter(
@@ -840,7 +840,7 @@ class _PathPageState extends State<PathPage>
                 ),
               ),
             SliverPadding(
-              padding: const EdgeInsets.only(
+              padding: const EdgeInsetsDirectional.only(
                 bottom: _gateUnder + PathScaffold.overlap,
               ),
               sliver: SliverToBoxAdapter(

@@ -8,13 +8,13 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/dashed_border.dart';
-import 'package:englizia/core/design_system/widgets/letter_panel.dart';
-import 'package:englizia/core/media/kept_media.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
+import 'package:englizia/core/design_system/widgets/word_card.dart';
+import 'package:englizia/core/design_system/widgets/word_image.dart';
 import 'package:englizia/features/lessons/domain/entities/vocabulary.dart';
 import 'package:englizia/features/lessons/presentation/widgets/karaoke_text.dart';
 import 'package:englizia/features/lessons/presentation/widgets/save_star.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 /// A kind of word, as its badge says it.
 String vocabKindName(VocabKind kind) => switch (kind) {
@@ -83,12 +83,8 @@ class VocabCard extends StatelessWidget {
   /// themselves, where a touch only stops them.
   final VoidCallback? onUncover;
 
-  static const radius = AppRadius.xl;
-
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final texts = context.texts;
     final kind = word.kind;
     final onSave = this.onSave;
     final covered = view.covered;
@@ -105,216 +101,115 @@ class VocabCard extends StatelessWidget {
               'meaning': word.arabic,
             },
           );
+    final example = word.example;
+    final canSay = word.audioUrl != null;
     return Semantics(
       container: true,
       label: label,
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(
-            color: context.colors.border,
-            width: AppSizes.outline,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
+      child: WordCardFace(
+        picture: Stack(
+          fit: StackFit.expand,
           children: [
-            AspectRatio(
-              aspectRatio: 16 / 10,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _Picture(word: word),
-                  AnimatedSwitcher(
-                    duration: AppMotion.resolve(context, AppMotion.medium),
-                    child: covered
-                        ? _Guess(onUncover: onUncover)
-                        : const SizedBox.shrink(),
-                  ),
-                  if (onSave != null)
-                    PositionedDirectional(
-                      end: AppSpacing.md,
-                      top: AppSpacing.md,
-                      child: SaveStar(
-                        saved: view.saved,
-                        onTap: onSave,
-                        raised: true,
-                      ),
-                    ),
-                ],
-              ),
+            WordImage(word: word.word, url: word.imageUrl),
+            AnimatedSwitcher(
+              duration: AppMotion.resolve(context, AppMotion.medium),
+              child: covered
+                  ? _Guess(onUncover: onUncover)
+                  : const SizedBox.shrink(),
             ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.xl - AppSpacing.xs,
-                0,
-              ),
-              child: Column(
-                children: [
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Semantics(
-                            button: word.audioUrl != null,
-                            label: word.audioUrl == null
-                                ? word.word
-                                : 'reader_listen_to'.tr(
-                                    namedArgs: {'text': word.word},
-                                  ),
-                            excludeSemantics: true,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: word.audioUrl == null ? null : onSayWord,
-                              child: Text(
-                                word.word,
-                                textAlign: TextAlign.center,
-                                locale: const Locale('en'),
-                                style: texts.display.copyWith(
-                                  color: colors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // A word with no sound has no button for it.
-                        if (word.audioUrl != null) ...[
-                          const SizedBox(width: AppSpacing.md),
-                          _SayWordButton(
-                            run: view.wordRun,
-                            failed: view.audioFailed,
-                            onTap: onSayWord,
-                          ),
-                          if (onSayWordSlowly != null && !view.slow) ...[
-                            const SizedBox(width: AppSpacing.xs),
-                            _SlowButton(onTap: onSayWordSlowly!),
-                          ],
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (kind != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    ExcludeSemantics(child: _KindBadge(kind: kind)),
-                  ],
-                  const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
-                  ExcludeSemantics(
-                    child: _Uncovering(
-                      covered: covered,
-                      child: Text(
-                        word.arabic,
-                        textAlign: TextAlign.center,
-                        textDirection: TextDirection.rtl,
-                        style: texts.body.copyWith(
-                          fontSize: texts.title.fontSize,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // «في جملة», for a card that has an example.
-            if (word.example case final example?)
-              _Uncovering(
-                covered: covered,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        AppSpacing.xl - AppSpacing.xs,
-                        AppSpacing.lg,
-                        AppSpacing.xl - AppSpacing.xs,
-                        0,
-                      ),
-                      child: Divider(
-                        height: 1,
-                        color: context.scheme.outlineVariant,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        AppSpacing.xl - AppSpacing.xs,
-                        AppSpacing.md + AppSpacing.xxs,
-                        AppSpacing.xl - AppSpacing.xs,
-                        AppSpacing.xl - AppSpacing.xs,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'vocab_in_sentence'.tr(),
-                            style: texts.caption.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xxs),
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: VocabExampleText(
-                                    example: example,
-                                    run: view.exampleRun,
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                if (example.audioUrl != null)
-                                  _SayExampleButton(
-                                    playing: view.exampleRun != null,
-                                    failed: view.audioFailed,
-                                    onTap: onSayExample,
-                                  ),
-                              ],
-                            ),
-                          ),
-                          SmoothSize(
-                            child: view.revealed
-                                ? Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      top: AppSpacing.sm + AppSpacing.xxs,
-                                    ),
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      child: Text(
-                                        example.arabic ?? '',
-                                        textDirection: TextDirection.rtl,
-                                        style: texts.body.copyWith(
-                                          color: colors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : const SizedBox(width: double.infinity),
-                          ),
-                          // An example with no translation offers none.
-                          if (!view.revealed &&
-                              onReveal != null &&
-                              example.arabic != null) ...[
-                            const SizedBox(
-                              height: AppSpacing.sm + AppSpacing.xxs,
-                            ),
-                            _RevealButton(onTap: onReveal!),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+            if (onSave != null)
+              PositionedDirectional(
+                end: AppSpacing.md,
+                top: AppSpacing.md,
+                child: SaveStar(saved: view.saved, onTap: onSave, raised: true),
               ),
           ],
         ),
+        // A word with no sound has no button for it.
+        say: !canSay
+            ? null
+            : _SayWordButton(
+                run: view.wordRun,
+                failed: view.audioFailed,
+                onTap: onSayWord,
+              ),
+        beside: !canSay || onSayWordSlowly == null || view.slow
+            ? null
+            : _SlowButton(onTap: onSayWordSlowly!),
+        children: [
+          Semantics(
+            button: canSay,
+            label: canSay
+                ? 'reader_listen_to'.tr(namedArgs: {'text': word.word})
+                : word.word,
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: canSay ? onSayWord : null,
+              child: WordName(word.word),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          ExcludeSemantics(
+            child: _Uncovering(
+              covered: covered,
+              child: WordMeaning(
+                word.arabic,
+                kind: kind == null ? null : vocabKindName(kind),
+              ),
+            ),
+          ),
+          // «في جملة», for a card that has an example.
+          if (example != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _Uncovering(
+              covered: covered,
+              child: SentenceBox(
+                sentence: VocabExampleText(
+                  example: example,
+                  run: view.exampleRun,
+                ),
+                say: example.audioUrl == null
+                    ? null
+                    : SayButton(
+                        label: 'vocab_listen_example'.tr(),
+                        look: SayLook.light,
+                        playing: view.exampleRun != null,
+                        failed: view.audioFailed,
+                        onTap: onSayExample,
+                      ),
+                children: [
+                  SmoothSize(
+                    child: view.revealed
+                        ? Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              top: AppSpacing.sm,
+                            ),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: Text(
+                                example.arabic ?? '',
+                                textDirection: TextDirection.rtl,
+                                style: context.texts.body.copyWith(
+                                  color: context.colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                  // An example with no translation offers none.
+                  if (!view.revealed &&
+                      onReveal != null &&
+                      example.arabic != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    _RevealButton(onTap: onReveal!),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -429,119 +324,6 @@ class _SlowButton extends StatelessWidget {
   );
 }
 
-/// The word's picture, or its first letter on a soft panel.
-class _Picture extends StatelessWidget {
-  const _Picture({required this.word});
-
-  final VocabWord word;
-
-  @override
-  Widget build(BuildContext context) {
-    final url = word.imageUrl;
-    return ExcludeSemantics(
-      child: url == null
-          ? LetterPanel(word: word.word)
-          : ColoredBox(
-              // ASSUMPTION(design): ILLU_BG is temporary in the design; the
-              // neutral tile is its colour in both themes.
-              color: context.colors.tiles.neutral.background,
-              child: url.startsWith('http')
-                  ? Image(
-                      image: KeptMedia.image(url),
-                      fit: BoxFit.cover,
-                      loadingBuilder: (_, image, progress) =>
-                          progress == null ? image : const VocabSkeleton(),
-                      errorBuilder: (_, _, _) => LetterPanel(word: word.word),
-                    )
-                  : SvgPicture.asset(url),
-            ),
-    );
-  }
-}
-
-/// Where a picture is still loading: a slow pulse, still under reduce motion.
-class VocabSkeleton extends StatefulWidget {
-  const VocabSkeleton({super.key});
-
-  @override
-  State<VocabSkeleton> createState() => _VocabSkeletonState();
-}
-
-class _VocabSkeletonState extends State<VocabSkeleton>
-    with SingleTickerProviderStateMixin {
-  static const _low = .18;
-  static const _high = .38;
-  static const _still = .28;
-
-  late final _pulse = AnimationController(
-    vsync: this,
-    duration: AppMotion.characterPulse,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduceMotion(context)) {
-      _pulse.stop();
-    } else if (!_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final border = context.colors.border;
-    final still = AppMotion.reduceMotion(context);
-    return Semantics(
-      label: 'vocab_picture_loading'.tr(),
-      child: AnimatedBuilder(
-        animation: _pulse,
-        builder: (_, _) => ColoredBox(
-          color: border.withValues(
-            alpha: still ? _still : _low + (_high - _low) * _pulse.value,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _KindBadge extends StatelessWidget {
-  const _KindBadge({required this.kind});
-
-  final VocabKind kind;
-
-  static const _height = 24.0;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: _height,
-    padding: const EdgeInsetsDirectional.symmetric(
-      horizontal: AppSpacing.sm + AppSpacing.xxs,
-    ),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(_height / 2),
-      border: Border.all(color: context.colors.border, width: AppSizes.outline),
-    ),
-    child: Center(
-      widthFactor: 1,
-      child: Text(
-        vocabKindName(kind),
-        style: context.texts.captionStrong.copyWith(
-          color: context.colors.textSecondary,
-          height: 1,
-        ),
-      ),
-    ),
-  );
-}
-
 /// The word's sound, with a ring that fills around it as long as it is said.
 class _SayWordButton extends StatelessWidget {
   const _SayWordButton({
@@ -554,48 +336,18 @@ class _SayWordButton extends StatelessWidget {
   final bool failed;
   final VoidCallback? onTap;
 
-  static const _circle = 48.0;
-  static const _icon = 22.0;
-
   @override
   Widget build(BuildContext context) {
-    final info = context.colors.info;
     final run = this.run;
-    return Semantics(
-      button: true,
+    return SayButton(
       label: 'vocab_listen_word'.tr(),
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox.square(
-          dimension: _circle,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: info.fill,
-                  shape: BoxShape.circle,
-                ),
-                child: SizedBox.square(
-                  dimension: _circle,
-                  child: Center(
-                    child: AppIconView(
-                      failed ? AppIcon.volumeOff : AppIcon.volume,
-                      size: _icon,
-                      color: context.colors.surface,
-                    ),
-                  ),
-                ),
-              ),
-              if (run != null && !AppMotion.reduceMotion(context))
-                _Ring(key: ValueKey(run.id), length: run.length),
-            ],
-          ),
-        ),
-      ),
+      look: SayLook.key,
+      size: WordCardFace.sayWidth,
+      failed: failed,
+      onTap: onTap,
+      over: run == null || AppMotion.reduceMotion(context)
+          ? null
+          : _Ring(key: ValueKey(run.id), length: run.length),
     );
   }
 }
@@ -621,8 +373,8 @@ class _RingState extends State<_Ring> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => Positioned.fill(
-    child: IgnorePointer(
+  Widget build(BuildContext context) => IgnorePointer(
+    child: RepaintBoundary(
       child: AnimatedBuilder(
         animation: _fill,
         builder: (_, _) => CustomPaint(
@@ -648,8 +400,9 @@ class _RingPainter extends CustomPainter {
   final Color color;
   final Color track;
 
+  /// On the key's white rim.
   static const _stroke = 3.0;
-  static const _gap = 2.5;
+  static const _gap = -4.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -679,71 +432,13 @@ class _RingPainter extends CustomPainter {
       oldDelegate.track != track;
 }
 
-class _SayExampleButton extends StatelessWidget {
-  const _SayExampleButton({
-    required this.playing,
-    required this.failed,
-    required this.onTap,
-  });
-
-  final bool playing;
-  final bool failed;
-  final VoidCallback? onTap;
-
-  static const _circle = 40.0;
-  static const _icon = 18.0;
-  static const _halo = 4.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final info = context.colors.info;
-    return Semantics(
-      button: true,
-      toggled: playing,
-      label: 'vocab_listen_example'.tr(),
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox.square(
-          dimension: AppSizes.minTapTarget,
-          child: Center(
-            child: AnimatedContainer(
-              duration: AppMotion.resolve(context, AppMotion.closeUp),
-              width: _circle,
-              height: _circle,
-              decoration: BoxDecoration(
-                color: info.fill,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: playing ? info.surface : Colors.transparent,
-                    spreadRadius: playing ? _halo : 0,
-                  ),
-                ],
-              ),
-              child: Center(
-                child: AppIconView(
-                  failed ? AppIcon.volumeOff : AppIcon.volume,
-                  size: _icon,
-                  color: context.colors.surface,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// «اضغط لترى الترجمة»: the meaning is the learner's to ask for.
 class _RevealButton extends StatelessWidget {
   const _RevealButton({required this.onTap});
 
   final VoidCallback onTap;
 
-  static const _height = 40.0;
+  static const _height = 44.0;
 
   @override
   Widget build(BuildContext context) {
@@ -755,26 +450,21 @@ class _RevealButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: SizedBox(
-          height: AppSizes.minTapTarget,
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+          child: Center(
+            heightFactor: 1,
             child: DashedBorder(
               color: colors.border,
-              radius: _height / 2,
-              width: 1.5,
+              radius: AppRadius.md,
+              width: AppSizes.outline,
               child: Container(
-                height: _height,
-                padding: const EdgeInsetsDirectional.only(
-                  start: AppSpacing.md,
-                  end: AppSpacing.md + AppSpacing.xxs,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.background,
-                  borderRadius: BorderRadius.circular(_height / 2),
+                constraints: const BoxConstraints(minHeight: _height),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.md,
                 ),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     AppIconView(
                       AppIcon.eye,
@@ -784,7 +474,7 @@ class _RevealButton extends StatelessWidget {
                     const SizedBox(width: AppSpacing.sm),
                     Text(
                       'vocab_reveal'.tr(),
-                      style: context.texts.caption.copyWith(
+                      style: context.texts.captionStrong.copyWith(
                         color: colors.textSecondary,
                       ),
                     ),

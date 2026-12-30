@@ -282,8 +282,9 @@ class _FlashCards extends StatelessWidget {
         child: Stack(
           children: [
             for (final (i, (turn, left, color)) in cards.indexed)
-              Positioned(
-                left: left + AppSpacing.xs,
+              Positioned.directional(
+                textDirection: TextDirection.ltr,
+                start: left + AppSpacing.xs,
                 top: i * 2.0 + AppSpacing.xs,
                 child: Transform.rotate(
                   angle: turn * math.pi / 180,

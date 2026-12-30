@@ -147,9 +147,9 @@ class UnitPath extends StatelessWidget {
           ),
         ),
         Scenery(unit: unit, geometry: geometry, guideAt: guideAt),
-        Positioned(
-          left: 0,
-          right: 0,
+        PositionedDirectional(
+          start: 0,
+          end: 0,
           top: 0,
           height: shown.top,
           child: Center(child: sign),

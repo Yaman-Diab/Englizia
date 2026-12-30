@@ -22,6 +22,36 @@ class StatusBarInk extends StatelessWidget {
   );
 }
 
+/// A coloured [head] with the round top of the page's sheet over its foot. A
+/// page whose list alone scrolls stands it over the list.
+class SheetShoulders extends StatelessWidget {
+  const SheetShoulders({required this.head, super.key});
+
+  final Widget head;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      SizedBox(width: double.infinity, child: head),
+      PositionedDirectional(
+        start: 0,
+        end: 0,
+        // A hair lower, so no line of the head shows between the two.
+        bottom: -1,
+        height: SheetPage.overlap + 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: context.colors.background,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.sheet),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
 /// The redesign's screen (ADR 33): a coloured [head] up behind the status bar,
 /// and the page as a sheet with round shoulders over its foot. Both scroll.
 ///
@@ -68,27 +98,7 @@ class SheetPage extends StatelessWidget {
         child: CustomScrollView(
           controller: controller,
           slivers: [
-            SliverToBoxAdapter(
-              child: Stack(
-                children: [
-                  head,
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: overlap,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: page,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(AppRadius.sheet),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            SliverToBoxAdapter(child: SheetShoulders(head: head)),
             DecoratedSliver(
               decoration: BoxDecoration(color: page),
               sliver: SliverPadding(
