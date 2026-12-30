@@ -28,7 +28,7 @@ No analytics SDK, no advertising SDK, no crash-reporting SDK is present. `[confi
 | App activity → **Other user-generated content** | Yes | No ¹ | Yes | App functionality | Questions to the teacher, problem reports, AI-chat text. Reports stay after the account is deleted, with no name or email; AI-chat text goes 30 days after the chat starts |
 | App info and performance → **Diagnostics** | Yes | No ¹ | No | App functionality, Security | Server logs (IP address and account identifier, kept 14 days), app version, platform |
 | Device or other IDs → **Device or other IDs** | Yes | No ¹ | No | App functionality, Account management | Server-assigned device ID; FCM token |
-| Audio → **Voice or sound recordings** | **Processed on device only; not collected** | — | — | — | Converted to text by the OS engine; not sent or stored. For conversation and "Speak and answer" the **text** is sent (declared under user-generated content) |
+| Audio → **Voice or sound recordings** | By default **processed on device only; not collected**. When the panel turns on cloud speech to text (STATUS D-188): **collected, processed ephemerally** (Google's "processed ephemerally" box; Apple: Audio Data, App Functionality, not linked to tracking), adults with their consent only | No ¹ (the provider processes it for us) | Yes (consent screen, withdrawable) | App functionality | Converted to text by the OS engine; with cloud speech to text, a repeat or shadowing try's recording is sent once to our server and the provider and not stored. For conversation and "Speak and answer" the **text** is sent (declared under user-generated content) |
 | Location, Contacts, Photos/Videos, Files, Health, Financial, Messages (SMS/email) | **No** | — | — | — | `[confirm]` |
 
 ¹ Declare "No" for sharing when the recipient is a **service provider processing on our behalf** (hosting, FCM, the AI provider, the email provider) under Play's definition. The lawyer to confirm that each such provider's contract qualifies; otherwise answer "Yes".
@@ -52,14 +52,14 @@ No analytics SDK, no advertising SDK, no crash-reporting SDK is present. `[confi
 | User Content → Other User Content | App Functionality |
 | Diagnostics → Other Diagnostic Data | App Functionality |
 
-**Data not collected:** location, contacts, photos/videos, browsing history, search history, purchases, financial info, health & fitness, sensitive info. Audio data is **not collected** (speech is converted on the phone and not sent). `[confirm]`
+**Data not collected:** location, contacts, photos/videos, browsing history, search history, purchases, financial info, health & fitness, sensitive info. Audio data is **not collected** while cloud speech to text is off (speech is converted on the phone and not sent); turning it on changes the Audio row above before release. `[confirm]`
 
 **Apple requirements to meet before submission**
 - **5.1.1(v) Account deletion in the app** — built (see `docs/api/me.md`); the web page also exists.
 - **Sign in with Apple (4.8)** — required because Google sign-in is offered; **not built yet** (STATUS D-031).
 - **Kids Category / 1.3 and 5.1.4** — a parental gate before external links and settings exists; no third-party analytics or ads in children's mode.
 - **Privacy policy URL** in the app's metadata and inside the app.
-- **Permission strings** (microphone, notifications) must state the purpose; the microphone text is "we need the microphone to hear your pronunciation; the recording is deleted after it is converted to text".
+- **Permission strings** (microphone, notifications) must state the purpose; the microphone text is "we need the microphone to hear your pronunciation; the recording stays on your phone until your next try so you can hear it, then it is deleted" (Info.plist, since the cloud speech change).
 
 ## Items for the owner or backend to answer before filling the forms
 1. Is any analytics/crash tool planned? (Changes both forms.)

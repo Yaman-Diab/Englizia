@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Engleazia app** · Last updated: 24 December 2026
+**Engleazia app** · Last updated: 30 December 2026
 
 ## 1. Who we are and what this policy covers
 
@@ -12,7 +12,7 @@ This policy explains what we collect, why, who we share it with, how long we kee
 
 - We collect what is needed to run lessons and keep your progress: your name or nickname, your email or phone number if you register with one, and your answers, results, points and saved words.
 - **We do not sell your data, show ads or use your data for personalised advertising.**
-- **We never receive or store your voice.** Your phone's speech-recognition service (Google's or Apple's) turns it into text.
+- **We never store your voice.** Your phone's speech-recognition service (Google's or Apple's) turns it into text. A recording reaches our server only if we turn on "cloud speech to text" and you agree to it in the app; it is then turned into text and forgotten (section 3.4). A child's voice never reaches us.
 - **Children:** Children's mode has no AI, no messaging and no ads, and every setting and external link sits behind a parent gate.
 - Some features for adults use **artificial intelligence**, so what you type in them is sent to a service provider to reply to you.
 - You can **delete your account from the app** at any time.
@@ -48,6 +48,9 @@ This policy explains what we collect, why, who we share it with, how long we kee
 - In **repeat and shadowing exercises** your voice is converted to text by your phone's own speech-recognition engine (Google's service on Android, Apple's on iOS). **Neither the audio nor its text reaches us, and we store neither.** The phone counts the words heard out of the total, and only those two numbers are sent.
 - In **smart conversation** and **"Speak and answer"** (adults): your voice is converted to text by the same service, then the text is sent to our server and on to the AI provider. **The audio itself does not reach us and we do not store it.**
 - Your phone's speech service may send the audio to Google's or Apple's servers to turn it into text, under their policies, which we do not control. You can withdraw the microphone permission at any time in your phone's settings and skip speaking exercises.
+- **Cloud speech to text (adults, and only with your consent):** we may turn it on from our control panel where the phone's engine does not catch speech well. Before your first try the app asks you on a screen of its own, and nothing changes if you say no. If you agree: your try in **repeat and shadowing exercises** only is recorded, and the recording is sent once to our server and on to a speech-to-text provider. **The audio stays in the server's memory only while it is converted and is then forgotten; we store neither the recording nor its text.** We keep only the recording's length, to count your daily minutes of conversion. Your phone matches the text with the sentence as it does with the phone's engine.
+- A copy of your try's recording stays **on your phone only** until your next try, so you can hear it in "Compare", and is then deleted. It never leaves the app's folder.
+- Cloud speech to text is never used for **a child's, a guest's or a trial account**. You can withdraw your consent at any time in "Me" → Settings, and conversion goes back to your phone.
 - If we change this in future (for example by keeping recordings) we will update this policy and ask for your explicit consent first.
 
 ### 3.5 What we do not collect
@@ -65,10 +68,11 @@ We make no **automated decisions** about you with a legal or similarly significa
 Marking and points are calculated on our server from your recorded answers. We do not call a speaking-exercise result a "pronunciation score": it only measures how many words the engine caught.
 
 ## 6. Artificial intelligence
-Three features use AI, **for adults only**, with daily limits, and they may be switched off on some tracks:
+These features use AI, **for adults only**, with daily limits, and they may be switched off on some tracks:
 1. **Smart conversation:** what you type or say (as text) is sent so the character can reply and correct your mistakes.
 2. **"Explain it to me":** the question and your wrong answer are sent to produce an Arabic explanation. **The explanation is stored for each (question, wrong answer) and may be shown to other learners, and is not linked to your name.**
 3. **"Speak and answer":** the text of your answer is sent to be assessed against the question's criteria.
+4. **The character's voice in a conversation:** the **text** of the character's reply, of the suggestions and of the lesson's sentences (never your voice) is sent to a voice provider, which reads it in an AI-generated voice; the app says so before the conversation. We keep the audio file on our server so it can be played again at no cost: a reply's for 7 days after it was last played, a lesson sentence's for 90 days. A lesson sentence's file is linked to no learner.
 
 - The AI provider is called **from our server only**, and we do not send it your name or email.
 - We undertake to contract with the provider so that it does not use what we send to train its models.
@@ -78,7 +82,7 @@ Three features use AI, **for adults only**, with daily limits, and they may be s
 ## 7. Who we share your data with
 
 We do not sell or rent your data. We share it only with:
-- **Service providers processing it on our behalf and on our instructions:** cloud hosting for our server and database; Google (Firebase Cloud Messaging) to deliver notifications; Google, Apple and Telegram for sign-in if you choose one of them; an AI provider; and an email provider for confirmation messages, sign-in codes and password resets. We require them to protect the data and not use it for any other purpose.
+- **Service providers processing it on our behalf and on our instructions:** cloud hosting for our server and database; Google (Firebase Cloud Messaging) to deliver notifications; Google, Apple and Telegram for sign-in if you choose one of them; an AI provider; a voice provider that reads the character's text; a speech-to-text provider when cloud speech to text is on with your consent; and an email provider for confirmation messages, sign-in codes and password resets. We require them to protect the data and not use it for any other purpose.
 - **Your phone's speech engine** (Google or Apple), under their policy, as in section 3.4.
 - **Our team:** administrators and teachers see in the control panel what their work needs (your progress, your questions to the teacher, your placement result), with limited permissions, and their activity is logged.
 - **Authorities,** where the law or a court order requires, or to protect our rights or our users' safety.
@@ -92,7 +96,7 @@ Notifications are **all or nothing**: one switch in Settings. They include study
 
 - **Who registers the child:** a parent or guardian creates the child's account in the "My child" track on their phone, enters the child's name (or a nickname) and age (5 to 9) and confirms they are the child's parent or guardian. **We do not ask for the child's email, full name or photo.** The name is shown to the child inside the app only.
 - **Those under the age of consent** in your country (13 or 16 depending on the law) do not create an account themselves, but with a parent's consent and supervision.
-- **Children's mode:** no AI, no free-form chat, no questions to a teacher, no leaderboard, no ads, no purchases, and no keyboard in the first stage. A child's voice never reaches us and we never store it: the phone's speech-recognition service turns it into text, and may process it on Google's or Apple's servers (section 3.4). A parent can refuse the microphone permission.
+- **Children's mode:** no AI, no free-form chat, no questions to a teacher, no leaderboard, no ads, no purchases, and no keyboard in the first stage. A child's voice never reaches us and we never store it: the phone's speech-recognition service turns it into text, and may process it on Google's or Apple's servers (section 3.4). Cloud speech to text is never used for a child's account. A parent can refuse the microphone permission.
 - **Parent gate:** before every setting and every external link a question appears that needs reading a number written in words, different each time.
 - A child sees no pressure counters, and sees stars instead of points.
 - We collect no more from a child than the lesson needs.
@@ -108,6 +112,8 @@ Notifications are **all or nothing**: one switch in Settings. They include study
 - **Suspended account:** its data is kept; if it is pending deletion it is deleted on schedule.
 - **The text of an AI conversation:** deleted 30 days after the conversation starts.
 - **Problem reports:** kept after the account is deleted with no name or email, as they are about the content and we need them to fix it.
+- **A spoken try's recording** (when cloud speech to text is on): not kept on our server; its copy on your phone is deleted at your next try.
+- **The character's voices:** 7 days after a reply's was last played, 90 days for a lesson's sentences.
 - **Server logs:** 14 days, with the IP address and the account identifier in them.
 - **Database backups:** 7 days, and a weekly copy at our host that is replaced in its cycle.
 - **What the law requires us to keep:** for the period it requires.
