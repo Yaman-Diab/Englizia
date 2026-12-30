@@ -390,6 +390,7 @@ final class ExerciseAttempt extends Equatable {
     required this.questionId,
     required this.draft,
     required this.hinted,
+    this.onKidsScreens = false,
   });
 
   final String lessonId;
@@ -398,6 +399,9 @@ final class ExerciseAttempt extends Equatable {
   final ExerciseDraft draft;
   final bool hinted;
 
+  /// Answered on the kids' screens, which ask fewer kinds of questions.
+  final bool onKidsScreens;
+
   @override
   List<Object?> get props => [
     lessonId,
@@ -405,6 +409,7 @@ final class ExerciseAttempt extends Equatable {
     questionId,
     draft,
     hinted,
+    onKidsScreens,
   ];
 }
 

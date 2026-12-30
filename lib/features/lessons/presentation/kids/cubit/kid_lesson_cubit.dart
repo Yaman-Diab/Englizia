@@ -662,6 +662,7 @@ class KidLessonCubit extends Cubit<KidLessonState> {
           questionId: question.id,
           draft: draft,
           hinted: false,
+          onKidsScreens: true,
         ),
       ),
     );
@@ -769,6 +770,7 @@ class KidLessonCubit extends Cubit<KidLessonState> {
           pending: 0,
           seconds: _now().difference(_startedAt).inSeconds,
           outline: lesson.outline,
+          onKidsScreens: true,
         ),
       ),
     );

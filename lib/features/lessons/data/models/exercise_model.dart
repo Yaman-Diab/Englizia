@@ -9,6 +9,7 @@ import 'package:englizia/features/lessons/data/models/server_lesson.dart';
 import 'package:englizia/features/lessons/data/models/vocabulary_model.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise.dart';
 import 'package:englizia/features/lessons/domain/entities/exercise_answer.dart';
+import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 
 // The app's own shape of a lesson. The server's lesson is put in it first
@@ -904,6 +905,35 @@ Map<String, List<String>> lessonSteps(Map<String, Object?> own) => {
               ]
             : [id],
 };
+
+/// The questions of [model] the learner isn't shown, by their ids: a template
+/// this version doesn't know, one that can't be read, one for the assistant
+/// where it doesn't judge, and with [kids], one the kids' screens can't ask.
+List<String> unshownQuestions(LessonModel model, {required bool kids}) {
+  final lesson = model.toEntity('');
+  final read = {for (final exercise in lesson.exercises) exercise.id};
+  final shown = kids
+      ? {
+          for (final step in lesson.kids?.steps ?? const <KidStep>[])
+            if (step case KidQuestionStep(:final id) when read.contains(id))
+              id
+            else if (step case KidSpeakStep(:final questionId))
+              questionId,
+        }
+      : read;
+  return [
+    for (final question in model.own.readList('exercises') ?? const <Object?>[])
+      if (question is Map && question['reviewOnly'] != true)
+        if (question['id'] case final String id)
+          if (!(lessonSteps({
+                    'aiReviewEnabled': true,
+                    'exercises': [question],
+                  })[id] ??
+                  [id])
+              .any(shown.contains))
+            id,
+  ];
+}
 
 /// What is kept on the phone: each lesson's progress and run, and the answers
 /// not on the server yet.

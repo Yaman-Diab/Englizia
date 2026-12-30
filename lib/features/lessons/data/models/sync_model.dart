@@ -98,6 +98,7 @@ Map<String, Object?>? serverAnswerOf(
     'text': _cut(d.text, most: _maxSpoken),
     'typed': d.typed,
   },
+  // The server takes a skip of these alone (tried 2026-12-30).
   ('repeatSentence' || 'shadowing' || 'speakAnswer', SkippedDraft()) => {
     'skipped': true,
   },

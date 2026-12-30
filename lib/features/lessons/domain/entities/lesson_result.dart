@@ -130,6 +130,7 @@ final class LessonSummary extends Equatable {
     required this.pending,
     required this.seconds,
     required this.outline,
+    this.onKidsScreens = false,
   });
 
   final String lessonId;
@@ -144,6 +145,9 @@ final class LessonSummary extends Equatable {
   final int seconds;
   final LessonOutline outline;
 
+  /// Done on the kids' screens, which ask fewer kinds of questions.
+  final bool onKidsScreens;
+
   @override
   List<Object?> get props => [
     lessonId,
@@ -153,6 +157,7 @@ final class LessonSummary extends Equatable {
     pending,
     seconds,
     outline,
+    onKidsScreens,
   ];
 }
 

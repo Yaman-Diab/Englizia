@@ -420,7 +420,11 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     if (entry == null) return id;
     final key = await _keyAfter(whole, entry, at);
     final unshown = fresh
-        ? await _unshown(whole)
+        ? await _unshown(
+            whole.lessonId,
+            version: whole.lessonVersion,
+            kids: whole.onKidsScreens,
+          )
         : const <Map<String, Object?>>[];
     // Read the queue only after the last await: a send settling meanwhile
     // would otherwise be written back and go twice.
@@ -461,35 +465,30 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   }
 
   /// The questions a run of a lesson of the server's has and the learner isn't
-  /// shown, each sent as skipped once at the run's start: the server completes
-  /// a lesson when every question of it is answered, and counts a skipped one
-  /// neither way. Only a spoken answer, while the assistant doesn't judge.
-  Future<List<Map<String, Object?>>> _unshown(ExerciseAttempt attempt) async {
-    final lesson = _opened[attempt.lessonId] ?? _keptModel(attempt.lessonId);
-    final own = lesson?.own;
-    if (lesson == null ||
-        own == null ||
-        !isServerLesson(lesson.json) ||
-        (own.readBool('aiReviewEnabled') ?? false)) {
-      return const [];
-    }
+  /// shown, each sent as skipped once a run where the server takes a skip of
+  /// it: it completes a lesson when every question of it is answered, and
+  /// counts a skipped one neither way.
+  Future<List<Map<String, Object?>>> _unshown(
+    String lessonId, {
+    required int version,
+    required bool kids,
+  }) async {
+    final lesson = _opened[lessonId] ?? _keptModel(lessonId);
+    if (lesson == null || !isServerLesson(lesson.json)) return const [];
     return [
-      for (final question in own.readList('exercises') ?? const <Object?>[])
-        if (question is Map &&
-            question['template'] == 'speakAnswer' &&
-            question['id'] is String)
-          if (await _entryOf(
-                ExerciseAttempt(
-                  lessonId: attempt.lessonId,
-                  lessonVersion: attempt.lessonVersion,
-                  questionId: question['id']! as String,
-                  draft: const SkippedDraft(),
-                  hinted: false,
-                ),
-                SettingsStorageService.randomId(),
-              )
-              case final entry?)
-            {...entry, _silent: true},
+      for (final id in unshownQuestions(lesson, kids: kids))
+        if (await _entryOf(
+              ExerciseAttempt(
+                lessonId: lessonId,
+                lessonVersion: version,
+                questionId: id,
+                draft: const SkippedDraft(),
+                hinted: false,
+              ),
+              SettingsStorageService.randomId(),
+            )
+            case final entry?)
+          {...entry, _silent: true},
     ];
   }
 
@@ -676,6 +675,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   @override
   Future<Result<LessonResult>> completeLesson(LessonSummary summary) async {
     final lessonId = summary.lessonId;
+    await _skipAllUnshown(summary);
     // Opened again, it is a new run.
     final store = _store();
     final texts = store.readings.remove(lessonId) != null;
@@ -702,6 +702,23 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       _completionIds.remove(lessonId);
     }
     return result;
+  }
+
+  /// A lesson none of whose questions is shown ends with nothing answered: its
+  /// skips go here, once.
+  Future<void> _skipAllUnshown(LessonSummary summary) async {
+    final lessonId = summary.lessonId;
+    if (_store().runs.containsKey(lessonId) || _waits(lessonId)) return;
+    final questions = (_opened[lessonId] ?? _keptModel(lessonId))?.own.readList(
+      'exercises',
+    );
+    final unshown = await _unshown(
+      lessonId,
+      version: summary.lessonVersion,
+      kids: summary.onKidsScreens,
+    );
+    if (unshown.isEmpty || unshown.length != questions?.length) return;
+    await _keepAnswers(_answers()..addAll(unshown));
   }
 
   bool _fromServer(String lessonId) =>

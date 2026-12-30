@@ -289,5 +289,39 @@ void main() {
 
       expect(LessonModel(json).toEntity('seed').kids, isNull);
     });
+
+    test('what the kids’ screens can’t ask is told apart, a sentence to say '
+        'among what they can', () {
+      final json = _data('app_lesson_kids_letter');
+      final asked = json.readList('questions')!.map(asJsonMap).toList();
+      final model = LessonModel({
+        ...json,
+        'questions': [
+          ...asked,
+          {
+            'versionId': 'order',
+            'template': 'word_order',
+            'body': {
+              'chips': ['I', 'run'],
+            },
+            'answerKey': {
+              'order': ['I', 'run'],
+            },
+          },
+          {
+            'versionId': 'say',
+            'template': 'repeat_sentence',
+            'body': {
+              'sentence': {
+                'textEn': 'I run.',
+                'words': ['I', 'run.'],
+              },
+            },
+          },
+        ],
+      });
+
+      expect(unshownQuestions(model, kids: true), ['order']);
+    });
   });
 }

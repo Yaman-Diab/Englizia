@@ -948,6 +948,39 @@ void main() {
         );
       });
 
+      test('a sentence to say that can’t be read goes as skipped too, and a '
+          'template this version doesn’t know doesn’t, as the server refuses '
+          'its skip', () async {
+        server.lesson = {
+          ...real,
+          'questions': [
+            ...questions,
+            {...questions.first, 'versionId': 'new', 'template': 'x'},
+            {
+              ...questions.first,
+              'versionId': 'broken',
+              'template': 'repeat_sentence',
+              'body': null,
+            },
+          ],
+        };
+        expect((await open()).exercises, hasLength(2));
+
+        await repository.saveAttempt(
+          attempt(idOf('multiple_choice'), const ChoiceDraft('a')),
+        );
+        await settle();
+
+        expect(
+          [
+            for (final attempt in sent())
+              if (asJsonMap(attempt['answer'])['skipped'] == true)
+                attempt['questionVersionId'],
+          ],
+          [...spoken, 'broken'],
+        );
+      });
+
       test('with the judging on they are shown, and none goes skipped by '
           'itself', () async {
         server.grading = true;
