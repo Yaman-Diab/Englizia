@@ -718,12 +718,13 @@ class _TracksSheetState extends State<_TracksSheet> {
                       ),
                     )
                   else
-                    FilledButton(
+                    AppButton(
+                      label: 'me_join'.tr(),
+                      expand: false,
                       onPressed: () {
                         Navigator.of(context).pop();
                         widget.onJoin(track);
                       },
-                      child: Text('me_join'.tr()),
                     ),
                 ],
               ),

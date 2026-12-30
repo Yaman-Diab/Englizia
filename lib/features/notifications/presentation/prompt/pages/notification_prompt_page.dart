@@ -6,6 +6,7 @@ import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/l10n/clock_format.dart';
 import 'package:englizia/features/notifications/presentation/prompt/cubit/notification_prompt_cubit.dart';
@@ -236,20 +237,12 @@ class _NotificationPromptPageState extends State<NotificationPromptPage> {
         ),
         const Spacer(),
         const SizedBox(height: AppSpacing.xl),
-        FilledButton(
+        AppButton(
+          label: kids
+              ? 'notification_prompt_enable_kids'.tr()
+              : 'notification_prompt_enable'.tr(),
+          size: kids ? AppButtonSize.kids : AppButtonSize.large,
           onPressed: state.canEnable ? cubit.enable : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: colors.primaryStrong,
-            foregroundColor: colors.onPrimaryStrong,
-            minimumSize: Size.fromHeight(kids ? 64 : 52),
-            textStyle: texts.button.copyWith(fontSize: kids ? 20 : 16),
-            shape: const StadiumBorder(),
-          ),
-          child: Text(
-            kids
-                ? 'notification_prompt_enable_kids'.tr()
-                : 'notification_prompt_enable'.tr(),
-          ),
         ),
         SizedBox(height: kids ? 6 : AppSpacing.xs),
         TextButton(

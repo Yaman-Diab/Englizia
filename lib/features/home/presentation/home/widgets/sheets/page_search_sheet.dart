@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/home_sheet.dart';
@@ -190,7 +191,7 @@ class _PageSearchSheetState extends State<_PageSearchSheet> {
             ),
           ),
         ),
-        HomeSheetButton(
+        AppButton(
           label: 'home_page_go'.tr(),
           onPressed: _hit == null ? null : _go,
         ),

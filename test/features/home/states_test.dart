@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/sea_palette.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
@@ -168,20 +169,14 @@ void main() {
       expect(find.text('home_no_data'.tr()), findsNothing);
     });
 
-    testWidgets('a 52 pill on the general sea, without error colours', (
+    testWidgets('its button on the general sea, without error colours', (
       tester,
     ) async {
       await pumpNoData(tester, const NetworkFailure());
-      final button = find.byType(FilledButton);
-      expect(tester.getSize(button).height, 52);
+      final button = tester.widget<AppButton>(find.byType(AppButton));
+      expect(button.tone, AppButtonTone.primary);
 
       final context = tester.element(find.byType(HomeNoData));
-      final material = tester.widget<Material>(
-        find.descendant(of: button, matching: find.byType(Material)),
-      );
-      expect(material.color, context.colors.primaryStrong);
-      expect(material.shape, isA<StadiumBorder>());
-
       final sea = SeaPalette.of(context);
       final box = tester.widget<DecoratedBox>(
         find

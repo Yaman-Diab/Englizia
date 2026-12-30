@@ -1,5 +1,4 @@
 import 'package:englizia/core/design_system/app_theme_context.dart';
-import 'package:englizia/core/design_system/color_mix.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:flutter/material.dart';
 
@@ -61,44 +60,4 @@ class _Handle extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// A home sheet's main action: 52 high with round
-/// ends. Disabled, it keeps its white text on a faded fill.
-class HomeSheetButton extends StatelessWidget {
-  const HomeSheetButton({
-    required this.label,
-    required this.onPressed,
-    super.key,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-
-  static const height = 52.0;
-
-  /// The disabled fill's share of the strong border, over the surface.
-  static const _disabledShare = .45;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(height),
-        shape: const StadiumBorder(),
-        backgroundColor: colors.primaryStrong,
-        foregroundColor: colors.onPrimaryStrong,
-        disabledBackgroundColor: mixOklch(
-          context.scheme.outline,
-          colors.surface,
-          _disabledShare,
-        ),
-        disabledForegroundColor: colors.onPrimaryStrong,
-        textStyle: context.texts.button.copyWith(height: 1),
-      ),
-      child: Text(label, textAlign: TextAlign.center),
-    );
-  }
 }

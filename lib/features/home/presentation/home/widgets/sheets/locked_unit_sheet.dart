@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
@@ -181,7 +182,7 @@ class _LockedUnitSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: HomeSheet.gap),
-          HomeSheetButton(
+          AppButton(
             label: 'unit_go_to'.tr(args: ['${current.number}']),
             onPressed: () =>
                 Navigator.of(context).pop(LockedSheetAction.goToCurrent),

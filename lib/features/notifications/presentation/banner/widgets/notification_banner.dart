@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/streak_flame.dart';
 import 'package:englizia/core/notifications/push_message.dart';
 import 'package:flutter/material.dart';
@@ -267,7 +268,6 @@ class _BannerCard extends StatelessWidget {
   static const _icon = 22.0;
   static const _close = 32.0;
   static const _closeIcon = 18.0;
-  static const _buttonHeight = 44.0;
   static const _shadowFar = .24;
   static const _shadowNear = .10;
 
@@ -419,29 +419,16 @@ class _BannerCard extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.xs,
                 children: [
-                  FilledButton(
+                  AppButton(
+                    label: 'notification_goal_go'.tr(),
+                    expand: false,
                     onPressed: onGo,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: colors.primaryStrong,
-                      foregroundColor: colors.onPrimaryStrong,
-                      minimumSize: const Size(0, _buttonHeight),
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpacing.lg + 2,
-                      ),
-                      textStyle: texts.captionStrong.copyWith(fontSize: 14),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text('notification_goal_go'.tr()),
                   ),
-                  TextButton(
+                  AppButton(
+                    label: 'notification_goal_later'.tr(),
+                    variant: AppButtonVariant.text,
+                    expand: false,
                     onPressed: onLater,
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.primary.text,
-                      minimumSize: const Size(0, _buttonHeight),
-                      textStyle: texts.captionStrong.copyWith(fontSize: 14),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text('notification_goal_later'.tr()),
                   ),
                 ],
               ),

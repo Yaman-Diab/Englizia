@@ -3,6 +3,7 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/sea_palette.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:flutter/material.dart';
@@ -20,8 +21,6 @@ class HomeNoData extends StatelessWidget {
 
   static const _guide = 128.0;
   static const _gap = AppSpacing.md;
-  static const _buttonHeight = 52.0;
-  static const _buttonPadding = 28.0;
 
   @override
   Widget build(BuildContext context) {
@@ -80,19 +79,11 @@ class HomeNoData extends StatelessWidget {
                   ),
                   // The gap 12, plus the button's margin 6.
                   const SizedBox(height: _gap + AppSpacing.xs + AppSpacing.xxs),
-                  FilledButton(
+                  AppButton(
+                    label: 'common_retry'.tr(),
+                    size: AppButtonSize.large,
+                    expand: false,
                     onPressed: onRetry,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(
-                        AppSizes.minTapTarget,
-                        _buttonHeight,
-                      ),
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: _buttonPadding,
-                      ),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text('common_retry'.tr()),
                   ),
                 ],
               ),

@@ -142,7 +142,6 @@ class _OwnerProofPanelState extends State<OwnerProofPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final state = context.watch<OwnerProofCubit>().state;
     final ready = state.any && !state.busy && !_sending && _proof != null;
     final form = _Form(
@@ -156,21 +155,12 @@ class _OwnerProofPanelState extends State<OwnerProofPanel> {
         if (mounted) setState(() => _error = failure.localizedMessage);
       },
     );
-    final button = widget.destructive
-        ? FilledButton(
-            onPressed: ready ? _confirm : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.error.fill,
-              foregroundColor: colors.surface,
-              minimumSize: const Size.fromHeight(AppSizes.minTapTarget + 8),
-            ),
-            child: Text(widget.action),
-          )
-        : AppButton(
-            label: widget.action,
-            isLoading: _sending,
-            onPressed: ready ? _confirm : null,
-          );
+    final button = AppButton(
+      label: widget.action,
+      tone: widget.destructive ? AppButtonTone.error : AppButtonTone.primary,
+      isLoading: _sending,
+      onPressed: ready ? _confirm : null,
+    );
     final error = _error;
     final footer = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
