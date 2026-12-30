@@ -6,6 +6,7 @@ import 'package:englizia/core/network/redacting_log_interceptor.dart';
 import 'package:englizia/core/network/server_clock.dart';
 import 'package:englizia/core/network/token_refresh_service.dart';
 import 'package:englizia/core/network/update_required.dart';
+import 'package:englizia/core/network/upgrade_adapter.dart';
 import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/session/account_suspension.dart';
 import 'package:englizia/core/storage/token_storage.dart';
@@ -36,6 +37,7 @@ abstract final class DioFactory {
     LearnerDay? day,
   }) {
     final dio = Dio(baseOptions(baseUrl));
+    dio.httpClientAdapter = UpgradeAdapter(dio.httpClientAdapter);
     dio.interceptors.addAll([
       headers,
       if (clock != null) ServerClockInterceptor(clock),

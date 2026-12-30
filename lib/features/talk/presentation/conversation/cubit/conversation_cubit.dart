@@ -253,6 +253,9 @@ class ConversationCubit extends Cubit<ConversationState> {
 
   String? _conversationId;
 
+  /// The open AI conversation; null in a written one.
+  String? get conversationId => _conversationId;
+
   /// What the learner said in a written conversation, each after its way.
   var _said = <String>[];
   Timer? _introTimer;
@@ -596,6 +599,10 @@ class ConversationCubit extends Cubit<ConversationState> {
 
   /// A suggestion, a written reply or a sentence to repeat: only heard.
   Future<void> playLine(TalkLine line) => _play(line.audioUrl);
+
+  /// Nothing sounds while the microphone is open: it would be heard as the
+  /// learner's.
+  void quiet() => _stopLine();
 
   /// The better way to say a line.
   Future<void> playBetter(BetterSaying better) => _play(better.audioUrl);

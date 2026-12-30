@@ -9,6 +9,7 @@ import 'package:englizia/core/audio/cloud_speech_settings.dart';
 import 'package:englizia/core/audio/device_volume.dart';
 import 'package:englizia/core/audio/just_audio_backend.dart';
 import 'package:englizia/core/audio/just_audio_clip_player.dart';
+import 'package:englizia/core/audio/live_speech.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
 import 'package:englizia/core/audio/mock_clips.dart';
@@ -18,6 +19,7 @@ import 'package:englizia/core/audio/sound_player.dart';
 import 'package:englizia/core/audio/speech_listener.dart';
 import 'package:englizia/core/audio/speech_transcriber.dart';
 import 'package:englizia/core/audio/voice_recorder.dart';
+import 'package:englizia/core/audio/voice_stream.dart';
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/config/app_info.dart';
 import 'package:englizia/core/config/system_config.dart';
@@ -195,6 +197,8 @@ Future<void> setupCoreDependencies(GetIt sl) async {
               recorder: sl(),
               transcriber: ApiSpeechTranscriber(sl()),
               settings: sl<CloudSpeechSettings>().read,
+              live: SocketLiveSpeech(sl()),
+              voice: RecordVoiceStream(),
             ),
     )
     ..registerLazySingleton<MicPermission>(() => const PlatformMicPermission())

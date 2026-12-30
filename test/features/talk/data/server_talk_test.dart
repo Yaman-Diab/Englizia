@@ -392,6 +392,17 @@ void main() {
       );
     });
 
+    test('the dev server\'s own answer: its hint, and a sentence said', () {
+      final reply = TalkReplyModel(
+        replyFromServer(_data('app_conversation_turn_hint')),
+      ).toEntity();
+      expect(
+        reply.hint,
+        const TalkHint(arabic: 'أخبره من أي مدينة أنت.', starter: 'I’m from'),
+      );
+      expect(reply.suggestions, hasLength(3));
+    });
+
     test('an empty list of suggestions shows none; no list keeps the '
         'scenario\'s', () {
       final answer = _data('app_conversation_turn_voices');

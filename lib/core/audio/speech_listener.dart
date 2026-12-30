@@ -16,16 +16,23 @@ abstract interface class SpeechListener {
   /// and returns what it understood: empty when it heard nothing, null when the
   /// phone can't do this at all. [onLevel] gets the microphone's level, 0 to 1.
   /// [target] says what the try is of; only a try with one may go to the
-  /// cloud.
+  /// cloud. [onWords] gets the words so far while they are said, where the
+  /// engine gives them; [onEnded] says it stopped listening, and what it heard
+  /// is on its way.
   Future<String?> listen({
     required Duration silence,
     required Duration limit,
     required void Function(double level) onLevel,
     SpeechTarget? target,
+    void Function(String words)? onWords,
+    void Function()? onEnded,
   });
 
   /// Ends the listening now; what was heard so far still counts.
   Future<void> stop();
+
+  /// The screen that spoke is closed: nothing stays open for its next try.
+  Future<void> release();
 
   /// The last try's recording, when it was recorded; deleted at the next.
   Recording? get lastTry;
@@ -35,6 +42,7 @@ abstract interface class SpeechListener {
 final class DeviceSpeechListener implements SpeechListener {
   final _speech = SpeechToText();
   Completer<String?>? _done;
+  void Function(String words)? _onWords;
   String _words = '';
 
   /// English sentences, whatever the app's or the phone's language.
@@ -50,9 +58,12 @@ final class DeviceSpeechListener implements SpeechListener {
     required Duration limit,
     required void Function(double level) onLevel,
     SpeechTarget? target,
+    void Function(String words)? onWords,
+    void Function()? onEnded,
   }) async {
     final done = _done = Completer<String?>();
     _words = '';
+    _onWords = onWords;
     try {
       final ready = await _speech.initialize(
         onStatus: (status) {
@@ -91,6 +102,7 @@ final class DeviceSpeechListener implements SpeechListener {
 
   void _onResult(SpeechRecognitionResult result) {
     _words = result.recognizedWords;
+    if (_done != null) _onWords?.call(_words);
     if (result.finalResult) _finish();
   }
 
@@ -105,6 +117,9 @@ final class DeviceSpeechListener implements SpeechListener {
     await _speech.stop();
     _finish();
   }
+
+  @override
+  Future<void> release() async {}
 
   /// The phone's engine records nothing.
   @override

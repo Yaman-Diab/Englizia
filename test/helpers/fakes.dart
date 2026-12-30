@@ -263,7 +263,12 @@ class FakeSpeechListener implements SpeechListener {
   var heardSoFar = '';
   Completer<String?>? _done;
   void Function(double level)? onLevel;
+
+  /// Says the words so far, while they are said.
+  void Function(String words)? onWords;
+  void Function()? onEnded;
   var stops = 0;
+  var releases = 0;
 
   /// What each try was of.
   final targets = <SpeechTarget?>[];
@@ -287,8 +292,12 @@ class FakeSpeechListener implements SpeechListener {
     required Duration limit,
     required void Function(double level) onLevel,
     SpeechTarget? target,
+    void Function(String words)? onWords,
+    void Function()? onEnded,
   }) {
     this.onLevel = onLevel;
+    this.onWords = onWords;
+    this.onEnded = onEnded;
     targets.add(target);
     return (_done = Completer<String?>()).future;
   }
@@ -298,6 +307,9 @@ class FakeSpeechListener implements SpeechListener {
     stops++;
     finish();
   }
+
+  @override
+  Future<void> release() async => releases++;
 }
 
 class FakeMicPermission implements MicPermission {

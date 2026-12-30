@@ -88,6 +88,9 @@ abstract final class ApiEndpoints {
   /// The cloud's speech to text (N-24): a recording of a spoken try.
   static const speechTranscriptions = '/api/v1/app/speech/transcriptions';
 
+  /// The learner's words while they speak, a WebSocket (N-39).
+  static const speechLive = '/api/v1/app/speech/live';
+
   /// The server's time (`serverTime`), which its waits are counted on.
   /// Confirmed in docs/api/openapi.json.
   static const systemPing = '/api/v1/app/system/ping';

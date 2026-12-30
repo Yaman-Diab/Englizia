@@ -1,8 +1,11 @@
 import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/audio/cloud_speech_consent.dart';
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
+import 'package:englizia/core/audio/speech_target.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/progress/stop_places.dart';
@@ -791,10 +794,15 @@ void main() {
       VoidCallback? onClose,
       VoidCallback? onDone,
       MicAccess access = MicAccess.granted,
+      CloudSpeechConsent consent = const NoCloudSpeechConsent(),
     }) async {
       listener = FakeSpeechListener()..says = 'Jake, this box is very fragile.';
       final subject = cubit();
-      final mic = MicCubit(listener, FakeMicPermission(access: access));
+      final mic = MicCubit(
+        listener,
+        FakeMicPermission(access: access),
+        cloudConsent: consent,
+      );
       addTearDown(mic.close);
       await tester.pumpLocalized(
         MultiBlocProvider(
@@ -916,6 +924,101 @@ void main() {
         expect(find.byType(HintCard), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
+    });
+
+    testWidgets('the words show while they are said, then are the draft in '
+        'their place; a voice playing stops first', (tester) async {
+      await pump(tester);
+      await startChat(tester);
+      await tester.tap(find.bySemanticsLabel('talk_speak'.tr()));
+      await tester.pump();
+      expect(
+        listener.targets.single,
+        const SpeechTarget.conversation('conv_1'),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(LiveBubble),
+          matching: find.text('talk_listening'.tr()),
+        ),
+        findsOneWidget,
+      );
+
+      listener.onWords!('Jake, this box');
+      await tester.pump();
+      expect(find.text('Jake, this box'), findsOneWidget);
+      // The clock's second keeps them.
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Jake, this box'), findsOneWidget);
+
+      listener
+        ..onWords!('Jake, this box is very fragile')
+        ..onEnded!();
+      await tester.pump();
+      expect(find.text('Jake, this box is very fragile'), findsOneWidget);
+      expect(find.byType(Suggestions), findsNothing);
+      listener.finish();
+      await tester.pump();
+      expect(find.byType(LiveBubble), findsNothing);
+      expect(find.byType(DraftBubble), findsOneWidget);
+      expect(find.text('Jake, this box is very fragile.'), findsOneWidget);
+      await settle(tester);
+    });
+
+    testWidgets('the cloud asks first; «no» still listens', (tester) async {
+      final consent = FakeCloudSpeechConsent();
+      await pump(tester, consent: consent);
+      await startChat(tester);
+      await tester.tap(find.bySemanticsLabel('talk_speak'.tr()));
+      await settle(tester);
+      expect(listener.targets, isEmpty);
+
+      await tester.tap(find.text('cloud_speech_no'.tr()));
+      await settle(tester);
+      expect(consent.answers, [false]);
+      expect(listener.listening, isTrue);
+      listener.finish();
+      await settle(tester);
+    });
+
+    testWidgets('a line isn\'t played into the open microphone', (
+      tester,
+    ) async {
+      await pump(tester);
+      await startChat(tester);
+      await tester.tap(find.bySemanticsLabel('talk_speak'.tr()));
+      await tester.pump();
+      final played = player.loaded.length;
+      await tester.tap(find.byType(SayButton).first);
+      await tester.pump();
+      expect(player.loaded, hasLength(played));
+      listener.finish();
+      await settle(tester);
+    });
+
+    testLayouts('the words so far fit', (tester, layout) async {
+      final subject = await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      await startChat(tester);
+      subject.sendTyped('Careful, please!');
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('talk_speak'.tr()));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      listener.onWords!(
+        'Can you put it in the kitchen, next to the big window, and then '
+        'come back for the other two boxes',
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(LiveBubble), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      listener.finish();
+      await settle(tester);
     });
 
     testWidgets('typed instead, and translated', (tester) async {

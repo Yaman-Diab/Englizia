@@ -32,14 +32,18 @@ final class MicState extends Equatable {
     this.phase = MicPhase.idle,
     this.seconds = 0,
     this.transcript = '',
+    this.words = '',
   });
 
   final MicPhase phase;
   final int seconds;
   final String transcript;
 
+  /// What is heard so far, while it is said, for a try that shows it.
+  final String words;
+
   @override
-  List<Object?> get props => [phase, seconds, transcript];
+  List<Object?> get props => [phase, seconds, transcript, words];
 }
 
 /// One press to start and one to stop (requirements v3.0 §7.5). Its own cubit,
@@ -79,12 +83,13 @@ class MicCubit extends Cubit<MicState> {
   Future<void> answerCloudConsent({required bool yes}) =>
       _cloudConsent.answer(yes: yes);
 
-  /// Asks the phone, after the learner has read why, and listens if it agrees.
-  Future<void> ask() async {
+  /// Asks the phone, after the learner has read why, and listens if it agrees,
+  /// or does [then].
+  Future<void> ask({Future<void> Function()? then}) async {
     final access = await _permission.request();
     if (isClosed) return;
     if (access == MicAccess.granted) {
-      await listen();
+      await (then ?? listen)();
     } else {
       emit(const MicState(phase: MicPhase.denied));
     }
@@ -103,11 +108,13 @@ class MicCubit extends Cubit<MicState> {
   }
 
   /// Stops after [silence] or at [limit]: by default as a sentence to repeat.
-  /// [target]: what the try is of, so the cloud may hear it (N-24).
+  /// [target]: what the try is of, so the cloud may hear it (N-24). With
+  /// [showWords] the words so far are in the state while they are said.
   Future<void> listen({
     Duration? silence,
     Duration? limit,
     SpeechTarget? target,
+    bool showWords = false,
   }) async {
     if (state.phase == MicPhase.listening || state.phase == MicPhase.thinking) {
       return;
@@ -127,7 +134,13 @@ class MicCubit extends Cubit<MicState> {
     final release = _sounds.holdQuiet();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!isClosed && state.phase == MicPhase.listening) {
-        emit(MicState(phase: MicPhase.listening, seconds: state.seconds + 1));
+        emit(
+          MicState(
+            phase: MicPhase.listening,
+            seconds: state.seconds + 1,
+            words: state.words,
+          ),
+        );
       }
     });
     final words = await _listener.listen(
@@ -135,6 +148,8 @@ class MicCubit extends Cubit<MicState> {
       limit: limit ?? _limit,
       onLevel: _levels.add,
       target: target,
+      onWords: showWords ? _onWords : null,
+      onEnded: _onEnded,
     );
     release();
     unawaited(_sounds.play(AppSound.micOff));
@@ -147,6 +162,19 @@ class MicCubit extends Cubit<MicState> {
     );
   }
 
+  void _onWords(String words) {
+    if (isClosed) return;
+    if (state.phase case MicPhase.listening || MicPhase.thinking) {
+      emit(MicState(phase: state.phase, seconds: state.seconds, words: words));
+    }
+  }
+
+  void _onEnded() {
+    if (isClosed || state.phase != MicPhase.listening) return;
+    _clock?.cancel();
+    emit(MicState(phase: MicPhase.thinking, words: state.words));
+  }
+
   /// The last try as recorded, for «قارن»; null when the phone's engine heard
   /// it, which records nothing.
   Recording? get lastTry => _listener.lastTry;
@@ -155,7 +183,7 @@ class MicCubit extends Cubit<MicState> {
   Future<void> stop() async {
     if (state.phase != MicPhase.listening) return;
     _clock?.cancel();
-    emit(const MicState(phase: MicPhase.thinking));
+    emit(MicState(phase: MicPhase.thinking, words: state.words));
     await _listener.stop();
   }
 
@@ -174,6 +202,7 @@ class MicCubit extends Cubit<MicState> {
     if (state.phase == MicPhase.listening) {
       unawaited(_listener.stop());
     }
+    unawaited(_listener.release());
     await _levels.close();
     return super.close();
   }

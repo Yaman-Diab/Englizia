@@ -58,7 +58,9 @@ final class SettingsStorageService {
   static const _goalBannerOffKey = 'account.goal_banner_off_day';
   static const _notifPromptShownKey = 'app.notification_prompt_shown';
   static const _notifPromptSkipsKey = 'app.notification_prompt_skips';
-  static const _cloudSpeechKey = 'account.cloud_speech_consent';
+
+  /// `_2`: a yes given before conversations were heard too isn't one to them.
+  static const _cloudSpeechKey = 'account.cloud_speech_consent_2';
 
   final SharedPreferences _prefs;
 

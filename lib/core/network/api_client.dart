@@ -6,6 +6,7 @@ import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/auth_interceptor.dart';
 import 'package:englizia/core/network/etag_cache.dart';
 import 'package:englizia/core/network/network_exception.dart';
+import 'package:englizia/core/network/upgrade_adapter.dart';
 
 /// The only HTTP entry point for datasources.
 ///
@@ -129,6 +130,30 @@ final class ApiClient {
 
   Future<Object?> delete(String path, {Object? data, Options? options}) =>
       _send(() => _dio.delete<Object?>(path, data: data, options: options));
+
+  /// A WebSocket at [path], opened as any other call is: signed in, and
+  /// refused with an [ApiException].
+  Future<WebSocket> openSocket(
+    String path, {
+    Map<String, Object?>? query,
+    Duration? timeout,
+  }) async {
+    final socket = await _send(
+      () => _dio.get<Object?>(
+        path,
+        queryParameters: query,
+        options: Options(
+          extra: {UpgradeAdapter.upgradeKey: true},
+          receiveTimeout: timeout,
+          validateStatus: (status) => status == HttpStatus.switchingProtocols,
+        ),
+      ),
+      read: (response) => response.extra[UpgradeAdapter.socketKey],
+    );
+    return socket is WebSocket
+        ? socket
+        : throw const NetworkException('noSocket');
+  }
 
   Future<Object?> _send(
     Future<Response<Object?>> Function() call, {

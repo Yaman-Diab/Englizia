@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:englizia/core/audio/cloud_speech_settings.dart';
@@ -77,6 +78,23 @@ void main() {
         'questionVersionId': 'q1',
       });
       expect(form.files.single.key, 'audio');
+    });
+
+    test('a conversation\'s sound from memory, as a WAV of a minute at '
+        'most', () async {
+      await transcriber.transcribeSound(
+        Uint8List(32000 * 70),
+        const SpeechTarget.conversation('c1'),
+      );
+
+      final form = adapter.requests.single.data! as FormData;
+      expect(Map.fromEntries(form.fields), {
+        'durationMs': '60000',
+        'conversationId': 'c1',
+      });
+      final audio = form.files.single.value;
+      expect(audio.contentType.toString(), 'audio/wav');
+      expect(audio.length, 32000 * 60 + 44);
     });
 
     test('refusals that last say so; a failure is only this try', () async {
@@ -202,6 +220,49 @@ void main() {
         expect((await settings.read()).on, isFalse);
         await signIn(AccountKind.trial);
         expect((await settings.read()).on, isFalse);
+      },
+    );
+
+    test('no conversation from a server that doesn\'t hear them', () async {
+      await signIn(AccountKind.member);
+      audience.kids.value = false;
+      expect(
+        await settings.needed(const SpeechTarget.conversation('c1')),
+        isFalse,
+      );
+      await settings.answer(yes: true);
+      expect((await settings.read()).conversations, isFalse);
+    });
+
+    test('a conversation where the server hears them', () async {
+      await signIn(AccountKind.member);
+      audience.kids.value = false;
+      const talk = SpeechTarget.conversation('c1');
+      config = {
+        'speechToText': {'mode': 'cloud'},
+        'conversation': {'voice': true, 'liveTranscription': true},
+      };
+      expect(await settings.needed(talk), isTrue);
+      await settings.answer(yes: true);
+      final read = await settings.read();
+      expect(read.conversations, isTrue);
+      expect(read.live, isTrue);
+    });
+
+    test(
+      'a yes given before conversations were heard is asked again',
+      () async {
+        await signIn(AccountKind.member);
+        audience.kids.value = false;
+        await (await SharedPreferences.getInstance()).setBool(
+          'account.cloud_speech_consent',
+          true,
+        );
+        const target = SpeechTarget.sentence(
+          lessonVersionId: 'v',
+          itemId: 's1',
+        );
+        expect(await settings.needed(target), isTrue);
       },
     );
 

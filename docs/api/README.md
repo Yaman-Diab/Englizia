@@ -167,7 +167,8 @@ The level's map, a lesson, the word bank (each of its two) and the mistake bank 
 | `/api/v1/app/enrollments/{trackId}/child` | PUT | `ChildRequest {name, age}` | `EnrollmentDto` | live, not used: no screen (STATUS D-150) |
 | `/api/v1/app/me/password` | POST | `{newPassword, confirm}` | `UserDto` ([me.md](me.md)) | live, used («أضف كلمة مرور»); a guest's `403` seen, a member's answer not yet (STATUS D-155) |
 | `/api/v1/app/me/sign-in-methods/google`, `…/telegram`, `…/{provider}/unlink` | POST | `{idToken, confirm}`, `{secret, confirm}`, `{confirm}` | `UserDto` ([me.md](me.md)) | live, used («وسائل الدخول»); a guest's `403` seen, a member's answer not yet (STATUS D-155); `…/apple` waits for D-031 |
-| `/api/v1/app/speech/transcriptions` | POST | multipart, a recording | the words heard | built, used only when `speechToText.mode` is `cloud`, which no server says yet (ADR 32, STATUS D-188) |
+| `/api/v1/app/speech/transcriptions` | POST | multipart, a recording | the words heard | built, used only when `speechToText.mode` is `cloud`, as the dev server says (ADR 32, STATUS D-188); with `conversationId`, the spare way of a conversation's live words (ADR 35) |
+| `/api/v1/app/speech/live` | WebSocket | the learner's sound while they speak (N-39) | the words so far, then the last ones | built, for an AI conversation when `conversation.liveTranscription` is true; tried on the dev server ([talk.md](talk.md), ADR 35, STATUS D-191) |
 
 ## Requests to raise with the backend team
 

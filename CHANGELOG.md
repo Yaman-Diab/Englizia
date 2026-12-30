@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Your words show while you say them in an AI conversation, then wait for you to read and send them. With cloud speech to text on, a sentence cut by the network isn't lost.
+- The cloud speech sheet asks again, as it covers conversations now; the privacy policy says so too.
 - «ساعدني» in a conversation: what to say now, in Arabic, and the first words of an answer.
 - A download can be paused and carried on, the quality of downloaded videos chosen, and what is kept renews once a day.
 - A child's lesson, an interactive text and a written conversation open again where you stopped.

@@ -1,0 +1,78 @@
+{
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "turn": {
+      "no": 1,
+      "text": "Hello, my name is Rami. I want the big red one.",
+      "spoken": true,
+      "reply": "Nice to meet you, Rami! I’m from Aleppo. Where are you from?",
+      "replyAr": "سعيد بلقائك يا رامي! أنا من حلب. من أين أنت؟",
+      "missionsDone": [
+        "m1"
+      ],
+      "voice": {
+        "url": "/api/v1/app/conversations/00000000-0000-0000-0000-000000000001/turns/1/voice",
+        "slowUrl": "/api/v1/app/conversations/00000000-0000-0000-0000-000000000001/turns/1/voice?pace=slow"
+      },
+      "suggestions": [
+        {
+          "level": "easy",
+          "textEn": "I’m from Homs.",
+          "textAr": "أنا من حمص.",
+          "missionId": null,
+          "voice": {
+            "url": "/api/v1/app/conversations/00000000-0000-0000-0000-000000000001/turns/1/suggestions/1/voice",
+            "slowUrl": "/api/v1/app/conversations/00000000-0000-0000-0000-000000000001/turns/1/suggestions/1/voice?pace=slow"
+          }
+        },
+        {
+          "level": "medium",
+          "textEn": "I am from Damascus.",
+          "textAr": "أنا من دمشق.",
+          "missionId": null,
+          "voice": {
+            "url": "/api/v1/app/conversations/00000000-0000-0000-0000-000000000001/turns/1/suggestions/2/voice",
+            "slowUrl": "/api/v1/app/conversations/00000000-0000-0000-0000-000000000001/turns/1/suggestions/2/voice?pace=slow"
+          }
+        },
+        {
+          "level": "harder",
+          "textEn": "I’m from Hama, and I like music.",
+          "textAr": "أنا من حماة وأحب الموسيقى.",
+          "missionId": null,
+          "voice": {
+            "url": "/api/v1/app/conversations/00000000-0000-0000-0000-000000000001/turns/1/suggestions/3/voice",
+            "slowUrl": "/api/v1/app/conversations/00000000-0000-0000-0000-000000000001/turns/1/suggestions/3/voice?pace=slow"
+          }
+        }
+      ],
+      "hint": {
+        "textAr": "أخبره من أي مدينة أنت.",
+        "starterEn": "I’m from"
+      },
+      "correction": null
+    },
+    "missions": [
+      {
+        "id": "m1",
+        "done": true
+      },
+      {
+        "id": "m2",
+        "done": false
+      }
+    ],
+    "turnsLeft": 7,
+    "canContinue": true,
+    "endReason": null,
+    "aiQuota": {
+      "used": 1,
+      "limit": 3,
+      "left": 2
+    },
+    "summary": null
+  },
+  "error": null,
+  "traceId": "00000000000000000000000000000000"
+}

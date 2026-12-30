@@ -396,6 +396,52 @@ class ReplyFailed extends StatelessWidget {
   }
 }
 
+/// What the learner is saying, written as they say it; it turns into the
+/// draft in the same place. A screen reader waits for the draft, as the words
+/// change many times a second.
+/// ASSUMPTION(design): no screen draws it (STATUS D-187).
+class LiveBubble extends StatelessWidget {
+  const LiveBubble({required this.words, required this.maxWidth, super.key});
+
+  final String words;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final texts = context.texts;
+    final listening = Text(
+      'talk_listening'.tr(),
+      style: texts.caption.copyWith(color: colors.textSecondary),
+    );
+    return ExcludeSemantics(
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: bubblePadding,
+                decoration: BoxDecoration(
+                  color: colors.primary.surface,
+                  borderRadius: mineCorners,
+                ),
+                child: words.isEmpty ? listening : _english(context, words),
+              ),
+              if (words.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xs),
+                listening,
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// What the microphone understood, dashed until sent: speech to text makes
 /// mistakes, so the learner reads it first (S §8.6). Nothing is corrected.
 class DraftBubble extends StatelessWidget {

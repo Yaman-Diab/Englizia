@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/audio/mic_cubit.dart';
 import 'package:englizia/core/audio/mic_permission.dart';
+import 'package:englizia/core/audio/speech_target.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -15,6 +16,7 @@ import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
+import 'package:englizia/core/design_system/widgets/cloud_speech_sheet.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
@@ -428,6 +430,10 @@ class _ChatState extends State<_Chat> {
   /// hear speech hears nothing each time.
   var _misses = 0;
 
+  /// The longest the server hears one sentence of a conversation (contract
+  /// §6.22 (2)): the learner says their own words, and stops to think.
+  static const _longestSentence = Duration(seconds: 60);
+
   /// A sentence to repeat may be let go after this many (B-42a).
   static const _missesToSkip = 3;
 
@@ -483,14 +489,40 @@ class _ChatState extends State<_Chat> {
     }
     switch (await _mic.access()) {
       case MicAccess.granted:
-        unawaited(AppHaptics.selectionClick());
-        await _mic.listen();
+        await _listen();
       case MicAccess.denied:
         _mic.showDenied();
       case MicAccess.notAsked:
         if (!mounted) return;
-        if (await showMicPermissionSheet(context)) await _mic.ask();
+        if (await showMicPermissionSheet(context)) {
+          await _mic.ask(then: _listen);
+        }
     }
+  }
+
+  /// An AI conversation's words show while they are said, by the cloud when
+  /// the learner agreed to it.
+  Future<void> _listen() async {
+    final target = switch (_cubit.conversationId) {
+      final id? when !_cubit.state.written => SpeechTarget.conversation(id),
+      _ => null,
+    };
+    if (!mounted) return;
+    await askCloudSpeechIfNeeded(context, _mic, target);
+    if (!mounted || _cubit.state.phase != TalkPhase.turn) return;
+    _cubit.quiet();
+    unawaited(AppHaptics.selectionClick());
+    await _mic.listen(
+      target: target,
+      limit: target == null ? null : _longestSentence,
+      showWords: target != null,
+    );
+  }
+
+  /// A line again, unless the microphone would hear it.
+  void _replay(int index) {
+    if (_mic.state.phase == MicPhase.listening) return;
+    unawaited(_cubit.replay(index));
   }
 
   void _onMic(BuildContext context, MicState state) {
@@ -603,6 +635,12 @@ class _ChatState extends State<_Chat> {
           listener: (_, _) => setState(() => _misses = 0),
         ),
         BlocListener<MicCubit, MicState>(listener: _onMic),
+        BlocListener<MicCubit, MicState>(
+          listenWhen: (previous, current) =>
+              previous.words != current.words ||
+              previous.phase != current.phase,
+          listener: (_, _) => _scrollToEnd(),
+        ),
       ],
       child: PopScope(
         canPop: false,
@@ -856,7 +894,7 @@ class _ChatState extends State<_Chat> {
                                   index == 0 || state.messages[index - 1].mine,
                               translated: state.translated.contains(index),
                               maxWidth: width,
-                              onReplay: () => _cubit.replay(index),
+                              onReplay: () => _replay(index),
                               onTranslate: () =>
                                   _cubit.toggleTranslation(index),
                             ),
@@ -871,6 +909,18 @@ class _ChatState extends State<_Chat> {
                   const SizedBox(height: AppSpacing.md),
                   ReplyFailed(onRetry: _cubit.retry),
                 ],
+                if (state.phase == TalkPhase.turn && !state.written)
+                  BlocBuilder<MicCubit, MicState>(
+                    builder: (context, mic) => switch (mic.phase) {
+                      MicPhase.listening || MicPhase.thinking => Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          top: AppSpacing.md,
+                        ),
+                        child: LiveBubble(words: mic.words, maxWidth: width),
+                      ),
+                      _ => const SizedBox.shrink(),
+                    },
+                  ),
                 if (state.phase == TalkPhase.draft) ...[
                   const SizedBox(height: AppSpacing.md),
                   DraftBubble(
@@ -917,6 +967,8 @@ class _ChatState extends State<_Chat> {
         child: BlocBuilder<MicCubit, MicState>(
           builder: (context, mic) {
             final recording = mic.phase == MicPhase.listening;
+            // The draft comes next: nothing to choose in between.
+            final said = recording || mic.phase == MicPhase.thinking;
             return ContentWidth(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -932,7 +984,7 @@ class _ChatState extends State<_Chat> {
                         child: HintCard(hint: hint),
                       ),
                   if (state.phase == TalkPhase.turn &&
-                      !recording &&
+                      !said &&
                       (state.suggestions.isNotEmpty || state.hint != null))
                     Entrance(
                       key: ValueKey(state.messages.length),

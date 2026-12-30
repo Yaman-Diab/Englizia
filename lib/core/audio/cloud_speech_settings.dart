@@ -33,17 +33,18 @@ final class CloudSpeechSettings implements CloudSpeechConsent {
       !_session.isTrial &&
       !_audience.kids.value;
 
-  Future<Map<String, Object?>?> _speech() async =>
-      (await _read())?.readMap('speechToText');
-
   Future<CloudSpeech> read() async {
     if (!_allowed || _storage.cloudSpeechConsent != true) {
       return const CloudSpeech();
     }
-    final speech = await _speech();
+    final config = await _read();
+    final speech = config?.readMap('speechToText');
+    final conversation = config?.readMap('conversation');
     return CloudSpeech(
       on: speech?.readString('mode') == 'cloud',
       fallbackToDevice: speech?.readBool('cloudFallbackToDevice') ?? true,
+      conversations: conversation != null,
+      live: conversation?.readBool('liveTranscription') ?? false,
     );
   }
 
@@ -51,7 +52,12 @@ final class CloudSpeechSettings implements CloudSpeechConsent {
   Future<bool> needed(SpeechTarget? target) async {
     if (target == null || target.kids || !_allowed) return false;
     if (_storage.cloudSpeechConsent != null) return false;
-    return (await _speech())?.readString('mode') == 'cloud';
+    final config = await _read();
+    if (target.conversationId != null &&
+        config?.readMap('conversation') == null) {
+      return false;
+    }
+    return config?.readMap('speechToText')?.readString('mode') == 'cloud';
   }
 
   @override
