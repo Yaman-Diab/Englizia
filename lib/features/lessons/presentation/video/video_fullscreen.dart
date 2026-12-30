@@ -1,3 +1,5 @@
+import 'package:englizia/core/design_system/app_spacing.dart';
+import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -80,6 +82,7 @@ class VideoFrame extends StatelessWidget {
   final Widget child;
 
   static const _maxShare = .45;
+  static const _rim = 4.0;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -88,7 +91,19 @@ class VideoFrame extends StatelessWidget {
     ),
     child: Center(
       heightFactor: 1,
-      child: AspectRatio(aspectRatio: 16 / 9, child: child),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.colors.onPrimaryStrong,
+          borderRadius: BorderRadius.circular(AppRadius.xl + _rim),
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.all(_rim),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            child: AspectRatio(aspectRatio: 16 / 9, child: child),
+          ),
+        ),
+      ),
     ),
   );
 }

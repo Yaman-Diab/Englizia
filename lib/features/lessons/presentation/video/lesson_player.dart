@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
 import 'package:englizia/core/design_system/motion/timed_value.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/core/security/protected_video.dart';
@@ -883,8 +885,11 @@ class _Cover extends StatelessWidget {
   final PlayerState state;
   final PlayerActions actions;
 
-  static const _button = 64.0;
-  static const _buttonIcon = 36.0;
+  static const _button = 72.0;
+  static const _buttonIcon = 40.0;
+
+  /// The guide's share of a board with no picture of its own.
+  static const _guide = .72;
 
   @override
   Widget build(BuildContext context) {
@@ -916,6 +921,8 @@ class _Cover extends StatelessWidget {
                     child: Text(
                       title,
                       textDirection: TextDirection.rtl,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: context.texts.title.copyWith(
                         color: reader.onVideo,
                       ),
@@ -923,6 +930,22 @@ class _Cover extends StatelessWidget {
                   ),
                 ),
         ),
+        if (cover == null && resume == null)
+          const Align(
+            alignment: AlignmentDirectional.bottomStart,
+            child: FractionallySizedBox(
+              heightFactor: _guide,
+              child: ExcludeSemantics(
+                child: FittedBox(
+                  child: Mascot(
+                    expression: MascotExpression.confident,
+                    size: 120,
+                    animate: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
         Center(
           child: PressScale(
             child: Semantics(
@@ -956,12 +979,12 @@ class _Cover extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: reader.videoChip,
-                borderRadius: BorderRadius.circular(AppSpacing.xs),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpacing.xs,
-                  vertical: AppSpacing.xxs,
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
                 ),
                 child: Text(
                   videoTime(state.duration),
@@ -1066,14 +1089,11 @@ class _Failed extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            OutlinedButton(
+            AppButton(
+              label: 'lesson_gv_retry'.tr(),
+              tone: AppButtonTone.light,
+              expand: false,
               onPressed: onRetry,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: reader.onVideo,
-                side: BorderSide(color: reader.videoBuffered, width: 1.5),
-                minimumSize: const Size(0, AppSpacing.xxxl - AppSpacing.sm),
-              ),
-              child: Text('lesson_gv_retry'.tr()),
             ),
           ],
         ),

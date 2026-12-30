@@ -124,6 +124,7 @@ class ReaderSentenceBlock extends StatefulWidget {
 
 class _ReaderSentenceBlockState extends State<ReaderSentenceBlock> {
   static const _sameLine = 4.0;
+  static const _ring = 3.0;
 
   final _stage = GlobalKey();
   Rect? _said;
@@ -227,13 +228,30 @@ class _ReaderSentenceBlockState extends State<ReaderSentenceBlock> {
         child: AnimatedContainer(
           key: widget.keys.sentence(widget.index),
           duration: AppMotion.resolve(context, AppMotion.fast),
-          padding: const EdgeInsetsDirectional.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: view.current
-                ? colors.reader.sentenceBand
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
+          padding: widget.compact
+              ? const EdgeInsetsDirectional.all(AppSpacing.md)
+              : const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.lg - _ring,
+                  vertical: AppSpacing.md - _ring + 2,
+                ),
+          // Beside a video there is no room for cards: a band behind it.
+          decoration: widget.compact
+              ? BoxDecoration(
+                  color: view.current
+                      ? colors.reader.sentenceBand
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                )
+              : BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                  border: Border.all(
+                    color: view.current
+                        ? colors.primary.fill
+                        : colors.primary.fill.withValues(alpha: 0),
+                    width: _ring,
+                  ),
+                ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -675,31 +693,36 @@ class _Tools extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(top: AppSpacing.xs),
-    child: Row(
+    padding: const EdgeInsetsDirectional.only(
+      top: AppSpacing.sm,
+      bottom: AppSpacing.xs,
+    ),
+    child: Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
       children: [
         if (video)
           _Tool(
             icon: Icons.replay_rounded,
             label: 'reader_again'.tr(),
+            strong: true,
             onTap: onListen,
           )
         else
           _Tool(
-            icon: Icons.volume_up_outlined,
+            icon: Icons.volume_up_rounded,
             label: 'reader_listen'.tr(),
             semantics: 'reader_listen_sentence'.tr(),
+            strong: true,
             onTap: onListen,
           ),
-        if (showsTranslation) ...[
-          const SizedBox(width: AppSpacing.xs),
+        if (showsTranslation)
           _Tool(
-            icon: Icons.translate_rounded,
+            icon: open ? Icons.check_rounded : Icons.translate_rounded,
             label: 'reader_translation'.tr(),
             selected: open,
             onTap: onToggle,
           ),
-        ],
       ],
     ),
   );
@@ -711,20 +734,23 @@ class _Tool extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.semantics,
+    this.strong = false,
     this.selected = false,
   });
 
   final IconData icon;
   final String label;
   final String? semantics;
+
+  /// The sentence's first tool.
+  final bool strong;
   final bool selected;
   final VoidCallback onTap;
-
-  static const _height = 36.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final ink = strong ? colors.onPrimaryStrong : colors.primary.text;
     return Semantics(
       container: true,
       button: true,
@@ -734,39 +760,32 @@ class _Tool extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: SizedBox(
-          height: AppSizes.minTapTarget,
-          child: Center(
-            child: AnimatedContainer(
-              duration: AppMotion.resolve(context, AppMotion.quick),
-              height: _height,
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSpacing.md,
-                end: AppSpacing.md + AppSpacing.xxs,
-              ),
-              decoration: BoxDecoration(
-                color: selected ? colors.primary.surface : colors.surface,
-                borderRadius: BorderRadius.circular(_height / 2),
-                border: Border.all(
-                  color: selected
-                      ? colors.primaryStrong
-                      : context.scheme.outline,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: AppSizes.iconSm, color: colors.textPrimary),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    label,
-                    style: context.texts.captionStrong.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
+        child: AnimatedContainer(
+          duration: AppMotion.resolve(context, AppMotion.quick),
+          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.lg,
+          ),
+          decoration: BoxDecoration(
+            color: strong ? colors.primary.strong : colors.primary.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(
+              width: AppSizes.outline,
+              color: selected
+                  ? colors.primary.fill
+                  : colors.primary.fill.withValues(alpha: 0),
             ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: AppSizes.iconSm + AppSpacing.xxs, color: ink),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                label,
+                style: context.texts.captionStrong.copyWith(color: ink),
+              ),
+            ],
           ),
         ),
       ),

@@ -4,12 +4,14 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/motion/timed_value.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
@@ -21,6 +23,7 @@ import 'package:englizia/features/lessons/presentation/grammar/widgets/rule_summ
 import 'package:englizia/features/lessons/presentation/grammar/widgets/teacher_questions.dart';
 import 'package:englizia/features/lessons/presentation/video/lesson_player.dart';
 import 'package:englizia/features/lessons/presentation/video/video_fullscreen.dart';
+import 'package:englizia/features/lessons/presentation/widgets/lesson_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -54,8 +57,6 @@ class GrammarLessonPage extends StatefulWidget {
 
 class _GrammarLessonPageState extends State<GrammarLessonPage>
     with WidgetsBindingObserver {
-  static const _barHeight = 56.0;
-
   final _scroll = ScrollController();
   final _sideways = GlobalKey<NavigatorState>();
   bool _fullscreen = false;
@@ -161,7 +162,7 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
                       onToggleFullscreen: _toggleFullscreen,
                     ),
                   )
-                : SafeArea(child: _portrait(state)),
+                : _portrait(state),
           ),
         ),
       );
@@ -171,11 +172,17 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: _barHeight,
-          child: ContentWidth.overview(
-            child: _TopBar(state: state, onExit: widget.onExit),
-          ),
+        LessonTopBar(
+          title: switch (state.lessonTitle) {
+            final title? => contentText(title),
+            null => null,
+          },
+          kind: content == null
+              ? null
+              : content.video != null
+              ? 'lesson_kind_grammar_video'.tr()
+              : 'lesson_gv_rule_lesson'.tr(),
+          onExit: widget.onExit,
         ),
         Expanded(
           child: switch (state.load) {
@@ -188,58 +195,53 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
               onNotification: (n) => _followScroll(n.metrics),
               child: NotificationListener<ScrollUpdateNotification>(
                 onNotification: (n) => _followScroll(n.metrics),
-                child: SingleChildScrollView(
+                child: SheetPage(
                   controller: _scroll,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (content?.video != null)
-                        VideoFrame(
-                          child: GrammarPlayer(
+                  onDark: true,
+                  sky: context.colors.primary.strong,
+                  head: _Head(
+                    video: content?.video == null
+                        ? null
+                        : GrammarPlayer(
                             fullscreen: false,
                             onToggleFullscreen: _toggleFullscreen,
                           ),
-                        ),
-                      Padding(
-                        padding: context.contentPadding(
-                          const EdgeInsetsDirectional.all(AppSpacing.xl),
-                          maxWidth: AppSizes.overviewMaxWidth,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (content?.video != null) ...[
-                              const _Teacher(),
-                              const SizedBox(height: AppSpacing.xl),
-                            ],
-                            if (content != null)
-                              RuleSummaryCard(
-                                summary: content.summary,
-                                bookPage: content.video == null
-                                    ? content.bookPage
-                                    : null,
-                                saying: state.saying,
-                                onSay: context
-                                    .read<GrammarLessonCubit>()
-                                    .sayExample,
-                              ),
-                            if (content?.video != null) ...[
-                              const SizedBox(height: AppSpacing.xxl),
-                              TeacherQuestionsSection(
-                                videoPosition: () => context
-                                    .read<GrammarLessonCubit>()
-                                    .state
-                                    .position,
-                                onCreateAccount: widget.onCreateAccount == null
-                                    ? null
-                                    : _createAccount,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
                   ),
+                  // One piece, so what is further down is there to go to.
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (content?.video != null) ...[
+                          const _Teacher(),
+                          const SizedBox(height: AppSpacing.xl),
+                        ],
+                        if (content != null)
+                          RuleSummaryCard(
+                            summary: content.summary,
+                            bookPage: content.video == null
+                                ? content.bookPage
+                                : null,
+                            saying: state.saying,
+                            onSay: context
+                                .read<GrammarLessonCubit>()
+                                .sayExample,
+                          ),
+                        if (content?.video != null) ...[
+                          const SizedBox(height: AppSpacing.xxl),
+                          TeacherQuestionsSection(
+                            videoPosition: () => context
+                                .read<GrammarLessonCubit>()
+                                .state
+                                .position,
+                            onCreateAccount: widget.onCreateAccount == null
+                                ? null
+                                : _createAccount,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -256,69 +258,42 @@ class _GrammarLessonPageState extends State<GrammarLessonPage>
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.state, required this.onExit});
+/// The blue over the page's sheet: the video in its white frame, or the guide
+/// where the lesson is a rule to read.
+class _Head extends StatelessWidget {
+  const _Head({required this.video});
 
-  final GrammarLessonState state;
-  final VoidCallback onExit;
+  final Widget? video;
 
-  static const _side = 72.0;
+  static const _guide = 128.0;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final texts = context.texts;
-    final title = state.lessonTitle;
-    return Stack(
-      children: [
-        PositionedDirectional(
-          start: AppSpacing.md,
-          top: AppSpacing.xs,
-          child: IconButton(
-            onPressed: onExit,
-            tooltip: 'lesson_gv_exit'.tr(),
-            color: colors.textSecondary,
-            icon: const Icon(Icons.close_rounded),
+  Widget build(BuildContext context) => LessonGround(
+    child: Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        // The guide stands behind the sheet.
+        SheetPage.overlap + (video == null ? 0 : AppSpacing.lg),
+      ),
+      child: switch (video) {
+        final video? => VideoFrame(child: video),
+        null => const Center(
+          child: ExcludeSemantics(
+            child: Mascot(expression: MascotExpression.confident, size: _guide),
           ),
         ),
-        Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: _side),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (title != null)
-                  Flexible(
-                    child: Text(
-                      contentText(title),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: texts.bodyStrong.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                if (state.content != null)
-                  Text(
-                    state.video != null
-                        ? 'lesson_kind_grammar_video'.tr()
-                        : 'lesson_gv_rule_lesson'.tr(),
-                    style: texts.caption.copyWith(color: colors.textSecondary),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+      },
+    ),
+  );
 }
 
 /// Who teaches it, how long it is, and «شاهدته» once it has been watched enough.
 class _Teacher extends StatelessWidget {
   const _Teacher();
 
-  static const _avatar = 40.0;
+  static const _avatar = 48.0;
   static const _badgeHeight = 28.0;
 
   @override
@@ -344,14 +319,13 @@ class _Teacher extends StatelessWidget {
                   height: _avatar,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: colors.primary.surface,
-                    shape: BoxShape.circle,
+                    color: colors.primary.strong,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: Text(
                     initial!,
-                    style: texts.bodyStrong.copyWith(
-                      color: colors.primary.text,
-                    ),
+                    textScaler: TextScaler.noScaling,
+                    style: texts.title.copyWith(color: colors.onPrimaryStrong),
                   ),
                 ),
               ),
@@ -428,7 +402,7 @@ class _Footer extends StatelessWidget {
   final VoidCallback onWatch;
   final VoidCallback onStart;
 
-  static const _barHeight = 4.0;
+  static const _barHeight = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -443,80 +417,82 @@ class _Footer extends StatelessWidget {
       builder: (context, state) {
         final required = state.content?.requiredPercent ?? 100;
         final showsPercent = !state.unlocked && state.watchedPercent > 0;
-        return AnimatedContainer(
-          duration: AppMotion.resolve(context, AppMotion.quick),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: showsEdge ? colors.border : Colors.transparent,
-              ),
-            ),
-          ),
-          padding: context.contentPadding(
-            const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.xl,
-              AppSpacing.md,
-            ),
-            maxWidth: AppSizes.overviewMaxWidth,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SmoothSize(
-                child: state.celebrating
-                    ? const _Unlocked()
-                    : const SizedBox(width: double.infinity),
-              ),
-              if (showsPercent) ...[
-                Text(
-                  'lesson_gv_watched'.tr(
-                    namedArgs: {
-                      'watched': '${state.watchedPercent}',
-                      'required': '$required',
-                    },
-                  ),
-                  style: texts.caption.copyWith(color: colors.textSecondary),
+        return SafeArea(
+          top: false,
+          child: AnimatedContainer(
+            duration: AppMotion.resolve(context, AppMotion.quick),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: showsEdge ? colors.border : Colors.transparent,
+                  width: AppSizes.outline,
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(_barHeight / 2),
-                  child: SizedBox(
-                    height: _barHeight,
-                    child: ColoredBox(
-                      color: context.scheme.outline,
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: AnimatedFractionallySizedBox(
-                          heightFactor: 1,
-                          duration: AppMotion.resolve(
-                            context,
-                            AppMotion.sheetIn,
+              ),
+            ),
+            padding: context.contentPadding(
+              const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.xl,
+                AppSpacing.md,
+              ),
+              maxWidth: AppSizes.overviewMaxWidth,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SmoothSize(
+                  child: state.celebrating
+                      ? const _Unlocked()
+                      : const SizedBox(width: double.infinity),
+                ),
+                if (showsPercent) ...[
+                  Text(
+                    'lesson_gv_watched'.tr(
+                      namedArgs: {
+                        'watched': '${state.watchedPercent}',
+                        'required': '$required',
+                      },
+                    ),
+                    style: texts.caption.copyWith(color: colors.textSecondary),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(_barHeight / 2),
+                    child: SizedBox(
+                      height: _barHeight,
+                      child: ColoredBox(
+                        color: context.scheme.outline,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: AnimatedFractionallySizedBox(
+                            heightFactor: 1,
+                            duration: AppMotion.resolve(
+                              context,
+                              AppMotion.sheetIn,
+                            ),
+                            curve: AppMotion.out,
+                            widthFactor: (state.watchedPercent / required)
+                                .clamp(0, 1),
+                            child: ColoredBox(color: colors.primary.fill),
                           ),
-                          curve: AppMotion.out,
-                          widthFactor: (state.watchedPercent / required).clamp(
-                            0,
-                            1,
-                          ),
-                          child: ColoredBox(color: colors.primary.fill),
                         ),
                       ),
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                _MainButton(
+                  unlocked: state.unlocked,
+                  celebrating: state.celebrating,
+                  watchLabel: state.started
+                      ? 'lesson_gv_keep_watching'.tr()
+                      : 'lesson_gv_watch'.tr(),
+                  onWatch: onWatch,
+                  onStart: onStart,
                 ),
-                const SizedBox(height: AppSpacing.md),
               ],
-              _MainButton(
-                unlocked: state.unlocked,
-                celebrating: state.celebrating,
-                watchLabel: state.started
-                    ? 'lesson_gv_keep_watching'.tr()
-                    : 'lesson_gv_watch'.tr(),
-                onWatch: onWatch,
-                onStart: onStart,
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -593,18 +569,22 @@ class _MainButton extends StatelessWidget {
     final colors = context.colors;
     final style = context.texts.button.copyWith(color: colors.onPrimaryStrong);
     final label = unlocked ? 'lesson_gv_start'.tr() : watchLabel;
-    return PressScale(
+    return PressDown(
+      edge: colors.primary.edge,
+      radius: AppRadius.lg,
+      thickness: AppSizes.keyEdge,
       child: Semantics(
         button: true,
         label: label,
         excludeSemantics: true,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(_height / 2),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Material(
             color: colors.primaryStrong,
             child: InkWell(
               onTap: unlocked ? onStart : onWatch,
               child: SizedBox(
+                width: double.infinity,
                 height: _height,
                 child: Stack(
                   alignment: Alignment.center,

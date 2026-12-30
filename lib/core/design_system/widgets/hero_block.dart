@@ -172,15 +172,24 @@ class _HillPainter extends CustomPainter {
 /// A round button on a coloured block: see-through white, or on the page's own
 /// surface with [solid].
 class HeroRoundButton extends StatelessWidget {
-  const HeroRoundButton({
-    required this.icon,
+  HeroRoundButton({
+    required IconData icon,
+    required this.label,
+    required this.onPressed,
+    this.solid = false,
+    super.key,
+  }) : child = Icon(icon);
+
+  /// With something else than an icon on it.
+  const HeroRoundButton.child({
+    required this.child,
     required this.label,
     required this.onPressed,
     this.solid = false,
     super.key,
   });
 
-  final IconData icon;
+  final Widget child;
   final String label;
   final VoidCallback onPressed;
   final bool solid;
@@ -198,7 +207,7 @@ class HeroRoundButton extends StatelessWidget {
           ? context.colors.textPrimary
           : context.colors.onPrimaryStrong,
     ),
-    icon: Icon(icon),
+    icon: child,
   );
 }
 

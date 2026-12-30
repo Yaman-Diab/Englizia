@@ -18,6 +18,7 @@ import 'package:englizia/features/lessons/presentation/reader/widgets/reader_par
 import 'package:englizia/features/lessons/presentation/reader/widgets/reader_sentence.dart';
 import 'package:englizia/features/lessons/presentation/video/lesson_player.dart';
 import 'package:englizia/features/lessons/presentation/video/video_fullscreen.dart';
+import 'package:englizia/features/lessons/presentation/widgets/lesson_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -48,7 +49,7 @@ class InteractiveVideoPage extends StatefulWidget {
 }
 
 class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
-  static const _guide = 72.0;
+  static const _guide = 128.0;
   static const _topGap = AppSpacing.sm;
 
   /// Room under the list's end for what floats over it.
@@ -192,7 +193,7 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
         child: Scaffold(
           backgroundColor: _fullscreen
               ? context.colors.reader.videoBackground
-              : null,
+              : context.colors.soft,
           body: _body(context),
         ),
       ),
@@ -207,7 +208,7 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
           if (mounted) _bringCurrentToTop();
         });
       }
-      return SafeArea(child: _portrait());
+      return SafeArea(top: false, child: _portrait());
     }
     return SidewaysView(
       navigator: _sideways,
@@ -242,7 +243,17 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
             LoadStatus.ready => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                VideoFrame(child: _player(fullscreen: false)),
+                LessonGround(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.lg,
+                      AppSpacing.xs,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
+                    child: VideoFrame(child: _player(fullscreen: false)),
+                  ),
+                ),
                 Expanded(child: _reader(state.content!)),
               ],
             ),
@@ -265,9 +276,9 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
           controller: _scroll,
           padding: context.contentPadding(
             const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.lg + AppSpacing.xs,
+              AppSpacing.lg,
               _topGap,
-              AppSpacing.lg + AppSpacing.xs,
+              AppSpacing.lg,
               AppSpacing.lg,
             ),
             maxWidth: AppSizes.overviewMaxWidth,
@@ -279,7 +290,7 @@ class _InteractiveVideoPageState extends State<InteractiveVideoPage> {
                 cubit: _cubit,
                 content: content,
                 keys: _keys,
-                gap: AppSpacing.xs,
+                gap: AppSpacing.sm,
                 video: true,
                 onListen: _cubit.goTo,
               ),

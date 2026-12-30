@@ -164,7 +164,7 @@ class _Question extends StatelessWidget {
   final List<Widget> footer;
 
   static const _avatar = 32.0;
-  static const _indent = 42.0;
+  static const _indent = _avatar + AppSpacing.sm;
 
   @override
   Widget build(BuildContext context) {
@@ -220,11 +220,8 @@ class _Question extends StatelessWidget {
                           color: colors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        text,
-                        style: texts.body.copyWith(color: colors.textPrimary),
-                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      _Bubble(text: text, color: colors.primary.surface),
                     ],
                   ),
                 ),
@@ -283,56 +280,78 @@ class _Message extends StatelessWidget {
     final mine = from == QuestionAuthor.student;
     final called = mine ? role : name ?? role;
     final tone = mine ? colors.info : colors.primary;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: BorderDirectional(
-          start: BorderSide(color: tone.surface, width: 2),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Initial(
+          letter: called.characters.first,
+          size: _avatar,
+          color: tone.surface,
+          ink: tone.text,
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Initial(
-              letter: called.characters.first,
-              size: _avatar,
-              color: tone.surface,
-              ink: tone.text,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: AppSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Wrap(
-                    spacing: AppSpacing.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        called,
-                        style: texts.captionStrong.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      if (called != role)
-                        _Chip(text: role, color: tone.surface, ink: tone.text),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    text,
-                    style: texts.body.copyWith(color: colors.textPrimary),
+                    called,
+                    style: texts.captionStrong.copyWith(
+                      color: colors.textPrimary,
+                    ),
                   ),
-                  ?below,
+                  if (called != role)
+                    _Chip(text: role, color: tone.surface, ink: tone.text),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.xs),
+              _Bubble(
+                text: text,
+                color: mine ? colors.primary.surface : colors.soft,
+              ),
+              ?below,
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
+}
+
+/// What was written: blue for the learner's own words, pale for a reply. Its
+/// corner by the name is the small one.
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  static const _tail = 6.0;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsetsDirectional.symmetric(
+      horizontal: AppSpacing.md + 2,
+      vertical: AppSpacing.sm + 2,
+    ),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: const BorderRadiusDirectional.only(
+        topStart: Radius.circular(_tail),
+        topEnd: Radius.circular(AppRadius.lg),
+        bottomStart: Radius.circular(AppRadius.lg),
+        bottomEnd: Radius.circular(AppRadius.lg),
+      ),
+    ),
+    child: Text(
+      text,
+      style: context.texts.body.copyWith(color: context.colors.textPrimary),
+    ),
+  );
 }
 
 /// How a message stands: on its way, or not sent.
@@ -379,12 +398,12 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsetsDirectional.symmetric(
-      horizontal: AppSpacing.xs,
-      vertical: AppSpacing.xxs,
+      horizontal: AppSpacing.sm,
+      vertical: AppSpacing.xs,
     ),
     decoration: BoxDecoration(
       color: color,
-      borderRadius: BorderRadius.circular(AppSpacing.xs),
+      borderRadius: BorderRadius.circular(AppRadius.md),
     ),
     child: Text(
       text,

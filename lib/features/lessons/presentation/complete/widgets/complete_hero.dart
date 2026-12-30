@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
@@ -6,76 +8,97 @@ import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/hop_once.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/design_system/widgets/success_badge.dart';
+import 'package:englizia/features/lessons/presentation/widgets/lesson_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
-/// The guide on its circle, which hops once as the check draws itself.
+/// The blue over the lesson's end: rays behind the guide, its arms up, then the
+/// [title]. The rays grow in, the guide hops, its check is drawn.
 class CompleteHero extends StatelessWidget {
-  const CompleteHero({super.key});
+  const CompleteHero({required this.title, super.key});
 
-  static const _size = 200.0;
-  static const _guide = 140.0;
-  static const _guideTop = 26.0;
-  static const _guideSide = 30.0;
+  final Widget title;
+
+  static const _guide = 176.0;
   static const _badge = 48.0;
   static const _check = 26.0;
-  static const _badgeInset = 10.0;
   static const _hop = 16.0;
   static const _growFrom = .8;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final circle = DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.primary.surface,
-        shape: BoxShape.circle,
-      ),
-      child: const SizedBox.square(dimension: _size),
+    final rays = CustomPaint(
+      painter: _RaysPainter(colors.onPrimaryStrong.withValues(alpha: _faint)),
+      child: const SizedBox.expand(),
     );
-    return Center(
-      child: ExcludeSemantics(
-        child: SizedBox.square(
-          dimension: _size,
+    return StatusBarInk(
+      onDark: true,
+      child: LessonGround(
+        child: ClipRect(
           child: Stack(
             children: [
-              if (AppMotion.reduceMotion(context))
-                circle
-              else
-                circle
-                    .animate()
-                    .fadeIn(
-                      duration: AppMotion.sheetIn,
-                      curve: AppMotion.smoothOut,
-                    )
-                    .scaleXY(
-                      begin: _growFrom,
-                      end: 1,
-                      curve: AppMotion.smoothOut,
-                    ),
-              const PositionedDirectional(
-                top: _guideTop,
-                start: _guideSide,
-                child: HopOnce(
-                  delay: LessonCompleteEntrance.guide,
-                  height: _hop,
-                  child: Mascot(
-                    expression: MascotExpression.happy,
-                    size: _guide,
-                    animate: false,
-                  ),
-                ),
+              Positioned.fill(
+                child: AppMotion.reduceMotion(context)
+                    ? rays
+                    : rays
+                          .animate()
+                          .fadeIn(
+                            duration: AppMotion.sheetIn,
+                            curve: AppMotion.smoothOut,
+                          )
+                          .scaleXY(
+                            begin: _growFrom,
+                            end: 1,
+                            curve: AppMotion.smoothOut,
+                          ),
               ),
-              PositionedDirectional(
-                bottom: _badgeInset,
-                end: _badgeInset,
-                child: SuccessBadge(
-                  size: _badge,
-                  checkSize: _check,
-                  ringColor: colors.background,
-                  growDelay: LessonCompleteEntrance.badge,
-                  checkDelay: LessonCompleteEntrance.check,
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xl,
+                    AppSpacing.lg,
+                    AppSpacing.xl,
+                    SheetPage.overlap + AppSpacing.lg,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: ExcludeSemantics(
+                          child: Stack(
+                            children: [
+                              const HopOnce(
+                                delay: LessonCompleteEntrance.guide,
+                                height: _hop,
+                                child: Mascot(
+                                  expression: MascotExpression.ecstatic,
+                                  size: _guide,
+                                  animate: false,
+                                ),
+                              ),
+                              PositionedDirectional(
+                                bottom: 0,
+                                end: 0,
+                                child: SuccessBadge(
+                                  size: _badge,
+                                  checkSize: _check,
+                                  ringColor: colors.onPrimaryStrong,
+                                  growDelay: LessonCompleteEntrance.badge,
+                                  checkDelay: LessonCompleteEntrance.check,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      title,
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -84,6 +107,46 @@ class CompleteHero extends StatelessWidget {
       ),
     );
   }
+
+  static const _faint = .1;
+}
+
+/// Broad rays out of the guide.
+class _RaysPainter extends CustomPainter {
+  const _RaysPainter(this.color);
+
+  final Color color;
+
+  static const _count = 12;
+  static const _share = .17;
+  static const _middle = .42;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final from = Offset(size.width / 2, size.height * _middle);
+    final far = size.longestSide;
+    final paint = Paint()..color = color;
+    for (var i = 0; i < _count; i++) {
+      final at = i * 2 * math.pi / _count;
+      canvas.drawPath(
+        Path()
+          ..moveTo(from.dx, from.dy)
+          ..lineTo(
+            from.dx + math.cos(at - _share / 2) * far,
+            from.dy + math.sin(at - _share / 2) * far,
+          )
+          ..lineTo(
+            from.dx + math.cos(at + _share / 2) * far,
+            from.dy + math.sin(at + _share / 2) * far,
+          )
+          ..close(),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RaysPainter old) => old.color != color;
 }
 
 /// «أكملت الدرس», the lesson's name, and «بلا أخطاء» when it was.
@@ -125,7 +188,7 @@ class CompleteTitle extends StatelessWidget {
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: texts.display.copyWith(color: colors.textPrimary),
+                  style: texts.display.copyWith(color: colors.onPrimaryStrong),
                 ),
               ),
               if (perfect)
@@ -164,7 +227,7 @@ class CompleteTitle extends StatelessWidget {
             Text(
               lesson,
               textAlign: TextAlign.center,
-              style: texts.body.copyWith(color: colors.textSecondary),
+              style: texts.body.copyWith(color: colors.onPrimaryStrong),
             ),
           ],
         ],

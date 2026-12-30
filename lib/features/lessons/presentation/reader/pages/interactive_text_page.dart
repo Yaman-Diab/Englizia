@@ -15,6 +15,7 @@ import 'package:englizia/features/lessons/presentation/reader/widgets/reader_con
 import 'package:englizia/features/lessons/presentation/reader/widgets/reader_parts.dart';
 import 'package:englizia/features/lessons/presentation/reader/widgets/reader_sentence.dart';
 import 'package:englizia/features/lessons/presentation/reader/widgets/reader_tip.dart';
+import 'package:englizia/features/lessons/presentation/widgets/lesson_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -43,7 +44,10 @@ class InteractiveTextPage extends StatefulWidget {
 }
 
 class _InteractiveTextPageState extends State<InteractiveTextPage> {
-  static const _guide = 72.0;
+  static const _guide = 128.0;
+
+  /// How far the bar's blue goes on behind the first sentence.
+  static const _blue = 56.0;
   static const _third = 1 / 3;
 
   final _keys = ReaderKeys();
@@ -108,7 +112,10 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
         ),
       ],
       child: Scaffold(
+        backgroundColor: context.colors.soft,
         body: SafeArea(
+          top: false,
+          bottom: false,
           child: BlocBuilder<InteractiveTextCubit, ReaderState>(
             buildWhen: (before, now) =>
                 before.load != now.load || before.content != now.content,
@@ -166,41 +173,58 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
                 },
                 child: SingleChildScrollView(
                   controller: _scroll,
-                  padding: context.contentPadding(
-                    const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.lg + AppSpacing.xs,
-                      AppSpacing.sm,
-                      AppSpacing.lg + AppSpacing.xs,
-                      AppSpacing.xl,
-                    ),
-                    maxWidth: AppSizes.overviewMaxWidth,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  child: Stack(
                     children: [
-                      ReaderSentences(
-                        cubit: _cubit,
-                        content: content,
-                        keys: _keys,
-                        gap: AppSpacing.sm,
-                        onListen: _cubit.listenTo,
+                      const PositionedDirectional(
+                        top: 0,
+                        start: 0,
+                        end: 0,
+                        height: _blue,
+                        child: LessonGround(),
                       ),
-                      BlocSelector<InteractiveTextCubit, ReaderState, int>(
-                        selector: (state) => state.saved.length,
-                        builder: (context, saved) => ReaderEnd(
-                          key: _end,
-                          title: 'reader_end_title'.tr(),
-                          sentences: content.sentences.length,
-                          savedCount: saved,
-                          markedCount: content.spans.length,
-                          hasShadowing: content.hasShadowing,
-                          guide: const Mascot(
-                            expression: MascotExpression.happy,
-                            size: _guide,
-                            animate: false,
+                      Padding(
+                        padding: context.contentPadding(
+                          const EdgeInsetsDirectional.fromSTEB(
+                            AppSpacing.lg,
+                            AppSpacing.sm,
+                            AppSpacing.lg,
+                            AppSpacing.xl,
                           ),
-                          onContinue: () =>
-                              widget.onContinue(content.hasShadowing),
+                          maxWidth: AppSizes.overviewMaxWidth,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ReaderSentences(
+                              cubit: _cubit,
+                              content: content,
+                              keys: _keys,
+                              gap: AppSpacing.sm,
+                              onListen: _cubit.listenTo,
+                            ),
+                            BlocSelector<
+                              InteractiveTextCubit,
+                              ReaderState,
+                              int
+                            >(
+                              selector: (state) => state.saved.length,
+                              builder: (context, saved) => ReaderEnd(
+                                key: _end,
+                                title: 'reader_end_title'.tr(),
+                                sentences: content.sentences.length,
+                                savedCount: saved,
+                                markedCount: content.spans.length,
+                                hasShadowing: content.hasShadowing,
+                                guide: const Mascot(
+                                  expression: MascotExpression.happy,
+                                  size: _guide,
+                                  animate: false,
+                                ),
+                                onContinue: () =>
+                                    widget.onContinue(content.hasShadowing),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -218,20 +242,25 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
               builder: (context, state) => DecoratedBox(
                 decoration: BoxDecoration(
                   color: context.colors.surface,
-                  border: Border(
-                    top: BorderSide(
-                      color: context.colors.border,
-                      width: AppSizes.outline,
-                    ),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.sheet),
+                  ),
+                  border: Border.all(
+                    color: context.colors.border,
+                    width: AppSizes.outline,
+                    strokeAlign: BorderSide.strokeAlignOutside,
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (state.audioFailed)
-                      ReaderAudioFailed(onRetry: _cubit.retryAudio),
-                    ReaderPlayerBar(state: state),
-                  ],
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (state.audioFailed)
+                        ReaderAudioFailed(onRetry: _cubit.retryAudio),
+                      ReaderPlayerBar(state: state),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -248,6 +277,7 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
             end: 0,
             bottom:
                 ReaderPlayerBar.height +
+                MediaQuery.paddingOf(context).bottom +
                 AppSpacing.sm +
                 (state.audioFailed ? AppSizes.minTapTarget + AppSpacing.sm : 0),
             child: Padding(

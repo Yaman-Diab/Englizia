@@ -11,6 +11,7 @@ import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
 import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
@@ -156,6 +157,7 @@ class _LessonCompletePageState extends State<LessonCompletePage> {
               if (state.result != null) _dataLead ??= _leadNow();
               return Scaffold(
                 body: SafeArea(
+                  top: false,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -192,72 +194,63 @@ class _LessonCompletePageState extends State<LessonCompletePage> {
       onNotification: (n) => _followScroll(n.metrics),
       child: NotificationListener<ScrollUpdateNotification>(
         onNotification: (n) => _followScroll(n.metrics),
-        child: SingleChildScrollView(
+        child: SheetPage(
           controller: _scroll,
-          padding: context.contentPadding(
-            const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xl,
+          onDark: true,
+          sky: context.colors.primary.strong,
+          maxWidth: AppSizes.contentMaxWidth,
+          head: CompleteHero(
+            title: CompleteTitle(
+              title: _title(state),
+              lesson: switch (state.summary.outline.title) {
+                final title? => contentText(title),
+                null => null,
+              },
+              perfect: state.perfect,
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const CompleteHero(),
-              const SizedBox(height: AppSpacing.xl),
-              CompleteTitle(
-                title: _title(state),
-                lesson: switch (state.summary.outline.title) {
-                  final title? => contentText(title),
-                  null => null,
-                },
-                perfect: state.perfect,
-              ),
-              Entrance(
-                motion: EntranceMotion.up,
-                delay: LessonCompleteEntrance.body,
-                duration: AppMotion.closeUp,
-                distance: 0,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: AppSpacing.xxl),
-                    CompleteStats(state: state, xpDelay: lead),
-                    _Arrives(
-                      child: CompleteExtras(
-                        state: state,
-                        onWords: widget.onWords,
-                      ),
+          children: [
+            Entrance(
+              motion: EntranceMotion.up,
+              delay: LessonCompleteEntrance.body,
+              duration: AppMotion.closeUp,
+              distance: 0,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CompleteStats(state: state, xpDelay: lead),
+                  _Arrives(
+                    child: CompleteExtras(
+                      state: state,
+                      onWords: widget.onWords,
                     ),
-                    if (unit != null) ...[
-                      const SizedBox(height: AppSpacing.xl),
-                      UnitChain(
-                        unit: unit,
-                        lessonId: state.summary.lessonId,
-                        moved: !state.replay,
-                      ),
-                    ],
-                    _Arrives(
-                      child: goal != null && streak != null
-                          ? Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                top: AppSpacing.xl,
-                              ),
-                              child: TodayCard(
-                                goal: goal,
-                                streak: streak,
-                                lead: lead,
-                              ),
-                            )
-                          : const SizedBox(width: double.infinity),
+                  ),
+                  if (unit != null) ...[
+                    const SizedBox(height: AppSpacing.xl),
+                    UnitChain(
+                      unit: unit,
+                      lessonId: state.summary.lessonId,
+                      moved: !state.replay,
                     ),
                   ],
-                ),
+                  _Arrives(
+                    child: goal != null && streak != null
+                        ? Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              top: AppSpacing.xl,
+                            ),
+                            child: TodayCard(
+                              goal: goal,
+                              streak: streak,
+                              lead: lead,
+                            ),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -332,6 +325,7 @@ class _Footer extends StatelessWidget {
         border: Border(
           top: BorderSide(
             color: showsEdge ? colors.border : Colors.transparent,
+            width: AppSizes.outline,
           ),
         ),
       ),

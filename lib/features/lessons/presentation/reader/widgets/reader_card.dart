@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
-import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
-import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/note_box.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/presentation/reader/widgets/reader_sentence.dart';
 import 'package:englizia/features/lessons/presentation/widgets/save_star.dart';
@@ -81,7 +80,7 @@ class ReaderCard extends StatelessWidget {
           padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
           decoration: BoxDecoration(
             color: colors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.fromBorderSide(side),
             boxShadow: [
               BoxShadow(
@@ -157,7 +156,10 @@ class ReaderCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.md),
-        _SayButton(label: word, onTap: onSay),
+        SayButton(
+          label: 'reader_listen_to'.tr(namedArgs: {'text': word}),
+          onTap: onSay,
+        ),
       ],
     );
   }
@@ -231,7 +233,10 @@ class ReaderCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _SayButton(label: span.base, onTap: onSay),
+              SayButton(
+                label: 'reader_listen_to'.tr(namedArgs: {'text': span.base}),
+                onTap: onSay,
+              ),
               if (onSave case final onSave?)
                 SaveStar(saved: saved, onTap: onSave),
             ],
@@ -282,40 +287,6 @@ class _KindBadge extends StatelessWidget {
         spanKindName(kind),
         textDirection: TextDirection.rtl,
         style: context.texts.captionStrong.copyWith(color: ink),
-      ),
-    );
-  }
-}
-
-class _SayButton extends StatelessWidget {
-  const _SayButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  static const _circle = 40.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final ToneColors info = context.colors.info;
-    return IconButton(
-      onPressed: onTap,
-      tooltip: 'reader_listen_to'.tr(namedArgs: {'text': label}),
-      style: IconButton.styleFrom(
-        padding: EdgeInsetsDirectional.zero,
-        fixedSize: const Size.square(AppSizes.minTapTarget),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      icon: Container(
-        width: _circle,
-        height: _circle,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: info.fill, shape: BoxShape.circle),
-        child: AppIconView(
-          AppIcon.volume,
-          size: AppSizes.iconSm + AppSpacing.xxs,
-          color: context.colors.surface,
-        ),
       ),
     );
   }

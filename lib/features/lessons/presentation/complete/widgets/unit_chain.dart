@@ -26,9 +26,9 @@ class UnitChain extends StatelessWidget {
   /// False on a lesson done again: the chain stays as it was (S §7.6).
   final bool moved;
 
-  static const _node = 36.0;
-  static const _line = 2.0;
-  static const _iconSize = 18.0;
+  static const _node = 44.0;
+  static const _line = 8.0;
+  static const _iconSize = 20.0;
 
   double _share(int done) {
     final gaps = unit.steps.length - 1;
@@ -102,7 +102,12 @@ class UnitChain extends StatelessWidget {
                   end: _node / 2,
                   top: (_node - _line) / 2,
                   height: _line,
-                  child: ColoredBox(color: context.scheme.outline),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(_line / 2),
+                    ),
+                  ),
                 ),
                 PositionedDirectional(
                   start: _node / 2,
@@ -160,36 +165,30 @@ class _Node extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final fill = DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.success.fill,
-        shape: BoxShape.circle,
+    Widget stone(Color face, Color edge) => DecoratedBox(
+      decoration: BoxDecoration(color: edge, shape: BoxShape.circle),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(bottom: _edge),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: face, shape: BoxShape.circle),
+          child: const SizedBox.expand(),
+        ),
       ),
-      child: const SizedBox.square(dimension: UnitChain._node),
     );
+    final green = stone(colors.success.strong, colors.success.edge);
     return SizedBox.square(
       dimension: UnitChain._node,
       child: Stack(
         alignment: Alignment.center,
+        fit: StackFit.expand,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              shape: BoxShape.circle,
-              border: switch (state) {
-                _NodeState.next => Border.all(
-                  color: colors.primaryStrong,
-                  width: 2,
-                ),
-                _NodeState.todo => Border.all(
-                  color: context.scheme.outline,
-                  width: 1.5,
-                ),
-                _NodeState.done => null,
-              },
+          switch (state) {
+            _NodeState.next => stone(
+              colors.primary.strong,
+              colors.primary.edge,
             ),
-            child: const SizedBox.square(dimension: UnitChain._node),
-          ),
+            _ => stone(colors.soft, colors.edge),
+          },
           if (state == _NodeState.done)
             just
                 ? TimedValue(
@@ -197,20 +196,25 @@ class _Node extends StatelessWidget {
                     duration: AppMotion.fast,
                     curve: AppMotion.overshoot,
                     builder: (_, value) =>
-                        Transform.scale(scale: value, child: fill),
+                        Transform.scale(scale: value, child: green),
                   )
-                : fill,
-          AppIconView(
-            icon,
-            size: UnitChain._iconSize,
-            color: switch (state) {
-              _NodeState.done => colors.onPrimaryStrong,
-              _NodeState.next => colors.primary.fill,
-              _NodeState.todo => colors.textSecondary,
-            },
+                : green,
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: _edge),
+            child: Center(
+              child: AppIconView(
+                icon,
+                size: UnitChain._iconSize,
+                color: state == _NodeState.todo
+                    ? colors.textSecondary
+                    : colors.onPrimaryStrong,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+
+  static const _edge = AppSizes.cardEdge;
 }

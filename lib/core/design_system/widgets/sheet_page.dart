@@ -124,14 +124,23 @@ class SheetPage extends StatelessWidget {
               SliverToBoxAdapter(child: SheetShoulders(head: head)),
             DecoratedSliver(
               decoration: BoxDecoration(color: page),
-              sliver: SliverPadding(
-                padding: context.contentPadding(padding, maxWidth: maxWidth),
-                sliver: SliverList.list(children: children),
+              // One ground down to the screen's foot: two would leave a hair
+              // of the sky between them.
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  SliverPadding(
+                    padding: context.contentPadding(
+                      padding,
+                      maxWidth: maxWidth,
+                    ),
+                    sliver: SliverList.list(children: children),
+                  ),
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: SizedBox.shrink(),
+                  ),
+                ],
               ),
-            ),
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: ColoredBox(color: page),
             ),
           ],
         ),

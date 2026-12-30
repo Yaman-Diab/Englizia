@@ -3,15 +3,17 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/action_sheet.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/choice_surface.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/hero_block.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/interactive_text_cubit.dart';
 import 'package:englizia/features/lessons/presentation/reader/cubit/reader_cubit.dart';
 import 'package:englizia/features/lessons/presentation/video/lesson_player.dart';
+import 'package:englizia/features/lessons/presentation/widgets/lesson_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -26,9 +28,6 @@ class ReaderTopBar extends StatelessWidget {
     super.key,
   });
 
-  static const height = 56.0;
-  static const _side = 72.0;
-
   final String? title;
   final String kind;
   final VoidCallback onExit;
@@ -39,79 +38,29 @@ class ReaderTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final texts = context.texts;
-    final title = this.title;
     final onSettings = this.onSettings;
-    return SizedBox(
-      height: height,
-      child: ContentWidth.overview(
-        child: Stack(
-          children: [
-            PositionedDirectional(
-              start: AppSpacing.md,
-              top: AppSpacing.xs,
-              child: IconButton(
-                onPressed: onExit,
-                tooltip: 'lesson_gv_exit'.tr(),
-                color: colors.textSecondary,
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: _side),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (title != null)
-                      Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: texts.bodyStrong.copyWith(
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    Text(
-                      kind,
-                      style: texts.caption.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (onSettings != null)
-              PositionedDirectional(
-                end: AppSpacing.md,
-                top: AppSpacing.xs,
-                child: Semantics(
-                  button: true,
-                  label: settingsLabel,
-                  excludeSemantics: true,
-                  child: TextButton(
-                    onPressed: onSettings,
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.textPrimary,
-                      minimumSize: const Size.square(AppSizes.minTapTarget),
-                      padding: EdgeInsetsDirectional.zero,
-                      shape: const CircleBorder(),
-                    ),
-                    child: Text(
-                      'reader_size_sample'.tr(),
-                      textDirection: TextDirection.ltr,
-                      style: texts.bodyStrong,
+    return LessonTopBar(
+      title: title,
+      kind: kind,
+      onExit: onExit,
+      action: onSettings == null
+          ? null
+          : HeroRoundButton.child(
+              label: settingsLabel,
+              onPressed: onSettings,
+              child: Semantics(
+                label: settingsLabel,
+                child: ExcludeSemantics(
+                  child: Text(
+                    'reader_size_sample'.tr(),
+                    textDirection: TextDirection.ltr,
+                    style: context.texts.bodyStrong.copyWith(
+                      color: context.colors.onPrimaryStrong,
                     ),
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
+            ),
     );
   }
 }
@@ -122,9 +71,9 @@ class ReaderPlayerBar extends StatelessWidget {
 
   final ReaderState state;
 
-  static const height = 88.0;
-  static const _play = 56.0;
-  static const _iconSize = 28.0;
+  static const height = 104.0;
+  static const _play = 60.0;
+  static const _iconSize = 32.0;
 
   String _speedText(double speed) =>
       speed == speed.truncateToDouble() ? '${speed.toInt()}' : '$speed';
@@ -158,7 +107,10 @@ class ReaderPlayerBar extends StatelessWidget {
             children: [
               Opacity(
                 opacity: state.audioFailed ? .38 : 1,
-                child: PressScale(
+                child: PressDown.oval(
+                  edge: colors.primary.edge,
+                  thickness: AppSizes.keyEdge,
+                  enabled: !state.audioFailed,
                   child: Semantics(
                     button: true,
                     label: state.playing
@@ -220,9 +172,7 @@ class ReaderPlayerBar extends StatelessWidget {
                               children: [
                                 _Track(
                                   width: box.maxWidth,
-                                  color: context.scheme.outline.withValues(
-                                    alpha: .55,
-                                  ),
+                                  color: colors.border,
                                 ),
                                 _Track(
                                   width: box.maxWidth * share,
@@ -266,21 +216,23 @@ class ReaderPlayerBar extends StatelessWidget {
                 button: true,
                 label: 'reader_speed_now'.tr(namedArgs: {'speed': speed}),
                 excludeSemantics: true,
-                child: OutlinedButton(
+                child: TextButton(
                   onPressed: cubit.cycleSpeed,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colors.textPrimary,
-                    side: BorderSide(
-                      color: context.colors.border,
-                      width: AppSizes.outline,
-                    ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.primary.text,
+                    backgroundColor: colors.primary.surface,
                     minimumSize: const Size.square(AppSizes.minTapTarget),
                     padding: const EdgeInsetsDirectional.symmetric(
                       horizontal: AppSpacing.xs,
                     ),
-                    shape: const StadiumBorder(),
+                    shape: const CircleBorder(),
                   ),
-                  child: Text('$speed×', style: texts.captionStrong),
+                  child: Text(
+                    '$speed×',
+                    style: texts.captionStrong.copyWith(
+                      color: colors.primary.text,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -297,7 +249,7 @@ class _Track extends StatelessWidget {
   final double width;
   final Color color;
 
-  static const _height = 4.0;
+  static const _height = 12.0;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -513,7 +465,8 @@ class ReaderEnd extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: texts.title.copyWith(color: colors.textPrimary),
+              textAlign: TextAlign.center,
+              style: texts.display.copyWith(color: colors.textPrimary),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),

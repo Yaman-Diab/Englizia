@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
-import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/features/lessons/domain/entities/reader_content.dart';
@@ -34,6 +34,7 @@ class _ReaderTipState extends State<ReaderTip> {
   static const _dim = .32;
   static const _gap = AppSpacing.md;
   static const _arrow = 12.0;
+  static const _guide = 96.0;
 
   Rect? _hole;
   double? _pointAt;
@@ -74,6 +75,9 @@ class _ReaderTipState extends State<ReaderTip> {
     final hole = _hole;
     final pointAt = _pointAt;
     if (hole == null) return const SizedBox.shrink();
+    // The bubble is on the word's side, the guide on the other.
+    final guideLast =
+        pointAt == null || pointAt < MediaQuery.sizeOf(context).width / 2;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -118,43 +122,47 @@ class _ReaderTipState extends State<ReaderTip> {
             child: Semantics(
               container: true,
               liveRegion: true,
-              child: Container(
-                padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppIconView(
-                          AppIcon.lightbulb,
-                          size: AppSizes.iconMd,
-                          color: colors.info.fill,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
+              child: Row(
+                textDirection: guideLast
+                    ? TextDirection.ltr
+                    : TextDirection.rtl,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
                             'reader_tip'.tr(),
                             style: texts.body.copyWith(
                               color: colors.textPrimary,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: AppSpacing.md),
+                          AppButton(
+                            label: 'reader_tip_ok'.tr(),
+                            expand: false,
+                            onPressed: widget.onClose,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    AppButton(
-                      label: 'reader_tip_ok'.tr(),
-                      expand: false,
-                      onPressed: widget.onClose,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  const ExcludeSemantics(
+                    child: Mascot(
+                      expression: MascotExpression.talk,
+                      size: _guide,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -177,7 +185,7 @@ class _DimWithHole extends CustomPainter {
         PathOperation.difference,
         Path()..addRect(Offset.zero & size),
         Path()..addRRect(
-          RRect.fromRectAndRadius(hole, const Radius.circular(AppRadius.lg)),
+          RRect.fromRectAndRadius(hole, const Radius.circular(AppRadius.xl)),
         ),
       ),
       Paint()..color = color,

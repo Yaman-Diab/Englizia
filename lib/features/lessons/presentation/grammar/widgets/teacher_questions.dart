@@ -44,7 +44,7 @@ class TeacherQuestionsSection extends StatelessWidget {
   final VoidCallback? onCreateAccount;
 
   static const _preview = 2;
-  static const _countHeight = 22.0;
+  static const _countHeight = 28.0;
 
   bool _hidden(TeacherQuestionsState state) {
     if (state.questions == null) return state.load != LoadStatus.failure;
@@ -85,7 +85,7 @@ class TeacherQuestionsSection extends StatelessWidget {
                   header: true,
                   child: Text(
                     'lesson_q_title'.tr(),
-                    style: texts.bodyStrong.copyWith(color: colors.textPrimary),
+                    style: texts.title.copyWith(color: colors.textPrimary),
                   ),
                 ),
                 if (count > 0) ...[
@@ -94,21 +94,17 @@ class TeacherQuestionsSection extends StatelessWidget {
                     height: _countHeight,
                     constraints: const BoxConstraints(minWidth: _countHeight),
                     padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpacing.xs,
+                      horizontal: AppSpacing.sm,
                     ),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: colors.surface,
+                      color: colors.primary.surface,
                       borderRadius: BorderRadius.circular(_countHeight / 2),
-                      border: Border.all(
-                        color: context.colors.border,
-                        width: AppSizes.outline,
-                      ),
                     ),
                     child: Text(
                       '$count',
                       style: texts.captionStrong.copyWith(
-                        color: colors.textSecondary,
+                        color: colors.primary.text,
                       ),
                     ),
                   ),
@@ -613,9 +609,9 @@ class _Field extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: hint,
                   filled: true,
-                  fillColor: colors.background,
-                  enabledBorder: border(context.scheme.outline, 1),
-                  focusedBorder: border(colors.primaryStrong, 2),
+                  fillColor: colors.soft,
+                  enabledBorder: border(colors.border, AppSizes.outline),
+                  focusedBorder: border(colors.primary.fill, AppSizes.outline),
                 ),
               ),
             ),
