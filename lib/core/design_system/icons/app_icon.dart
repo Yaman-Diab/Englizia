@@ -199,6 +199,8 @@ enum AppIcon {
     '<rect x="3" y="14" width="4.5" height="6.5" rx="2"/>'
     '<rect x="16.5" y="14" width="4.5" height="6.5" rx="2"/>',
   ),
+  pause('<path d="M9 7v10M15 7v10"/>'),
+  play('<path d="M8.5 6.5v11l9-5.5z"/>'),
   pauseCircle(
     '<circle cx="12" cy="12" r="9"/>'
     '<path d="M10 9v6M14 9v6"/>',

@@ -5,6 +5,7 @@ import 'package:englizia/features/downloads/domain/entities/lesson_download.dart
 import 'package:englizia/features/downloads/presentation/downloads/cubit/downloads_cubit.dart';
 import 'package:englizia/features/downloads/presentation/downloads/pages/downloads_page.dart';
 import 'package:englizia/features/downloads/presentation/downloads/widgets/download_parts.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,16 +141,31 @@ void main() {
       await shown(tester);
       expect(icon(AppIcon.wifiOff), findsOneWidget);
 
-      // On its way: a ring that fills, and a press stops it.
+      // On its way: a ring that fills, and a press pauses it.
       downloads.set('l1', DownloadStatus.downloading, received: 250);
       await shown(tester);
       final ring = tester.widget<CircularProgressIndicator>(
         find.byType(CircularProgressIndicator),
       );
       expect(ring.value, .25);
-      expect(icon(AppIcon.cross), findsOneWidget);
+      expect(icon(AppIcon.pause), findsOneWidget);
       await tester.tap(button);
       await shown(tester);
+      expect(downloads.paused, ['l1']);
+
+      // Paused: on with it, or away with it.
+      expect(icon(AppIcon.play), findsOneWidget);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('downloads_resume'.tr()));
+      await tester.pumpAndSettle();
+      expect(downloads.started, hasLength(2));
+      downloads.set('l1', DownloadStatus.paused);
+      await shown(tester);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('downloads_remove'.tr()));
+      await tester.pumpAndSettle();
       expect(downloads.removed, ['l1']);
 
       // Cut: its reason is said, and a press tries again.
@@ -166,7 +182,7 @@ void main() {
       );
       await tester.tap(button);
       await shown(tester);
-      expect(downloads.started, hasLength(2));
+      expect(downloads.started, hasLength(3));
     });
 
     testWidgets('on the phone: removing asks first', (tester) async {
@@ -318,8 +334,13 @@ void main() {
       // The lesson's own line, and the group's title over it.
       expect(find.textContaining('downloads_status_done'.tr()), findsWidgets);
 
-      // One still on its way stops at once.
+      // One still on its way pauses at once; then it may go.
       await tester.tap(find.text('Colors'));
+      await tester.pumpAndSettle();
+      expect(downloads.paused, ['l2']);
+      await tester.tap(find.text('Colors'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('downloads_remove'.tr()));
       await tester.pumpAndSettle();
       expect(downloads.removed, ['l2']);
 
@@ -328,6 +349,17 @@ void main() {
       await tester.tap(find.text('downloads_remove'.tr()));
       await tester.pumpAndSettle();
       expect(downloads.removed, ['l2', 'l1']);
+    });
+
+    testWidgets('the quality of the next videos', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('downloads_quality'.tr()));
+      await tester.pumpAndSettle();
+      expect(find.text('settings_quality_auto'.tr()), findsNothing);
+      await tester.tap(find.text('settings_quality_high'.tr()));
+      await tester.pumpAndSettle();
+      expect(downloads.quality, VideoQuality.high);
+      expect(find.text('settings_quality_high'.tr()), findsOneWidget);
     });
 
     testWidgets('everything at once, after asking', (tester) async {
@@ -364,7 +396,8 @@ void main() {
           title: 'Colors',
           problem: DownloadProblem.noRoom,
         )
-        ..set('l3', DownloadStatus.downloading, received: 400);
+        ..set('l3', DownloadStatus.downloading, received: 400)
+        ..set('l4', DownloadStatus.paused, received: 700);
       await shown(tester);
       expect(tester.takeException(), isNull);
     });

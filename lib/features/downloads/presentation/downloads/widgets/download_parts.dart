@@ -48,6 +48,9 @@ String downloadStatusText(LessonDownload download, {DateTime? now}) {
     DownloadStatus.downloading => 'downloads_status_downloading'.tr(
       namedArgs: {'percent': '${((download.progress ?? 0) * 100).round()}'},
     ),
+    DownloadStatus.paused => 'downloads_status_paused'.tr(
+      namedArgs: {'percent': '${((download.progress ?? 0) * 100).round()}'},
+    ),
     DownloadStatus.done when download.expiredAt(now ?? DateTime.now()) =>
       'downloads_status_expired'.tr(),
     DownloadStatus.done => 'downloads_status_done'.tr(),
@@ -69,9 +72,35 @@ Future<bool> confirmRemoveDownload(BuildContext context, {bool all = false}) =>
       destructiveSecondary: true,
     ).then((action) => action == SheetAction.secondary);
 
+/// A download paused or cut: on with it, or away with it.
+Future<void> resumeOrRemoveDownload(
+  BuildContext context,
+  LessonDownload lesson,
+) async {
+  final cubit = context.read<DownloadsCubit>();
+  final action = await showActionSheet(
+    context,
+    icon: AppIcon.download,
+    title: 'downloads_paused_title'.tr(),
+    body: 'downloads_paused_body'.tr(),
+    primaryLabel: 'downloads_resume'.tr(),
+    secondaryLabel: 'downloads_remove'.tr(),
+    destructiveSecondary: true,
+  );
+  switch (action) {
+    case SheetAction.primary:
+      await cubit.download([lesson.request]);
+    case SheetAction.secondary:
+      playSound(AppSound.remove);
+      await cubit.remove(lesson.lessonId);
+    case null:
+  }
+}
+
 /// A lesson's download, at the end of its row: one mark per state, each with
 /// its own shape so none is told by color alone. Pressing it does what the
-/// state calls for: download, stop, remove (after asking) or try again.
+/// state calls for: download, pause, go on or remove (after asking), or try
+/// again.
 class LessonDownloadButton extends StatelessWidget {
   const LessonDownloadButton({required this.request, super.key});
 
@@ -87,7 +116,9 @@ class LessonDownloadButton extends StatelessWidget {
       case null || DownloadStatus.failed:
         await cubit.download([request]);
       case DownloadStatus.queued || DownloadStatus.downloading:
-        await cubit.remove(request.lessonId);
+        await cubit.pause(request.lessonId);
+      case DownloadStatus.paused:
+        await resumeOrRemoveDownload(context, download!);
       case DownloadStatus.done:
         if (await confirmRemoveDownload(context)) {
           playSound(AppSound.remove);
@@ -114,17 +145,22 @@ class LessonDownloadButton extends StatelessWidget {
             LessonDownload(problem: DownloadProblem.waitingForWifi) => (
               AppIcon.wifiOff,
               colors.textSecondary,
-              'downloads_action_cancel'.tr(namedArgs: title),
+              'downloads_action_pause'.tr(namedArgs: title),
             ),
             LessonDownload(status: DownloadStatus.queued) => (
               AppIcon.clock,
               colors.textSecondary,
-              'downloads_action_cancel'.tr(namedArgs: title),
+              'downloads_action_pause'.tr(namedArgs: title),
             ),
             LessonDownload(status: DownloadStatus.downloading) => (
-              AppIcon.cross,
+              AppIcon.pause,
               colors.primary.text,
-              'downloads_action_cancel'.tr(namedArgs: title),
+              'downloads_action_pause'.tr(namedArgs: title),
+            ),
+            LessonDownload(status: DownloadStatus.paused) => (
+              AppIcon.play,
+              colors.textSecondary,
+              'downloads_action_resume'.tr(namedArgs: title),
             ),
             LessonDownload(status: DownloadStatus.done) => (
               AppIcon.checkCircle,
@@ -137,7 +173,9 @@ class LessonDownloadButton extends StatelessWidget {
               'downloads_action_retry'.tr(namedArgs: title),
             ),
           };
-          final downloading = download?.status == DownloadStatus.downloading;
+          final part =
+              download?.status == DownloadStatus.downloading ||
+              download?.status == DownloadStatus.paused;
           return Semantics(
             button: true,
             onTap: () => _press(context, download),
@@ -156,11 +194,16 @@ class LessonDownloadButton extends StatelessWidget {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      if (downloading)
+                      if (part)
                         SizedBox.square(
                           dimension: _ring,
                           child: CircularProgressIndicator(
-                            value: download?.progress,
+                            // Paused with nothing yet, it doesn't spin.
+                            value:
+                                download?.progress ??
+                                (download?.status == DownloadStatus.paused
+                                    ? 0
+                                    : null),
                             strokeWidth: 2.5,
                             color: colors.primary.fill,
                             backgroundColor: colors.border,
@@ -168,7 +211,7 @@ class LessonDownloadButton extends StatelessWidget {
                         ),
                       AppIconView(
                         icon,
-                        size: downloading ? _icon - 8 : _icon,
+                        size: part ? _icon - 6 : _icon,
                         color: color,
                       ),
                     ],

@@ -22,6 +22,7 @@ import 'package:englizia/features/downloads/data/datasources/download_remote_dat
 import 'package:englizia/features/downloads/data/models/lesson_files_model.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 import 'package:englizia/features/downloads/domain/repositories/download_repository.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 
 /// Keeps lessons in the vault, one at a time and a file at a time, so a cut
 /// connection loses one file at most and the next try carries on from it.
@@ -49,6 +50,10 @@ final class DownloadRepositoryImpl implements DownloadRepository {
 
   static const _indexName = 'downloads/index';
 
+  /// What is kept is asked about again this often: a lesson changed or no
+  /// longer the learner's is known, and the days it opens start over.
+  static const _askedEvery = Duration(days: 1);
+
   /// How much must arrive before the screen is told again.
   static const _tick = 64 * 1024;
 
@@ -75,10 +80,6 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   Map<String, _Record>? _records;
   Future<void>? _running;
   Future<void> _saving = Future.value();
-
-  /// The download being fetched was removed: its fetch stops at the next
-  /// file. The record itself, as the lesson may be asked for again meanwhile.
-  _Record? _stopped;
 
   Future<Map<String, _Record>> _load() async {
     if (_records case final records?) return records;
@@ -148,6 +149,15 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   @override
+  VideoQuality get quality =>
+      VideoQuality.values.asNameMap()[_settings.downloadsQuality] ??
+      VideoQuality.low;
+
+  @override
+  Future<void> setQuality(VideoQuality quality) =>
+      _settings.setDownloadsQuality(quality.name);
+
+  @override
   Future<Result<DownloadUsage>> usage() => guard(_usage);
 
   Future<DownloadUsage> _usage() async {
@@ -178,13 +188,18 @@ final class DownloadRepositoryImpl implements DownloadRepository {
         final records = await _load();
         final wanted = [
           for (final lesson in lessons)
-            if (!records.containsKey(lesson.lessonId)) lesson,
+            if (records[lesson.lessonId]?.waits ?? true) lesson,
         ];
         var bytes = 0;
         var count = 0;
         for (final lesson in wanted) {
           try {
-            bytes += _missing(await _remote.getLesson(lesson.lessonId));
+            bytes += _missing(
+              await _remote.getLesson(
+                lesson.lessonId,
+                records[lesson.lessonId]?.quality ?? quality,
+              ),
+            );
             count++;
           } catch (error, stackTrace) {
             // A lesson the server doesn't offer is left out of the offer.
@@ -208,17 +223,33 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     final records = await _load();
     for (final lesson in lessons) {
       final kept = records[lesson.lessonId];
-      if (kept != null && kept.status != DownloadStatus.failed) continue;
+      if (kept != null && !kept.waits) continue;
       records[lesson.lessonId] = _Record(
         lessonId: lesson.lessonId,
         title: lesson.title,
         unitTitle: lesson.unitTitle,
         files: kept?.files ?? const [],
+        bytes: kept?.bytes ?? 0,
+        received: kept?.received ?? 0,
+        // The rest of a video comes as its start did.
+        quality: kept?.quality ?? quality,
       );
     }
     await _save();
     _emit();
     unawaited(_run());
+  }
+
+  @override
+  Future<void> pause(String lessonId) async {
+    final record = (await _load())[lessonId];
+    if (record == null || !record.active) return;
+    // One being fetched stops at its next file.
+    record
+      ..status = DownloadStatus.paused
+      ..problem = null;
+    await _save();
+    _emit();
   }
 
   @override
@@ -228,22 +259,15 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     if (record == null) return;
     await _save();
     _emit();
-    if (record.status == DownloadStatus.downloading) {
-      // Its fetch sweeps once it has stopped, so no file lands afterwards.
-      _stopped = record;
-    } else {
-      await _sweep();
-    }
+    // Its fetch, if any, sweeps once it has stopped, so no file lands
+    // afterwards.
+    if (!identical(record, _fetching)) await _sweep();
   }
 
   @override
   Future<void> removeAll() async {
     final records = await _load();
-    final fetching = records.values
-        .where((record) => record.status == DownloadStatus.downloading)
-        .firstOrNull;
     records.clear();
-    _stopped = fetching;
     await _save();
     _emit();
     await _sweep();
@@ -253,7 +277,7 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   Future<void> tidy() async {
     final records = await _load();
     final now = _now();
-    final online = await _connectivity.isOnline();
+    var online = await _connectivity.isOnline();
     for (final record in [...records.values]) {
       switch (record.status) {
         // The app closed mid-fetch, or the connection dropped: carry on.
@@ -265,7 +289,9 @@ final class DownloadRepositoryImpl implements DownloadRepository {
             ..status = DownloadStatus.queued
             ..problem = null;
         case DownloadStatus.done:
-          if (record.entity.expiredAt(now) && online) await _renew(record);
+          final askedAt = record.askedAt ?? record.savedAt ?? record.expiresAt;
+          final due = askedAt == null || now.difference(askedAt) >= _askedEvery;
+          if (online && due) online = await _renew(record);
         default:
       }
     }
@@ -275,15 +301,15 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     unawaited(_run());
   }
 
-  /// A download that ran out: with its files still the lesson's it opens for
-  /// another while, with others they are fetched, and a lesson that is no
-  /// longer the learner's is removed.
-  Future<void> _renew(_Record record) async {
+  /// A download asked about again: with its files still the lesson's it opens
+  /// for another while, with others they are fetched, and a lesson that is no
+  /// longer the learner's is removed. False when the server didn't answer.
+  Future<bool> _renew(_Record record) async {
     try {
-      final lesson = await _remote.getLesson(record.lessonId);
+      final lesson = await _remote.getLesson(record.lessonId, record.quality);
       if (_missing(lesson) > 0) {
         record.status = DownloadStatus.queued;
-        return;
+        return true;
       }
       record.files = [for (final file in lesson.files) file.address];
       await _keepLesson(record, lesson);
@@ -291,9 +317,12 @@ final class DownloadRepositoryImpl implements DownloadRepository {
       final failure = FailureMapper.fromError(error, stackTrace);
       if (failure is ForbiddenFailure || failure is NotFoundFailure) {
         _records?.remove(record.lessonId);
+        return true;
       }
-      // Anything else: it stays run out until the server answers.
+      // Anything else: it stays as it is until the server answers.
+      return false;
     }
+    return true;
   }
 
   /// The lesson itself, for a while from now: with it the lesson opens
@@ -307,7 +336,9 @@ final class DownloadRepositoryImpl implements DownloadRepository {
       KeptLesson.nameOf(record.lessonId),
       KeptLesson.wrap({...lesson.lesson, ...marking}, expiresAt: expiresAt),
     );
-    record.expiresAt = expiresAt;
+    record
+      ..expiresAt = expiresAt
+      ..askedAt = _now();
   }
 
   /// Fetches what is queued, one lesson after another. A second call while
@@ -337,15 +368,20 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     }
   }();
 
+  /// The record being fetched, which may be paused, removed or asked for
+  /// again meanwhile.
+  _Record? _fetching;
+
   Future<void> _download(_Record record) async {
+    _fetching = record;
     record
       ..status = DownloadStatus.downloading
       ..problem = null
       ..received = 0;
     _emit();
     final problem = await _try(record);
+    _fetching = null;
     if (_gone(record)) {
-      _stopped = null;
       await _sweep();
       return;
     }
@@ -384,10 +420,13 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     }
   }
 
-  bool _gone(_Record record) => identical(_stopped, record);
+  bool _gone(_Record record) =>
+      record.status == DownloadStatus.paused ||
+      !identical(_records?[record.lessonId], record);
 
   Future<void> _fetch(_Record record) async {
-    final lesson = await _remote.getLesson(record.lessonId);
+    final lesson = await _remote.getLesson(record.lessonId, record.quality);
+    if (_gone(record)) return;
     record
       ..bytes = lesson.bytes
       ..files = [for (final file in lesson.files) file.address];
@@ -444,7 +483,7 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     }
   }
 
-  /// The lightest quality at [address], a part at a time; parts kept by an
+  /// The record's quality at [address], a part at a time; parts kept by an
   /// earlier try aren't fetched again. [onPart] is told how much of it is
   /// here, 0 to 1, after each part that comes.
   Future<void> _keepParts(
@@ -456,7 +495,11 @@ final class DownloadRepositoryImpl implements DownloadRepository {
     var playlist = address;
     var text = utf8.decode(await _client.fetch(playlist));
     if (HlsPlaylist.isMaster(text)) {
-      playlist = HlsPlaylist.lightest(text, playlist);
+      playlist = HlsPlaylist.rendition(
+        text,
+        playlist,
+        height: record.quality == VideoQuality.low ? null : file.height,
+      );
       text = utf8.decode(await _client.fetch(playlist));
     }
     final media = HlsPlaylist.media(
@@ -478,6 +521,7 @@ final class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   void _progress(_Record record, int received) {
+    if (_gone(record)) return;
     final capped = record.bytes > 0 && received > record.bytes
         ? record.bytes
         : received;
@@ -505,11 +549,14 @@ final class _Record {
     this.problem,
     this.savedAt,
     this.expiresAt,
+    this.askedAt,
+    this.quality = VideoQuality.low,
   });
 
   final String lessonId;
   final String title;
   final String unitTitle;
+  final VideoQuality quality;
   DownloadStatus status;
   int bytes;
   int received;
@@ -519,6 +566,13 @@ final class _Record {
   DownloadProblem? problem;
   DateTime? savedAt;
   DateTime? expiresAt;
+
+  /// When the server last said the lesson is still so.
+  DateTime? askedAt;
+
+  /// It waits for the learner to ask for it again.
+  bool get waits =>
+      status == DownloadStatus.failed || status == DownloadStatus.paused;
 
   bool get active =>
       status == DownloadStatus.queued || status == DownloadStatus.downloading;
@@ -546,6 +600,8 @@ final class _Record {
     'problem': problem?.name,
     'savedAt': savedAt?.toIso8601String(),
     'expiresAt': expiresAt?.toIso8601String(),
+    'askedAt': askedAt?.toIso8601String(),
+    'quality': quality.name,
   };
 
   /// A record that can't be read is dropped; its files are swept with it.
@@ -567,6 +623,9 @@ final class _Record {
       problem: DownloadProblem.values.asNameMap()[json['problem']],
       savedAt: time('savedAt'),
       expiresAt: time('expiresAt'),
+      askedAt: time('askedAt'),
+      quality:
+          VideoQuality.values.asNameMap()[json['quality']] ?? VideoQuality.low,
     );
   }
 }

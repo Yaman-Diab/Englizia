@@ -2,11 +2,12 @@ import 'package:englizia/core/media/kept_lesson.dart';
 import 'package:englizia/features/downloads/data/models/lesson_files_model.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/server_lesson.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 
 abstract interface class DownloadRemoteDataSource {
-  /// The lesson and its files; one that is no longer the learner's is the
+  /// The lesson and its files, its video in [quality]; one that is no longer the learner's is the
   /// server's 404.
-  Future<LessonFilesModel> getLesson(String lessonId);
+  Future<LessonFilesModel> getLesson(String lessonId, VideoQuality quality);
 
   /// What a lesson is marked by, which it doesn't carry itself; kept with it.
   Future<Map<String, Object?>> marking({required bool video});
@@ -24,8 +25,13 @@ final class DownloadRemoteDataSourceImpl implements DownloadRemoteDataSource {
   final LessonRemoteDataSource _lessons;
 
   @override
-  Future<LessonFilesModel> getLesson(String lessonId) async =>
-      LessonFilesModel.fromLesson((await _lessons.getLesson(lessonId)).json);
+  Future<LessonFilesModel> getLesson(
+    String lessonId,
+    VideoQuality quality,
+  ) async => LessonFilesModel.fromLesson(
+    (await _lessons.getLesson(lessonId)).json,
+    quality: quality,
+  );
 
   @override
   Future<Map<String, Object?>> marking({required bool video}) async =>
@@ -44,7 +50,10 @@ final class DownloadFakeDataSource implements DownloadRemoteDataSource {
   final LessonRemoteDataSource _lessons;
 
   @override
-  Future<LessonFilesModel> getLesson(String lessonId) async => LessonFilesModel(
+  Future<LessonFilesModel> getLesson(
+    String lessonId,
+    VideoQuality quality,
+  ) async => LessonFilesModel(
     lesson: (await _lessons.getLesson(lessonId)).json,
     files: [
       const LessonFile(

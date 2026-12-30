@@ -747,16 +747,19 @@ String qualityName(VideoQuality quality) => switch (quality) {
   VideoQuality.high => 'settings_quality_high'.tr(),
 };
 
-/// «جودة الفيديو», kept on this phone.
+/// «جودة الفيديو», kept on this phone; the downloads' too, with no automatic
+/// one.
 Future<VideoQuality?> showQualitySheet(
   BuildContext context,
-  VideoQuality current,
-) => _showSettingsSheet<VideoQuality>(
+  VideoQuality current, {
+  String? title,
+  List<VideoQuality> among = VideoQuality.values,
+}) => _showSettingsSheet<VideoQuality>(
   context,
-  title: () => 'settings_video_quality'.tr(),
+  title: () => title ?? 'settings_video_quality'.tr(),
   body: (sheet) => Column(
     children: [
-      for (final quality in VideoQuality.values)
+      for (final quality in among)
         _Choice(
           title: qualityName(quality),
           description: quality == VideoQuality.low

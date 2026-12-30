@@ -46,6 +46,7 @@ abstract final class HlsPlaylist {
   static final _uri = RegExp('URI="([^"]*)"');
   static final _method = RegExp('METHOD=([A-Z0-9-]+)');
   static final _bandwidth = RegExp(r'[:,]BANDWIDTH=(\d+)');
+  static final _height = RegExp(r'RESOLUTION=\d+x(\d+)');
   static final _audio = RegExp('AUDIO="([^"]*)"');
   static final _group = RegExp('GROUP-ID="([^"]*)"');
 
@@ -56,9 +57,10 @@ abstract final class HlsPlaylist {
 
   static bool isMaster(String text) => text.contains('#EXT-X-STREAM-INF');
 
-  /// The lightest rendition whose sound is in the same files. Sound kept
-  /// apart would be a second stream to keep in step.
-  static Uri lightest(String text, Uri base) {
+  /// The best rendition no taller than [height], or the lightest without one,
+  /// of those whose sound is in the same files. Sound kept apart would be a
+  /// second stream to keep in step.
+  static Uri rendition(String text, Uri base, {int? height}) {
     final lines = _linesOf(text);
     final apart = {
       for (final line in lines)
@@ -67,7 +69,7 @@ abstract final class HlsPlaylist {
             _uri.hasMatch(line))
           ?_group.firstMatch(line)?.group(1),
     };
-    ({int bandwidth, Uri uri})? best;
+    final found = <({int bandwidth, int? height, Uri uri})>[];
     for (final (index, line) in lines.indexed) {
       if (!line.startsWith('#EXT-X-STREAM-INF')) continue;
       if (apart.contains(_audio.firstMatch(line)?.group(1))) continue;
@@ -75,16 +77,23 @@ abstract final class HlsPlaylist {
           .skip(index + 1)
           .firstWhere((next) => !next.startsWith('#'), orElse: () => '');
       if (address.isEmpty) continue;
-      final bandwidth =
-          int.tryParse(_bandwidth.firstMatch(line)?.group(1) ?? '') ?? 0;
-      if (best == null || bandwidth < best.bandwidth) {
-        best = (bandwidth: bandwidth, uri: base.resolve(address));
-      }
+      found.add((
+        bandwidth:
+            int.tryParse(_bandwidth.firstMatch(line)?.group(1) ?? '') ?? 0,
+        height: int.tryParse(_height.firstMatch(line)?.group(1) ?? ''),
+        uri: base.resolve(address),
+      ));
     }
-    if (best == null) {
+    if (found.isEmpty) {
       throw const FormatException('No rendition with its sound inside');
     }
-    return best.uri;
+    found.sort((a, b) => a.bandwidth.compareTo(b.bandwidth));
+    final fits = height == null
+        ? null
+        : found
+              .where((one) => one.height != null && one.height! <= height)
+              .lastOrNull;
+    return (fits ?? found.first).uri;
   }
 
   /// [ivPrefix] (8 random bytes) starts the IV of each file the phone seals.

@@ -253,7 +253,7 @@ void main() {
     // The dev server's own answers (2026-12-20), without the signed address.
     test('the server\'s: the lowest quality, its key beside the qualities', () {
       final address = Uri.parse('https://api.example.com/video/s/v1/');
-      final light = HlsPlaylist.lightest('''
+      final light = HlsPlaylist.rendition('''
 #EXTM3U
 #EXT-X-VERSION:3
 #EXT-X-STREAM-INF:BANDWIDTH=400400,RESOLUTION=426x240
@@ -301,7 +301,7 @@ seg_0001.ts
       expect(HlsPlaylist.isMaster(_master), isTrue);
       expect(HlsPlaylist.isMaster(_plainStream), isFalse);
       expect(
-        HlsPlaylist.lightest(_master, base),
+        HlsPlaylist.rendition(_master, base),
         Uri.parse('https://cdn.example.com/v/1/low/index.m3u8'),
       );
     });
@@ -329,7 +329,7 @@ seg_0001.ts
         throwsFormatException,
       );
       expect(
-        () => HlsPlaylist.lightest(
+        () => HlsPlaylist.rendition(
           '#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",URI="a.m3u8"\n'
           '#EXT-X-STREAM-INF:BANDWIDTH=1,AUDIO="a"\nv.m3u8',
           base,

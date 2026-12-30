@@ -4,6 +4,7 @@ import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 import 'package:englizia/features/downloads/domain/repositories/download_repository.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -13,6 +14,7 @@ final class DownloadsState extends Equatable {
     this.lessons = const {},
     this.usage,
     this.wifiOnly = true,
+    this.quality = VideoQuality.low,
     this.asking = false,
   });
 
@@ -26,6 +28,9 @@ final class DownloadsState extends Equatable {
   /// The room taken, for the downloads' page.
   final DownloadUsage? usage;
   final bool wifiOnly;
+
+  /// The quality the next videos are kept in.
+  final VideoQuality quality;
 
   /// The size of a download is being asked for, before it is offered.
   final bool asking;
@@ -43,17 +48,26 @@ final class DownloadsState extends Equatable {
     Map<String, LessonDownload>? lessons,
     DownloadUsage? usage,
     bool? wifiOnly,
+    VideoQuality? quality,
     bool? asking,
   }) => DownloadsState(
     available: available ?? this.available,
     lessons: lessons ?? this.lessons,
     usage: usage ?? this.usage,
     wifiOnly: wifiOnly ?? this.wifiOnly,
+    quality: quality ?? this.quality,
     asking: asking ?? this.asking,
   );
 
   @override
-  List<Object?> get props => [available, lessons, usage, wifiOnly, asking];
+  List<Object?> get props => [
+    available,
+    lessons,
+    usage,
+    wifiOnly,
+    quality,
+    asking,
+  ];
 }
 
 /// The lessons kept on the phone (ADR 22), for every screen that shows or
@@ -77,7 +91,13 @@ class DownloadsCubit extends Cubit<DownloadsState> {
     final available = await _downloads.available();
     if (isClosed || !available) return;
     _changes ??= _downloads.changes.listen(_show);
-    emit(state.copyWith(available: true, wifiOnly: _downloads.wifiOnly));
+    emit(
+      state.copyWith(
+        available: true,
+        wifiOnly: _downloads.wifiOnly,
+        quality: _downloads.quality,
+      ),
+    );
     await tidy();
   }
 
@@ -111,6 +131,13 @@ class DownloadsCubit extends Cubit<DownloadsState> {
 
   Future<void> download(List<DownloadRequest> lessons) =>
       _downloads.start(lessons);
+
+  Future<void> pause(String lessonId) => _downloads.pause(lessonId);
+
+  Future<void> setQuality(VideoQuality quality) async {
+    emit(state.copyWith(quality: quality));
+    await _downloads.setQuality(quality);
+  }
 
   Future<void> remove(String lessonId) async {
     await _downloads.remove(lessonId);

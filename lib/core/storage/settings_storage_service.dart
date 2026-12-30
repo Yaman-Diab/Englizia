@@ -31,6 +31,7 @@ final class SettingsStorageService {
   static const _soundEffectsKey = 'settings.sound_effects';
   static const _vibrationKey = 'settings.vibration';
   static const _downloadsWifiOnlyKey = 'settings.downloads_wifi_only';
+  static const _downloadsQualityKey = 'settings.downloads_quality';
   static const _savedWordsKey = 'account.saved_words';
   static const _wordBankKey = 'account.word_bank';
   static const _wordBankSourcesKey = 'account.word_bank_sources';
@@ -227,6 +228,12 @@ final class SettingsStorageService {
 
   Future<void> setDownloadsWifiOnly({required bool on}) async {
     await _prefs.setBool(_downloadsWifiOnlyKey, on);
+  }
+
+  String? get downloadsQuality => _prefs.getString(_downloadsQualityKey);
+
+  Future<void> setDownloadsQuality(String name) async {
+    await _prefs.setString(_downloadsQualityKey, name);
   }
 
   bool get readerTipSeen => _prefs.getBool(_readerTipKey) ?? false;

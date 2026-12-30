@@ -17,6 +17,7 @@ import 'package:englizia/features/downloads/domain/entities/lesson_download.dart
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/models/exercise_model.dart';
 import 'package:englizia/features/lessons/data/models/server_lesson.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -98,12 +99,15 @@ class _Remote implements DownloadRemoteDataSource {
   var links = 0;
 
   @override
-  Future<LessonFilesModel> getLesson(String lessonId) async {
+  Future<LessonFilesModel> getLesson(
+    String lessonId,
+    VideoQuality quality,
+  ) async {
     asked.add(lessonId);
     if (refused[lessonId] case final status?) {
       throw ApiException(statusCode: status);
     }
-    return LessonFilesModel.fromLesson(lessons[lessonId]!);
+    return LessonFilesModel.fromLesson(lessons[lessonId]!, quality: quality);
   }
 
   @override
@@ -223,6 +227,9 @@ void main() {
       '$_cdn/v1/key.bin': List.filled(16, 9),
       '$_cdn/v1/240/s0.ts': List.filled(300, 3),
       '$_cdn/v1/240/s1.ts': List.filled(300, 4),
+      '$_cdn/v1/480/index.m3u8': utf8.encode(_playlist),
+      '$_cdn/v1/480/s0.ts': List.filled(2500, 3),
+      '$_cdn/v1/480/s1.ts': List.filled(2500, 4),
       '$_cdn/p2.webp': List.filled(50, 5),
     });
     remote = _Remote()
@@ -280,7 +287,7 @@ void main() {
     test('the server\'s own: every file of its media, the video by its id and '
         'its lightest quality', () async {
       final subject = DownloadRemoteDataSourceImpl(_Lessons());
-      final lesson = await subject.getLesson('l1');
+      final lesson = await subject.getLesson('l1', VideoQuality.low);
 
       final media = asJsonMap(lesson.lesson['media']);
       expect(lesson.files, hasLength(media.length));
@@ -319,7 +326,7 @@ void main() {
 
     test('mock mode makes files up for any lesson', () async {
       final subject = DownloadFakeDataSource(_Lessons());
-      final lesson = await subject.getLesson('any');
+      final lesson = await subject.getLesson('any', VideoQuality.low);
       expect(lesson.hasVideo, isTrue);
       expect(await subject.marking(video: true), isEmpty);
       expect((await subject.videoAddress('any')).path, endsWith('.m3u8'));
@@ -563,6 +570,89 @@ void main() {
     });
   });
 
+  group('paused', () {
+    test('it stops where it is, and goes on from there', () async {
+      final watched = _Watched(vault);
+      final subject = repository(kept: watched);
+      files.hold = Completer();
+      await subject.start([first]);
+      await files.held.future;
+
+      await subject.pause('l1');
+      expect(of(subject, 'l1').status, DownloadStatus.paused);
+      files.hold!.complete();
+      files.hold = null;
+      await watched.swept.future.timeout(const Duration(seconds: 10));
+      expect(of(subject, 'l1').status, DownloadStatus.paused);
+      final arrived = files.fetched.length;
+      expect(arrived, 1);
+
+      // It waits for the learner, not for the next start.
+      await subject.tidy();
+      expect(of(subject, 'l1').status, DownloadStatus.paused);
+
+      await settle(subject, () => subject.start([first]));
+      expect(of(subject, 'l1').status, DownloadStatus.done);
+      expect(files.fetched.where((file) => file == _picture), hasLength(1));
+    });
+
+    test('paused and asked for again at once, it still ends', () async {
+      final subject = repository();
+      files.hold = Completer();
+      await subject.start([first]);
+      await files.held.future;
+      await subject.pause('l1');
+      await settle(subject, () async {
+        await subject.start([first]);
+        files.hold!.complete();
+      });
+      expect(of(subject, 'l1').status, DownloadStatus.done);
+    });
+
+    test('an estimate counts what waits to go on', () async {
+      final watched = _Watched(vault);
+      final subject = repository(kept: watched);
+      files.hold = Completer();
+      await subject.start([first]);
+      await files.held.future;
+      await subject.pause('l1');
+      files.hold!.complete();
+      await watched.swept.future.timeout(const Duration(seconds: 10));
+      final estimate =
+          (await subject.estimate([first]) as Ok<DownloadEstimate>).value;
+      expect(estimate.lessons, 1);
+    });
+  });
+
+  group('the quality', () {
+    test('the lightest until chosen; the next videos come in it', () async {
+      final subject = repository();
+      expect(subject.quality, VideoQuality.low);
+      await subject.setQuality(VideoQuality.high);
+      expect(repository().quality, VideoQuality.high);
+
+      final estimate =
+          (await subject.estimate([first]) as Ok<DownloadEstimate>).value;
+      expect(estimate.bytes, 5300);
+      await settle(subject, () => subject.start([first]));
+      expect(files.fetched, contains('$_cdn/v1/480/s1.ts'));
+      expect(files.fetched, isNot(contains('$_cdn/v1/240/s1.ts')));
+    });
+
+    test('a video cut on the way goes on as it started', () async {
+      final subject = repository();
+      files.broken.add('$_cdn/v1/240/s1.ts');
+      await settle(subject, () => subject.start([first]));
+      expect(of(subject, 'l1').status, DownloadStatus.failed);
+
+      files.broken.clear();
+      await subject.setQuality(VideoQuality.high);
+      await settle(subject, () => subject.start([first]));
+      expect(of(subject, 'l1').status, DownloadStatus.done);
+      expect(files.fetched, isNot(contains('$_cdn/v1/480/s1.ts')));
+    });
+  });
+
   group('tidying up', () {
     Future<DownloadRepositoryImpl> kept() async {
       final subject = repository();
@@ -588,6 +678,19 @@ void main() {
         KeptLesson.lessonOf(await vault.readJson(KeptLesson.nameOf('l1')), now),
         isNotNull,
       );
+    });
+
+    test('asked about once a day: its days start over', () async {
+      final subject = await kept();
+      remote.asked.clear();
+      now = now.add(const Duration(hours: 5));
+      await subject.tidy();
+      expect(remote.asked, isEmpty);
+
+      now = now.add(const Duration(hours: 20));
+      await subject.tidy();
+      expect(remote.asked, ['l1']);
+      expect(of(subject, 'l1').expiresAt, now.add(_month));
     });
 
     test('run out, with no connection: it waits as it is', () async {

@@ -1,6 +1,7 @@
 import 'package:englizia/core/media/kept_lesson.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/lessons/data/models/server_lesson.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 
 /// One file of a lesson to keep.
 final class LessonFile {
@@ -8,6 +9,7 @@ final class LessonFile {
     required this.address,
     required this.bytes,
     this.isVideo = false,
+    this.height,
   });
 
   /// What the vault knows the file by: the address the lesson names and it
@@ -15,9 +17,13 @@ final class LessonFile {
   /// is asked for and runs out.
   final String address;
 
-  /// Its size as the server gives it; a video's is its lightest quality's.
+  /// Its size as the server gives it; a video's is that of the
+  /// quality asked for.
   final int bytes;
   final bool isVideo;
+
+  /// How tall a video's picture is in that quality, when the server says.
+  final int? height;
 
   /// What the phone's player is told a kept clip is, by its address's end.
   String? get contentType =>
@@ -35,7 +41,10 @@ final class LessonFilesModel {
 
   /// From the lesson as `GET /api/v1/app/lessons/{id}` gives it: its `media`
   /// names every file with its size, and its video by its id alone.
-  factory LessonFilesModel.fromLesson(Map<String, Object?> lesson) {
+  factory LessonFilesModel.fromLesson(
+    Map<String, Object?> lesson, {
+    VideoQuality quality = VideoQuality.low,
+  }) {
     final video = serverVideoId(lesson);
     final media = lesson.readMap('media') ?? const <String, Object?>{};
     return LessonFilesModel(
@@ -44,11 +53,7 @@ final class LessonFilesModel {
         for (final id in media.keys)
           if (media.readMap(id) case final entry?)
             if (id == video)
-              LessonFile(
-                address: KeptLesson.videoOf(id),
-                bytes: _lightest(entry),
-                isVideo: true,
-              )
+              _video(id, entry, quality)
             else if (entry.readString('url') case final url?
                 when Uri.tryParse(url) != null)
               LessonFile(address: url, bytes: _size(entry)),
@@ -68,13 +73,30 @@ final class LessonFilesModel {
     return bytes < 0 ? 0 : bytes;
   }
 
-  /// `video.qualities`' lowest, or the entry's own with none.
-  static int _lightest(Map<String, Object?> entry) {
-    final qualities = [
+  /// `video.qualities` by height, chosen from as the player does (lessons.md):
+  /// the lowest, the highest, or the middle one of three or more; the entry's
+  /// own size with none.
+  static LessonFile _video(
+    String id,
+    Map<String, Object?> entry,
+    VideoQuality quality,
+  ) {
+    final all = [
       for (final one
           in entry.readMap('video')?.readList('qualities') ?? const <Object?>[])
         if (one is Map) one.cast<String, Object?>(),
     ]..sort((a, b) => (a.readInt('height') ?? 0) - (b.readInt('height') ?? 0));
-    return _size(qualities.firstOrNull ?? entry);
+    final chosen = switch (quality) {
+      _ when all.isEmpty => null,
+      VideoQuality.high => all.last,
+      VideoQuality.medium when all.length > 2 => all[all.length ~/ 2],
+      _ => all.first,
+    };
+    return LessonFile(
+      address: KeptLesson.videoOf(id),
+      bytes: _size(chosen ?? entry),
+      height: chosen?.readInt('height'),
+      isVideo: true,
+    );
   }
 }

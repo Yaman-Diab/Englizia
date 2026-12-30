@@ -10,12 +10,14 @@ import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 import 'package:englizia/features/downloads/presentation/downloads/cubit/downloads_cubit.dart';
 import 'package:englizia/features/downloads/presentation/downloads/widgets/download_parts.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 import 'package:englizia/features/me/presentation/settings/widgets/settings_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// «التنزيلات»: the room the kept lessons take and the phone's own left, Wi-Fi
-/// only or not, and each lesson with a way to remove it.
+/// only or not, the quality of their videos, and each lesson, to pause, carry
+/// on or remove.
 // ASSUMPTION(design): no design yet; the settings' own groups and rows
 // (docs/STATUS.md D-119).
 class DownloadsPage extends StatefulWidget {
@@ -36,10 +38,27 @@ class _DownloadsPageState extends State<DownloadsPage> {
     _cubit.loadUsage();
   }
 
-  Future<void> _remove(LessonDownload lesson) async {
-    if (!lesson.active && !await confirmRemoveDownload(context)) return;
-    if (!lesson.active) playSound(AppSound.remove);
-    await _cubit.remove(lesson.lessonId);
+  Future<void> _press(LessonDownload lesson) async {
+    switch (lesson.status) {
+      case DownloadStatus.queued || DownloadStatus.downloading:
+        await _cubit.pause(lesson.lessonId);
+      case DownloadStatus.paused || DownloadStatus.failed:
+        await resumeOrRemoveDownload(context, lesson);
+      case DownloadStatus.done:
+        if (!await confirmRemoveDownload(context)) return;
+        playSound(AppSound.remove);
+        await _cubit.remove(lesson.lessonId);
+    }
+  }
+
+  Future<void> _quality(VideoQuality current) async {
+    final quality = await showQualitySheet(
+      context,
+      current,
+      title: 'downloads_quality'.tr(),
+      among: const [VideoQuality.low, VideoQuality.medium, VideoQuality.high],
+    );
+    if (quality != null) await _cubit.setQuality(quality);
   }
 
   Future<void> _removeAll() async {
@@ -88,6 +107,14 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     on: state.wifiOnly,
                     onChanged: (on) => _cubit.setWifiOnly(on: on),
                   ),
+                  SettingsRow(
+                    label: 'downloads_quality'.tr(),
+                    icon: Icons.high_quality_outlined,
+                    tile: colors.tiles.sky,
+                    subtitle: 'downloads_quality_hint'.tr(),
+                    value: qualityName(state.quality),
+                    onPressed: () => _quality(state.quality),
+                  ),
                 ],
               ),
               if (lessons.isEmpty)
@@ -108,7 +135,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                           if (lesson.bytes > 0) downloadSize(lesson.bytes),
                         ].join('downloads_separator'.tr()),
                         chevron: false,
-                        onPressed: () => _remove(lesson),
+                        onPressed: () => _press(lesson),
                       ),
                     SettingsRow(
                       label: 'downloads_remove_all'.tr(),

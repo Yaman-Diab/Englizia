@@ -11,6 +11,7 @@ import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/features/downloads/domain/entities/lesson_download.dart';
 import 'package:englizia/features/downloads/domain/repositories/download_repository.dart';
+import 'package:englizia/features/lessons/domain/entities/lesson_video.dart';
 
 /// The vault's key, in memory.
 class MemoryKeyStore implements VaultKeyStore {
@@ -149,6 +150,20 @@ class FakeDownloadRepository implements DownloadRepository {
       set(lesson.lessonId, DownloadStatus.queued, title: lesson.title);
     }
   }
+
+  final paused = <String>[];
+
+  @override
+  Future<void> pause(String lessonId) async {
+    paused.add(lessonId);
+    set(lessonId, DownloadStatus.paused, title: kept[lessonId]!.title);
+  }
+
+  @override
+  VideoQuality quality = VideoQuality.low;
+
+  @override
+  Future<void> setQuality(VideoQuality quality) async => this.quality = quality;
 
   @override
   Future<void> remove(String lessonId) async {

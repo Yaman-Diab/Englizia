@@ -6,6 +6,9 @@ enum DownloadStatus {
   queued,
   downloading,
 
+  /// Stopped by the learner; what arrived is kept for when they go on.
+  paused,
+
   /// On the phone: it opens with no connection.
   done,
 
@@ -83,6 +86,10 @@ final class LessonDownload extends Equatable {
     _ when bytes <= 0 => null,
     _ => (received / bytes).clamp(0, 1).toDouble(),
   };
+
+  /// What asks for it again.
+  DownloadRequest get request =>
+      DownloadRequest(lessonId: lessonId, title: title, unitTitle: unitTitle);
 
   bool get active =>
       status == DownloadStatus.queued || status == DownloadStatus.downloading;

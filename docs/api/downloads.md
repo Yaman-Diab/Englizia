@@ -9,13 +9,13 @@ A learner downloads a lesson, or a unit's lessons, to open with no connection. T
 
 | Call | For |
 |---|---|
-| `GET /api/v1/app/lessons/{id}`, with `If-None-Match` ([lessons.md](lessons.md)) | The lesson, which is what opens offline, and its files: every entry of `media` with its `url` and `sizeBytes`. Its video has no `url`: its size is the lowest of `video.qualities` |
+| `GET /api/v1/app/lessons/{id}`, with `If-None-Match` ([lessons.md](lessons.md)) | The lesson, which is what opens offline, and its files: every entry of `media` with its `url` and `sizeBytes`. Its video has no `url`: its size is that of the quality chosen among `video.qualities` |
 | `GET /api/v1/app/system/config` | `videoDownloadDays` (30; 1 to 90 in the panel), and the numbers a lesson is marked by, kept with it |
 | `GET /api/v1/app/lessons/{id}/video` | The video's address, `master.m3u8`, signed for this learner for two hours |
 
 **Files** have public addresses that don't run out: a changed file is a new one at another address. They are fetched from their host without the account's token.
 
-**Video.** The app keeps the lowest quality the master playlist names.
+**Video.** The app keeps one quality of those the master playlist names: the lowest, or the one of the height chosen in «التنزيلات» (the player's own three, lessons.md). A download goes on in the quality it began in.
 - Each quality's parts come sealed with `AES-128`, by one key for the whole video, `key.bin` beside the playlists under the same signature. The parts are kept as they came, and the key sealed by the vault.
 - The IV is read from the playlist's `#EXT-X-KEY`.
 - A `403` on the way means that the address ran out: a new one is asked for, and the rest goes on from the part it stopped at. An address that brings nothing new ends the try.
@@ -24,20 +24,20 @@ A learner downloads a lesson, or a unit's lessons, to open with no connection. T
 
 ## How long it opens
 
-`videoDownloadDays` from the last time the server was asked, for the whole lesson and not only its video, as the owner decided (ADR 22). After it, once the phone is connected, the app asks for the lesson again with its `ETag`:
+`videoDownloadDays` from the last time the server was asked, for the whole lesson and not only its video, as the owner decided (ADR 22). Once a day, as the phone is connected, the app asks for the lesson again with its `ETag` (FR-A20-03):
 
 | Answer | The app |
 |---|---|
 | `304`, or a lesson whose files are all on the phone | Keeps the download, for as many days again |
 | `200` with other files | Fetches what is missing |
 | `404 lesson.not_found`, `403` | Removes the download |
-| Anything else | Leaves it run out until the server answers |
+| Anything else | Leaves it as it is until the server answers |
 
 A change of the days in the panel takes hold at each download's next renewal.
 
 ## The app's own
 
-Wi-Fi only until the learner turns it off, the lowest quality, the size shown before a unit's download, and 200 MB left free on the phone.
+Wi-Fi only until the learner turns it off, the lowest quality until they choose, a download paused where it is until they go on with it (FR-A20-01), the size shown before a unit's download, and 200 MB left free on the phone.
 
 ## Questions for the backend team
 
