@@ -46,6 +46,8 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(RecordedRequest(options));
+    // Read to its end, as a server does: a file sent is closed again.
+    await requestStream?.drain<void>();
     final response = await handler(options);
     return ResponseBody.fromString(
       response.body == null ? '' : jsonEncode(response.body),
