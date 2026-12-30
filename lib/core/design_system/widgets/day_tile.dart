@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
@@ -59,7 +60,8 @@ class DayTile extends StatelessWidget {
         Semantics(
           container: true,
           button: true,
-          label: semantics ?? [title, ?detail, action].join('، '),
+          label:
+              semantics ?? [title, ?detail, action].join('list_separator'.tr()),
           onTap: onPressed,
           excludeSemantics: true,
           child: GestureDetector(

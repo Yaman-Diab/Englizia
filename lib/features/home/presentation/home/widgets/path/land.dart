@@ -5,65 +5,52 @@ import 'package:englizia/core/design_system/land_palette.dart';
 import 'package:englizia/features/home/presentation/home/path/unit_path_geometry.dart';
 import 'package:flutter/material.dart';
 
-/// The ground under a unit, as wide as the window: hill behind hill, and a
-/// brow at its top, over the end of the unit before it ([brow]).
+/// The ground under the whole level, as wide as the window: hill behind hill
+/// all the way down, moving with the path's [scroll].
 class LandPainter extends CustomPainter {
-  const LandPainter({required this.ground, required this.brow});
+  LandPainter({required this.ground, required this.scroll})
+    : super(repaint: scroll);
 
   final Ground ground;
-  final bool brow;
+  final ScrollController scroll;
 
   static const _hill = 230.0;
   static const _rise = 40.0;
-  static const _brow = 14.0;
-  static const _browRise = 26.0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final flat = Paint()..color = ground.flat;
-    if (brow) {
-      canvas
-        ..drawPath(_arch(size, -_browRise), Paint()..color = ground.brow)
-        ..drawPath(_arch(size, _brow - _browRise), flat);
-    } else {
-      canvas.drawRect(Offset.zero & size, flat);
-    }
-    var deep = false;
-    for (var y = _hill * .8; y < size.height; y += _hill) {
-      final path = Path()
-        ..moveTo(0, y)
-        ..cubicTo(
-          size.width * .28,
-          y - (deep ? _rise * .4 : _rise),
-          size.width * .6,
-          y + (deep ? -_rise : _rise * .2),
-          size.width,
-          y - _rise * .3,
-        )
-        ..lineTo(size.width, size.height)
-        ..lineTo(0, size.height)
-        ..close();
-      canvas.drawPath(path, Paint()..color = deep ? ground.deep : ground.hill);
-      deep = !deep;
+    final at = scroll.hasClients ? scroll.offset : 0.0;
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..drawRect(Offset.zero & size, Paint()..color = ground.flat);
+    // From the hill that began over the view.
+    final first = math.max(0, at ~/ _hill - 1);
+    for (var i = first; ; i++) {
+      final y = _hill * (i + .8) - at;
+      if (y - _rise > size.height) break;
+      final deep = i.isOdd;
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, y)
+          ..cubicTo(
+            size.width * .28,
+            y - (deep ? _rise * .4 : _rise),
+            size.width * .6,
+            y + (deep ? -_rise : _rise * .2),
+            size.width,
+            y - _rise * .3,
+          )
+          ..lineTo(size.width, size.height)
+          ..lineTo(0, size.height)
+          ..close(),
+        Paint()..color = deep ? ground.deep : ground.hill,
+      );
     }
   }
 
-  /// Down from the land above: its top edge an arch.
-  Path _arch(Size size, double from) => Path()
-    ..moveTo(0, from + _browRise)
-    ..quadraticBezierTo(
-      size.width / 2,
-      from - _browRise,
-      size.width,
-      from + _browRise,
-    )
-    ..lineTo(size.width, size.height)
-    ..lineTo(0, size.height)
-    ..close();
-
   @override
   bool shouldRepaint(LandPainter old) =>
-      old.ground != ground || old.brow != brow;
+      old.ground != ground || old.scroll != scroll;
 }
 
 /// What stands on a unit's land beside its path: something in each bend, on

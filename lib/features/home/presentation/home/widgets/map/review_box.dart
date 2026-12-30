@@ -27,7 +27,6 @@ class ReviewBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final scheme = context.scheme;
     final line = reviewLine(review);
     return Semantics(
       button: true,
@@ -48,7 +47,10 @@ class ReviewBox extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 color: colors.surface,
-                border: Border.all(color: scheme.outline),
+                border: Border.all(
+                  color: context.colors.border,
+                  width: AppSizes.outline,
+                ),
                 borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: Column(
@@ -101,7 +103,10 @@ class ReviewBox extends StatelessWidget {
                           horizontal: AppSpacing.md,
                         ),
                         decoration: BoxDecoration(
-                          border: Border.all(color: scheme.outline, width: 1.5),
+                          border: Border.all(
+                            color: context.colors.border,
+                            width: AppSizes.outline,
+                          ),
                           borderRadius: BorderRadius.circular(13),
                         ),
                         alignment: Alignment.center,

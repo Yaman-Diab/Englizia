@@ -268,13 +268,15 @@ Map<String, Object?> homeFromServer({
           // Said aloud by the guide, in kids' tracks only (N-32).
           if (kids) 'titleAudio': ?unit.readString('nameAudioUrl'),
           'lockedBy': ?(ordered ? lockedByFromMap(units, i) : null),
-          if (i == current)
+          // A grown learner's path draws every unit's (ADR 34); a child's
+          // islands only the one they are on.
+          if (i == current || !kids)
             'lessons': lessonsFromMap(
               unit,
               ai: aiConversations(map, on: aiOn),
               kids: kids,
-            )
-          else if (unit.readString('state') == 'locked')
+            ),
+          if (i != current && unit.readString('state') == 'locked')
             'preview': {
               'goal': [
                 for (final goal

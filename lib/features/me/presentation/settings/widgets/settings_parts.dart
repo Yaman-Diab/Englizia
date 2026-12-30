@@ -57,7 +57,7 @@ class SettingsGroup extends StatelessWidget {
           DecoratedBox(
             decoration: BoxDecoration(
               color: colors.surface,
-              border: Border.all(color: colors.border),
+              border: Border.all(color: colors.border, width: AppSizes.outline),
               borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             child: ClipRRect(

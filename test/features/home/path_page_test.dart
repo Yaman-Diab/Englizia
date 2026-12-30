@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/features/home/data/datasources/home_mock_scenarios.dart';
 import 'package:englizia/features/home/data/models/home_model.dart';
@@ -15,11 +16,12 @@ import 'package:englizia/features/home/presentation/home/widgets/header/day_noti
 import 'package:englizia/features/home/presentation/home/widgets/map/back_to_lesson_button.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/stone.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/day_lines.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/level_gate.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/next_bubble.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_lesson_card.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_stop.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/unit_bar.dart';
-import 'package:englizia/features/home/presentation/home/widgets/stage/horizon_flag.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/unit_path.dart';
 import 'package:englizia/features/home/presentation/home/widgets/states/connection_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -59,6 +61,14 @@ Future<void> _steps(WidgetTester tester, Duration total) async {
   }
 }
 
+/// Every unit of the level done.
+HomeSnapshot _levelDone() {
+  final json = mockHomeJson(now: homeMorning);
+  moveCurrentUnit(json, (json['units']! as List).length);
+  (json['level']! as Map<String, Object?>)['completed'] = true;
+  return HomeModel(json).toEntity();
+}
+
 const _second = Duration(seconds: 1);
 
 /// Back from a lesson over home, [after] then.
@@ -88,8 +98,19 @@ Future<HomeCubit> _return(
   return cubit;
 }
 
-/// The stops of today's unit; the locked units' come after them.
-Finder _stop(int i) => find.byType(PathStop).at(i);
+/// The stops of today's unit, or of the unit [of] (its number).
+Finder _stop(int i, {int? of}) => find
+    .descendant(
+      of: find.byWidgetPredicate(
+        (w) =>
+            w is UnitPath &&
+            (of == null ? w.guide != null : w.plan.unit.number == of),
+        skipOffstage: false,
+      ),
+      matching: find.byType(PathStop, skipOffstage: false),
+      skipOffstage: false,
+    )
+    .at(i);
 
 StoneState _stateOf(WidgetTester tester, int i) =>
     tester.widget<PathStop>(_stop(i)).state;
@@ -202,12 +223,97 @@ void main() {
       expect(tester.getTopLeft(bar), top);
     });
 
-    testWidgets('the level\'s end says what comes next', (tester) async {
+    testWidgets('has every unit\'s lessons, one after another', (tester) async {
+      final home = _home();
+      await pumpHome(tester, home);
+      final signs = tester.widgetList<UnitSign>(
+        find.byType(UnitSign, skipOffstage: false),
+      );
+      expect(
+        [for (final sign in signs) sign.unit.number],
+        [for (final unit in home.units) unit.number],
+      );
+      final stops = find.byType(PathStop, skipOffstage: false);
+      expect(
+        stops,
+        findsNWidgets([for (final u in home.units) ...u.lessons].length),
+      );
+      var y = double.negativeInfinity;
+      for (var i = 0; i < stops.evaluate().length; i++) {
+        final next = tester.getCenter(stops.at(i)).dy;
+        expect(next, greaterThan(y));
+        y = next;
+      }
+      for (var i = 0; i < 6; i++) {
+        expect(tester.widget<PathStop>(_stop(i, of: 1)).state, StoneState.done);
+        expect(
+          tester.widget<PathStop>(_stop(i, of: 4)).state,
+          StoneState.locked,
+        );
+      }
+    });
+
+    testWidgets('another unit\'s lesson: a done one opens again, a locked one '
+        'says its unit', (tester) async {
+      final actions = RecordedActions();
+      final home = _home();
+      await pumpHome(tester, home, actions: actions);
+      await Scrollable.ensureVisible(
+        tester.element(_stop(1, of: 2)),
+        alignment: .3,
+      );
+      await tester.pump();
+      await tester.tap(_stop(1, of: 2));
+      await _steps(tester, _second);
+      await tester.tap(find.text('أعد'));
+      await _steps(tester, _second);
+      expect(actions.lessons, [home.units[1].lessons[1].id]);
+
+      await Scrollable.ensureVisible(
+        tester.element(_stop(1, of: 5)),
+        alignment: .3,
+      );
+      await tester.pump();
+      await tester.tap(_stop(1, of: 5));
+      await _steps(tester, _second);
+      final card = tester.widget<PathLessonCard>(find.byType(PathLessonCard));
+      expect(card.words.action, isNull);
+      expect(card.words.lock, contains('4'));
+    });
+
+    testWidgets('ends at the next level, locked till this one is done', (
+      tester,
+    ) async {
       await pumpHome(tester, _home());
       _scroll(tester).jumpTo(_scroll(tester).maxScrollExtent);
       await tester.pump();
-      await tester.pump();
-      expect(find.byType(HorizonFlag), findsOneWidget);
+      final gate = find.byType(LevelGate);
+      expect(gate.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(of: gate, matching: find.textContaining('B1')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: gate, matching: find.byType(AppButton)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a finished level opens at the way to the next', (
+      tester,
+    ) async {
+      final repository = FakeHomeRepository(_levelDone());
+      await pumpHome(tester, _levelDone(), repository: repository);
+      await _steps(tester, _second);
+      final go = find.descendant(
+        of: find.byType(LevelGate),
+        matching: find.byType(AppButton),
+      );
+      expect(go.hitTestable(), findsOneWidget);
+      final before = repository.fetches;
+      await tester.tap(go);
+      await _steps(tester, _second);
+      expect(repository.fetches, before + 1);
     });
 
     testWidgets('the back button returns to today\'s lesson', (tester) async {
@@ -379,7 +485,12 @@ void main() {
     ) async {
       final actions = RecordedActions();
       await pumpHome(tester, _home(), actions: actions);
-      await tester.tap(find.text(_home().currentUnit!.title));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(UnitHead),
+          matching: find.text(_home().currentUnit!.title),
+        ),
+      );
       await _steps(tester, _second);
       expect(actions.units, [_home().currentUnit!.id]);
 
@@ -395,7 +506,7 @@ void main() {
     testWidgets('a locked unit previews', (tester) async {
       await pumpHome(tester, _home(), size: const Size(375, 1400));
       await tester.tap(
-        find.byWidgetPredicate((w) => w is UnitBar && w.unit.number == 4),
+        find.byWidgetPredicate((w) => w is UnitSign && w.unit.number == 4),
       );
       await _steps(tester, _second);
       expect(find.byType(BottomSheet), findsOneWidget);

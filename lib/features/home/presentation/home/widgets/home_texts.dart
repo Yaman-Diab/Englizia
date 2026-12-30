@@ -157,6 +157,11 @@ String riskText(int minutesLeft, int streak) => 'home_risk'.tr(
 );
 
 /// «المستوى التالي: B1», «الصف التالي: الصف 8».
+/// «تُفتح بعد الوحدة 3».
+String opensAfterUnit(HomeUnit unit) => 'home_opens_after_unit'.tr(
+  args: ['${unit.lockedBy?.number ?? unit.number - 1}'],
+);
+
 String nextLevelText(HomeSnapshot home, HomeLevelRef next) =>
     home.enrollment.levelLabel == HomeLevelLabel.grade
     ? 'home_next_grade'.tr(args: [next.label])

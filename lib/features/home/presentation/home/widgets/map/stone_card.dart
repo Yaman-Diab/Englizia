@@ -125,7 +125,10 @@ class StoneCard extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border.all(color: context.scheme.outline),
+        border: Border.all(
+          color: context.colors.border,
+          width: AppSizes.outline,
+        ),
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -262,7 +265,10 @@ class _CardButton extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: colors.surface,
-                border: Border.all(color: context.scheme.outline, width: 1.5),
+                border: Border.all(
+                  color: context.colors.border,
+                  width: AppSizes.outline,
+                ),
                 borderRadius: BorderRadius.circular(_height / 2),
               ),
               child: Text(

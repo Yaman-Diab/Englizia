@@ -341,9 +341,9 @@ void main() {
       final subject = cubit();
       await subject.start();
 
-      final current = homes.home!.currentUnit!;
       expect(lessons.mapsRead.last, [
-        for (final lesson in current.lessons) lesson.id,
+        for (final unit in homes.home!.units)
+          for (final lesson in unit.lessons) lesson.id,
       ]);
 
       final before = lessons.mapsRead.length;

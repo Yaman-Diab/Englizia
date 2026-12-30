@@ -339,7 +339,7 @@ final class HomeUnit extends Equatable {
   /// Locked: what it teaches, for its preview sheet.
   final HomeUnitPreview? preview;
 
-  /// The current unit's lessons; empty for every other unit.
+  /// Its lessons; a child's home has only the current unit's.
   final List<HomeLesson> lessons;
 
   int get doneCount => lessons.where((lesson) => lesson.done).length;

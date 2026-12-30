@@ -4,10 +4,11 @@ import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
 import 'package:englizia/features/home/presentation/home/path/path_motion.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/bubble_content.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/stone.dart';
+import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
 
-/// The stops of the unit being learned: its lessons, and the review before
-/// today's when it comes first (back after a while).
+/// A unit's stops on the level's path: its lessons, and in the one being
+/// learned the review before today's when it comes first (back after a while).
 final class UnitPathPlan {
   const UnitPathPlan._({
     required this.unit,
@@ -17,6 +18,23 @@ final class UnitPathPlan {
     required this.ordered,
   });
 
+  /// The whole level's, unit after unit.
+  static List<UnitPathPlan> level(HomeState state, HomeSnapshot home) {
+    final current = home.currentUnitIndex;
+    return [
+      for (final (i, unit) in home.units.indexed)
+        (i == current ? of(state, home) : null) ??
+            UnitPathPlan._(
+              unit: unit,
+              lessons: [for (var k = 0; k < unit.lessons.length; k++) k],
+              now: null,
+              content: null,
+              ordered: home.enrollment.ordered,
+            ),
+    ];
+  }
+
+  /// The unit being learned's; null when there is none.
   static UnitPathPlan? of(HomeState state, HomeSnapshot home) {
     final unit = home.currentUnit;
     if (unit == null || unit.lessons.isEmpty) return null;
@@ -52,6 +70,13 @@ final class UnitPathPlan {
   final BubbleContent? content;
   final bool ordered;
 
+  bool get locked => unit.status == UnitLessonStatus.locked;
+
+  /// The learner has come to it.
+  bool get reached =>
+      unit.status == UnitLessonStatus.done ||
+      unit.status == UnitLessonStatus.current;
+
   bool get reviewFirst => lessons.contains(null);
 
   HomeLesson? lessonAt(int stop) => switch (lessons[stop]) {
@@ -64,6 +89,7 @@ final class UnitPathPlan {
 
   /// How stop [i] is drawn, while [frame] turns a lesson done.
   StoneState stateOf(int i, PathFrame frame) {
+    if (locked) return StoneState.locked;
     final turning = frame.turning;
     if (turning != null) {
       if (lessons[i] == turning) {
@@ -75,7 +101,10 @@ final class UnitPathPlan {
     return lessonAt(i)?.done ?? false ? StoneState.done : _ahead;
   }
 
-  StoneState get _ahead => ordered ? StoneState.locked : StoneState.open;
+  /// Only the unit being learned opens its lessons one after another.
+  StoneState get _ahead => ordered && unit.status == UnitLessonStatus.current
+      ? StoneState.locked
+      : StoneState.open;
 
   /// How much of the line out of stop [i] is behind the learner.
   double drawnAfter(int i, PathFrame frame) {

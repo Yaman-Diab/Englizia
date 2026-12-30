@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/mascot/mascot_palette.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
@@ -296,7 +297,10 @@ class _BackToLessonButtonState extends State<BackToLessonButton>
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: colors.surface,
-        border: Border.all(color: scheme.outline),
+        border: Border.all(
+          color: context.colors.border,
+          width: AppSizes.outline,
+        ),
         boxShadow: [
           BoxShadow(
             color: scheme.shadow.withValues(alpha: dark ? .4 : .14),

@@ -351,7 +351,7 @@ class _HistoryRow extends StatelessWidget {
                   : null,
               border: day.frozen || met
                   ? null
-                  : Border.all(color: colors.border, width: 1.5),
+                  : Border.all(color: colors.border, width: AppSizes.outline),
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: day.frozen
@@ -648,7 +648,10 @@ class _TracksSheetState extends State<_TracksSheet> {
               padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: context.scheme.outlineVariant),
+                border: Border.all(
+                  color: context.colors.border,
+                  width: AppSizes.outline,
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -678,7 +681,8 @@ class _TracksSheetState extends State<_TracksSheet> {
                           decoration: BoxDecoration(
                             color: colors.background,
                             border: Border.all(
-                              color: context.scheme.outlineVariant,
+                              color: context.colors.border,
+                              width: AppSizes.outline,
                             ),
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -879,7 +883,7 @@ class _GradeCell extends StatelessWidget {
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: current,
-      label: parts.join('me_list_separator'.tr()),
+      label: parts.join('list_separator'.tr()),
       excludeSemantics: true,
       child: Material(
         color: current ? colors.primary.surface : colors.surface,

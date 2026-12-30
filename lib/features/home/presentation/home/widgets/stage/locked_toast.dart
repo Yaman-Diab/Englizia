@@ -1,3 +1,4 @@
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:flutter/material.dart';
 
@@ -28,7 +29,10 @@ class LockedToast extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
         decoration: BoxDecoration(
           color: colors.surface,
-          border: Border.all(color: scheme.outline),
+          border: Border.all(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
           borderRadius: const BorderRadiusDirectional.only(
             topStart: _radius,
             topEnd: _radius,

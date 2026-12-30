@@ -95,7 +95,9 @@ void main() {
 
       final market = home.units[3];
       expect(market.status, UnitLessonStatus.locked);
-      expect(market.lessons, isEmpty);
+      expect(market.lessons, hasLength(6));
+      expect(market.lessons.any((lesson) => lesson.done), isFalse);
+      expect(home.units.first.lessons.every((lesson) => lesson.done), isTrue);
       expect(market.lockedBy?.number, 3);
       expect(market.preview?.goal, 'تسأل عن الأسعار وتشتري ما تحتاجه');
       expect(market.preview?.lessons, hasLength(6));

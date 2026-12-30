@@ -42,10 +42,10 @@ typedef HomeNotices = ({
 sealed class PageHit extends Equatable {
   const PageHit(this.unitIndex);
 
-  /// A lesson of the current unit.
+  /// A lesson of a unit.
   const factory PageHit.lesson(int unitIndex, int lessonIndex) = PageLessonHit;
 
-  /// Another unit.
+  /// A unit with no lesson known to start there.
   const factory PageHit.unit(int unitIndex) = PageUnitHit;
 
   final int unitIndex;
@@ -332,13 +332,12 @@ abstract final class HomeRules {
     return (from: pages.first.from, to: pages.last.to);
   }
 
-  /// The unit whose pages hold [page]; in the current unit, the last
-  /// lesson that starts at or before it.
+  /// The unit whose pages hold [page], and the last of its lessons that
+  /// starts at or before it.
   static PageHit? findPage(HomeSnapshot home, int page) {
     for (final (index, unit) in home.units.indexed) {
       final pages = unit.bookPages;
       if (pages == null || page < pages.from || page > pages.to) continue;
-      if (index != home.currentUnitIndex) return PageHit.unit(index);
       int? lesson;
       for (final (k, item) in unit.lessons.indexed) {
         final start = item.page;

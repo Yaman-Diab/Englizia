@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
@@ -353,7 +354,10 @@ class _Offer extends StatelessWidget {
         decoration: BoxDecoration(
           color: pressed ? scheme.surfaceContainerHigh : colors.surface,
           borderRadius: BorderRadius.circular(_button / 2),
-          border: Border.all(color: scheme.outline, width: 1.5),
+          border: Border.all(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
         ),
         child: Text(action, maxLines: 1, softWrap: false, style: actionStyle),
       ),

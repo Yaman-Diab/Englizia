@@ -33,7 +33,7 @@ BoxDecoration meCard(BuildContext context, {Color? color}) => BoxDecoration(
   color: color ?? context.colors.surface,
   borderRadius: BorderRadius.circular(meCardRadius),
   border: color == null
-      ? Border.all(color: context.scheme.outlineVariant)
+      ? Border.all(color: context.colors.border, width: AppSizes.outline)
       : null,
   boxShadow: color == null
       ? [
@@ -902,7 +902,7 @@ class _StreakCard extends StatelessWidget {
               'week': MeNumber.format(points.week),
             },
           ),
-      ].join('me_list_separator'.tr()),
+      ].join('list_separator'.tr()),
       excludeSemantics: true,
       child: PressScale(
         child: Material(
@@ -910,7 +910,10 @@ class _StreakCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(meCardRadius),
-            side: BorderSide(color: context.scheme.outlineVariant),
+            side: BorderSide(
+              color: context.colors.border,
+              width: AppSizes.outline,
+            ),
           ),
           child: InkWell(
             onTap: () {
@@ -1127,7 +1130,7 @@ class WeekCard extends StatelessWidget {
     return 'me_week_semantics'.tr(
       namedArgs: {
         'goal': 'unit_minutes'.plural(week.goalMinutes),
-        'days': days.join('me_list_separator'.tr()),
+        'days': days.join('list_separator'.tr()),
         'summary': 'me_week_goal_days'.plural(week.goalDays),
       },
     );
@@ -1545,7 +1548,10 @@ class WordBankRow extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(meCardRadius),
-          side: BorderSide(color: context.scheme.outlineVariant),
+          side: BorderSide(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
         ),
         child: InkWell(
           onTap: () {

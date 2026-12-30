@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/l10n/content_text.dart';
@@ -214,7 +215,10 @@ class _LessonRow extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: context.scheme.outline, width: 1.5),
+              border: Border.all(
+                color: context.colors.border,
+                width: AppSizes.outline,
+              ),
             ),
             child: AppIconView(
               lessonKindIcon(lesson.kind),

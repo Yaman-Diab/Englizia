@@ -255,7 +255,10 @@ class IslandBanner extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border.all(color: context.scheme.outline),
+        border: Border.all(
+          color: context.colors.border,
+          width: AppSizes.outline,
+        ),
         borderRadius: BorderRadius.circular(kidHeight / 2),
       ),
       child: Row(

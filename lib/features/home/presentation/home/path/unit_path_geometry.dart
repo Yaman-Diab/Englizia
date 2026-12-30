@@ -14,33 +14,41 @@ final class UnitPathGeometry {
     required this.stops,
     required this.current,
     required this.height,
+    this.top = 0,
   });
 
   /// [current] is the stop to do now, or null where none is; «تابع» over it
-  /// takes [bubbleRoom].
+  /// takes [bubbleRoom]. [wave] is how many stops the path has made before,
+  /// so it goes on winding from one unit to the next; [top] is kept free over
+  /// the first, for the unit's sign.
   factory UnitPathGeometry.compute({
     required double width,
     required int stops,
     required int? current,
     double bubbleRoom = defaultBubbleRoom,
+    int wave = 0,
+    double top = 0,
   }) {
     final scale = _scaleAt(width);
     final points = <Offset>[];
-    var y = _first;
+    var y = top + _first;
     for (var i = 0; i < stops; i++) {
       final now = i == current;
       if (now) y += bubbleRoom + (i == 0 ? 0 : _aroundNow);
-      points.add(Offset(width / 2 + _wave[i % _wave.length] * scale, y));
+      points.add(
+        Offset(width / 2 + _wave[(wave + i) % _wave.length] * scale, y),
+      );
       y += _step + (now ? _aroundNow : 0);
     }
     final last = points.isEmpty
-        ? 0.0
+        ? top
         : points.last.dy + (current == stops - 1 ? ring : reach);
     return UnitPathGeometry._(
       width: width,
       stops: points,
       current: current,
       height: last + _under,
+      top: top,
     );
   }
 
@@ -60,6 +68,7 @@ final class UnitPathGeometry {
       ],
       current: b.current,
       height: lerpDouble(a.height, b.height, t)!,
+      top: b.top,
     );
   }
 
@@ -67,6 +76,7 @@ final class UnitPathGeometry {
   final List<Offset> stops;
   final int? current;
   final double height;
+  final double top;
 
   // The picture the owner approved (ADR 33), 390 wide.
   static const _designWidth = 390.0;

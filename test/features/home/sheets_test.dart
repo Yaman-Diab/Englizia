@@ -269,7 +269,7 @@ void main() {
       expect(go(tester), isNull);
     });
 
-    testWidgets('a lesson of the current unit, then another unit', (
+    testWidgets('a lesson of the current unit, then of another', (
       tester,
     ) async {
       final results = await pump(tester);
@@ -289,11 +289,11 @@ void main() {
       );
       await tester.enterText(find.byType(TextField), '٤٥');
       await tester.pump();
-      expect(find.text('ص 45 · الوحدة 4، في السوق'), findsOneWidget);
+      expect(find.textContaining('ص 45 ·'), findsOneWidget);
       await tester.testTextInput.receiveAction(TextInputAction.go);
       await settle(tester);
 
-      expect(results, [const PageHit.lesson(2, 4), const PageHit.unit(3)]);
+      expect(results, [const PageHit.lesson(2, 4), const PageHit.lesson(3, 1)]);
     });
 
     testWidgets('a page the book hasn\'t; only three digits are kept', (

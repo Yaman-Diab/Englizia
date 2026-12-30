@@ -1,11 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
-import 'package:englizia/core/design_system/illustrations/drawing.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/press_scale.dart';
-import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/hero_block.dart';
 import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/core/l10n/content_text.dart';
@@ -162,48 +162,37 @@ class UnitHead extends StatelessWidget {
   }
 }
 
-/// A unit that isn't the one being learned, on its own land: one done with a
-/// check, one to come with a lock. The card opens the unit; with [scene] it
-/// carries a picture, faded while the unit is locked.
-class UnitBar extends StatelessWidget {
-  const UnitBar({
-    required this.unit,
-    required this.onPressed,
-    this.scene = false,
-    super.key,
-  });
+/// A unit's sign on the level's path: its number and name, a check once it is
+/// done and a lock while it waits. It opens the unit, or a locked one's
+/// preview.
+class UnitSign extends StatelessWidget {
+  const UnitSign({required this.unit, required this.onPressed, super.key});
 
   final HomeUnit unit;
   final VoidCallback onPressed;
-  final bool scene;
 
-  static const _scenes = [
-    Drawing.stripMarket,
-    Drawing.stripStreet,
-    Drawing.stripCafe,
-    Drawing.stripBox,
-  ];
-  static const _sceneFade = .8;
-  static const _mark = 44.0;
+  static const _room = 104.0;
+  static const _widest = 320.0;
+  static const _mark = 36.0;
+
+  /// The room the path keeps for it, two lines of a name and larger text
+  /// included.
+  static double roomOf(BuildContext context) =>
+      math.max(_room, MediaQuery.textScalerOf(context).scale(_room));
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final locked = unit.status == UnitLessonStatus.locked;
     final (tone, icon) = switch (unit.status) {
       UnitLessonStatus.done => (colors.success, AppIcon.check),
       UnitLessonStatus.locked => (null, AppIcon.lock),
       _ => (colors.primary, AppIcon.openBook),
     };
-    return ContentWidth(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-          AppSpacing.sm,
-        ),
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.lg),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _widest),
         child: Semantics(
           container: true,
           button: true,
@@ -212,60 +201,52 @@ class UnitBar extends StatelessWidget {
           excludeSemantics: true,
           child: RaisedCard(
             onTap: onPressed,
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            radius: AppRadius.lg,
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                if (scene)
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(AppRadius.xl - AppSizes.outline),
-                    ),
-                    child: Opacity(
-                      opacity: locked ? _sceneFade : 1,
-                      child: AspectRatio(
-                        aspectRatio: _scenes.first.ratio,
-                        child: DrawingView(
-                          _scenes[unit.number % _scenes.length],
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
+                Container(
+                  width: _mark,
+                  height: _mark,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: tone?.surface ?? colors.soft,
+                    shape: BoxShape.circle,
                   ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm + AppSpacing.xxs,
+                  child: AppIconView(
+                    icon,
+                    color: tone?.text ?? colors.textSecondary,
+                    size: 20,
                   ),
-                  child: Row(
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              unit.numberedLine,
-                              style: texts.caption.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            Text(contentText(unit.title), style: texts.title),
-                          ],
+                      Text(
+                        unit.numberedLine,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: texts.caption.copyWith(
+                          color: colors.textSecondary,
+                          height: 1.4,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Container(
-                        width: _mark,
-                        height: _mark,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: tone?.surface ?? colors.soft,
-                          shape: BoxShape.circle,
-                        ),
-                        child: AppIconView(
-                          icon,
-                          color: tone?.text ?? colors.textSecondary,
-                          size: 23,
+                      Text(
+                        contentText(unit.title),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: texts.bodyStrong.copyWith(
+                          color: colors.textPrimary,
+                          height: 1.4,
                         ),
                       ),
                     ],

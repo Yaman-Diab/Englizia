@@ -304,7 +304,10 @@ class _LockBadge extends StatelessWidget {
             decoration: BoxDecoration(
               color: colors.surface,
               shape: BoxShape.circle,
-              border: Border.all(color: context.scheme.outline, width: 1.5),
+              border: Border.all(
+                color: context.colors.border,
+                width: AppSizes.outline,
+              ),
             ),
             child: Center(
               child: AppIconView(
@@ -419,7 +422,10 @@ class _Labels extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: context.scheme.outlineVariant),
+          border: Border.all(
+            color: context.colors.border,
+            width: AppSizes.outline,
+          ),
         ),
         child: lines,
       ),
@@ -442,7 +448,10 @@ class _RedoChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(_height / 2),
-        border: Border.all(color: context.scheme.outline, width: 1.5),
+        border: Border.all(
+          color: context.colors.border,
+          width: AppSizes.outline,
+        ),
       ),
       child: Center(
         widthFactor: 1,

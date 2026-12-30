@@ -172,6 +172,7 @@ Map<String, Object?> applyScenario(
         ..remove('streak')
         ..remove('review');
   }
+  _fillLessons(home);
   return home;
 }
 
@@ -213,6 +214,23 @@ void moveCurrentUnit(Map<String, Object?> home, int index, {int done = 0}) {
         ..remove('lockedBy')
         ..remove('preview');
     }
+  }
+  _fillLessons(home);
+}
+
+/// Every unit's lessons, as the server's map gives a grown learner.
+void _fillLessons(Map<String, Object?> home) {
+  if (home.child('enrollment').readBool('kidsMode') ?? false) return;
+  for (final unit in home.list('units')) {
+    final id = unit.readString('id');
+    if (unit['lessons'] != null ||
+        home.readMap('mockLessons')?.readList(id ?? '') == null) {
+      continue;
+    }
+    unit['lessons'] = [
+      for (final lesson in _mockLessons(home, id))
+        {...lesson, 'done': unit['status'] == 'done'},
+    ];
   }
 }
 

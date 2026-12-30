@@ -25,11 +25,11 @@ import 'package:englizia/features/home/presentation/home/widgets/header/day_head
 import 'package:englizia/features/home/presentation/home/widgets/header/day_notice.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/say_bubble.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/top_bar.dart';
-import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/back_to_lesson_button.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/day_lines.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/day_sheet.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/land.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/level_gate.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_scaffold.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_stop.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_top_bar.dart';
@@ -38,15 +38,14 @@ import 'package:englizia/features/home/presentation/home/widgets/path/unit_path.
 import 'package:englizia/features/home/presentation/home/widgets/sheets/locked_unit_sheet.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/page_search_sheet.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/units_sheet.dart';
-import 'package:englizia/features/home/presentation/home/widgets/stage/horizon_flag.dart';
 import 'package:englizia/features/home/presentation/home/widgets/states/home_skeleton.dart';
 import 'package:englizia/features/home/presentation/home/widgets/states/switch_strip.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// A grown learner's «تعلّم» tab (S §6.1, ADR 30): the level as one path,
-/// unit under unit, each on its own land. The unit being learned keeps its name
+/// A grown learner's «تعلّم» tab (S §6.1, ADR 34): the whole level as one path,
+/// every unit's lessons after the last one's, to the gate of the next level. The unit being learned keeps its name
 /// in the blue head; the lesson to do now stands out with «تابع» over it, and
 /// any stop tells more when tapped. What the day has to say is in a sheet at
 /// the bottom (ADR 33). It opens on today's lesson, plays the day's opening once, and on
@@ -83,10 +82,13 @@ class _PathPageState extends State<PathPage>
   HomeSnapshot? _drawn;
   bool _revealing = false;
 
+  /// Every unit's stops, and the unit being learned's among them.
+  List<UnitPathPlan> _plans = const [];
+  List<UnitPathGeometry> _geometries = const [];
   UnitPathPlan? _plan;
   UnitPathGeometry? _geometry;
-  int? _open;
-  ({int stop, int times})? _found;
+  ({int unit, int stop})? _open;
+  ({int unit, int stop, int times})? _found;
 
   /// The enrollment and level the path last opened on.
   String? _anchoredFor;
@@ -291,7 +293,7 @@ class _PathPageState extends State<PathPage>
   GlobalKey _keyOf(HomeUnit unit) =>
       _unitKeys.putIfAbsent(unit.id, GlobalKey.new);
 
-  /// Where the path scrolls to put [unit] right under the head.
+  /// Where the path scrolls to put [unit]'s sign right under the head.
   double? _topOf(HomeUnit? unit) {
     if (unit == null || !_scroll.hasClients) return null;
     final box = _unitKeys[unit.id]?.currentContext?.findRenderObject();
@@ -308,14 +310,17 @@ class _PathPageState extends State<PathPage>
     _scroll.position.viewportDimension - 2 * PathScaffold.overlap,
   );
 
-  /// Puts [stop] of today's unit near the middle, or the unit's top when the
-  /// stop shows from there.
+  /// Puts [stop] of today's unit near the middle, or the unit's first lesson at
+  /// the top when the stop shows from there: the head already has its name.
   double? _offsetOf(int? stop) {
     final top = _topOf((_drawn ?? cubit.state.home)?.currentUnit);
     final geometry = _geometry;
     if (top == null || geometry == null || stop == null) return top;
-    if (geometry.bottomOf(stop) + AppSpacing.lg <= _view) return top;
-    return top + geometry.stops[stop].dy - _view * _middle;
+    final under = top + geometry.top;
+    if (geometry.bottomOf(stop) - geometry.top + AppSpacing.lg <= _view) {
+      return under;
+    }
+    return math.max(under, top + geometry.stops[stop].dy - _view * _middle);
   }
 
   static const _middle = .45;
@@ -446,10 +451,11 @@ class _PathPageState extends State<PathPage>
   }
 
   /// A stop opens its card, or closes it.
-  void _onStop(int i) {
+  void _onStop(int unit, int i) {
     if (_busy) return;
+    final stop = (unit: unit, stop: i);
     unawaited(AppHaptics.selectionClick());
-    setState(() => _open = _open == i ? null : i);
+    setState(() => _open = _open == stop ? null : stop);
     if (_open == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_showCard());
@@ -468,9 +474,8 @@ class _PathPageState extends State<PathPage>
     if (by > 0) await _scrollTo(_scroll.position.pixels + by, AppMotion.medium);
   }
 
-  void _onCardAction(int i) {
-    final plan = _plan;
-    if (plan == null) return;
+  void _onCardAction(int unit, int i) {
+    final plan = _plans[unit];
     if (i == plan.now) {
       _go(from: _cardKey);
     } else if (plan.lessonAt(i) case final lesson?) {
@@ -509,11 +514,16 @@ class _PathPageState extends State<PathPage>
   /// Today's lesson, then a beat on it.
   Future<void> _goToNow() async {
     await _scrollTo(_offsetOf(_plan?.now), AppMotion.homeGoScroll);
-    if (_plan?.now case final now? when mounted) _beat(now);
+    if (_plan?.now case final now? when mounted) {
+      setState(
+        () => _found = (
+          unit: _plans.indexOf(_plan!),
+          stop: now,
+          times: (_found?.times ?? 0) + 1,
+        ),
+      );
+    }
   }
-
-  void _beat(int stop) =>
-      setState(() => _found = (stop: stop, times: (_found?.times ?? 0) + 1));
 
   Future<void> _openUnits() async {
     final home = cubit.state.home;
@@ -535,16 +545,14 @@ class _PathPageState extends State<PathPage>
     _close();
     final hit = await showPageSearchSheet(context, home: home);
     if (hit == null || !mounted) return;
-    final plan = _plan;
-    if (hit is PageLessonHit && plan != null) {
-      final stop = plan.stopOf(hit.lessonIndex);
-      await _scrollTo(_offsetOf(stop), AppMotion.homeGoScroll);
-      if (mounted) _onStop(stop);
+    final top = _topOf(home.units[hit.unitIndex]);
+    if (hit is PageLessonHit && top != null) {
+      final stop = _plans[hit.unitIndex].stopOf(hit.lessonIndex);
+      final at = _geometries[hit.unitIndex].stops[stop].dy;
+      await _scrollTo(top + at - _view * _middle, AppMotion.homeGoScroll);
+      if (mounted) _onStop(hit.unitIndex, stop);
     } else {
-      await _scrollTo(
-        _topOf(home.units[hit.unitIndex]),
-        AppMotion.homeGoScroll,
-      );
+      await _scrollTo(top, AppMotion.homeGoScroll);
     }
   }
 
@@ -624,11 +632,25 @@ class _PathPageState extends State<PathPage>
   }) {
     final drawn = _drawn ?? home;
     final width = size.width - 2 * ContentWidth.marginIn(size.width);
-    final plan = _plan = UnitPathPlan.of(state, drawn);
-    final geometry = _geometry = plan == null
-        ? null
-        : CurrentUnitPath.geometryOf(context, plan, width);
-    if ((_open ?? -1) >= (plan?.lessons.length ?? 0)) _open = null;
+    final plans = _plans = UnitPathPlan.level(state, drawn);
+    var wave = 0;
+    _geometries = [
+      for (final plan in plans)
+        UnitPath.geometryOf(
+          context,
+          plan,
+          width,
+          wave: (wave += plan.lessons.length) - plan.lessons.length,
+        ),
+    ];
+    final at = drawn.currentUnitIndex;
+    final plan = _plan = at < 0 ? null : plans[at];
+    _geometry = at < 0 ? null : _geometries[at];
+    if (_open case final open?
+        when open.unit >= plans.length ||
+            open.stop >= plans[open.unit].lessons.length) {
+      _open = null;
+    }
     _scheduleAnchor(home);
     openNextIfAsked(
       plan == null || plan.unit.currentLesson >= plan.unit.lessons.length
@@ -691,14 +713,7 @@ class _PathPageState extends State<PathPage>
                       behavior: HitTestBehavior.translucent,
                       excludeFromSemantics: true,
                       onTap: _open == null ? null : _close,
-                      child: _path(
-                        context,
-                        state,
-                        drawn,
-                        plan,
-                        geometry,
-                        width,
-                      ),
+                      child: _path(context, state, drawn, width),
                     ),
                   ),
                 ),
@@ -736,6 +751,9 @@ class _PathPageState extends State<PathPage>
 
   static const _dayShare = .36;
 
+  /// Under the gate: the back button's own room.
+  static const _gateUnder = 88.0;
+
   /// What stands in the way first (no connection), then the day's card or what
   /// today says, then what is due for review and the email to confirm.
   List<Widget> _day(
@@ -744,9 +762,9 @@ class _PathPageState extends State<PathPage>
     HomeNotices notices, {
     required bool canVerify,
   }) {
-    // The path has no other place for a level just finished.
+    // The path's end says a finished level, and the way on.
     final slot = DayHeader.slotCard(
-      state.copyWith(levelJustDone: false),
+      state.copyWith(levelJustDone: true),
       notices,
     );
     final review = home.review;
@@ -789,27 +807,17 @@ class _PathPageState extends State<PathPage>
     BuildContext context,
     HomeState state,
     HomeSnapshot home,
-    UnitPathPlan? plan,
-    UnitPathGeometry? geometry,
     double width,
   ) {
-    final current = home.currentUnitIndex;
-    final nextLocked = home.units.indexWhere(
-      (unit) => unit.status == UnitLessonStatus.locked,
-    );
-    final next = home.level.next;
     final land = LandPalette.of(context);
     return RefreshIndicator(
       onRefresh: () => cubit.refresh(byUser: true),
       edgeOffset: PathScaffold.overlap,
-      // Behind the first land, for a pull and for a short level.
-      child: ColoredBox(
-        color: land.groundOf(0).flat,
+      child: CustomPaint(
+        painter: LandPainter(ground: land.meadow, scroll: _scroll),
         child: CustomScrollView(
           key: _viewKey,
           controller: _scroll,
-          // A land's brow is over the end of the one before it.
-          paintOrder: SliverPaintOrder.lastIsTop,
           physics: const AlwaysScrollableScrollPhysics(
             parent: ClampingScrollPhysics(),
           ),
@@ -820,58 +828,26 @@ class _PathPageState extends State<PathPage>
             for (final (i, unit) in home.units.indexed)
               SliverToBoxAdapter(
                 key: ValueKey(unit.id),
-                child: CustomPaint(
-                  painter: LandPainter(ground: land.groundOf(i), brow: i > 0),
-                  child: Column(
-                    key: _keyOf(unit),
-                    children: [
-                      if (i > 0) const SizedBox(height: _brow),
-                      if (i == current && plan != null && geometry != null)
-                        ContentWidth(
-                          child: ListenableBuilder(
-                            listenable: Listenable.merge([_clock, _guideTap]),
-                            builder: (context, _) =>
-                                _current(context, state, home, plan, geometry),
-                          ),
+                child: ContentWidth(
+                  key: _keyOf(unit),
+                  child: i == home.currentUnitIndex
+                      ? ListenableBuilder(
+                          listenable: Listenable.merge([_clock, _guideTap]),
+                          builder: (context, _) =>
+                              _unit(state, home, i, current: true),
                         )
-                      else ...[
-                        UnitBar(
-                          unit: unit,
-                          scene: i == nextLocked,
-                          onPressed: () => _onUnit(unit),
-                        ),
-                        if (unit.preview case final preview?
-                            when unit.status == UnitLessonStatus.locked &&
-                                preview.lessons.isNotEmpty)
-                          ContentWidth(
-                            child: LockedUnitPath(
-                              preview: preview,
-                              width: width,
-                              guide: i == nextLocked,
-                              unit: i,
-                              onTap: () => _onUnit(unit),
-                            ),
-                          )
-                        else
-                          const SizedBox(height: AppSpacing.sm),
-                      ],
-                    ],
-                  ),
+                      : RepaintBoundary(child: _unit(state, home, i)),
                 ),
               ),
-            SliverToBoxAdapter(
-              child: ColoredBox(
-                color: land.groundOf(home.units.length - 1).flat,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    top: AppSpacing.lg,
-                    bottom: AppSpacing.xxxl + PathScaffold.overlap,
-                  ),
-                  child: next == null
-                      ? const SizedBox(width: double.infinity)
-                      : Center(
-                          child: HorizonFlag(text: nextLevelText(home, next)),
-                        ),
+            SliverPadding(
+              padding: const EdgeInsets.only(
+                bottom: _gateUnder + PathScaffold.overlap,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: LevelGate(
+                  home: home,
+                  width: width,
+                  onStart: () => unawaited(startLevel()),
                 ),
               ),
             ),
@@ -881,54 +857,70 @@ class _PathPageState extends State<PathPage>
     );
   }
 
-  /// The brow of a land, over its first card.
-  static const _brow = 18.0;
-
-  Widget _current(
-    BuildContext context,
+  /// Unit [i]'s piece of the path; the [current] one moves.
+  Widget _unit(
     HomeState state,
     HomeSnapshot home,
-    UnitPathPlan plan,
-    UnitPathGeometry geometry,
-  ) {
-    final goal = home.goalMinutes;
-    final today = home.todayMinutes;
-    final reached = goal > 0 && today >= goal;
+    int i, {
+    bool current = false,
+  }) {
+    final plan = _plans[i];
+    final geometry = _geometries[i];
+    final unit = home.units[i];
     final turning = _turning;
-    return CurrentUnitPath(
+    return UnitPath(
       plan: plan,
       geometry: geometry,
-      before: turning == null || plan.reviewFirst
+      before: !current || turning == null || plan.reviewFirst
           ? null
-          : CurrentUnitPath.geometryOf(
+          : UnitPath.geometryOf(
               context,
               plan,
               geometry.width,
+              wave: _plans
+                  .take(i)
+                  .fold(0, (sum, plan) => sum + plan.lessons.length),
               now: () => plan.stopOf(turning),
             ),
-      frame: _frame,
-      unit: home.currentUnitIndex,
-      guide: (
-        face: reached || _busy
-            ? MascotExpression.happy
-            : today > 0
-            ? MascotExpression.encourage
-            : MascotExpression.welcome,
-        waving: _guideTap.waving,
-        says: _guideTap.say,
-        onTap: home.v01
-            ? null
-            : () => _guideTap.tap(guideSayText(today: today, goal: goal)),
-      ),
+      frame: current ? _frame : PathFrame.still,
+      unit: i,
+      sign: UnitSign(unit: unit, onPressed: () => _onUnit(unit)),
+      guide: current ? _guide(home) : null,
+      left:
+          unit.status == UnitLessonStatus.done &&
+          (i + 1 == _plans.length || _plans[i + 1].reached),
       emar: HomeRules.bookRange(home) != null,
       offline: state.offline,
-      open: _open,
-      found: _found,
-      bubbleKey: _bubbleKey,
-      cardKey: _cardKey,
-      onStop: _onStop,
+      open: _open?.unit == i ? _open?.stop : null,
+      found: switch (_found) {
+        final found? when found.unit == i => (
+          stop: found.stop,
+          times: found.times,
+        ),
+        _ => null,
+      },
+      bubbleKey: current ? _bubbleKey : null,
+      cardKey: _open?.unit == i ? _cardKey : null,
+      onStop: (stop) => _onStop(i, stop),
       onGo: () => _go(from: _bubbleKey),
-      onAction: _onCardAction,
+      onAction: (stop) => _onCardAction(i, stop),
+    );
+  }
+
+  PathGuide _guide(HomeSnapshot home) {
+    final goal = home.goalMinutes;
+    final today = home.todayMinutes;
+    return (
+      face: goal > 0 && today >= goal || _busy
+          ? MascotExpression.happy
+          : today > 0
+          ? MascotExpression.encourage
+          : MascotExpression.welcome,
+      waving: _guideTap.waving,
+      says: _guideTap.say,
+      onTap: home.v01
+          ? null
+          : () => _guideTap.tap(guideSayText(today: today, goal: goal)),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/color_mix.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -571,7 +572,7 @@ class StoneBadge extends StatelessWidget {
         shape: BoxShape.circle,
         color: fill,
         border: bordered
-            ? Border.all(color: context.scheme.outline, width: 1.5)
+            ? Border.all(color: context.colors.border, width: AppSizes.outline)
             : null,
         boxShadow: bordered
             ? null

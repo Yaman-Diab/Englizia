@@ -7,7 +7,6 @@ import 'package:englizia/core/design_system/land_palette.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/burst.dart';
-import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/presentation/home/path/path_motion.dart';
 import 'package:englizia/features/home/presentation/home/path/unit_path_geometry.dart';
 import 'package:englizia/features/home/presentation/home/path/unit_path_plan.dart';
@@ -20,6 +19,7 @@ import 'package:englizia/features/home/presentation/home/widgets/path/next_bubbl
 import 'package:englizia/features/home/presentation/home/widgets/path/path_lesson_card.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_stop.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/trail_painter.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/unit_bar.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
 import 'package:flutter/material.dart';
 
@@ -31,16 +31,16 @@ typedef PathGuide = ({
   VoidCallback? onTap,
 });
 
-/// The unit being learned: its lessons on the path over its land, «تابع» over
-/// the one to do now and the guide across from it, and the card of the stop
-/// that was tapped ([open]).
-class CurrentUnitPath extends StatelessWidget {
-  const CurrentUnitPath({
+/// A unit's piece of the level's path (ADR 34): its [sign], its lessons one
+/// under another, and the card of the stop that was tapped ([open]). In the
+/// unit being learned «تابع» is over the lesson to do now, and the guide
+/// across from it.
+class UnitPath extends StatelessWidget {
+  const UnitPath({
     required this.plan,
     required this.geometry,
-    required this.frame,
     required this.unit,
-    required this.guide,
+    required this.sign,
     required this.emar,
     required this.offline,
     required this.open,
@@ -48,6 +48,9 @@ class CurrentUnitPath extends StatelessWidget {
     required this.onStop,
     required this.onGo,
     required this.onAction,
+    this.frame = PathFrame.still,
+    this.guide,
+    this.left = false,
     this.before,
     this.bubbleKey,
     this.cardKey,
@@ -61,9 +64,15 @@ class CurrentUnitPath extends StatelessWidget {
   final UnitPathGeometry? before;
   final PathFrame frame;
 
-  /// The unit's place in its level: which land it is.
+  /// The unit's place in its level.
   final int unit;
-  final PathGuide guide;
+
+  /// Its name, over its first lesson.
+  final Widget sign;
+  final PathGuide? guide;
+
+  /// The learner has gone on to the next unit.
+  final bool left;
   final bool emar;
   final bool offline;
 
@@ -88,6 +97,7 @@ class CurrentUnitPath extends StatelessWidget {
     BuildContext context,
     UnitPathPlan plan,
     double width, {
+    int wave = 0,
     int? Function()? now,
   }) => UnitPathGeometry.compute(
     width: width,
@@ -96,6 +106,8 @@ class CurrentUnitPath extends StatelessWidget {
     bubbleRoom: MediaQuery.textScalerOf(
       context,
     ).scale(UnitPathGeometry.defaultBubbleRoom),
+    wave: wave,
+    top: UnitSign.roomOf(context),
   );
 
   @override
@@ -109,7 +121,8 @@ class CurrentUnitPath extends StatelessWidget {
     final card = open == null ? null : _card(context, shown, open);
     // «تابع» keeps out of an open card's way, and of a lesson's end.
     final arrived = frame.arrive > 0 && now != null;
-    final guideAt = shown.guideBeside(now);
+    final guide = this.guide;
+    final guideAt = guide == null ? null : shown.guideBeside(now);
     final land = LandPalette.of(context);
     return Stack(
       clipBehavior: Clip.none,
@@ -127,11 +140,21 @@ class CurrentUnitPath extends StatelessWidget {
               trail: land.trail,
               dashes: land.dashes,
               direction: Directionality.of(context),
+              from: unit == 0 ? shown.top / 2 : 0,
+              reached: plan.reached,
+              left: left,
             ),
           ),
         ),
         Scenery(unit: unit, geometry: geometry, guideAt: guideAt),
-        if (guideAt != null)
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: shown.top,
+          child: Center(child: sign),
+        ),
+        if (guide != null && guideAt != null)
           ...placeGuide(
             context,
             at: guideAt,
@@ -226,7 +249,7 @@ class CurrentUnitPath extends StatelessWidget {
         onPressed: () => onStop(i),
       );
     }
-    final dimmed = offline && !lesson.kept && !current;
+    final dimmed = offline && !lesson.kept && !current && !plan.locked;
     final stop = PathStop(
       state: state,
       icon: (color, size) => kindIcon(lesson, color: color, size: size),
@@ -269,12 +292,14 @@ class CurrentUnitPath extends StatelessWidget {
       );
     } else if (lesson != null) {
       final waits = plan.reviewFirst && i == plan.now! + 1;
-      final lock = StoneCard.lockLineOf(
-        lesson,
-        state: waits ? StoneState.current : state,
-        lockedAfter: plan.lockedAfter(i),
-        reviewFirst: waits,
-      );
+      final lock = plan.locked
+          ? opensAfterUnit(plan.unit)
+          : StoneCard.lockLineOf(
+              lesson,
+              state: waits ? StoneState.current : state,
+              lockedAfter: plan.lockedAfter(i),
+              reviewFirst: waits,
+            );
       words = (
         kicker: state == StoneState.done
             ? 'unit_status_done'.tr()
@@ -318,93 +343,6 @@ class CurrentUnitPath extends StatelessWidget {
   }
 
   static const _cardSide = 16.0;
-}
-
-/// A locked unit's lessons as its preview knows them, grey, the whole path
-/// one tap to the preview. A drawing only to a screen reader: the unit's bar
-/// says what it is. The guide wonders beside the next one ([guide]).
-class LockedUnitPath extends StatelessWidget {
-  const LockedUnitPath({
-    required this.preview,
-    required this.width,
-    required this.guide,
-    required this.unit,
-    required this.onTap,
-    super.key,
-  });
-
-  final HomeUnitPreview preview;
-  final double width;
-  final bool guide;
-
-  /// The unit's place in its level: which land it is.
-  final int unit;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final geometry = UnitPathGeometry.compute(
-      width: width,
-      stops: preview.lessons.length,
-      current: null,
-    );
-    final guideAt = guide ? geometry.guideBeside(0) : null;
-    final land = LandPalette.of(context);
-    return ExcludeSemantics(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: RepaintBoundary(
-          child: SizedBox(
-            width: width,
-            height: geometry.height,
-            child: CustomPaint(
-              painter: TrailPainter(
-                geometry: geometry,
-                drawn: List.filled(geometry.stops.length, 0),
-                trail: land.rim.withValues(alpha: land.rim.a * _faint),
-                dashes: land.dashes,
-                direction: Directionality.of(context),
-              ),
-              child: Stack(
-                children: [
-                  Scenery(unit: unit, geometry: geometry, guideAt: guideAt),
-                  if (guideAt != null)
-                    ...placeGuide(
-                      context,
-                      at: guideAt,
-                      size: geometry.guideSize * _smaller,
-                      guide: (
-                        face: MascotExpression.curious,
-                        waving: false,
-                        says: null,
-                        onTap: null,
-                      ),
-                    ),
-                  for (final (i, at) in geometry.stops.indexed)
-                    PositionedDirectional(
-                      start: at.dx - PathStop.box / 2,
-                      top: at.dy - PathStop.box / 2,
-                      child: PathStop(
-                        state: StoneState.locked,
-                        icon: (color, size) => AppIconView(
-                          lessonKindIcon(preview.lessons[i].kind),
-                          color: color,
-                          size: size,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  static const _smaller = .88;
-  static const _faint = .55;
 }
 
 /// The guide on the land, its middle at [at], and what it says over its head.

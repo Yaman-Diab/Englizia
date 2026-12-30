@@ -158,12 +158,10 @@ final class HomeModel {
     if (id == null || title == null) return null;
     var status =
         _statuses[item.readString('status')] ?? UnitLessonStatus.locked;
-    final lessons = status == UnitLessonStatus.current
-        ? [
-            for (final lesson in item.readList('lessons') ?? const <Object?>[])
-              ?_lesson(lesson),
-          ]
-        : const <HomeLesson>[];
+    final lessons = [
+      for (final lesson in item.readList('lessons') ?? const <Object?>[])
+        ?_lesson(lesson),
+    ];
     if (status == UnitLessonStatus.current && lessons.isEmpty) {
       status = UnitLessonStatus.open;
     }

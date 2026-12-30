@@ -213,7 +213,10 @@ class TrackCapsule extends StatelessWidget {
                   : BoxDecoration(
                       color: colors.surface,
                       borderRadius: BorderRadius.circular(_height / 2),
-                      border: Border.all(color: context.scheme.outline),
+                      border: Border.all(
+                        color: context.colors.border,
+                        width: AppSizes.outline,
+                      ),
                     ),
               child: _row(context, null),
             ),

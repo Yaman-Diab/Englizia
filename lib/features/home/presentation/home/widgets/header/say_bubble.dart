@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/features/home/presentation/home/scene/stage_metrics.dart';
@@ -85,7 +86,10 @@ class GuideWords extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: colors.surface,
-            border: Border.all(color: scheme.outline),
+            border: Border.all(
+              color: context.colors.border,
+              width: AppSizes.outline,
+            ),
             borderRadius: const BorderRadiusDirectional.only(
               topStart: SayBubble._radius,
               topEnd: SayBubble._radius,

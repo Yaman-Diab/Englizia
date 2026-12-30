@@ -499,10 +499,10 @@ void main() {
       expect(HomeRules.findPage(emar, 41), const PageHit.lesson(2, 5));
       expect(
         HomeRules.findPage(emar, 18),
-        const PageHit.unit(1),
+        const PageHit.lesson(1, 0),
         reason: 'unit 2 starts at 18',
       );
-      expect(HomeRules.findPage(emar, 55), const PageHit.unit(4));
+      expect(HomeRules.findPage(emar, 55), const PageHit.lesson(4, 0));
       expect(HomeRules.findPage(emar, 5), isNull);
       expect(HomeRules.findPage(emar, 78), isNull);
     });

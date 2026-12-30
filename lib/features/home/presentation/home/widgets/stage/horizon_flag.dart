@@ -1,3 +1,4 @@
+import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:flutter/material.dart';
@@ -40,7 +41,10 @@ class HorizonFlag extends StatelessWidget {
               decoration: BoxDecoration(
                 color: colors.surface,
                 borderRadius: BorderRadius.circular(pill / 2),
-                border: Border.all(color: outline),
+                border: Border.all(
+                  color: context.colors.border,
+                  width: AppSizes.outline,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

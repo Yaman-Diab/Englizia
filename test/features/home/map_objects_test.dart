@@ -974,7 +974,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(tester.getSize(find.byType(ReviewBox)), const Size(198, 68));
+      expect(tester.getSize(find.byType(ReviewBox)), const Size(198, 70));
       await tester.tap(find.byType(ReviewBox));
       expect(opened, 1);
     });

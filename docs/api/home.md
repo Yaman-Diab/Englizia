@@ -36,7 +36,7 @@ One read of the tracks, then the account, the active track's map, the progress s
 | `unlockMode` | `enrollment.ordered`: false for `all_open` |
 | `level`, `nextLevel` | `level.id`; `label` is its CEFR code (`A1`, `Pre-A1`), or its name when it has none; `name` is `nameAr` without that code in front; `cefr`. `level.completed` once every unit is `completed`. `level.next` is `nextLevel`, the first level published after this one, named the same way; none after the last |
 | `units[].state` | `completed` is `done`; `unlocked` is `current` for the unit that holds `nextLessonId` (else the first unlocked one) and `open` for any other; `locked` is `locked`, named after the unit before it in a track that opens in order |
-| `units[].lessons[]` | The current unit's `lessons[]`, and a locked unit's `preview`: `type` as the app's `kind`, `titleAr`, `minutes`, `bookPages.from` as `page`, `done` for `state: completed`. Where a lesson stopped is the phone's own |
+| `units[].lessons[]` | Every unit's `lessons[]` (ADR 34; in a child's track the current unit's alone), and a locked unit's `preview`: `type` as the app's `kind`, `titleAr`, `minutes`, `bookPages.from` as `page`, `done` for `state: completed`. Where a lesson stopped is the phone's own |
 | `units[].test` | The unit's last stone, a `unitReview` done once `passed`, which opens the test; home's counts and preview leave it out ([unit-tests.md](unit-tests.md)) |
 | `levelCheck` | `cards.levelSuggestion`, as the server sends it: «انتقل / ابقَ» ([unit-tests.md](unit-tests.md)) |
 | `GET /app/placement?trackId=`, asked only while the enrollment's `placementPending` | `cards.placement.estimatedMinutes`, from `test.estimatedSeconds` without and with the deciding stage; home shows without the card if that call fails |
@@ -173,8 +173,8 @@ Other frames, as deltas:
 | `enrollments[]` | Every joined track, exactly as `tracks[]` in [me.md](me.md) |
 | `level.id`, `label`, `name` | «A2، ما قبل المتوسط»; a grade shows its `name` |
 | `level.cefr` | `preA1` … `c1` or null: the level's sea; unknown reads as null (the general sea) |
-| `level.completed` | The horizon opens and «أكملت مستوى A2» shows on every open until the next level starts |
-| `level.next` | `{id, label, name, cefr}` or null at the track's last level (no horizon flag). «ابدأ B1» sends `PUT /api/v1/app/enrollments/{trackId}/level {levelId}` ([me.md](me.md)) |
+| `level.completed` | The path's gate opens («أكملت مستوى A2», «انتقل إلى B1»), and home opens at it until the next level starts; a child's horizon and card |
+| `level.next` | `{id, label, name, cefr}` or null at the track's last level (the path ends at a flag). «انتقل إلى B1» sends `PUT /api/v1/app/enrollments/{trackId}/level {levelId}` ([me.md](me.md)) |
 | `units[]` | Every unit of the level, in order |
 | `units[].title` | `{ar, en}`; `en` shows beside `ar` for kids only. A plain string is read as the Arabic title |
 | `units[].cover` | The island's medal (a circle cut from the cover) |
@@ -184,7 +184,7 @@ Other frames, as deltas:
 | `units[].titleAudio` | Kids: the guide says the unit's name; none, no speaker. Against the server, the map's `nameAudioUrl` |
 | `units[].lockedBy` | `{id, number}`: «تُفتح بعد الوحدة 3» |
 | `units[].preview` | Locked units only: `{goal, lessons[{kind, title, minutes}]}` for the preview sheet, without fetching the unit |
-| `units[].lessons[]` | The **current** unit's lessons only, as in [lessons.md](lessons.md) `GET /units/{id}`; ignored on other units |
+| `units[].lessons[]` | Every unit's lessons, as in [lessons.md](lessons.md) `GET /units/{id}`; a child's home needs only the current unit's |
 | `…lessons[].ai` | An AI conversation: ✦ and «محادثة ذكية» |
 | `…lessons[].levelCheck` | The unit review is the level check (S §12.3): a gate instead of the lighthouse |
 | `…lessons[].resume` | `{question, questions, share}`: «تابع من حيث توقفت», «السؤال 3 من 6»; `questions` is new to the lesson's `resume` |
