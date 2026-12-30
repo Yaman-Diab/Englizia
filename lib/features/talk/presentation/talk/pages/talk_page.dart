@@ -1,11 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
-import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/hero_block.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/state/load_status.dart';
@@ -26,125 +31,180 @@ class TalkPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<TalkCubit>();
-    return SafeArea(
-      bottom: false,
-      child: BlocBuilder<TalkCubit, TalkState>(
-        builder: (context, state) => switch (state.load) {
-          LoadStatus.loading => const AppStateView.loading(),
-          LoadStatus.failure => AppStateView.error(
-            message: state.failure.messageOrUnknown,
-            onRetry: cubit.start,
-          ),
-          LoadStatus.ready => ListView(
-            padding: context.contentPadding(
-              const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.xl,
-              ),
-              maxWidth: AppSizes.overviewMaxWidth,
-            ),
-            children: [
-              _Heading(home: state.home!),
-              // ASSUMPTION(design): a track with no conversation yet.
-              if (state.home!.units.isEmpty) ...[
-                const SizedBox(height: AppSpacing.xxl),
-                AppStateView.empty(
+    return BlocBuilder<TalkCubit, TalkState>(
+      builder: (context, state) => switch (state.load) {
+        LoadStatus.loading => const AppStateView.loading(),
+        LoadStatus.failure => AppStateView.error(
+          message: state.failure.messageOrUnknown,
+          onRetry: cubit.start,
+        ),
+        LoadStatus.ready => SheetPage(
+          sky: context.colors.ai.strong,
+          onDark: true,
+          padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.lg),
+          maxWidth: double.infinity,
+          head: _Head(home: state.home!),
+          children: [
+            // ASSUMPTION(design): a track with no conversation yet.
+            if (state.home!.units.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                child: AppStateView.empty(
                   message: 'talk_empty'.tr(),
                   icon: Icons.chat_bubble_outline_rounded,
                 ),
-              ],
-              if (!state.online) ...[
-                const SizedBox(height: AppSpacing.md),
-                const _Offline(),
-              ],
-              for (final unit in state.home!.units) ...[
-                const SizedBox(height: AppSpacing.xl - AppSpacing.xs),
-                _Unit(
-                  unit: unit,
-                  state: state,
-                  onOpen: (scenario) async {
-                    await onOpen(scenario);
-                    await cubit.refresh();
-                  },
-                ),
-              ],
-            ],
-          ),
-        },
-      ),
+              ),
+            if (!state.online)
+              Padding(
+                padding: _sides(
+                  context,
+                ).add(const EdgeInsetsDirectional.only(bottom: AppSpacing.lg)),
+                child: const _Offline(),
+              ),
+            for (final unit in state.home!.units)
+              _Unit(
+                unit: unit,
+                state: state,
+                onOpen: (scenario) async {
+                  await onOpen(scenario);
+                  await cubit.refresh();
+                },
+              ),
+          ],
+        ),
+      },
     );
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading({required this.home});
+EdgeInsetsGeometry _sides(BuildContext context) => context.contentPadding(
+  const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.lg),
+  maxWidth: AppSizes.overviewMaxWidth,
+);
+
+/// The violet head: what the tab is for, today's smart conversations, and the
+/// guide, which talks too.
+class _Head extends StatelessWidget {
+  const _Head({required this.home});
 
   final TalkHome home;
 
-  static const _quotaHeight = 30.0;
+  static const _guide = 140.0;
+  static const _sunk = 18.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              'tab_talk'.tr(),
-              style: texts.display.copyWith(color: colors.textPrimary),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'talk_subtitle'.tr(),
-            style: texts.body.copyWith(color: colors.textSecondary),
-          ),
-          if ((home.quotaLeft, home.quotaTotal) case (
-            final left?,
-            final total?,
-          )) ...[
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              height: _quotaHeight,
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.sm + AppSpacing.xxs,
-                0,
-                AppSpacing.md,
-                0,
-              ),
-              decoration: BoxDecoration(
-                color: colors.ai.surface,
-                borderRadius: BorderRadius.circular(_quotaHeight / 2),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const AiSpark(size: 14),
-                  const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
-                  Flexible(
-                    child: Text(
-                      'talk_quota'.tr(
-                        namedArgs: {'left': '$left', 'total': '$total'},
-                      ),
-                      style: texts.captionStrong.copyWith(
-                        color: colors.ai.text,
-                        height: 1,
+    return HeroGround(
+      tone: colors.ai,
+      child: Padding(
+        padding: _sides(context),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  top: AppSpacing.lg,
+                  bottom: SheetPage.overlap + AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'tab_talk'.tr(),
+                        style: texts.display.copyWith(
+                          color: colors.onPrimaryStrong,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'talk_subtitle'.tr(),
+                      style: texts.body.copyWith(color: colors.onPrimaryStrong),
+                    ),
+                    if ((home.quotaLeft, home.quotaTotal) case (
+                      final left?,
+                      final total?,
+                    )) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      _Quota(left: left, total: total),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(
+              height: _guide + SheetPage.overlap - _sunk,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Mascot(
+                  expression: MascotExpression.talk,
+                  size: _guide,
+                  animate: false,
+                ),
               ),
             ),
           ],
-        ],
+        ),
       ),
+    );
+  }
+}
+
+/// Today's smart conversations: one spark each, the used ones faint, and the
+/// count in words.
+class _Quota extends StatelessWidget {
+  const _Quota({required this.left, required this.total});
+
+  final int left;
+  final int total;
+
+  /// More than this says it in words alone.
+  static const _most = 5;
+  static const _width = 34.0;
+  static const _height = 30.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (total <= _most) ...[
+          Wrap(
+            spacing: AppSpacing.xs + AppSpacing.xxs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (var i = 0; i < total; i++)
+                Container(
+                  width: _width,
+                  height: _height,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.onPrimaryStrong.withValues(
+                      alpha: i < left ? 1 : .22,
+                    ),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: AiSpark(
+                    size: AppSizes.iconSm,
+                    color: i < left ? colors.ai.strong : colors.onPrimaryStrong,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+        ],
+        Text(
+          'talk_quota'.tr(namedArgs: {'left': '$left', 'total': '$total'}),
+          style: context.texts.caption.copyWith(color: colors.onPrimaryStrong),
+        ),
+      ],
     );
   }
 }
@@ -188,6 +248,7 @@ class _Offline extends StatelessWidget {
   }
 }
 
+/// A unit's conversations: one takes the width, more stand side by side.
 class _Unit extends StatelessWidget {
   const _Unit({required this.unit, required this.state, required this.onOpen});
 
@@ -195,15 +256,27 @@ class _Unit extends StatelessWidget {
   final TalkState state;
   final ValueChanged<ScenarioCard> onOpen;
 
+  /// How much of the width a card takes beside others, so the next one shows.
+  static const _share = .66;
+  static const _widest = 280.0;
+
   @override
   Widget build(BuildContext context) {
-    final texts = context.texts;
+    final sides = _sides(context);
+    final width = math.min(MediaQuery.sizeOf(context).width * _share, _widest);
+    Widget card(ScenarioCard scenario, {double? ratio}) => _Scenario(
+      scenario: scenario,
+      ratio: ratio,
+      enabled: state.canOpen(scenario),
+      quotaOut: state.quotaOut,
+      onTap: () => onOpen(scenario),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.xs,
+          padding: sides.add(
+            const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
           ),
           child: Semantics(
             header: true,
@@ -214,32 +287,47 @@ class _Unit extends StatelessWidget {
                   'title': contentText(unit.title),
                 },
               ),
-              style: texts.captionStrong.copyWith(
-                color: context.colors.textSecondary,
+              style: context.texts.bodyStrong.copyWith(
+                color: context.colors.textPrimary,
               ),
             ),
           ),
         ),
-        for (final scenario in unit.scenarios) ...[
-          const SizedBox(height: AppSpacing.sm),
-          _ScenarioRow(
-            scenario: scenario,
-            enabled: state.canOpen(scenario),
-            quotaOut: state.quotaOut,
-            onTap: () => onOpen(scenario),
+        if (unit.scenarios.length == 1)
+          Padding(
+            padding: sides,
+            child: card(unit.scenarios.single, ratio: _Scenario.wide),
+          )
+        else
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: sides,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.md,
+                children: [
+                  for (final scenario in unit.scenarios)
+                    SizedBox(width: width, child: card(scenario)),
+                ],
+              ),
+            ),
           ),
-        ],
+        const SizedBox(height: AppSpacing.xl),
       ],
     );
   }
 }
 
-class _ScenarioRow extends StatelessWidget {
-  const _ScenarioRow({
+/// A conversation to have: who it is with and where, and what the learner did
+/// in it. One not opened yet has lost its colours.
+class _Scenario extends StatelessWidget {
+  const _Scenario({
     required this.scenario,
     required this.enabled,
     required this.quotaOut,
     required this.onTap,
+    this.ratio,
   });
 
   final ScenarioCard scenario;
@@ -247,9 +335,18 @@ class _ScenarioRow extends StatelessWidget {
   final bool quotaOut;
   final VoidCallback onTap;
 
-  static const _avatar = 56.0;
-  static const _lock = 22.0;
+  /// The scene's width over its height.
+  final double? ratio;
+
+  static const wide = 358 / 144;
+  static const _ratio = 236 / 164;
   static const _faded = .5;
+  static const _gray = ColorFilter.matrix([
+    .32, .54, .14, 0, 0, //
+    .22, .64, .14, 0, 0, //
+    .22, .54, .24, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ]);
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +355,7 @@ class _ScenarioRow extends StatelessWidget {
     final unlock = scenario.unlockUnit;
     final waitsForTomorrow =
         quotaOut && scenario.kind == TalkKind.ai && unlock == null;
+    final faded = unlock != null || waitsForTomorrow;
     final subtitle = unlock != null
         ? 'talk_unlocks'.tr(namedArgs: {'unit': '$unlock'})
         : 'talk_with'.tr(
@@ -266,107 +364,89 @@ class _ScenarioRow extends StatelessWidget {
               'tasks': 'talk_tasks'.plural(scenario.taskCount),
             },
           );
-    return Opacity(
-      opacity: unlock != null || waitsForTomorrow ? _faded : 1,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        label: unlock != null
-            ? 'talk_locked'.tr(
-                namedArgs: {
-                  'title': contentText(scenario.title),
-                  'unit': '$unlock',
-                },
-              )
-            : null,
-        child: PressScale(
-          enabled: enabled,
-          child: Material(
-            color: colors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              side: BorderSide(color: colors.border, width: AppSizes.outline),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: enabled ? onTap : null,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-                child: Row(
-                  children: [
-                    SizedBox.square(
-                      dimension: _avatar,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          CharacterAvatar(
-                            character: scenario.character,
-                            size: _avatar,
-                            kind: scenario.kind,
+    final scene = CharacterScene(
+      character: scenario.character,
+      kind: scenario.kind,
+      alignment: Alignment.topCenter,
+    );
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: unlock != null
+          ? 'talk_locked'.tr(
+              namedArgs: {
+                'title': contentText(scenario.title),
+                'unit': '$unlock',
+              },
+            )
+          : null,
+      child: RaisedCard(
+        onTap: enabled ? onTap : null,
+        raised: true,
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AppSizes.outline),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.xl - AppSizes.outline),
+                ),
+                child: AspectRatio(
+                  aspectRatio: ratio ?? _ratio,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (faded)
+                        Opacity(
+                          opacity: _faded,
+                          child: ColorFiltered(
+                            colorFilter: _gray,
+                            child: scene,
                           ),
-                          if (unlock != null)
-                            PositionedDirectional(
-                              end: -AppSpacing.xxs,
-                              bottom: -AppSpacing.xxs,
-                              child: Container(
-                                width: _lock,
-                                height: _lock,
-                                decoration: BoxDecoration(
-                                  color: colors.surface,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: colors.border,
-                                    width: AppSizes.outline,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: AppIconView(
-                                  AppIcon.lock,
-                                  size: AppSizes.iconSm * .75,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ),
-                        ],
+                        )
+                      else
+                        scene,
+                      PositionedDirectional(
+                        top: AppSpacing.md,
+                        start: AppSpacing.md,
+                        child: _Status(scenario: scenario),
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            contentText(scenario.title),
-                            style: texts.bodyStrong.copyWith(
-                              color: colors.textPrimary,
-                              fontSize: texts.body.fontSize! * .94,
-                            ),
-                          ),
-                          Text(
-                            subtitle,
-                            style: texts.caption.copyWith(
-                              color: colors.textSecondary,
-                              fontSize: texts.caption.fontSize! * .92,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          TalkKindBadge(kind: scenario.kind),
-                          if (waitsForTomorrow) ...[
-                            const SizedBox(height: AppSpacing.xs),
-                            _Tomorrow(),
-                          ],
-                        ],
-                      ),
-                    ),
-                    if (unlock == null) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      _Status(scenario: scenario),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    contentText(scenario.title),
+                    style: texts.bodyStrong.copyWith(color: colors.textPrimary),
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    subtitle,
+                    style: texts.caption.copyWith(color: colors.textSecondary),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  TalkKindLine(kind: scenario.kind),
+                  if (waitsForTomorrow) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    const _Tomorrow(),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -374,25 +454,23 @@ class _ScenarioRow extends StatelessWidget {
 }
 
 class _Tomorrow extends StatelessWidget {
+  const _Tomorrow();
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final texts = context.texts;
     return Row(
       children: [
         AppIconView(
           AppIcon.clock,
-          size: AppSizes.iconSm * .8,
+          size: AppSizes.iconSm,
           color: colors.textSecondary,
         ),
         const SizedBox(width: AppSpacing.xs),
         Flexible(
           child: Text(
             'talk_quota_tomorrow'.tr(),
-            style: texts.caption.copyWith(
-              color: colors.textSecondary,
-              fontSize: texts.caption.fontSize! * .92,
-            ),
+            style: context.texts.caption.copyWith(color: colors.textSecondary),
           ),
         ),
       ],
@@ -400,57 +478,63 @@ class _Tomorrow extends StatelessWidget {
   }
 }
 
-/// «جديد», what the learner did at best, or ✓ when every task was done. Never
-/// by color alone: the words say it.
+/// On the scene's corner: a lock, «جديد», what the learner did at best, or ✓
+/// when every task was done. Never by color alone: the words say it.
 class _Status extends StatelessWidget {
   const _Status({required this.scenario});
 
   final ScenarioCard scenario;
 
-  static const _height = 22.0;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final texts = context.texts;
-    final style = texts.captionStrong.copyWith(
-      fontSize: texts.caption.fontSize! * .92,
-      height: 1,
-    );
-    final best = scenario.bestDone;
-    if (best == null) {
+    if (scenario.locked) {
       return Container(
-        height: _height,
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppSpacing.sm,
-        ),
+        width: ScenePill.height + AppSpacing.sm,
+        height: ScenePill.height + AppSpacing.sm,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: colors.primary.surface,
-          borderRadius: BorderRadius.circular(_height / 2),
+          color: colors.surface,
+          shape: BoxShape.circle,
         ),
-        child: Text(
-          'talk_new'.tr(),
-          style: style.copyWith(color: colors.primary.text),
+        child: AppIconView(
+          AppIcon.lock,
+          size: AppSizes.iconSm + AppSpacing.xs,
+          color: colors.textSecondary,
         ),
       );
     }
-    final all = best >= scenario.taskCount;
-    final ink = all ? colors.success.text : colors.textSecondary;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (all) ...[
-          Icon(Icons.check_rounded, size: AppSizes.iconSm * .8, color: ink),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-        Text(
-          'talk_done_of'.tr(
-            namedArgs: {'done': '$best', 'total': '${scenario.taskCount}'},
+    final best = scenario.bestDone;
+    final all = best != null && best >= scenario.taskCount;
+    final ink = best == null || all
+        ? colors.onPrimaryStrong
+        : colors.textPrimary;
+    return ScenePill(
+      color: best == null
+          ? colors.primaryStrong
+          : all
+          ? colors.success.strong
+          : null,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (all) ...[
+            Icon(Icons.check_rounded, size: AppSizes.iconSm, color: ink),
+            const SizedBox(width: AppSpacing.xs),
+          ],
+          Text(
+            best == null
+                ? 'talk_new'.tr()
+                : 'talk_done_of'.tr(
+                    namedArgs: {
+                      'done': '$best',
+                      'total': '${scenario.taskCount}',
+                    },
+                  ),
+            style: context.texts.captionStrong.copyWith(color: ink),
           ),
-          style: style.copyWith(color: ink),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

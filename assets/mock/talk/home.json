@@ -11,7 +11,7 @@
           {
             "id": "sc_fragile_box",
             "title": "الصندوق القابل للكسر",
-            "character": { "name": "Jake", "avatarUrl": null },
+            "character": { "name": "Jake", "avatarUrl": "assets/illustrations/jake.svg" },
             "tasks": 3,
             "kind": "ai",
             "bestDone": null,
@@ -20,7 +20,7 @@
           {
             "id": "sc_new_neighbour",
             "title": "جار جديد",
-            "character": { "name": "Lina", "avatarUrl": null },
+            "character": { "name": "Lina", "avatarUrl": "assets/illustrations/lina.svg" },
             "tasks": 3,
             "kind": "ai",
             "bestDone": 2,
@@ -35,7 +35,7 @@
           {
             "id": "sc_how_much",
             "title": "بكم هذه؟",
-            "character": { "name": "Sami", "avatarUrl": null },
+            "character": { "name": "Sami", "avatarUrl": "assets/illustrations/sami.svg" },
             "tasks": 3,
             "kind": "written",
             "bestDone": 3,
@@ -50,7 +50,7 @@
           {
             "id": "sc_book_table",
             "title": "حجز طاولة",
-            "character": { "name": "Maya", "avatarUrl": null },
+            "character": { "name": "Maya", "avatarUrl": "assets/illustrations/maya.svg" },
             "tasks": 3,
             "kind": "ai",
             "bestDone": null,

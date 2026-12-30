@@ -18,6 +18,9 @@ import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/failure_snack_bar.dart';
 import 'package:englizia/core/design_system/widgets/mic_permission_sheet.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
@@ -105,10 +108,10 @@ class _Intro extends StatelessWidget {
 
   final VoidCallback onClose;
 
-  static const _bar = 56.0;
-  static const _halo = 136.0;
-  static const _haloInset = 8.0;
-  static const _speaker = 40.0;
+  static const _scene = 300.0;
+  static const _short = 190.0;
+  static const _round = 44.0;
+  static const _side = AppSpacing.lg + AppSpacing.xs;
 
   @override
   Widget build(BuildContext context) {
@@ -117,120 +120,82 @@ class _Intro extends StatelessWidget {
     final cubit = context.read<ConversationCubit>();
     final scenario = cubit.state.scenario!;
     final character = scenario.character;
+    final ai = scenario.kind == TalkKind.ai;
+    final note = texts.caption.copyWith(color: colors.textSecondary);
     return Scaffold(
-      backgroundColor: colors.surface,
-      body: SafeArea(
-        child: Column(
-          children: [
-            SizedBox(
-              height: _bar,
-              child: Padding(
-                padding: context.contentPadding(
-                  const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: onClose,
-                      tooltip: 'common_close'.tr(),
-                      color: colors.textSecondary,
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                    const Spacer(),
-                    TalkKindBadge(kind: scenario.kind, large: true),
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: context.contentPadding(
-                  const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xl,
-                    AppSpacing.xs,
-                    AppSpacing.xl,
+      body: Column(
+        children: [
+          Expanded(
+            child: Stack(
+              children: [
+                SheetPage(
+                  sky: ai ? colors.ai.surface : colors.primary.surface,
+                  maxWidth: AppSizes.contentMaxWidth,
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    _side,
+                    0,
+                    _side,
                     AppSpacing.lg,
                   ),
-                ),
-                child: Column(
+                  head: SizedBox(
+                    // A low screen keeps room for the words. Whole, so no line
+                    // shows where the sheet meets it.
+                    height: math
+                        .max(
+                          _short,
+                          math.min(
+                            _scene,
+                            MediaQuery.sizeOf(context).height * .35,
+                          ),
+                        )
+                        .floorToDouble(),
+                    child: CharacterScene(
+                      character: character,
+                      kind: scenario.kind,
+                      alignment: Alignment.topCenter,
+                    ),
+                  ),
                   children: [
-                    SizedBox.square(
-                      dimension: _halo,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Breathing(
-                            active: true,
-                            duration: AppMotion.characterBreath * 2,
-                            child: Opacity(
-                              opacity: .5,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: scenario.kind == TalkKind.ai
-                                        ? colors.ai.text
-                                        : colors.primary.text,
-                                    width: 2,
-                                  ),
-                                ),
-                              ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.md,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            character.name,
+                            style: texts.display.copyWith(
+                              color: colors.textPrimary,
                             ),
                           ),
-                          CharacterAvatar(
-                            character: character,
-                            size: _halo - 2 * _haloInset,
-                            kind: scenario.kind,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        character.name,
-                        style: texts.title.copyWith(color: colors.textPrimary),
-                      ),
-                    ),
-                    if (character.description.isNotEmpty)
-                      Text(
-                        character.description,
-                        textAlign: TextAlign.center,
-                        style: texts.caption.copyWith(
-                          color: colors.textSecondary,
-                          fontSize: texts.body.fontSize! * .875,
                         ),
-                      ),
-                    const SizedBox(height: AppSpacing.lg),
+                        if (character.description.isNotEmpty)
+                          Text(
+                            character.description,
+                            style: texts.body.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
                     Directionality(
                       textDirection: TextDirection.ltr,
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: Text(
                               scenario.intro.english,
                               style: texts.reading.copyWith(
                                 color: colors.textPrimary,
-                                height: 34 / 20,
                               ),
                             ),
                           ),
                           if (scenario.intro.audioUrl != null) ...[
-                            const SizedBox(width: AppSpacing.sm),
-                            IconButton(
-                              onPressed: cubit.playIntro,
-                              tooltip: 'lesson_listen'.tr(),
-                              style: IconButton.styleFrom(
-                                fixedSize: const Size.square(_speaker),
-                                backgroundColor: colors.info.fill,
-                                foregroundColor: colors.surface,
-                              ),
-                              iconSize: AppSizes.iconSm + AppSpacing.xxs,
-                              icon: const Icon(Icons.volume_up_rounded),
+                            const SizedBox(width: AppSpacing.md),
+                            SayButton(
+                              label: 'lesson_listen'.tr(),
+                              onTap: cubit.playIntro,
                             ),
                           ],
                         ],
@@ -238,32 +203,61 @@ class _Intro extends StatelessWidget {
                     ),
                     if (scenario.intro.arabic.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          scenario.intro.arabic,
-                          textDirection: TextDirection.rtl,
-                          style: texts.body.copyWith(
-                            color: colors.textSecondary,
-                            fontSize: texts.body.fontSize! * .94,
-                          ),
-                        ),
+                      Text(
+                        scenario.intro.arabic,
+                        textDirection: TextDirection.rtl,
+                        style: texts.body.copyWith(color: colors.textSecondary),
                       ),
                     ],
                     const SizedBox(height: AppSpacing.lg),
                     _Role(role: scenario.role),
-                    const SizedBox(height: AppSpacing.lg),
-                    _Tasks(tasks: scenario.tasks),
+                    const SizedBox(height: AppSpacing.xl - AppSpacing.xs),
+                    _Tasks(tasks: scenario.tasks, ai: ai),
                   ],
                 ),
-              ),
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: onClose,
+                          tooltip: 'common_close'.tr(),
+                          style: IconButton.styleFrom(
+                            fixedSize: const Size.square(_round),
+                            backgroundColor: colors.surface,
+                            foregroundColor: colors.textPrimary,
+                          ),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            heightFactor: 1,
+                            child: ScenePill(
+                              child: TalkKindLine(kind: scenario.kind),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Padding(
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
               padding: context.contentPadding(
                 const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.xl,
+                  _side,
+                  AppSpacing.sm,
+                  _side,
                   AppSpacing.sm,
                 ),
               ),
@@ -275,34 +269,29 @@ class _Intro extends StatelessWidget {
                       label: 'talk_start'.tr(),
                       onPressed: cubit.begin,
                       isLoading: starting,
+                      tone: ai ? AppButtonTone.ai : AppButtonTone.primary,
                       size: AppButtonSize.large,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'talk_start_note'.tr(),
                     textAlign: TextAlign.center,
-                    style: texts.caption.copyWith(
-                      color: colors.textSecondary,
-                      fontSize: texts.caption.fontSize! * .92,
-                    ),
+                    style: note,
                   ),
                   if (scenario.aiVoice) ...[
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
                       'talk_ai_voice'.tr(),
                       textAlign: TextAlign.center,
-                      style: texts.caption.copyWith(
-                        color: colors.textSecondary,
-                        fontSize: texts.caption.fontSize! * .92,
-                      ),
+                      style: note,
                     ),
                   ],
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -314,32 +303,32 @@ class _Role extends StatelessWidget {
 
   final String role;
 
+  static const _icon = 38.0;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.md + AppSpacing.xxs,
-        vertical: AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: colors.primary.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
+    return RaisedCard(
+      color: colors.primary.surface,
+      radius: AppRadius.lg,
+      padding: const EdgeInsetsDirectional.all(AppSpacing.md + AppSpacing.xxs),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(top: AppSpacing.xxs),
+          Container(
+            width: _icon,
+            height: _icon,
+            decoration: BoxDecoration(
+              color: colors.primaryStrong,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
             child: Icon(
               Icons.person_outline_rounded,
-              size: AppSizes.iconMd - AppSpacing.xs,
-              color: colors.primary.text,
+              size: AppSizes.iconMd,
+              color: colors.onPrimaryStrong,
             ),
           ),
-          const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,10 +341,7 @@ class _Role extends StatelessWidget {
                 ),
                 Text(
                   role,
-                  style: texts.body.copyWith(
-                    color: colors.textPrimary,
-                    fontSize: texts.body.fontSize! * .94,
-                  ),
+                  style: texts.body.copyWith(color: colors.textPrimary),
                 ),
               ],
             ),
@@ -368,20 +354,18 @@ class _Role extends StatelessWidget {
 
 /// «مهامك», numbered.
 class _Tasks extends StatelessWidget {
-  const _Tasks({required this.tasks});
+  const _Tasks({required this.tasks, required this.ai});
 
   final List<TalkTask> tasks;
+  final bool ai;
 
-  static const _number = 22.0;
+  static const _number = 32.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final line = texts.body.copyWith(
-      color: colors.textPrimary,
-      fontSize: texts.body.fontSize! * .94,
-    );
+    final tone = ai ? colors.ai : colors.primary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -389,10 +373,7 @@ class _Tasks extends StatelessWidget {
           header: true,
           child: Text(
             'talk_your_tasks'.tr(),
-            style: texts.bodyStrong.copyWith(
-              color: colors.textPrimary,
-              fontSize: texts.body.fontSize! * .94,
-            ),
+            style: texts.bodyStrong.copyWith(color: colors.textPrimary),
           ),
         ),
         for (final (index, task) in tasks.indexed) ...[
@@ -405,24 +386,28 @@ class _Tasks extends StatelessWidget {
                   height: _number,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                     border: Border.all(
-                      color: colors.border,
+                      color: tone.fill.withValues(alpha: .45),
                       width: AppSizes.outline,
                     ),
                   ),
                   child: Text(
                     '${index + 1}',
                     style: texts.captionStrong.copyWith(
-                      color: colors.textSecondary,
-                      fontSize: texts.caption.fontSize! * .85,
+                      color: tone.text,
                       height: 1,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
-              Expanded(child: Text(task.text, style: line)),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  task.text,
+                  style: texts.body.copyWith(color: colors.textPrimary),
+                ),
+              ),
             ],
           ),
         ],
@@ -787,18 +772,20 @@ class _ChatState extends State<_Chat> {
                 });
               },
               style: OutlinedButton.styleFrom(
-                fixedSize: const Size.fromHeight(36),
-                minimumSize: const Size(0, 36),
+                fixedSize: const Size.fromHeight(40),
+                minimumSize: const Size(0, 40),
                 padding: const EdgeInsetsDirectional.fromSTEB(
                   AppSpacing.sm + AppSpacing.xxs,
                   0,
                   AppSpacing.md,
                   0,
                 ),
-                backgroundColor: colors.surface,
+                backgroundColor: colors.soft,
                 foregroundColor: colors.textPrimary,
-                side: BorderSide(color: colors.border, width: AppSizes.outline),
-                shape: const StadiumBorder(),
+                side: BorderSide.none,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
               ),
               icon: const Icon(
                 Icons.format_list_bulleted_rounded,

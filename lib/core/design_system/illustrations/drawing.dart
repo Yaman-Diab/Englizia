@@ -54,6 +54,19 @@ enum Drawing {
 
   String get asset => 'assets/illustrations/$_file.svg';
 
+  /// The scene a person stands in.
+  Drawing? get scene => switch (this) {
+    jake => sceneBox,
+    lina => sceneStreet,
+    sami => sceneMarket,
+    maya => sceneCafe,
+    _ => null,
+  };
+
+  static Drawing? ofAsset(String? asset) => asset == null
+      ? null
+      : values.where((drawing) => drawing.asset == asset).firstOrNull;
+
   static const plants = [plant0, plant1, plant2, plant3, plant4];
 }
 

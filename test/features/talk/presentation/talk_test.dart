@@ -169,10 +169,13 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('talk_kind_written'.tr()), findsOneWidget);
-      expect(
-        find.text('talk_unlocks'.tr(namedArgs: {'unit': '5'})),
-        findsOneWidget,
+      final locked = find.text('talk_unlocks'.tr(namedArgs: {'unit': '5'}));
+      await tester.scrollUntilVisible(
+        locked,
+        200,
+        scrollable: find.byType(Scrollable).first,
       );
+      expect(locked, findsOneWidget);
     });
 
     testWidgets('back from a conversation, the list is read again, so its '
@@ -217,7 +220,13 @@ void main() {
       await pump(tester, opened: opened);
 
       await tester.tap(find.text('الصندوق القابل للكسر'));
-      await tester.tap(find.text('حجز طاولة'), warnIfMissed: false);
+      final locked = find.text('حجز طاولة');
+      await tester.scrollUntilVisible(
+        locked,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(locked, warnIfMissed: false);
       await settle(tester);
 
       expect(opened.map((s) => s.id), ['sc_fragile_box']);

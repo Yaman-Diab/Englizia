@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
@@ -10,6 +11,9 @@ import 'package:englizia/core/design_system/widgets/ai_dots.dart';
 import 'package:englizia/core/design_system/widgets/ai_spark.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/hero_block.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
 import 'package:englizia/features/talk/presentation/conversation/cubit/conversation_cubit.dart';
@@ -77,15 +81,12 @@ class _Summary extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onDone;
 
-  static const _avatar = 72.0;
-  static const _guide = 56.0;
-  static const _ring = 4.0;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
     final scenario = state.scenario!;
+    final tone = scenario.kind == TalkKind.ai ? colors.ai : colors.primary;
     final notes = state.notes;
     final clear = notes?.status == NotesStatus.ready && notes!.notes.isEmpty;
     final retry = AppButton(
@@ -106,143 +107,155 @@ class _Summary extends StatelessWidget {
     );
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: context.contentPadding(
-                  const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xl - AppSpacing.xs,
-                    AppSpacing.xxl - AppSpacing.xs,
-                    AppSpacing.xl - AppSpacing.xs,
-                    AppSpacing.xl - AppSpacing.xs,
+      body: Column(
+        children: [
+          Expanded(
+            child: SheetPage(
+              sky: tone.strong,
+              onDark: true,
+              maxWidth: AppSizes.contentMaxWidth,
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.lg + AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.lg + AppSpacing.xs,
+                AppSpacing.lg,
+              ),
+              head: _Head(scenario: scenario, tone: tone),
+              children: [
+                _Tasks(state: state),
+                if (notes != null && !clear) ...[
+                  const SizedBox(height: AppSpacing.xl),
+                  _Notes(
+                    notes: notes,
+                    taskCount: scenario.tasks.length,
+                    onPlay: onPlay,
+                  ),
+                ],
+                if (clear) ...[
+                  const SizedBox(height: AppSpacing.xl),
+                  const _AllClear(),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: onFull,
+                    iconAlignment: IconAlignment.end,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, AppSizes.minTapTarget),
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpacing.xs,
+                      ),
+                      foregroundColor: colors.primary.text,
+                      textStyle: texts.bodyStrong.copyWith(
+                        fontSize: texts.body.fontSize! * .94,
+                      ),
+                    ),
+                    icon: Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_left_rounded
+                          : Icons.chevron_right_rounded,
+                      size: AppSizes.iconMd - AppSpacing.xs,
+                    ),
+                    label: Text('talk_show_full'.tr()),
                   ),
                 ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: context.contentPadding(
+                const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.xl - AppSpacing.xs,
+                  AppSpacing.sm,
+                ),
+              ),
+              // What is left to do leads: another try, or done.
+              child: Row(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.background,
-                              spreadRadius: _ring,
-                            ),
-                          ],
-                        ),
-                        child: CharacterAvatar(
-                          character: scenario.character,
-                          size: _avatar,
-                          kind: scenario.kind,
-                        ),
-                      ),
-                      Transform.translate(
-                        offset: Offset(
-                          Directionality.of(context) == TextDirection.rtl
-                              ? AppSpacing.xs + AppSpacing.xxs
-                              : -(AppSpacing.xs + AppSpacing.xxs),
-                          0,
-                        ),
-                        child: const Mascot(
-                          expression: MascotExpression.happy,
-                          size: _guide,
-                          animate: false,
-                          sparkles: false,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md + AppSpacing.xxs),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'talk_summary_title'.tr(
-                        namedArgs: {'name': scenario.character.name},
-                      ),
-                      textAlign: TextAlign.center,
-                      style: texts.title.copyWith(color: colors.textPrimary),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  _Tasks(state: state),
-                  if (notes != null && !clear) ...[
-                    const SizedBox(height: AppSpacing.xl),
-                    _Notes(
-                      notes: notes,
-                      taskCount: scenario.tasks.length,
-                      onPlay: onPlay,
-                    ),
-                  ],
-                  if (clear) ...[
-                    const SizedBox(height: AppSpacing.xl),
-                    const _AllClear(),
-                  ],
-                  const SizedBox(height: AppSpacing.md),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: onFull,
-                      iconAlignment: IconAlignment.end,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(0, AppSizes.minTapTarget),
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpacing.xs,
-                        ),
-                        foregroundColor: colors.primary.text,
-                        textStyle: texts.bodyStrong.copyWith(
-                          fontSize: texts.body.fontSize! * .94,
-                        ),
-                      ),
-                      icon: Icon(
-                        Directionality.of(context) == TextDirection.rtl
-                            ? Icons.chevron_left_rounded
-                            : Icons.chevron_right_rounded,
-                        size: AppSizes.iconMd - AppSpacing.xs,
-                      ),
-                      label: Text('talk_show_full'.tr()),
-                    ),
-                  ),
+                  Expanded(child: state.allDone ? done : retry),
+                  const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
+                  Expanded(child: state.allDone ? retry : done),
                 ],
               ),
             ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.background,
-                border: Border(
-                  top: BorderSide(
-                    color: context.colors.border,
-                    width: AppSizes.outline,
-                  ),
-                ),
-              ),
-              child: Padding(
-                padding: context.contentPadding(
-                  const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xl - AppSpacing.xs,
-                    AppSpacing.md,
-                    AppSpacing.xl - AppSpacing.xs,
-                    AppSpacing.sm,
-                  ),
-                ),
-                // What is left to do leads: another try, or done.
-                child: Row(
-                  children: [
-                    Expanded(child: state.allDone ? done : retry),
-                    const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
-                    Expanded(child: state.allDone ? retry : done),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Who the learner talked to, and the guide glad beside them.
+class _Head extends StatelessWidget {
+  const _Head({required this.scenario, required this.tone});
+
+  final Scenario scenario;
+  final ToneColors tone;
+
+  static const _avatar = 104.0;
+  static const _guide = 76.0;
+  static const _ring = 5.0;
+
+  @override
+  Widget build(BuildContext context) => HeroGround(
+    tone: tone,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.lg,
+        AppSpacing.xl,
+        AppSpacing.lg,
+        SheetPage.overlap + AppSpacing.lg,
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: context.colors.onPrimaryStrong,
+                ),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.all(_ring),
+                  child: CharacterAvatar(
+                    character: scenario.character,
+                    size: _avatar,
+                    kind: scenario.kind,
+                  ),
+                ),
+              ),
+              const Mascot(
+                expression: MascotExpression.happy,
+                size: _guide,
+                animate: false,
+                sparkles: false,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Semantics(
+            header: true,
+            child: Text(
+              'talk_summary_title'.tr(
+                namedArgs: {'name': scenario.character.name},
+              ),
+              textAlign: TextAlign.center,
+              style: context.texts.title.copyWith(
+                color: context.colors.onPrimaryStrong,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// «مهامك», each marked in turn as the summary arrives.
@@ -586,7 +599,6 @@ class BetterLine extends StatelessWidget {
       fontSize: small ? texts.body.fontSize! * .94 : null,
       height: small ? 24 / 15 : null,
     );
-    final speaker = small ? 36.0 : 40.0;
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Row(
@@ -613,17 +625,11 @@ class BetterLine extends StatelessWidget {
           ),
           if (note.audioUrl != null) ...[
             const SizedBox(width: AppSpacing.sm),
-            IconButton(
-              onPressed: onPlay,
-              tooltip: 'talk_listen_better'.tr(),
-              style: IconButton.styleFrom(
-                fixedSize: Size.square(speaker),
-                minimumSize: Size.square(speaker),
-                backgroundColor: colors.info.fill,
-                foregroundColor: colors.surface,
-              ),
-              iconSize: small ? AppSizes.iconSm : AppSizes.iconSm + 2,
-              icon: const Icon(Icons.volume_up_rounded),
+            SayButton(
+              label: 'talk_listen_better'.tr(),
+              look: SayLook.light,
+              size: small ? 38 : 44,
+              onTap: onPlay,
             ),
           ],
         ],

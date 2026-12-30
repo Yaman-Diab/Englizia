@@ -6,7 +6,7 @@
     "character": {
       "name": "Jake",
       "descriptionAr": "عامل نقل مستعجل",
-      "avatarUrl": null
+      "avatarUrl": "assets/illustrations/jake.svg"
     },
     "intro": {
       "en": "Jake is carrying your boxes upstairs. He's in a hurry.",
@@ -141,7 +141,7 @@
     "character": {
       "name": "Lina",
       "descriptionAr": "جارتك في الشقة المقابلة",
-      "avatarUrl": null
+      "avatarUrl": "assets/illustrations/lina.svg"
     },
     "intro": {
       "en": "Lina lives next door. She comes to say hello.",
@@ -241,7 +241,7 @@
     "character": {
       "name": "Sami",
       "descriptionAr": "بائع في السوق",
-      "avatarUrl": null
+      "avatarUrl": "assets/illustrations/sami.svg"
     },
     "intro": {
       "en": "Sami sells bags at the market. You like one of them.",

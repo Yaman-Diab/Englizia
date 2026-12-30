@@ -5,10 +5,13 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/listening_motion.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/ai_dots.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/dashed_border.dart';
+import 'package:englizia/core/design_system/widgets/raised_card.dart';
 import 'package:englizia/core/design_system/widgets/said_word.dart';
+import 'package:englizia/core/design_system/widgets/say_button.dart';
 import 'package:englizia/features/talk/domain/entities/talk.dart';
 import 'package:englizia/features/talk/presentation/conversation/cubit/conversation_cubit.dart';
 import 'package:englizia/features/talk/presentation/widgets/talk_parts.dart';
@@ -82,7 +85,8 @@ class ChatPillButton extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.padded,
         backgroundColor: filled ? colors.primaryStrong : colors.surface,
         foregroundColor: ink,
-        shape: StadiumBorder(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: outlined
               ? BorderSide(color: colors.border, width: AppSizes.outline)
               : BorderSide.none,
@@ -121,6 +125,8 @@ class CharacterBubble extends StatelessWidget {
   final double maxWidth;
   final VoidCallback onReplay;
   final VoidCallback onTranslate;
+
+  static const _replay = 36.0;
 
   @override
   Widget build(BuildContext context) {
@@ -194,12 +200,10 @@ class CharacterBubble extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (line.audioUrl != null)
-                        IconButton(
-                          onPressed: onReplay,
-                          tooltip: 'talk_replay'.tr(),
-                          iconSize: AppSizes.iconSm,
-                          color: colors.info.fill,
-                          icon: const Icon(Icons.volume_up_rounded),
+                        SayButton(
+                          label: 'talk_replay'.tr(),
+                          onTap: onReplay,
+                          size: _replay,
                         ),
                       if (line.arabic.isNotEmpty)
                         TextButton(
@@ -642,11 +646,13 @@ class Suggestions extends StatelessWidget {
                       color: colors.border,
                       width: AppSizes.outline,
                     ),
-                    shape: const StadiumBorder(),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
                   ),
-                  icon: Icon(
-                    Icons.volume_up_rounded,
-                    size: AppSizes.iconSm,
+                  icon: AppIconView(
+                    AppIcon.volume,
+                    size: AppSizes.iconSm + AppSpacing.xxs,
                     color: colors.info.fill,
                   ),
                   label: Text(
@@ -768,7 +774,6 @@ class MicBar extends StatelessWidget {
 
   static const _height = 96.0;
   static const _mic = 72.0;
-  static const _halo = 6.0;
   static const _keyboard = 48.0;
 
   @override
@@ -802,23 +807,22 @@ class MicBar extends StatelessWidget {
                   excludeSemantics: true,
                   child: GestureDetector(
                     onTap: onMic,
-                    child: Container(
-                      width: _mic,
-                      height: _mic,
-                      decoration: BoxDecoration(
-                        color: colors.primaryStrong,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.primary.surface,
-                            spreadRadius: _halo,
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        recording ? Icons.stop_rounded : Icons.mic_none_rounded,
-                        size: AppSizes.iconLg - AppSpacing.xxs,
-                        color: colors.onPrimaryStrong,
+                    child: PressDown.oval(
+                      edge: colors.primary.edge,
+                      child: Container(
+                        width: _mic,
+                        height: _mic,
+                        decoration: BoxDecoration(
+                          color: colors.primaryStrong,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          recording
+                              ? Icons.stop_rounded
+                              : Icons.mic_none_rounded,
+                          size: AppSizes.iconLg - AppSpacing.xxs,
+                          color: colors.onPrimaryStrong,
+                        ),
                       ),
                     ),
                   ),
@@ -1000,7 +1004,6 @@ class RepeatCard extends StatelessWidget {
   final bool listening;
   final VoidCallback onListen;
 
-  static const _speaker = 40.0;
   static const _statusHeight = 22.0;
 
   @override
@@ -1064,17 +1067,9 @@ class RepeatCard extends StatelessWidget {
                 ),
                 if (sentence.audioUrl != null) ...[
                   const SizedBox(width: AppSpacing.sm),
-                  IconButton(
-                    onPressed: onListen,
-                    tooltip: 'lesson_fb_listen_sentence'.tr(),
-                    style: IconButton.styleFrom(
-                      fixedSize: const Size.square(_speaker),
-                      minimumSize: const Size.square(_speaker),
-                      backgroundColor: colors.info.fill,
-                      foregroundColor: colors.surface,
-                    ),
-                    iconSize: AppSizes.iconSm + AppSpacing.xxs,
-                    icon: const Icon(Icons.volume_up_rounded),
+                  SayButton(
+                    label: 'lesson_fb_listen_sentence'.tr(),
+                    onTap: onListen,
                   ),
                 ],
               ],
@@ -1140,8 +1135,7 @@ class ChooseCards extends StatelessWidget {
   final void Function(int index, Rect from) onChoose;
   final ValueChanged<TalkLine> onListen;
 
-  static const _minHeight = 56.0;
-  static const _speaker = 40.0;
+  static const _minHeight = 60.0;
 
   @override
   Widget build(BuildContext context) {
@@ -1176,16 +1170,10 @@ class ChooseCards extends StatelessWidget {
               child: Builder(
                 builder: (card) => Directionality(
                   textDirection: TextDirection.ltr,
-                  child: Material(
-                    color: colors.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      side: BorderSide(
-                        color: colors.border,
-                        width: AppSizes.outline,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
+                  child: RaisedCard(
+                    raised: true,
+                    radius: AppRadius.lg,
+                    padding: EdgeInsets.zero,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: _minHeight),
                       child: Row(
@@ -1223,19 +1211,11 @@ class ChooseCards extends StatelessWidget {
                               padding: const EdgeInsetsDirectional.only(
                                 end: AppSpacing.sm,
                               ),
-                              child: IconButton(
-                                onPressed: () => onListen(option.said),
-                                tooltip: 'reader_listen_to'.tr(
+                              child: SayButton(
+                                label: 'reader_listen_to'.tr(
                                   namedArgs: {'text': option.said.english},
                                 ),
-                                style: IconButton.styleFrom(
-                                  fixedSize: const Size.square(_speaker),
-                                  minimumSize: const Size.square(_speaker),
-                                  backgroundColor: colors.info.surface,
-                                  foregroundColor: colors.info.fill,
-                                ),
-                                iconSize: AppSizes.iconSm + AppSpacing.xxs,
-                                icon: const Icon(Icons.volume_up_rounded),
+                                onTap: () => onListen(option.said),
                               ),
                             ),
                         ],
