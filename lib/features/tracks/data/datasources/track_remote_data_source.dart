@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/l10n/localized_text.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
@@ -31,17 +32,15 @@ abstract interface class TrackRemoteDataSource {
 }
 
 final class TrackRemoteDataSourceImpl implements TrackRemoteDataSource {
-  const TrackRemoteDataSourceImpl(this._client);
+  TrackRemoteDataSourceImpl(this._client, {SystemConfig? config})
+    : _config = config ?? SystemConfig(_client);
 
   final ApiClient _client;
+  final SystemConfig _config;
 
   @override
-  Future<List<TrackModel>> getOnboardingTracks() async => parseOnboarding(
-    await _client.get(
-      ApiEndpoints.systemConfig,
-      options: ApiClient.publicOptions,
-    ),
-  );
+  Future<List<TrackModel>> getOnboardingTracks() async =>
+      parseOnboarding(await _config.read());
 
   @override
   Future<List<TrackModel>> getCatalog() async =>

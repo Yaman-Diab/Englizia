@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
@@ -39,9 +40,11 @@ abstract interface class PlacementRemoteDataSource {
 }
 
 final class PlacementRemoteDataSourceImpl implements PlacementRemoteDataSource {
-  const PlacementRemoteDataSourceImpl(this._client);
+  PlacementRemoteDataSourceImpl(this._client, {SystemConfig? config})
+    : _config = config ?? SystemConfig(_client);
 
   final ApiClient _client;
+  final SystemConfig _config;
 
   @override
   Future<String?> activeTrackId() => EnrollmentsReader(_client).activeTrackId();
@@ -59,9 +62,7 @@ final class PlacementRemoteDataSourceImpl implements PlacementRemoteDataSource {
 
   @override
   Future<PlacementStateModel?> testBeforeAccount() async {
-    final test = asJsonMap(
-      await _client.get(ApiEndpoints.systemConfig),
-    ).readMap('placementTest');
+    final test = (await _config.read()).readMap('placementTest');
     return test == null
         ? null
         : PlacementStateModel({'state': 'available', 'test': test});

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/api_error_codes.dart';
@@ -21,9 +22,12 @@ abstract interface class HomeRemoteDataSource {
 }
 
 final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
-  HomeRemoteDataSourceImpl(this._client, {LearnerDay? day})
-    : _day = day,
-      _panel = PanelConfig(_client);
+  HomeRemoteDataSourceImpl(
+    this._client, {
+    LearnerDay? day,
+    SystemConfig? config,
+  }) : _day = day,
+       _panel = PanelConfig(config ?? SystemConfig(_client));
 
   final ApiClient _client;
   final PanelConfig _panel;

@@ -14,7 +14,7 @@ void registerPlacementDependencies(GetIt sl) {
     ..registerLazySingleton<PlacementRemoteDataSource>(
       () => AppConfig.isMock
           ? PlacementFakeDataSource(rootBundle)
-          : PlacementRemoteDataSourceImpl(sl()),
+          : PlacementRemoteDataSourceImpl(sl(), config: sl()),
     )
     ..registerLazySingleton<PlacementRepository>(
       () => PlacementRepositoryImpl(

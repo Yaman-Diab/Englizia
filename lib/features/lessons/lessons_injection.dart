@@ -85,7 +85,7 @@ void registerLessonDependencies(GetIt sl) {
     ..registerLazySingleton<LessonRemoteDataSource>(
       () => AppConfig.isMock
           ? LessonFakeDataSource(rootBundle)
-          : LessonRemoteDataSourceImpl(sl()),
+          : LessonRemoteDataSourceImpl(sl(), config: sl()),
     )
     ..registerLazySingleton(
       () => ContentReports(
@@ -140,7 +140,7 @@ void registerLessonDependencies(GetIt sl) {
     ..registerLazySingleton<UnitRemoteDataSource>(
       () => AppConfig.isMock
           ? UnitFakeDataSource(rootBundle)
-          : UnitRemoteDataSourceImpl(sl()),
+          : UnitRemoteDataSourceImpl(sl(), config: sl()),
     )
     ..registerLazySingleton<UnitRepository>(
       () => UnitRepositoryImpl(sl(), settings: sl()),
@@ -221,7 +221,7 @@ void registerLessonDependencies(GetIt sl) {
     ..registerLazySingleton<ConceptRemoteDataSource>(
       () => AppConfig.isMock
           ? ConceptFakeDataSource(rootBundle)
-          : ConceptRemoteDataSourceImpl(sl()),
+          : ConceptRemoteDataSourceImpl(sl(), config: sl()),
     )
     ..registerLazySingleton<ConceptRepository>(
       () => ConceptRepositoryImpl(

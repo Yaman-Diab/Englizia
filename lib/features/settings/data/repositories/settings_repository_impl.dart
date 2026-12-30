@@ -7,7 +7,6 @@ import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 import 'package:englizia/features/settings/data/datasources/settings_remote_data_source.dart';
-import 'package:englizia/features/settings/data/models/effective_settings_model.dart';
 import 'package:englizia/features/settings/data/models/reminder_rules_model.dart';
 import 'package:englizia/features/settings/data/models/sign_in_ways_model.dart';
 import 'package:englizia/features/settings/data/models/support_links_model.dart';
@@ -20,35 +19,14 @@ import 'package:englizia/features/settings/domain/entities/version_policy.dart';
 import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
 
 final class SettingsRepositoryImpl implements SettingsRepository {
-  SettingsRepositoryImpl(this._remote, this._storage);
+  const SettingsRepositoryImpl(this._remote, this._storage);
 
   final SettingsRemoteDataSource _remote;
   final SettingsStorageService _storage;
-  EffectiveSettingsModel? _loaded;
-  Map<String, Object?>? _config;
-
-  /// `system/config`, kept for the session once it came.
-  Future<Map<String, Object?>> _systemConfig() async =>
-      _config ??= await _remote.getSystemConfig();
-
-  /// A response is kept for the session, so each screen that reads a setting
-  /// does not fetch it again; a failure is retried by the next call.
-  Future<Result<EffectiveSettingsModel>> _settings() async {
-    if (_loaded case final settings?) return Ok(settings);
-    final result = await guard(_remote.getSettings);
-    if (result case Ok(:final value)) _loaded = value;
-    return result;
-  }
 
   @override
-  Future<Result<EffectiveSettings>> getSettings() async {
-    final settings = await _settings();
-    if (settings case Err(:final failure)) return Err(failure);
-    final result = await guard(() async => _loaded!.entity);
-    // An incomplete response is fetched again by the next call.
-    if (result is Err) _loaded = null;
-    return result;
-  }
+  Future<Result<EffectiveSettings>> getSettings() =>
+      guard(() async => (await _remote.getSettings()).entity);
 
   @override
   Future<Result<VersionPolicy>> getVersionPolicy({
@@ -60,8 +38,7 @@ final class SettingsRepositoryImpl implements SettingsRepository {
         null => const Err(UnknownFailure()),
       };
     }
-    _config = null;
-    switch (await guard(_systemConfig)) {
+    switch (await guard(() => _remote.getSystemConfig(fresh: true))) {
       case Ok(:final value):
         final policy = VersionPolicyModel.fromJson(value).entity;
         await _keep(policy);
@@ -73,16 +50,18 @@ final class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
-  Future<Result<SupportLinks>> getSupportLinks() =>
-      guard(() async => SupportLinksModel.fromJson(await _systemConfig()));
+  Future<Result<SupportLinks>> getSupportLinks() => guard(
+    () async => SupportLinksModel.fromJson(await _remote.getSystemConfig()),
+  );
 
   @override
-  Future<Result<ReminderRules>> getReminderRules() =>
-      guard(() async => ReminderRulesModel.fromJson(await _systemConfig()));
+  Future<Result<ReminderRules>> getReminderRules() => guard(
+    () async => ReminderRulesModel.fromJson(await _remote.getSystemConfig()),
+  );
 
   @override
   Future<Result<Duration>> getDownloadPeriod() => guard(() async {
-    final days = (await _systemConfig()).readInt('videoDownloadDays');
+    final days = (await _remote.getSystemConfig()).readInt('videoDownloadDays');
     if (days == null || days <= 0) {
       throw const FormatException('No videoDownloadDays');
     }
@@ -90,10 +69,10 @@ final class SettingsRepositoryImpl implements SettingsRepository {
   });
 
   @override
-  Future<Result<SignInWays>> getSignInWays({bool fresh = false}) {
-    if (fresh) _config = null;
-    return guard(() async => SignInWaysModel.fromJson(await _systemConfig()));
-  }
+  Future<Result<SignInWays>> getSignInWays({bool fresh = false}) => guard(
+    () async =>
+        SignInWaysModel.fromJson(await _remote.getSystemConfig(fresh: fresh)),
+  );
 
   Future<void> _keep(VersionPolicy policy) async {
     try {

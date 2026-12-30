@@ -1,32 +1,32 @@
 import 'package:englizia/core/audio/cloud_speech_consent.dart';
 import 'package:englizia/core/audio/cloud_speech_listener.dart';
 import 'package:englizia/core/audio/speech_target.dart';
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/api_client.dart';
-import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
 import 'package:englizia/core/session/learner_audience.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
 
 /// Whether this learner's tries go to the cloud now: `system/config`'s
-/// `speechToText` (read once a run, again after a failure), a full account
+/// `speechToText`, a full account
 /// that isn't a trial, a grown learner, and their own yes (privacy policy
 /// 3.4). Every server says `device` today (the backend's decision,
 /// 2026-12-08), so the phone hears them all.
 final class CloudSpeechSettings implements CloudSpeechConsent {
   CloudSpeechSettings(
-    this._client,
+    ApiClient client,
     this._session,
     this._audience,
-    this._storage,
-  );
+    this._storage, {
+    SystemConfig? config,
+  }) : _config = config ?? SystemConfig(client);
 
-  final ApiClient _client;
   final AppSessionController _session;
   final LearnerAudience _audience;
   final SettingsStorageService _storage;
-  Future<Map<String, Object?>?>? _config;
+  final SystemConfig _config;
 
   bool get _allowed =>
       _session.status == SessionStatus.member &&
@@ -34,7 +34,7 @@ final class CloudSpeechSettings implements CloudSpeechConsent {
       !_audience.kids.value;
 
   Future<Map<String, Object?>?> _speech() async =>
-      (await (_config ??= _fetch()))?.readMap('speechToText');
+      (await _read())?.readMap('speechToText');
 
   Future<CloudSpeech> read() async {
     if (!_allowed || _storage.cloudSpeechConsent != true) {
@@ -58,12 +58,11 @@ final class CloudSpeechSettings implements CloudSpeechConsent {
   Future<void> answer({required bool yes}) =>
       _storage.setCloudSpeechConsent(on: yes);
 
-  Future<Map<String, Object?>?> _fetch() async {
+  Future<Map<String, Object?>?> _read() async {
     try {
-      return asJsonMap(await _client.get(ApiEndpoints.systemConfig));
+      return await _config.read();
     } on Exception catch (error) {
       AppLogger.warning('Speech settings could not be read: $error');
-      _config = null;
       return null;
     }
   }

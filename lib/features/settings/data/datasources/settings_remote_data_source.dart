@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/network/api_client.dart';
-import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/features/settings/data/models/effective_settings_model.dart';
 import 'package:flutter/services.dart';
@@ -9,13 +9,14 @@ import 'package:flutter/services.dart';
 abstract interface class SettingsRemoteDataSource {
   Future<EffectiveSettingsModel> getSettings();
 
-  /// `SystemConfigDto` for this phone's platform (the `X-Platform` header).
-  Future<Map<String, Object?>> getSystemConfig();
+  /// `SystemConfigDto` for this phone's platform (the `X-Platform` header);
+  /// [fresh] asks the server now.
+  Future<Map<String, Object?>> getSystemConfig({bool fresh = false});
 }
 
 final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
   const SettingsRemoteDataSourceImpl(
-    this._client, {
+    this._config, {
     required AssetBundle bundled,
   }) : _bundled = bundled;
 
@@ -23,7 +24,7 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
   /// build, unlike `assets/mock/`.
   static const bundledAsset = 'assets/settings/effective.json';
 
-  final ApiClient _client;
+  final SystemConfig _config;
 
   /// Where the bundled settings are read from.
   final AssetBundle _bundled;
@@ -130,12 +131,8 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
   }
 
   @override
-  Future<Map<String, Object?>> getSystemConfig() async => asJsonMap(
-    await _client.get(
-      ApiEndpoints.systemConfig,
-      options: ApiClient.publicOptions,
-    ),
-  );
+  Future<Map<String, Object?>> getSystemConfig({bool fresh = false}) =>
+      _config.read(fresh: fresh);
 }
 
 /// Mock mode (`env/mock.json`): the contract's example from the bundled
@@ -160,7 +157,7 @@ final class SettingsFakeDataSource implements SettingsRemoteDataSource {
   }
 
   @override
-  Future<Map<String, Object?>> getSystemConfig() async {
+  Future<Map<String, Object?>> getSystemConfig({bool fresh = false}) async {
     await Future<void>.delayed(latency);
     final body = jsonDecode(await _bundle.loadString(configAsset));
     return asJsonMap(ApiClient.unwrap(body));

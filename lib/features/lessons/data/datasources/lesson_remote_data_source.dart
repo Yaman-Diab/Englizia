@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
@@ -96,9 +97,11 @@ abstract interface class LessonRemoteDataSource {
 typedef VideoLink = ({String url, DateTime? expiresAt});
 
 final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
-  const LessonRemoteDataSourceImpl(this._client);
+  LessonRemoteDataSourceImpl(this._client, {SystemConfig? config})
+    : _config = config ?? SystemConfig(_client);
 
   final ApiClient _client;
+  final SystemConfig _config;
 
   @override
   Future<LessonModel> getLesson(String lessonId) async => LessonModel(
@@ -240,8 +243,7 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
       asJsonMap(await _client.get(ApiEndpoints.lessonResume(lessonId)));
 
   @override
-  Future<Map<String, Object?>> config() async =>
-      asJsonMap(await _client.get(ApiEndpoints.systemConfig));
+  Future<Map<String, Object?>> config() => _config.read();
 
   /// The server wants `attempts` there, even with none.
   @override

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
@@ -23,12 +24,11 @@ abstract interface class ConceptRemoteDataSource {
 }
 
 final class ConceptRemoteDataSourceImpl implements ConceptRemoteDataSource {
-  ConceptRemoteDataSourceImpl(this._client);
+  ConceptRemoteDataSourceImpl(this._client, {SystemConfig? config})
+    : _config = config ?? SystemConfig(_client);
 
   final ApiClient _client;
-
-  /// Asked once a run: a change in the panel arrives at the next open.
-  bool? _explains;
+  final SystemConfig _config;
 
   @override
   Future<ConceptBankModel> getBank() async {
@@ -44,11 +44,9 @@ final class ConceptRemoteDataSourceImpl implements ConceptRemoteDataSource {
 
   /// Not known, it is off: the bank opens without it.
   Future<bool> _askExplains() async {
-    if (_explains case final known?) return known;
     try {
-      final config = asJsonMap(await _client.get(ApiEndpoints.systemConfig));
-      return _explains =
-          config.readMap('aiEnabled')?.readBool('explain') ?? false;
+      final config = await _config.read();
+      return config.readMap('aiEnabled')?.readBool('explain') ?? false;
     } on Exception catch (error) {
       AppLogger.warning('The bank came without its switches: $error');
       return false;

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/logging/app_logger.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
@@ -48,9 +49,12 @@ abstract interface class TalkRemoteDataSource {
 /// [host] is the API's address: the voices of N-39 come as paths, and play
 /// with the learner's sign-in (`ServerVoices`).
 final class TalkRemoteDataSourceImpl implements TalkRemoteDataSource {
-  TalkRemoteDataSourceImpl(this._client, {required String host})
-    : _host = host,
-      _panel = PanelConfig(_client);
+  TalkRemoteDataSourceImpl(
+    this._client, {
+    required String host,
+    SystemConfig? config,
+  }) : _host = host,
+       _panel = PanelConfig(config ?? SystemConfig(_client));
 
   final ApiClient _client;
   final String _host;

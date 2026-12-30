@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/api_exception.dart';
@@ -18,7 +19,8 @@ abstract interface class UnitRemoteDataSource {
 /// The server has no call for one unit: it is read from its level's map
 /// (`GET /app/enrollments/{trackId}/map`, docs/api/home.md).
 final class UnitRemoteDataSourceImpl implements UnitRemoteDataSource {
-  UnitRemoteDataSourceImpl(this._client) : _panel = PanelConfig(_client);
+  UnitRemoteDataSourceImpl(this._client, {SystemConfig? config})
+    : _panel = PanelConfig(config ?? SystemConfig(_client));
 
   final ApiClient _client;
   final PanelConfig _panel;

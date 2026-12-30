@@ -47,6 +47,7 @@ final class SettingsStorageService {
   static const _meSeenKey = 'account.me_seen_day';
   static const _homeKey = 'account.home';
   static const _versionPolicyKey = 'app.version_policy';
+  static const _systemConfigKey = 'app.system_config';
   static const _updateReminderDayKey = 'app.update_reminder_day';
   static const _homeOpeningDayKey = 'account.home_opening_day';
   static const _homeSeenEventsKey = 'account.home_seen_events';
@@ -331,6 +332,13 @@ final class SettingsStorageService {
 
   Future<void> setMeSeenDay(String day) async {
     await _prefs.setString(_meSeenKey, day);
+  }
+
+  /// `system/config` as last received: the same for every learner.
+  String? get systemConfig => _prefs.getString(_systemConfigKey);
+
+  Future<void> setSystemConfig(String json) async {
+    await _prefs.setString(_systemConfigKey, json);
   }
 
   /// Home («تعلّم») as last received, as JSON, to show at once and offline.

@@ -28,6 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.
 
 ### Changed
+- What the panel sets is kept on the phone, and a change reaches an app left open.
 - The next lesson's pictures and sounds, and the next cards' sounds, are fetched before you reach them.
 - An interactive video opens its exercises once enough of it was watched, and says how much is left.
 - A child's reminders turn on only after the parent's number.

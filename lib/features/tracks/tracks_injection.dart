@@ -10,7 +10,7 @@ void registerTracksDependencies(GetIt sl) {
     ..registerLazySingleton<TrackRemoteDataSource>(
       () => AppConfig.isMock
           ? TrackFakeDataSource(rootBundle)
-          : TrackRemoteDataSourceImpl(sl()),
+          : TrackRemoteDataSourceImpl(sl(), config: sl()),
     )
     ..registerLazySingleton<TrackRepository>(() => TrackRepositoryImpl(sl()));
 }

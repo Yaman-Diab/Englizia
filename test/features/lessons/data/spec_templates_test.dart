@@ -455,17 +455,22 @@ void main() {
     late FakeReportsRemote reports;
     late List<AttemptVerdict> verdicts;
 
-    setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      settings = SettingsStorageService(await SharedPreferences.getInstance());
-      server = _Server();
-      reports = FakeReportsRemote();
+    /// The app opened: what the panel sets is asked for again.
+    void run() {
       repository = LessonRepositoryImpl(
         LessonRemoteDataSourceImpl(ApiClient(server.dio)),
         settings: settings,
         reports: ContentReports(reports, settings),
       );
       addTearDown(repository.dispose);
+    }
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = SettingsStorageService(await SharedPreferences.getInstance());
+      server = _Server();
+      reports = FakeReportsRemote();
+      run();
       verdicts = [];
       final heard = repository.verdicts.listen(verdicts.add);
       addTearDown(heard.cancel);
@@ -500,6 +505,7 @@ void main() {
         expect((await open()).explainEnabled, isFalse);
 
         server.explain = true;
+        run();
         expect((await open()).explainEnabled, isTrue);
 
         final guest = LessonRepositoryImpl(
@@ -592,6 +598,7 @@ void main() {
         hasLength(1),
       );
       server.grading = false;
+      run();
       expect(
         (await open()).exercises.whereType<SpeakAnswerExercise>(),
         isEmpty,

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/error/failure.dart';
 import 'package:englizia/core/network/api_client.dart';
 import 'package:englizia/core/network/api_exception.dart';
@@ -56,7 +57,7 @@ class _FlakyDataSource implements SettingsRemoteDataSource {
 
   /// The dev server's real answer (`test/fixtures/api`).
   @override
-  Future<Map<String, Object?>> getSystemConfig() async {
+  Future<Map<String, Object?>> getSystemConfig({bool fresh = false}) async {
     calls++;
     if (failures-- > 0) throw const NetworkException('connectionError');
     return asJsonMap(ApiClient.unwrap(apiFixture('app_system_config')));
@@ -185,9 +186,11 @@ void main() {
         (request) => answers[request.path] ?? const FakeResponse(500, body: {}),
       );
       return SettingsRemoteDataSourceImpl(
-        ApiClient(
-          Dio(BaseOptions(baseUrl: 'https://api.test'))
-            ..httpClientAdapter = adapter,
+        SystemConfig(
+          ApiClient(
+            Dio(BaseOptions(baseUrl: 'https://api.test'))
+              ..httpClientAdapter = adapter,
+          ),
         ),
         bundled: _DiskBundle(),
       );
@@ -408,19 +411,6 @@ void main() {
       expect(await repository.getSettings(), const Ok(testSettings));
       expect(source.calls, 2);
     });
-
-    test('keeps a success for the session', () async {
-      final source = _FlakyDataSource();
-      final repository = SettingsRepositoryImpl(
-        source,
-        SettingsStorageService(prefs),
-      );
-
-      await repository.getSettings();
-      await repository.getSettings();
-
-      expect(source.calls, 1);
-    });
   });
 
   group('versions', () {
@@ -606,18 +596,6 @@ void main() {
           reason: text,
         );
       }
-    });
-
-    test('one system config a session, the versions included', () async {
-      final source = _FlakyDataSource();
-      final repository = SettingsRepositoryImpl(
-        source,
-        SettingsStorageService(prefs),
-      );
-      await repository.getVersionPolicy();
-      await repository.getSupportLinks();
-      await repository.getSupportLinks();
-      expect(source.calls, 1);
     });
   });
 }

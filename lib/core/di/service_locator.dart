@@ -20,6 +20,7 @@ import 'package:englizia/core/audio/speech_transcriber.dart';
 import 'package:englizia/core/audio/voice_recorder.dart';
 import 'package:englizia/core/config/app_config.dart';
 import 'package:englizia/core/config/app_info.dart';
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/l10n/app_locales.dart';
 import 'package:englizia/core/links/app_store.dart';
 import 'package:englizia/core/links/external_link.dart';
@@ -173,11 +174,14 @@ Future<void> setupCoreDependencies(GetIt sl) async {
     )
     ..registerLazySingleton(LearnerAudience.new)
     ..registerLazySingleton(() => StopPlaces(sl()))
+    ..registerLazySingleton(() => SystemConfig(sl(), storage: sl()))
     ..registerLazySingleton<VoiceRecorder>(
       () => AppConfig.isMock ? const NoVoiceRecorder() : RecordVoiceRecorder(),
     )
     // The phone's engine, or the cloud's when the panel says so (N-24).
-    ..registerLazySingleton(() => CloudSpeechSettings(sl(), sl(), sl(), sl()))
+    ..registerLazySingleton(
+      () => CloudSpeechSettings(sl(), sl(), sl(), sl(), config: sl()),
+    )
     ..registerLazySingleton<CloudSpeechConsent>(
       () => AppConfig.isMock
           ? const NoCloudSpeechConsent()
