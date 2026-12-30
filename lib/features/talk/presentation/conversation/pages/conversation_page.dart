@@ -110,7 +110,6 @@ class _Intro extends StatelessWidget {
 
   static const _scene = 300.0;
   static const _short = 190.0;
-  static const _round = 44.0;
   static const _side = AppSpacing.lg + AppSpacing.xs;
 
   @override
@@ -122,131 +121,112 @@ class _Intro extends StatelessWidget {
     final character = scenario.character;
     final ai = scenario.kind == TalkKind.ai;
     final note = texts.caption.copyWith(color: colors.textSecondary);
+    // A low screen keeps room for the words. Whole, so no line shows where the
+    // sheet meets it.
+    final scene = math
+        .max(_short, math.min(_scene, MediaQuery.sizeOf(context).height * .35))
+        .floorToDouble();
     return Scaffold(
       body: Column(
         children: [
           Expanded(
-            child: Stack(
-              children: [
-                SheetPage(
-                  sky: ai ? colors.ai.surface : colors.primary.surface,
-                  maxWidth: AppSizes.contentMaxWidth,
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    _side,
-                    0,
-                    _side,
-                    AppSpacing.lg,
-                  ),
-                  head: SizedBox(
-                    // A low screen keeps room for the words. Whole, so no line
-                    // shows where the sheet meets it.
-                    height: math
-                        .max(
-                          _short,
-                          math.min(
-                            _scene,
-                            MediaQuery.sizeOf(context).height * .35,
-                          ),
-                        )
-                        .floorToDouble(),
-                    child: CharacterScene(
-                      character: character,
-                      kind: scenario.kind,
-                      alignment: Alignment.topCenter,
+            child: SheetPage(
+              sky: ai ? colors.ai.surface : colors.primary.surface,
+              maxWidth: AppSizes.contentMaxWidth,
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                _side,
+                0,
+                _side,
+                AppSpacing.lg,
+              ),
+              head: SizedBox(
+                height: scene,
+                child: CharacterScene(
+                  character: character,
+                  kind: scenario.kind,
+                  alignment: Alignment.topCenter,
+                ),
+              ),
+              bar: Row(
+                children: [
+                  IconButton(
+                    onPressed: onClose,
+                    tooltip: 'common_close'.tr(),
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size.square(AppSizes.minTapTarget),
+                      backgroundColor: colors.surface,
+                      foregroundColor: colors.textPrimary,
                     ),
+                    icon: const Icon(Icons.close_rounded),
                   ),
-                  children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.md,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            character.name,
-                            style: texts.display.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (character.description.isNotEmpty)
-                          Text(
-                            character.description,
-                            style: texts.body.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              scenario.intro.english,
-                              style: texts.reading.copyWith(
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          if (scenario.intro.audioUrl != null) ...[
-                            const SizedBox(width: AppSpacing.md),
-                            SayButton(
-                              label: 'lesson_listen'.tr(),
-                              onTap: cubit.playIntro,
-                            ),
-                          ],
-                        ],
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: ScenePill(
+                        child: TalkKindLine(kind: scenario.kind),
                       ),
                     ),
-                    if (scenario.intro.arabic.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.xs),
+                  ),
+                ],
+              ),
+              headHeight: scene,
+              children: [
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.md,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        character.name,
+                        style: texts.display.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    if (character.description.isNotEmpty)
                       Text(
-                        scenario.intro.arabic,
-                        textDirection: TextDirection.rtl,
+                        character.description,
                         style: texts.body.copyWith(color: colors.textSecondary),
                       ),
-                    ],
-                    const SizedBox(height: AppSpacing.lg),
-                    _Role(role: scenario.role),
-                    const SizedBox(height: AppSpacing.xl - AppSpacing.xs),
-                    _Tasks(tasks: scenario.tasks, ai: ai),
                   ],
                 ),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: onClose,
-                          tooltip: 'common_close'.tr(),
-                          style: IconButton.styleFrom(
-                            fixedSize: const Size.square(_round),
-                            backgroundColor: colors.surface,
-                            foregroundColor: colors.textPrimary,
+                const SizedBox(height: AppSpacing.sm),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          scenario.intro.english,
+                          style: texts.reading.copyWith(
+                            color: colors.textPrimary,
                           ),
-                          icon: const Icon(Icons.close_rounded),
                         ),
+                      ),
+                      if (scenario.intro.audioUrl != null) ...[
                         const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            heightFactor: 1,
-                            child: ScenePill(
-                              child: TalkKindLine(kind: scenario.kind),
-                            ),
-                          ),
+                        SayButton(
+                          label: 'lesson_listen'.tr(),
+                          onTap: cubit.playIntro,
                         ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
+                if (scenario.intro.arabic.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    scenario.intro.arabic,
+                    textDirection: TextDirection.rtl,
+                    style: texts.body.copyWith(color: colors.textSecondary),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                _Role(role: scenario.role),
+                const SizedBox(height: AppSpacing.xl - AppSpacing.xs),
+                _Tasks(tasks: scenario.tasks, ai: ai),
               ],
             ),
           ),

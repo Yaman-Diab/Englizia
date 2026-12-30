@@ -57,6 +57,9 @@ class SheetShoulders extends StatelessWidget {
 ///
 /// [head] paints its own ground, under the status bar too, and keeps [overlap]
 /// free at its bottom, where the sheet lies over it.
+///
+/// A [bar] stays at the top while the page scrolls: over the head at first,
+/// then on the page's own ground, so no words pass behind its buttons.
 class SheetPage extends StatelessWidget {
   const SheetPage({
     required this.head,
@@ -71,10 +74,19 @@ class SheetPage extends StatelessWidget {
     ),
     this.maxWidth = AppSizes.overviewMaxWidth,
     this.controller,
+    this.bar,
+    this.headHeight,
     super.key,
-  });
+  }) : assert(
+         (bar == null) == (headHeight == null),
+         'A bar needs the height of the head it stands over.',
+       );
 
   final Widget head;
+  final Widget? bar;
+
+  /// How high [head] is, the status bar included.
+  final double? headHeight;
 
   /// What shows over the head when the page is pulled past its top.
   final Color sky;
@@ -98,7 +110,18 @@ class SheetPage extends StatelessWidget {
         child: CustomScrollView(
           controller: controller,
           slivers: [
-            SliverToBoxAdapter(child: SheetShoulders(head: head)),
+            if ((bar, headHeight) case (final bar?, final height?))
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _BarredHead(
+                  head: head,
+                  height: height,
+                  bar: bar,
+                  statusBar: MediaQuery.paddingOf(context).top,
+                ),
+              )
+            else
+              SliverToBoxAdapter(child: SheetShoulders(head: head)),
             DecoratedSliver(
               decoration: BoxDecoration(color: page),
               sliver: SliverPadding(
@@ -115,4 +138,84 @@ class SheetPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The head scrolling away under its bar, which stays.
+class _BarredHead extends SliverPersistentHeaderDelegate {
+  const _BarredHead({
+    required this.head,
+    required this.height,
+    required this.bar,
+    required this.statusBar,
+  });
+
+  final Widget head;
+  final double height;
+  final Widget bar;
+  final double statusBar;
+
+  static const _bar = AppSizes.minTapTarget + AppSpacing.sm * 2;
+
+  @override
+  double get minExtent => statusBar + _bar;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    final colors = context.colors;
+    // The bar takes the page's ground as the sheet's shoulders reach it.
+    final ground =
+        ((shrinkOffset - (maxExtent - minExtent - SheetPage.overlap)) /
+                SheetPage.overlap)
+            .clamp(0.0, 1.0);
+    return ClipRect(
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            top: -shrinkOffset,
+            start: 0,
+            end: 0,
+            height: height,
+            child: SheetShoulders(head: head),
+          ),
+          PositionedDirectional(
+            top: 0,
+            start: 0,
+            end: 0,
+            height: minExtent,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.background.withValues(alpha: ground),
+                border: Border(
+                  bottom: BorderSide(
+                    color: colors.border.withValues(
+                      alpha: overlaps ? ground : 0,
+                    ),
+                  ),
+                ),
+              ),
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.lg,
+                  statusBar + AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: bar,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_BarredHead old) =>
+      old.head != head ||
+      old.height != height ||
+      old.bar != bar ||
+      old.statusBar != statusBar;
 }
