@@ -252,7 +252,8 @@ abstract final class HomeRules {
       home.currentUnit != null;
 
   /// One card at most, by priority: a one-time notice not [seen], the
-  /// level done, the email (a strip), the level check, the deferred test.
+  /// level done, the email (a strip), the level check with what it suggests,
+  /// the deferred test (FR-A4-05).
   /// A connection strip takes the top slot; the email then waits.
   static HomeNotices notices(
     HomeSnapshot home, {
@@ -275,12 +276,12 @@ abstract final class HomeRules {
         ? (event.kind == HomeEventKind.freezeUsed
               ? HomeCardNotice.freeze
               : HomeCardNotice.broke)
-        : home.cards.levelSuggestion != null
-        ? HomeCardNotice.levelSuggestion
         : home.level.completed && home.level.next != null
         ? HomeCardNotice.levelDone
         : email
         ? HomeCardNotice.none
+        : home.cards.levelSuggestion != null
+        ? HomeCardNotice.levelSuggestion
         : home.cards.levelCheckLessonId != null
         ? HomeCardNotice.levelCheck
         : home.cards.placementMinutes != null
@@ -288,7 +289,6 @@ abstract final class HomeRules {
         : HomeCardNotice.none;
     final emailWins =
         event == null &&
-        home.cards.levelSuggestion == null &&
         !(home.level.completed && home.level.next != null) &&
         email;
     final top = refreshFailed

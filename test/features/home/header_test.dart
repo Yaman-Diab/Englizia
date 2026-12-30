@@ -409,8 +409,8 @@ void main() {
       expect(DayHeader.cardSlotOf(HomeCardNotice.levelDone), 140);
     });
 
-    test('a level suggested comes first, and keeps the email back', () {
-      final done = _state(HomeMockScenario.levelComplete);
+    test('a level suggested waits for the email’s reminder (FR-A4-05)', () {
+      final done = _state(HomeMockScenario.general);
       final state = HomeState(
         now: _morning,
         load: LoadStatus.ready,
@@ -418,9 +418,11 @@ void main() {
           cards: const HomeCards(levelSuggestion: _suggestion),
         ),
       );
-      final notices = state.notices(emailReminder: true);
-      expect(notices.card, HomeCardNotice.levelSuggestion);
-      expect(notices.top, HomeTopNotice.none);
+      final email = state.notices(emailReminder: true);
+      expect(email.card, HomeCardNotice.none);
+      expect(email.top, HomeTopNotice.email);
+      final after = state.notices(emailReminder: false);
+      expect(after.card, HomeCardNotice.levelSuggestion);
       expect(DayHeader.cardSlotOf(HomeCardNotice.levelSuggestion), 212);
     });
 
