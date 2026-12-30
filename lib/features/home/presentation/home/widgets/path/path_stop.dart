@@ -1,6 +1,6 @@
 import 'package:englizia/core/design_system/app_theme_context.dart';
-import 'package:englizia/core/design_system/color_mix.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
+import 'package:englizia/core/design_system/land_palette.dart';
 import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/motion/pulse.dart';
 import 'package:englizia/core/design_system/widgets/goal_ring.dart';
@@ -52,11 +52,13 @@ class PathStop extends StatelessWidget {
   final VoidCallback? onPressed;
 
   static const box = UnitPathGeometry.ring * 2;
-  static const _width = UnitPathGeometry.reach * 2;
-  static const _height = 68.0;
+  static const _size = Size(68, 62);
+  static const _nowSize = Size(88, 80);
   static const _depth = 7.0;
+  static const _rim = 5.0;
   static const _ringStroke = 7.0;
-  static const _ringTrack = .18;
+  static const _halo = .6;
+  static const _shadow = .16;
   static const _offlineOpacity = .45;
 
   @override
@@ -70,29 +72,46 @@ class PathStop extends StatelessWidget {
       StoneState.locked => PathTones.muted(context),
     };
     final label = this.label;
-    Widget stop = SizedBox(
-      width: _width,
-      height: _height,
-      child: PressDown(
-        edge: tone.edge,
-        radius: _width / 2,
-        thickness: _depth,
-        enabled: onPressed != null,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: tone.fill,
-            borderRadius: BorderRadius.circular(_width / 2),
+    final land = LandPalette.of(context);
+    final size = current ? _nowSize : _size;
+    final corners = BorderRadius.all(
+      Radius.elliptical(size.width / 2, size.height / 2),
+    );
+    Widget stop = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: corners,
+        boxShadow: [
+          BoxShadow(
+            color: context.scheme.shadow.withValues(alpha: _shadow),
+            offset: const Offset(0, _depth * 2),
+            blurRadius: _depth * 2,
           ),
-          child: SizedBox.expand(
-            child: Center(
-              child: state == StoneState.done
-                  ? AppIconView(
-                      AppIcon.check,
-                      color: tone.ink,
-                      size: 34,
-                      stroke: 3,
-                    )
-                  : icon(tone.ink, 30),
+        ],
+      ),
+      child: SizedBox(
+        width: size.width,
+        height: size.height + _depth,
+        child: PressDown.oval(
+          edge: tone.edge,
+          thickness: _depth,
+          enabled: onPressed != null,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: tone.fill,
+              borderRadius: corners,
+              border: Border.all(color: land.rim, width: _rim),
+            ),
+            child: SizedBox.expand(
+              child: Center(
+                child: state == StoneState.done
+                    ? AppIconView(
+                        AppIcon.check,
+                        color: tone.ink,
+                        size: 32,
+                        stroke: 3.4,
+                      )
+                    : icon(tone.ink, current ? 38 : 28),
+              ),
             ),
           ),
         ),
@@ -129,21 +148,30 @@ class PathStop extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              if (current && ring > 0)
+              if (current && ring > 0) ...[
+                Opacity(
+                  opacity: ring.clamp(0.0, 1.0) * _halo,
+                  child: SizedBox.square(
+                    dimension: box,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: land.rim.withValues(alpha: .7),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
                 Opacity(
                   opacity: ring.clamp(0.0, 1.0),
                   child: GoalRing(
                     share: share,
                     color: colors.primary.fill,
-                    track: mixOklab(
-                      colors.primary.fill,
-                      colors.background,
-                      _ringTrack,
-                    ),
+                    track: land.rim.withValues(alpha: land.rim.a * _halo),
                     size: box,
                     stroke: _ringStroke,
                   ),
                 ),
+              ],
               Transform.scale(
                 scale: stonePopScale(pop),
                 child: Opacity(

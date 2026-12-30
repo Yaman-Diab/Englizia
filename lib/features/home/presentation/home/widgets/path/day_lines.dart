@@ -1,9 +1,7 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
-import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
-import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/widgets/day_tile.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
 import 'package:englizia/features/home/presentation/home/cubit/home_cubit.dart';
@@ -50,8 +48,8 @@ class DayStatusLine extends StatelessWidget {
   }
 }
 
-/// «راجع اليوم» in one line over the path: what is due, and about how long.
-/// The whole line is the button.
+/// «راجع اليوم»: what is due, and about how long. The whole tile is the
+/// button.
 class ReviewLine extends StatelessWidget {
   const ReviewLine({required this.review, required this.onPressed, super.key});
 
@@ -60,60 +58,15 @@ class ReviewLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final texts = context.texts;
     final line = reviewLine(review);
-    return Semantics(
-      container: true,
-      button: true,
-      label: 'home_review_semantics'.tr(args: [line]),
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: PressScale(
-          scale: AppMotion.scaleSmall,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-            child: Row(
-              children: [
-                AppIconView(
-                  AppIcon.reviewCycle,
-                  color: colors.info.text,
-                  size: 22,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'home_review_title'.tr(),
-                        style: texts.captionStrong.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        line,
-                        style: texts.caption.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  'home_review_action'.tr(),
-                  style: texts.button.copyWith(color: colors.primary.text),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return DayTile(
+      tone: context.colors.success,
+      icon: AppIcon.reviewCycle,
+      title: 'home_review_title'.tr(),
+      detail: line,
+      action: 'home_review_action'.tr(),
+      semantics: 'home_review_semantics'.tr(args: [line]),
+      onPressed: onPressed,
     );
   }
 }

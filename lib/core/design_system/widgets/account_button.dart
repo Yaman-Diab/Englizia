@@ -71,7 +71,7 @@ class AccountButton extends StatelessWidget {
         // Waiting is not disabled: the button keeps its colors.
         disabledForegroundColor: isLoading ? colors.textPrimary : null,
         disabledBackgroundColor: isLoading ? colors.surface : null,
-        side: BorderSide(color: colors.border),
+        side: BorderSide(color: colors.border, width: AppSizes.outline),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),

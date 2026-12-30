@@ -60,6 +60,8 @@ flutter:
     # came from is in assets/sounds/LICENSES.md.
     - assets/sounds/
     - assets/sounds/kids/
+    # The redesign's drawings, written by tool/illustrations/export.mjs.
+    - assets/illustrations/
     # What the panel doesn't send, read in every build (docs/api/settings.md).
     - assets/settings/
     # The app's own copy of the legal pages, opened when the panel's can't be

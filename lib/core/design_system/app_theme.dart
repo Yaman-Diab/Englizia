@@ -45,31 +45,31 @@ abstract final class AppTheme {
     primary: AppPalette.blue600,
     onPrimary: AppPalette.white,
     primaryContainer: AppPalette.blue100,
-    onPrimaryContainer: AppPalette.blue900,
+    onPrimaryContainer: AppPalette.blue700,
     secondary: AppPalette.cyan700,
     onSecondary: AppPalette.white,
     secondaryContainer: AppPalette.cyan100,
-    onSecondaryContainer: AppPalette.cyan900,
+    onSecondaryContainer: AppPalette.cyan800,
     tertiary: AppPalette.amber700,
     onTertiary: AppPalette.white,
     tertiaryContainer: AppPalette.amber100,
-    onTertiaryContainer: AppPalette.amber900,
+    onTertiaryContainer: AppPalette.amber700,
     error: AppPalette.red700,
     onError: AppPalette.white,
     errorContainer: AppPalette.red100,
-    onErrorContainer: AppPalette.red900,
+    onErrorContainer: AppPalette.red800,
     surface: AppPalette.white,
-    onSurface: AppPalette.slate800,
-    onSurfaceVariant: AppPalette.slate500,
+    onSurface: AppPalette.ink800,
+    onSurfaceVariant: AppPalette.ink500,
     surfaceContainerLowest: AppPalette.white,
     surfaceContainerLow: AppPalette.white,
-    surfaceContainer: AppPalette.slate50,
-    surfaceContainerHigh: AppPalette.slate100,
-    surfaceContainerHighest: AppPalette.slate200,
-    outline: AppPalette.slate500,
-    outlineVariant: AppPalette.slate200,
-    inverseSurface: AppPalette.slate800,
-    onInverseSurface: AppPalette.slate100,
+    surfaceContainer: AppPalette.ink50,
+    surfaceContainerHigh: AppPalette.ink50,
+    surfaceContainerHighest: AppPalette.ink100,
+    outline: AppPalette.ink500,
+    outlineVariant: AppPalette.ink100,
+    inverseSurface: AppPalette.ink800,
+    onInverseSurface: AppPalette.ink50,
     inversePrimary: AppPalette.blue300,
     shadow: AppPalette.black,
     scrim: AppPalette.black,
@@ -90,27 +90,29 @@ abstract final class AppTheme {
     onTertiary: AppPalette.night950,
     tertiaryContainer: AppPalette.amber900,
     onTertiaryContainer: AppPalette.amber100,
-    error: AppPalette.coral400,
+    error: AppPalette.red400,
     onError: AppPalette.night950,
-    errorContainer: AppPalette.coral950,
-    onErrorContainer: AppPalette.coral200,
-    surface: AppPalette.night900,
+    errorContainer: AppPalette.red900,
+    onErrorContainer: AppPalette.red300,
+    surface: AppPalette.night800,
     onSurface: AppPalette.night100,
     onSurfaceVariant: AppPalette.night300,
     surfaceContainerLowest: AppPalette.night950,
     surfaceContainerLow: AppPalette.night950,
     surfaceContainer: AppPalette.night900,
-    surfaceContainerHigh: AppPalette.slate800,
-    surfaceContainerHighest: AppPalette.slate700,
-    outline: AppPalette.night500,
-    outlineVariant: AppPalette.slate700,
+    surfaceContainerHigh: AppPalette.night700,
+    surfaceContainerHighest: AppPalette.night600,
+    outline: AppPalette.night400,
+    outlineVariant: AppPalette.night600,
     inverseSurface: AppPalette.night100,
-    onInverseSurface: AppPalette.night900,
+    onInverseSurface: AppPalette.night800,
     inversePrimary: AppPalette.blue600,
     shadow: AppPalette.black,
     scrim: AppPalette.black,
     surfaceTint: Colors.transparent,
   );
+
+  static const _disabledInk = .75;
 
   static ThemeData _build(
     AppSemanticColors colors,
@@ -122,18 +124,20 @@ abstract final class AppTheme {
       isArabic: isArabic,
     );
     final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
     );
     const buttonMinSize = Size(AppSizes.minTapTarget, AppSizes.minTapTarget);
     const buttonPadding = EdgeInsetsDirectional.symmetric(
       horizontal: AppSpacing.xl,
       vertical: AppSpacing.md,
     );
-    OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
-        OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: color, width: width),
-        );
+    OutlineInputBorder inputBorder(
+      Color color, [
+      double width = AppSizes.outline,
+    ]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -159,14 +163,18 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: colors.border),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          side: BorderSide(color: colors.border, width: AppSizes.outline),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: colors.primaryStrong,
           foregroundColor: colors.onPrimaryStrong,
+          disabledBackgroundColor: colors.border,
+          disabledForegroundColor: colors.textSecondary.withValues(
+            alpha: _disabledInk,
+          ),
           minimumSize: buttonMinSize,
           padding: buttonPadding,
           textStyle: texts.button,
@@ -176,11 +184,12 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: colors.primary.text,
+          backgroundColor: colors.surface,
           minimumSize: buttonMinSize,
           padding: buttonPadding,
           textStyle: texts.button,
           shape: buttonShape,
-          side: BorderSide(color: colors.primary.fill),
+          side: BorderSide(color: colors.border, width: AppSizes.outline),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -193,7 +202,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colors.surface,
+        fillColor: colors.soft,
         contentPadding: const EdgeInsetsDirectional.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
@@ -202,9 +211,9 @@ abstract final class AppTheme {
         errorStyle: texts.caption.copyWith(color: colors.error.text),
         border: inputBorder(scheme.outline),
         enabledBorder: inputBorder(scheme.outline),
-        focusedBorder: inputBorder(colors.primaryStrong, 2),
+        focusedBorder: inputBorder(colors.primaryStrong),
         errorBorder: inputBorder(colors.error.fill),
-        focusedErrorBorder: inputBorder(colors.error.fill, 2),
+        focusedErrorBorder: inputBorder(colors.error.fill),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colors.surface,
@@ -230,14 +239,14 @@ abstract final class AppTheme {
         constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.xl),
+            top: Radius.circular(AppRadius.sheet),
           ),
         ),
       ),
       dividerTheme: DividerThemeData(
         color: colors.border,
-        thickness: 1,
-        space: 1,
+        thickness: AppSizes.outline,
+        space: AppSizes.outline,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

@@ -17,9 +17,9 @@ double contrast(Color a, Color b) {
 void main() {
   const textMin = 4.5;
   const fillMin = 3.0;
-  // Identity 1.0 fills that v2 keeps although they sit below 3:1 on white
-  // (success 2.28, streak 2.80, reward 2.15, info 2.43). States always pair
-  // the color with an icon and text, so the color is never the only signal.
+  // Light fills below 3:1 on white. States always pair the color with an icon
+  // and text, so the color is never the only signal; white on a block uses the
+  // tone's strong, checked below.
   const docFillsBelowThree = {'success', 'streak', 'reward', 'info'};
 
   for (final (name, c) in [
@@ -34,11 +34,14 @@ void main() {
         }
       });
 
-      test('button label on primaryStrong', () {
-        expect(
-          contrast(c.onPrimaryStrong, c.primaryStrong),
-          greaterThanOrEqualTo(textMin),
-        );
+      test('a white label on every strong block that takes one', () {
+        for (final tone in [c.primary, c.success, c.ai, c.error, c.info]) {
+          expect(
+            contrast(c.onPrimaryStrong, tone.strong),
+            greaterThanOrEqualTo(textMin),
+            reason: '${tone.strong}',
+          );
+        }
       });
 
       final tones = {
@@ -83,76 +86,73 @@ void main() {
     });
   }
 
-  test('identity 1.0 light tokens are pinned', () {
+  test("the redesign's light tokens are pinned (ADR 33)", () {
     const light = AppSemanticColors.light;
     final expected = <String, (Color, int)>{
-      'PRIMARY': (light.primary.fill, 0xFF3B82F6),
-      'PRIMARY_DARK (button)': (light.primaryStrong, 0xFF2563EB),
-      'PRIMARY_SURFACE': (light.primary.surface, 0xFFDBEAFE),
-      'SUCCESS': (light.success.fill, 0xFF22C55E),
-      'SUCCESS_SURFACE': (light.success.surface, 0xFFDCFCE7),
-      'STREAK': (light.streak.fill, 0xFFF97316),
-      'AI_SPECIAL': (light.ai.fill, 0xFF8B5CF6),
-      'REWARD': (light.reward.fill, 0xFFF59E0B),
-      'ERROR': (light.error.fill, 0xFFEF4444),
-      'ERROR_SURFACE': (light.error.surface, 0xFFFEE2E2),
-      'INFO_COMMUNICATION': (light.info.fill, 0xFF06B6D4),
-      'TEXT_PRIMARY': (light.textPrimary, 0xFF1E293B),
-      'TEXT_SECONDARY': (light.textSecondary, 0xFF64748B),
-      'BACKGROUND': (light.background, 0xFFF8FAFC),
+      'PRIMARY': (light.primary.fill, 0xFF4A84F2),
+      'PRIMARY_STRONG': (light.primary.strong, 0xFF346FE3),
+      'PRIMARY_EDGE': (light.primary.edge, 0xFF2553B5),
+      'PRIMARY_SURFACE': (light.primary.surface, 0xFFE4EEFF),
+      'SUCCESS': (light.success.fill, 0xFF34B277),
+      'SUCCESS_STRONG': (light.success.strong, 0xFF1D8453),
+      'SUCCESS_SURFACE': (light.success.surface, 0xFFDDF5E8),
+      'STREAK': (light.streak.fill, 0xFFFF7F41),
+      'AI_SPECIAL': (light.ai.fill, 0xFF7E6AE6),
+      'AI_STRONG': (light.ai.strong, 0xFF6E5BD8),
+      'REWARD': (light.reward.fill, 0xFFF5AE2E),
+      'ERROR': (light.error.fill, 0xFFEE5F55),
+      'ERROR_STRONG': (light.error.strong, 0xFFC5433A),
+      'ERROR_SURFACE': (light.error.surface, 0xFFFFE8E5),
+      'INFO_COMMUNICATION': (light.info.fill, 0xFF3FA3C4),
+      'TEXT_PRIMARY': (light.textPrimary, 0xFF1F2D4D),
+      'TEXT_SECONDARY': (light.textSecondary, 0xFF5F6E8C),
+      'BACKGROUND': (light.background, 0xFFFFFFFF),
       'SURFACE': (light.surface, 0xFFFFFFFF),
-      'BORDER': (light.border, 0xFFE2E8F0),
+      'SOFT': (light.soft, 0xFFF4F7FC),
+      'BORDER': (light.border, 0xFFE4EAF4),
+      'EDGE': (light.edge, 0xFFD8E0EC),
     };
     expected.forEach((token, pair) {
       expect(pair.$1, Color(pair.$2), reason: token);
     });
   });
 
-  test('identity v2 tokens are pinned', () {
-    const light = AppSemanticColors.light;
-    const dark = AppSemanticColors.dark;
-    // "Button background is always #2563EB" (5.17:1 with white), both modes.
-    for (final colors in [light, dark]) {
-      expect(colors.primaryStrong, const Color(0xFF2563EB));
-      expect(colors.onPrimaryStrong, const Color(0xFFFFFFFF));
-    }
-    expect(
-      contrast(dark.onPrimaryStrong, dark.primaryStrong),
-      closeTo(5.17, 0.01),
-    );
-    expect(dark.reward.fill, const Color(0xFFFBBF24));
-    expect(light.reader.karaokeBackground, const Color(0xFFBFDBFE));
-    expect(dark.reader.karaokeBackground, const Color(0xFF1E3A8A));
-    expect(light.reader.sentenceBand, const Color(0xFFEFF6FF));
-    expect(dark.reader.sentenceBand, const Color(0xFF172554));
-    expect(light.reader.tappableUnderline, const Color(0xFF3B82F6));
-    expect(dark.reader.tappableUnderline, const Color(0xFF60A5FA));
-    expect(light.reader.selectedWord, const Color(0xFF2563EB));
-    expect(dark.reader.selectedWord, const Color(0xFF60A5FA));
-    expect(light.reader.captionArabic, const Color(0xFFFDE047));
-  });
-
-  test("dark tokens from the designs' token table are pinned", () {
+  test("the redesign's dark tokens are pinned (ADR 33)", () {
     const dark = AppSemanticColors.dark;
     final expected = <String, (Color, int)>{
-      'BACKGROUND': (dark.background, 0xFF0C1220),
-      'SURFACE': (dark.surface, 0xFF131C2E),
-      'BORDER': (dark.border, 0xFF5F6E8A),
-      'TEXT_PRIMARY': (dark.textPrimary, 0xFFE8EEF8),
-      'TEXT_SECONDARY': (dark.textSecondary, 0xFFA9B5C8),
-      'PRIMARY_TEXT': (dark.primary.text, 0xFF8AB4FF),
-      'ERROR': (dark.error.fill, 0xFFF28B82),
-      'ERROR_TEXT': (dark.error.text, 0xFFF2B8B5),
-      'ERROR_SURFACE': (dark.error.surface, 0xFF3A1A18),
-      'SUCCESS': (dark.success.fill, 0xFF5FD394),
-      'SUCCESS_TEXT': (dark.success.text, 0xFF8BE0B0),
-      // Soft bands from the onboarding designs.
-      'PRIMARY_SURFACE': (dark.primary.surface, 0xFF15254A),
-      'SUCCESS_SURFACE': (dark.success.surface, 0xFF10301F),
+      'PRIMARY': (dark.primary.fill, 0xFF6C9DF5),
+      'PRIMARY_STRONG': (dark.primary.strong, 0xFF3A6FE0),
+      'PRIMARY_TEXT': (dark.primary.text, 0xFF9DBDF5),
+      'PRIMARY_SURFACE': (dark.primary.surface, 0xFF26385F),
+      'SUCCESS': (dark.success.fill, 0xFF4CC38A),
+      'SUCCESS_TEXT': (dark.success.text, 0xFFA8E6C5),
+      'SUCCESS_SURFACE': (dark.success.surface, 0xFF1F4234),
+      'REWARD': (dark.reward.fill, 0xFFFFC95C),
+      'ERROR': (dark.error.fill, 0xFFF0837A),
+      'ERROR_TEXT': (dark.error.text, 0xFFF7B9B3),
+      'ERROR_SURFACE': (dark.error.surface, 0xFF4B2D2D),
+      'BACKGROUND': (dark.background, 0xFF141C2D),
+      'SURFACE': (dark.surface, 0xFF1E293D),
+      'SOFT': (dark.soft, 0xFF1A2437),
+      'BORDER': (dark.border, 0xFF34415B),
+      'TEXT_PRIMARY': (dark.textPrimary, 0xFFEDF2FB),
+      'TEXT_SECONDARY': (dark.textSecondary, 0xFFAEBBD2),
     };
     expected.forEach((token, pair) {
       expect(pair.$1, Color(pair.$2), reason: token);
     });
+  });
+
+  test("the reader's colors are pinned", () {
+    const light = AppSemanticColors.light;
+    const dark = AppSemanticColors.dark;
+    expect(light.reader.karaokeBackground, const Color(0xFFC9DCFF));
+    expect(dark.reader.karaokeBackground, const Color(0xFF2553B5));
+    expect(light.reader.sentenceBand, const Color(0xFFF0F5FF));
+    expect(dark.reader.sentenceBand, const Color(0xFF26385F));
+    expect(light.reader.selectedWord, const Color(0xFF346FE3));
+    expect(dark.reader.selectedWord, const Color(0xFF6C9DF5));
+    expect(light.reader.captionArabic, const Color(0xFFFDE047));
   });
 
   test('category tiles follow the designs and keep the icon readable', () {
@@ -197,25 +197,6 @@ void main() {
         greaterThanOrEqualTo(textMin),
       );
     }
-  });
-
-  test('doc contrast figures hold', () {
-    expect(
-      contrast(
-        AppSemanticColors.light.textPrimary,
-        AppSemanticColors.light.reader.karaokeBackground,
-      ),
-      closeTo(10.3, 0.05),
-    );
-    // v2 states 9.45 with a TEXT_PRIMARY it never publishes; the designs'
-    // #E8EEF8 gives this figure, still well above 4.5.
-    expect(
-      contrast(
-        AppSemanticColors.dark.textPrimary,
-        AppSemanticColors.dark.reader.karaokeBackground,
-      ),
-      closeTo(8.89, 0.05),
-    );
   });
 
   testWidgets('every font weight in use loads from bundled assets', (

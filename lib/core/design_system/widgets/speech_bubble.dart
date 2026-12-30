@@ -59,8 +59,8 @@ class BubbleShell extends StatelessWidget {
 
   final Widget child;
 
-  static const _radius = 18.0;
-  static const _tailSize = 12.0;
+  static const _radius = 22.0;
+  static const _tailSize = 14.0;
 
   /// The tail's center sits on the bubble edge, this far above the bottom.
   static const _tailFromBottom = 18.0;
@@ -68,7 +68,10 @@ class BubbleShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final edge = BorderSide(color: context.scheme.outlineVariant);
+    final edge = BorderSide(
+      color: context.scheme.outlineVariant,
+      width: AppSizes.outline,
+    );
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Stack(
       clipBehavior: Clip.none,

@@ -3,11 +3,10 @@ import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
-import 'package:englizia/core/design_system/illustrations/guide_isle.dart';
+import 'package:englizia/core/design_system/land_palette.dart';
 import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/burst.dart';
-import 'package:englizia/core/design_system/sea_palette.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/presentation/home/path/path_motion.dart';
 import 'package:englizia/features/home/presentation/home/path/unit_path_geometry.dart';
@@ -16,12 +15,11 @@ import 'package:englizia/features/home/presentation/home/widgets/header/say_bubb
 import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/stone.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/stone_card.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/land.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/next_bubble.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_lesson_card.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_stop.dart';
-import 'package:englizia/features/home/presentation/home/widgets/path/path_tones.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/trail_painter.dart';
-import 'package:englizia/features/home/presentation/home/widgets/text_measure.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
 import 'package:flutter/material.dart';
 
@@ -33,15 +31,15 @@ typedef PathGuide = ({
   VoidCallback? onTap,
 });
 
-/// The unit being learned: its lessons on the path, «تابع» over the one to
-/// do now and its name under it, the guide beside the bend, and the card of
-/// the stop that was tapped ([open]).
+/// The unit being learned: its lessons on the path over its land, «تابع» over
+/// the one to do now and the guide across from it, and the card of the stop
+/// that was tapped ([open]).
 class CurrentUnitPath extends StatelessWidget {
   const CurrentUnitPath({
     required this.plan,
     required this.geometry,
     required this.frame,
-    required this.tone,
+    required this.unit,
     required this.guide,
     required this.emar,
     required this.offline,
@@ -62,7 +60,9 @@ class CurrentUnitPath extends StatelessWidget {
   /// Where the stops stood before the lesson just done.
   final UnitPathGeometry? before;
   final PathFrame frame;
-  final SeaTone tone;
+
+  /// The unit's place in its level: which land it is.
+  final int unit;
   final PathGuide guide;
   final bool emar;
   final bool offline;
@@ -82,55 +82,21 @@ class CurrentUnitPath extends StatelessWidget {
   final Key? bubbleKey;
   final Key? cardKey;
 
-  /// Where the stops stand in a room [width] wide, the words measured;
-  /// [now] overrides the stop to do now.
+  /// Where the stops stand in a room [width] wide; [now] overrides the stop
+  /// to do now.
   static UnitPathGeometry geometryOf(
     BuildContext context,
     UnitPathPlan plan,
     double width, {
     int? Function()? now,
-  }) {
-    final current = now != null ? now() : plan.now;
-    final first = UnitPathGeometry.compute(
-      width: width,
-      stops: plan.lessons.length,
-      current: current,
-    );
-    final label = first.label;
-    if (label == null) return first;
-    final (title, meta) = _wordsAt(plan, current!);
-    final measure = TextMeasure(context);
-    return UnitPathGeometry.compute(
-      width: width,
-      stops: plan.lessons.length,
-      current: current,
-      labelHeight:
-          measure.height(title, _title(context), label.width, _lines) +
-          measure.height(meta, _meta(context), label.width, _lines),
-      bubbleRoom: MediaQuery.textScalerOf(
-        context,
-      ).scale(UnitPathGeometry.defaultBubbleRoom),
-    );
-  }
-
-  static (String, String) _wordsAt(UnitPathPlan plan, int stop) {
-    final content = plan.content;
-    if (stop == plan.now && content != null) {
-      return (content.title, content.meta);
-    }
-    final lesson = plan.lessonAt(stop);
-    return lesson == null
-        ? ('', '')
-        : (shownTitle(lesson.title, lesson.kind), lessonMeta(lesson));
-  }
-
-  static const _lines = 2;
-
-  static TextStyle _title(BuildContext context) =>
-      context.texts.bodyStrong.copyWith(color: context.colors.textPrimary);
-
-  static TextStyle _meta(BuildContext context) =>
-      context.texts.caption.copyWith(color: context.colors.textSecondary);
+  }) => UnitPathGeometry.compute(
+    width: width,
+    stops: plan.lessons.length,
+    current: now != null ? now() : plan.now,
+    bubbleRoom: MediaQuery.textScalerOf(
+      context,
+    ).scale(UnitPathGeometry.defaultBubbleRoom),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -141,10 +107,10 @@ class CurrentUnitPath extends StatelessWidget {
     final now = plan.now;
     final open = this.open;
     final card = open == null ? null : _card(context, shown, open);
-    // The words keep out of an open card's way, and of a lesson's end.
+    // «تابع» keeps out of an open card's way, and of a lesson's end.
     final arrived = frame.arrive > 0 && now != null;
-    final label = shown.label;
-    final guideAt = shown.guide;
+    final guideAt = shown.guideBeside(now);
+    final land = LandPalette.of(context);
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -158,40 +124,26 @@ class CurrentUnitPath extends StatelessWidget {
                 for (var i = 0; i + 1 < shown.stops.length; i++)
                   plan.drawnAfter(i, frame),
               ],
-              done: PathTones.trail(context),
-              ahead: PathTones.muted(context).fill,
+              trail: land.trail,
+              dashes: land.dashes,
               direction: Directionality.of(context),
             ),
           ),
         ),
+        Scenery(unit: unit, geometry: geometry, guideAt: guideAt),
         if (guideAt != null)
           ...placeGuide(
             context,
             at: guideAt,
             size: shown.guideSize,
             guide: guide,
-            tone: tone,
-            opacity: frame.riseOf(2, first: 0),
+            opacity: frame.riseOf(now ?? 0, first: 0),
           ),
         for (final (i, at) in shown.stops.indexed)
           PositionedDirectional(
             start: at.dx - PathStop.box / 2,
             top: at.dy - PathStop.box / 2,
             child: _rising(i, _stop(context, i)),
-          ),
-        if (arrived && label != null && open != now)
-          PositionedDirectional(
-            start: label.left,
-            top: label.top,
-            width: label.width,
-            child: IgnorePointer(
-              child: ExcludeSemantics(
-                child: Opacity(
-                  opacity: frame.arrive.clamp(0.0, 1.0),
-                  child: _label(context, now),
-                ),
-              ),
-            ),
           ),
         if (arrived && open == null)
           PositionedDirectional(
@@ -212,9 +164,9 @@ class CurrentUnitPath extends StatelessWidget {
     );
   }
 
-  /// The tail's foot, from its stop's middle: just into the ring.
-  static const _bubbleFoot = 46.0;
-  static const _cardTop = 62.0;
+  /// Its foot, from its stop's middle: just over the stop.
+  static const _bubbleFoot = 44.0;
+  static const _cardTop = 66.0;
   static const _cardUnder = 16.0;
 
   Widget _rising(int i, Widget child) {
@@ -226,28 +178,6 @@ class CurrentUnitPath extends StatelessWidget {
         offset: Offset(0, (1 - rise) * AppMotion.homeRiseDistance),
         child: child,
       ),
-    );
-  }
-
-  Widget _label(BuildContext context, int now) {
-    final (title, meta) = _wordsAt(plan, now);
-    return Column(
-      children: [
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          maxLines: _lines,
-          overflow: TextOverflow.ellipsis,
-          style: _title(context),
-        ),
-        Text(
-          meta,
-          textAlign: TextAlign.center,
-          maxLines: _lines,
-          overflow: TextOverflow.ellipsis,
-          style: _meta(context),
-        ),
-      ],
     );
   }
 
@@ -398,6 +328,7 @@ class LockedUnitPath extends StatelessWidget {
     required this.preview,
     required this.width,
     required this.guide,
+    required this.unit,
     required this.onTap,
     super.key,
   });
@@ -405,6 +336,9 @@ class LockedUnitPath extends StatelessWidget {
   final HomeUnitPreview preview;
   final double width;
   final bool guide;
+
+  /// The unit's place in its level: which land it is.
+  final int unit;
   final VoidCallback onTap;
 
   @override
@@ -414,8 +348,8 @@ class LockedUnitPath extends StatelessWidget {
       stops: preview.lessons.length,
       current: null,
     );
-    final guideAt = geometry.guide;
-    final ahead = PathTones.muted(context).fill;
+    final guideAt = guide ? geometry.guideBeside(0) : null;
+    final land = LandPalette.of(context);
     return ExcludeSemantics(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -428,13 +362,14 @@ class LockedUnitPath extends StatelessWidget {
               painter: TrailPainter(
                 geometry: geometry,
                 drawn: List.filled(geometry.stops.length, 0),
-                done: ahead,
-                ahead: ahead,
+                trail: land.rim.withValues(alpha: land.rim.a * _faint),
+                dashes: land.dashes,
                 direction: Directionality.of(context),
               ),
               child: Stack(
                 children: [
-                  if (guide && guideAt != null)
+                  Scenery(unit: unit, geometry: geometry, guideAt: guideAt),
+                  if (guideAt != null)
                     ...placeGuide(
                       context,
                       at: guideAt,
@@ -445,7 +380,6 @@ class LockedUnitPath extends StatelessWidget {
                         says: null,
                         onTap: null,
                       ),
-                      tone: null,
                     ),
                   for (final (i, at) in geometry.stops.indexed)
                     PositionedDirectional(
@@ -470,38 +404,24 @@ class LockedUnitPath extends StatelessWidget {
   }
 
   static const _smaller = .88;
+  static const _faint = .55;
 }
 
-/// The guide on its island, its middle at [at], and what it says over its
-/// head. [tone] colours the island; null leaves it grey.
+/// The guide on the land, its middle at [at], and what it says over its head.
 List<Widget> placeGuide(
   BuildContext context, {
   required Offset at,
   required double size,
   required PathGuide guide,
-  required SeaTone? tone,
   double opacity = 1,
 }) {
-  const margin = 13.0;
-  const isle = 58.0;
-  const stands = 24.0;
-  final colors = context.colors;
-  final sea = SeaPalette.of(context);
-  final muted = PathTones.muted(context);
-  final land = switch (tone) {
-    null => (muted.edge, muted.fill, muted.fill),
-    final tone => switch (tone == SeaTone.emar ? sea.emarIsland : sea.island) {
-      final island => (island.sandEdge, island.sand, island.grass),
-    },
-  };
-  final box = size + 2 * margin;
   final says = guide.says;
   return [
     PositionedDirectional(
-      start: at.dx - box / 2,
-      top: at.dy - box / 2,
-      width: box,
-      height: box,
+      start: at.dx - size / 2,
+      top: at.dy - size / 2,
+      width: size,
+      height: size,
       child: Opacity(
         opacity: opacity.clamp(0.0, 1.0),
         child: GestureDetector(
@@ -509,33 +429,12 @@ List<Widget> placeGuide(
           behavior: HitTestBehavior.opaque,
           onTap: guide.onTap,
           child: ExcludeSemantics(
-            child: Stack(
-              alignment: Alignment.bottomCenter,
-              children: [
-                SizedBox(
-                  width: box,
-                  height: isle,
-                  child: CustomPaint(
-                    painter: GuideIslePainter(
-                      shore: colors.primary.fill.withValues(alpha: .1),
-                      edge: land.$1,
-                      sand: land.$2,
-                      grass: land.$3,
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  bottom: stands,
-                  child: Mascot(
-                    expression: guide.face,
-                    size: size,
-                    animate: guide.waving,
-                    waving: guide.waving,
-                    sparkles: false,
-                    shadow: false,
-                  ),
-                ),
-              ],
+            child: Mascot(
+              expression: guide.face,
+              size: size,
+              animate: guide.waving,
+              waving: guide.waving,
+              sparkles: false,
             ),
           ),
         ),
@@ -543,8 +442,8 @@ List<Widget> placeGuide(
     ),
     if (says != null)
       PositionedDirectional(
-        start: at.dx - box / 2,
-        top: at.dy - box / 2 - _wordsRise,
+        start: at.dx - size / 2,
+        top: at.dy - size / 2 - _wordsRise,
         child: GuideWords(text: says),
       ),
   ];

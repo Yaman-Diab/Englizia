@@ -5,11 +5,13 @@ import 'package:englizia/core/audio/app_sound.dart';
 import 'package:englizia/core/audio/play_sound.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
+import 'package:englizia/core/design_system/land_palette.dart';
 import 'package:englizia/core/design_system/mascot/mascot_expression.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/core/design_system/motion/smooth_size.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/hero_block.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
+import 'package:englizia/features/account/presentation/verify_email/widgets/verify_email_banner.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/domain/entities/home_moment.dart';
 import 'package:englizia/features/home/domain/services/home_rules.dart';
@@ -22,9 +24,13 @@ import 'package:englizia/features/home/presentation/home/path/unit_path_plan.dar
 import 'package:englizia/features/home/presentation/home/widgets/header/day_header.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/day_notice.dart';
 import 'package:englizia/features/home/presentation/home/widgets/header/say_bubble.dart';
+import 'package:englizia/features/home/presentation/home/widgets/header/top_bar.dart';
 import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/back_to_lesson_button.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/day_lines.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/day_sheet.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/land.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/path_scaffold.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_stop.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_top_bar.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/unit_bar.dart';
@@ -32,7 +38,6 @@ import 'package:englizia/features/home/presentation/home/widgets/path/unit_path.
 import 'package:englizia/features/home/presentation/home/widgets/sheets/locked_unit_sheet.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/page_search_sheet.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/units_sheet.dart';
-import 'package:englizia/features/home/presentation/home/widgets/stage/home_map.dart';
 import 'package:englizia/features/home/presentation/home/widgets/stage/horizon_flag.dart';
 import 'package:englizia/features/home/presentation/home/widgets/states/home_skeleton.dart';
 import 'package:englizia/features/home/presentation/home/widgets/states/switch_strip.dart';
@@ -41,9 +46,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 /// A grown learner's «تعلّم» tab (S §6.1, ADR 30): the level as one path,
-/// unit under unit. The unit in view keeps its name at the top; the lesson to
-/// do now stands out with «تابع» over it, and any stop tells more when
-/// tapped. It opens on today's lesson, plays the day's opening once, and on
+/// unit under unit, each on its own land. The unit being learned keeps its name
+/// in the blue head; the lesson to do now stands out with «تابع» over it, and
+/// any stop tells more when tapped. What the day has to say is in a sheet at
+/// the bottom (ADR 33). It opens on today's lesson, plays the day's opening once, and on
 /// coming back from a lesson shows what changed.
 class PathPage extends HomeView {
   const PathPage({
@@ -66,7 +72,6 @@ class _PathPageState extends State<PathPage>
   late final AnimationController _veil;
   final _guideTap = GuideTapController();
   final _unitKeys = <String, GlobalKey>{};
-  final _barKey = GlobalKey();
   final _bubbleKey = GlobalKey();
   final _cardKey = GlobalKey();
   final _viewKey = GlobalKey();
@@ -286,21 +291,22 @@ class _PathPageState extends State<PathPage>
   GlobalKey _keyOf(HomeUnit unit) =>
       _unitKeys.putIfAbsent(unit.id, GlobalKey.new);
 
-  /// Where the path scrolls to put [unit] at the top, its bar over it.
+  /// Where the path scrolls to put [unit] right under the head.
   double? _topOf(HomeUnit? unit) {
     if (unit == null || !_scroll.hasClients) return null;
     final box = _unitKeys[unit.id]?.currentContext?.findRenderObject();
     if (box == null || !box.attached) return null;
-    return RenderAbstractViewport.maybeOf(
+    final offset = RenderAbstractViewport.maybeOf(
       box,
     )?.getOffsetToReveal(box, 0).offset;
+    return offset == null ? null : offset - PathScaffold.overlap;
   }
 
-  /// The path's room under the unit's bar.
-  double get _view {
-    final bar = _barKey.currentContext?.size?.height ?? 0;
-    return _scroll.position.viewportDimension - bar;
-  }
+  /// The path's room between the head and the day's sheet.
+  double get _view => math.max(
+    0,
+    _scroll.position.viewportDimension - 2 * PathScaffold.overlap,
+  );
 
   /// Puts [stop] of today's unit near the middle, or the unit's top when the
   /// stop shows from there.
@@ -455,8 +461,9 @@ class _PathPageState extends State<PathPage>
     final card = _rectOf(_cardKey);
     final view = _rectOf(_viewKey);
     if (card == null || view == null) return;
-    final under = card.bottom + AppSpacing.lg - view.bottom;
-    final room = card.top - PathStop.box - (view.bottom - _view);
+    final under =
+        card.bottom + AppSpacing.lg - (view.bottom - PathScaffold.overlap);
+    final room = card.top - PathStop.box - (view.top + PathScaffold.overlap);
     final by = math.min(under, room);
     if (by > 0) await _scrollTo(_scroll.position.pixels + by, AppMotion.medium);
   }
@@ -559,32 +566,53 @@ class _PathPageState extends State<PathPage>
     },
     child: ColoredBox(
       color: context.colors.background,
-      child: SafeArea(
-        bottom: false,
-        child: homeBuilder(listener: _onState, (
-          context,
-          state, {
-          required emailReminder,
-          required canVerify,
-        }) {
-          final home = state.home;
-          if (home == null) {
-            return emptyHome(state, const HomeSkeleton.path());
-          }
-          return LayoutBuilder(
-            builder: (context, box) => _body(
-              context,
-              state,
-              home,
-              box.biggest,
-              notices: state.notices(emailReminder: emailReminder),
-              canVerify: canVerify,
+      child: homeBuilder(listener: _onState, (
+        context,
+        state, {
+        required emailReminder,
+        required canVerify,
+      }) {
+        final home = state.home;
+        if (home == null) {
+          return emptyHome(
+            state,
+            const HomeSkeleton.path(),
+            head: HeroHead(
+              tone: context.colors.primary,
+              child: SizedBox(
+                height: _loadingHead,
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: TrackCapsule(
+                      title: state.trackTitle ?? '',
+                      onHero: true,
+                      onPressed: () => unawaited(openTracks()),
+                    ),
+                  ),
+                ),
+              ),
             ),
           );
-        }),
-      ),
+        }
+        return LayoutBuilder(
+          builder: (context, box) => _body(
+            context,
+            state,
+            home,
+            box.biggest,
+            notices: state.notices(emailReminder: emailReminder),
+            canVerify: canVerify,
+          ),
+        );
+      }),
     ),
   );
+
+  static const _loadingHead = 132.0;
 
   Widget _body(
     BuildContext context,
@@ -608,88 +636,124 @@ class _PathPageState extends State<PathPage>
           : plan.unit.lessons[plan.unit.currentLesson],
       (lesson) => unawaited(_openLesson(lesson, from: _bubbleKey)),
     );
-    final strip = stripOf(notices.top, canVerify: canVerify);
+    final current = plan?.unit;
     return Stack(
       children: [
-        Column(
-          children: [
-            PathTopBar(
-              home: home,
-              onTracks: () => unawaited(openTracks()),
-              onStreak: () => unawaited(openStreak()),
-              onPageSearch: HomeRules.bookRange(home) == null
-                  ? null
-                  : () => unawaited(_openPageSearch()),
-              onLongPress: widget.actions.openDev,
-            ),
-            SmoothSize(
-              child: ConstrainedBox(
-                // Large text on a small phone still leaves the path its room.
-                constraints: BoxConstraints(maxHeight: size.height * _dayShare),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (strip != null)
-                        StripSlot(
-                          email: notices.top == HomeTopNotice.email,
-                          child: strip,
+        PathScaffold(
+          head: HeroHead(
+            tone: context.colors.primary,
+            child: ContentWidth(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.lg,
+                  AppSpacing.xs,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PathTopBar(
+                      home: home,
+                      onTracks: () => unawaited(openTracks()),
+                      onStreak: () => unawaited(openStreak()),
+                      onPageSearch: HomeRules.bookRange(home) == null
+                          ? null
+                          : () => unawaited(_openPageSearch()),
+                      onLongPress: widget.actions.openDev,
+                    ),
+                    if (current != null)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          top: AppSpacing.xs,
                         ),
-                      _day(state, home, notices),
-                    ],
-                  ),
+                        child: UnitHead(
+                          unit: current,
+                          onPressed: () => _onUnit(current),
+                          onUnits: () => unawaited(_openUnits()),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-            ),
-            Expanded(
-              child: FadeTransition(
-                opacity: _veil,
-                child: Opacity(
-                  // Never the level's top for a frame before today's lesson.
-                  opacity: standsFor(home) ? 1 : 0,
-                  // A tap beside an open card closes it.
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    excludeFromSemantics: true,
-                    onTap: _open == null ? null : _close,
-                    child: _path(context, state, drawn, plan, geometry, width),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        SwitchStrip(title: switchTitle),
-        if (_backEver)
-          PositionedDirectional(
-            end: BackToLessonButton.endInset,
-            bottom: BackToLessonButton.bottomInset,
-            child: BackToLessonButton(
-              direction: _back,
-              kids: false,
-              lessonTitle: plan?.content?.title ?? '',
-              reviewFirst: plan?.reviewFirst ?? false,
-              arrivedByFlight: false,
-              onPressed: () => unawaited(
-                _scrollTo(_offsetOf(_plan?.now), AppMotion.homeBackScroll),
               ),
             ),
           ),
+          path: Stack(
+            children: [
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: _veil,
+                  child: Opacity(
+                    // Never the level's top for a frame before today's lesson.
+                    opacity: standsFor(home) ? 1 : 0,
+                    // A tap beside an open card closes it.
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      excludeFromSemantics: true,
+                      onTap: _open == null ? null : _close,
+                      child: _path(
+                        context,
+                        state,
+                        drawn,
+                        plan,
+                        geometry,
+                        width,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (_backEver)
+                PositionedDirectional(
+                  end: BackToLessonButton.endInset,
+                  bottom: PathScaffold.overlap + AppSpacing.md,
+                  child: BackToLessonButton(
+                    direction: _back,
+                    kids: false,
+                    lessonTitle: plan?.content?.title ?? '',
+                    reviewFirst: plan?.reviewFirst ?? false,
+                    arrivedByFlight: false,
+                    onPressed: () => unawaited(
+                      _scrollTo(
+                        _offsetOf(_plan?.now),
+                        AppMotion.homeBackScroll,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          sheet: DaySheet(
+            maxHeight: size.height * _dayShare,
+            lesson: plan?.content,
+            children: _day(state, home, notices, canVerify: canVerify),
+          ),
+        ),
+        SafeArea(bottom: false, child: SwitchStrip(title: switchTitle)),
       ],
     );
   }
 
-  static const _dayShare = .42;
+  static const _dayShare = .36;
 
-  /// The day's card, or what today says, then what is due for review.
-  Widget _day(HomeState state, HomeSnapshot home, HomeNotices notices) {
+  /// What stands in the way first (no connection), then the day's card or what
+  /// today says, then what is due for review and the email to confirm.
+  List<Widget> _day(
+    HomeState state,
+    HomeSnapshot home,
+    HomeNotices notices, {
+    required bool canVerify,
+  }) {
     // The path has no other place for a level just finished.
     final slot = DayHeader.slotCard(
       state.copyWith(levelJustDone: false),
       notices,
     );
     final review = home.review;
-    final lines = [
+    final email = canVerify && notices.top == HomeTopNotice.email;
+    final strip = email ? null : stripOf(notices.top, canVerify: canVerify);
+    return [
+      ?strip,
       if (slot != HomeCardNotice.none)
         DayNotice(
           slot: slot,
@@ -709,29 +773,17 @@ class _PathPageState extends State<PathPage>
         )
       else if (DayStatusLine.shows(state))
         DayStatusLine(state: state, home: home),
-      if (review != null && HomeRules.reviewBox(home))
-        ReviewLine(review: review, onPressed: widget.actions.openReview),
-    ];
-    return ContentWidth(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: _side),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      if ((review: HomeRules.reviewBox(home) ? review : null, email: email)
+          case (:final review, :final email) when review != null || email)
+        DayTiles(
           children: [
-            for (final line in lines)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  bottom: AppSpacing.sm,
-                ),
-                child: line,
-              ),
+            if (review != null)
+              ReviewLine(review: review, onPressed: widget.actions.openReview),
+            if (email) const VerifyEmailBanner.tile(),
           ],
         ),
-      ),
-    );
+    ];
   }
-
-  static const _side = 20.0;
 
   Widget _path(
     BuildContext context,
@@ -746,85 +798,91 @@ class _PathPageState extends State<PathPage>
       (unit) => unit.status == UnitLessonStatus.locked,
     );
     final next = home.level.next;
+    final land = LandPalette.of(context);
     return RefreshIndicator(
       onRefresh: () => cubit.refresh(byUser: true),
-      child: CustomScrollView(
-        key: _viewKey,
-        controller: _scroll,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: ClampingScrollPhysics(),
-        ),
-        slivers: [
-          for (final (i, unit) in home.units.indexed)
-            if (i == current && plan != null && geometry != null)
-              _section(
-                bar: UnitBar(
-                  key: _barKey,
-                  unit: unit,
-                  onPressed: () => _onUnit(unit),
-                  onUnits: () => unawaited(_openUnits()),
-                ),
-                unit: unit,
-                path: ListenableBuilder(
-                  listenable: Listenable.merge([_clock, _guideTap]),
-                  builder: (context, _) =>
-                      _current(context, state, home, plan, geometry),
-                ),
-              )
-            else if (unit.preview case final preview?
-                when unit.status == UnitLessonStatus.locked &&
-                    preview.lessons.isNotEmpty)
-              _section(
-                bar: UnitBar(unit: unit, onPressed: () => _onUnit(unit)),
-                unit: unit,
-                path: LockedUnitPath(
-                  preview: preview,
-                  width: width,
-                  guide: i == nextLocked,
-                  onTap: () => _onUnit(unit),
-                ),
-              )
-            else
+      edgeOffset: PathScaffold.overlap,
+      // Behind the first land, for a pull and for a short level.
+      child: ColoredBox(
+        color: land.groundOf(0).flat,
+        child: CustomScrollView(
+          key: _viewKey,
+          controller: _scroll,
+          // A land's brow is over the end of the one before it.
+          paintOrder: SliverPaintOrder.lastIsTop,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
+          ),
+          slivers: [
+            const SliverPadding(
+              padding: EdgeInsets.only(top: PathScaffold.overlap),
+            ),
+            for (final (i, unit) in home.units.indexed)
               SliverToBoxAdapter(
                 key: ValueKey(unit.id),
-                child: UnitBar(
-                  key: _keyOf(unit),
-                  unit: unit,
-                  onPressed: () => _onUnit(unit),
+                child: CustomPaint(
+                  painter: LandPainter(ground: land.groundOf(i), brow: i > 0),
+                  child: Column(
+                    key: _keyOf(unit),
+                    children: [
+                      if (i > 0) const SizedBox(height: _brow),
+                      if (i == current && plan != null && geometry != null)
+                        ContentWidth(
+                          child: ListenableBuilder(
+                            listenable: Listenable.merge([_clock, _guideTap]),
+                            builder: (context, _) =>
+                                _current(context, state, home, plan, geometry),
+                          ),
+                        )
+                      else ...[
+                        UnitBar(
+                          unit: unit,
+                          scene: i == nextLocked,
+                          onPressed: () => _onUnit(unit),
+                        ),
+                        if (unit.preview case final preview?
+                            when unit.status == UnitLessonStatus.locked &&
+                                preview.lessons.isNotEmpty)
+                          ContentWidth(
+                            child: LockedUnitPath(
+                              preview: preview,
+                              width: width,
+                              guide: i == nextLocked,
+                              unit: i,
+                              onTap: () => _onUnit(unit),
+                            ),
+                          )
+                        else
+                          const SizedBox(height: AppSpacing.sm),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(
-                top: AppSpacing.lg,
-                bottom: AppSpacing.xxxl,
+            SliverToBoxAdapter(
+              child: ColoredBox(
+                color: land.groundOf(home.units.length - 1).flat,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    top: AppSpacing.lg,
+                    bottom: AppSpacing.xxxl + PathScaffold.overlap,
+                  ),
+                  child: next == null
+                      ? const SizedBox(width: double.infinity)
+                      : Center(
+                          child: HorizonFlag(text: nextLevelText(home, next)),
+                        ),
+                ),
               ),
-              child: next == null
-                  ? null
-                  : Center(child: HorizonFlag(text: nextLevelText(home, next))),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  /// A unit's bar, which stays at the top while its lessons are in view.
-  Widget _section({
-    required Widget bar,
-    required HomeUnit unit,
-    required Widget path,
-  }) => SliverMainAxisGroup(
-    key: ValueKey(unit.id),
-    slivers: [
-      PinnedHeaderSliver(
-        child: ColoredBox(color: context.colors.background, child: bar),
-      ),
-      SliverToBoxAdapter(
-        child: ContentWidth(key: _keyOf(unit), child: path),
-      ),
-    ],
-  );
+  /// The brow of a land, over its first card.
+  static const _brow = 18.0;
 
   Widget _current(
     BuildContext context,
@@ -849,7 +907,7 @@ class _PathPageState extends State<PathPage>
               now: () => plan.stopOf(turning),
             ),
       frame: _frame,
-      tone: toneOf(home.enrollment),
+      unit: home.currentUnitIndex,
       guide: (
         face: reached || _busy
             ? MascotExpression.happy

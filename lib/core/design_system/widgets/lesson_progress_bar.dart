@@ -26,7 +26,10 @@ class LessonProgressBar extends StatelessWidget {
   /// primary.
   final Color? color;
 
-  static const height = 8.0;
+  static const height = 14.0;
+
+  /// The line of light along the filled part.
+  static const _gloss = 4.0;
 
   /// How the filled part stretches, for what moves along with it.
   static const stretch = AppMotion.slow;
@@ -72,6 +75,18 @@ class LessonProgressBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: color ?? colors.primary.fill,
                     borderRadius: BorderRadius.circular(height / 2),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: height / 2,
+                    vertical: _gloss,
+                  ),
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    height: _gloss,
+                    decoration: BoxDecoration(
+                      color: colors.onPrimaryStrong.withValues(alpha: .35),
+                      borderRadius: BorderRadius.circular(_gloss / 2),
+                    ),
                   ),
                 ),
               ),

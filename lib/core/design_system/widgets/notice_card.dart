@@ -57,7 +57,7 @@ class NoticeCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: tone.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.all(AppSpacing.md),

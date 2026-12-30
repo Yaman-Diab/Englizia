@@ -1,14 +1,14 @@
 import 'package:englizia/features/home/presentation/home/path/unit_path_geometry.dart';
 import 'package:flutter/rendering.dart';
 
-/// The line through a unit's lessons: solid where the learner has been,
-/// dotted ahead, stopping short of the words under the current lesson.
+/// The ribbon through a unit's lessons, dashes along its middle: whole where
+/// the learner has been, faint ahead.
 class TrailPainter extends CustomPainter {
   const TrailPainter({
     required this.geometry,
     required this.drawn,
-    required this.done,
-    required this.ahead,
+    required this.trail,
+    required this.dashes,
     required this.direction,
   });
 
@@ -17,60 +17,66 @@ class TrailPainter extends CustomPainter {
   /// How much of each stretch is behind the learner, 0 to 1; stretch `i`
   /// leaves stop `i`.
   final List<double> drawn;
-  final Color done;
-  final Color ahead;
+  final Color trail;
+  final Color dashes;
   final TextDirection direction;
 
-  static const _solid = 12.0;
-  static const _dot = 4.5;
+  static const _ribbon = 38.0;
+  static const _dash = 4.0;
+  static const _long = 7.0;
   static const _gap = 18.0;
-  static const _clear = 8.0;
+  static const _ahead = .7;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (geometry.stops.length < 2) return;
     final rtl = direction == TextDirection.rtl;
     Offset at(Offset stop) =>
         rtl ? Offset(size.width - stop.dx, stop.dy) : stop;
-    final label = geometry.label;
-    final words = label == null
-        ? null
-        : Rect.fromCenter(
-            center: at(label.center),
-            width: label.width,
-            height: label.height,
-          ).inflate(_clear);
-    final solid = Paint()
+    Paint line(Color color, double width) => Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = _solid
-      ..color = done;
-    final dots = Paint()..color = ahead;
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = width
+      ..color = color;
+
+    final whole = Path();
+    final behind = Path();
+    final marks = Path();
     for (var i = 0; i + 1 < geometry.stops.length; i++) {
       final a = at(geometry.stops[i]);
       final b = at(geometry.stops[i + 1]);
       final middle = (a.dy + b.dy) / 2;
-      final path = Path()
+      final stretch = Path()
         ..moveTo(a.dx, a.dy)
         ..cubicTo(a.dx, middle, b.dx, middle, b.dx, b.dy);
-      final metric = path.computeMetrics().first;
-      final behind = metric.length * drawn[i];
-      if (behind > 0) canvas.drawPath(metric.extractPath(0, behind), solid);
-      // The current stop's ring is clear of them too.
-      final start = i == geometry.current ? UnitPathGeometry.ring : 0;
-      for (var d = _gap; d < metric.length; d += _gap) {
-        if (d < start || d < behind + _solid) continue;
-        final point = metric.getTangentForOffset(d)!.position;
-        if (words != null && words.contains(point)) continue;
-        canvas.drawCircle(point, _dot, dots);
+      if (i == 0) whole.moveTo(a.dx, a.dy);
+      whole.cubicTo(a.dx, middle, b.dx, middle, b.dx, b.dy);
+      final metric = stretch.computeMetrics().first;
+      if (drawn[i] > 0) {
+        behind.addPath(
+          metric.extractPath(0, metric.length * drawn[i]),
+          Offset.zero,
+        );
+      }
+      for (var d = _gap; d < metric.length - _gap; d += _gap) {
+        marks.addPath(metric.extractPath(d, d + _long), Offset.zero);
       }
     }
+    canvas
+      ..drawPath(
+        whole,
+        line(trail.withValues(alpha: trail.a * _ahead), _ribbon),
+      )
+      ..drawPath(behind, line(trail, _ribbon))
+      ..drawPath(marks, line(dashes, _dash));
   }
 
   @override
   bool shouldRepaint(TrailPainter old) =>
       old.geometry != geometry ||
       old.drawn != drawn ||
-      old.done != done ||
-      old.ahead != ahead ||
+      old.trail != trail ||
+      old.dashes != dashes ||
       old.direction != direction;
 }

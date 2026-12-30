@@ -3,8 +3,7 @@ import 'dart:math' as math;
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
-import 'package:englizia/core/design_system/motion/press_down.dart';
-import 'package:englizia/features/home/presentation/home/widgets/map/stone.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/stone_card.dart';
 import 'package:flutter/material.dart';
 
@@ -44,7 +43,6 @@ class PathLessonCard extends StatelessWidget {
   static const _tail = 22.0;
   static const _tailRise = 8.0;
   static const _edge = 5.0;
-  static const _button = 48.0;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +80,7 @@ class PathLessonCard extends StatelessWidget {
                     border: Border.fromBorderSide(border),
                     boxShadow: [
                       BoxShadow(
-                        color: strong ? stoneLip(context, fill) : colors.border,
+                        color: strong ? colors.primary.edge : colors.edge,
                         offset: const Offset(0, _edge),
                       ),
                     ],
@@ -120,7 +118,13 @@ class PathLessonCard extends StatelessWidget {
                       ],
                       if (action != null) ...[
                         const SizedBox(height: AppSpacing.md),
-                        _actionButton(context, action),
+                        AppButton(
+                          label: action,
+                          tone: strong
+                              ? AppButtonTone.light
+                              : AppButtonTone.primary,
+                          onPressed: onAction,
+                        ),
                       ],
                     ],
                   ),
@@ -146,44 +150,6 @@ class PathLessonCard extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
-
-  /// White on the strong blue, blue on a plain card.
-  Widget _actionButton(BuildContext context, String action) {
-    final colors = context.colors;
-    final fill = strong ? colors.onPrimaryStrong : colors.primaryStrong;
-    final ink = strong ? colors.primaryStrong : colors.onPrimaryStrong;
-    return Semantics(
-      container: true,
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onAction,
-        child: PressDown(
-          edge: strong
-              ? fill.withValues(alpha: .55)
-              : stoneLip(context, colors.primaryStrong),
-          radius: AppRadius.lg,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: _button),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(
-              vertical: AppSpacing.sm,
-              horizontal: AppSpacing.lg,
-            ),
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: Text(
-              action,
-              textAlign: TextAlign.center,
-              style: context.texts.button.copyWith(color: ink),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -12,13 +12,19 @@ abstract final class AppSpacing {
   static const screenGutter = lg;
 }
 
+/// The redesign's rounder corners (ADR 33).
 abstract final class AppRadius {
-  static const sm = 8.0;
-  static const md = 12.0;
-  static const lg = 16.0;
+  static const sm = 10.0;
+  static const md = 14.0;
 
-  /// Default corner radius in kids mode.
-  static const xl = 20.0;
+  /// A button, a key of the answers.
+  static const lg = 18.0;
+
+  /// A card; kids mode's default too.
+  static const xl = 24.0;
+
+  /// A sheet's top, and a screen's coloured header.
+  static const sheet = 30.0;
   static const pill = 999.0;
 }
 
@@ -26,6 +32,13 @@ abstract final class AppRadius {
 abstract final class AppSizes {
   static const minTapTarget = 48.0;
   static const kidsMinTapTarget = 56.0;
+
+  /// How thick a card's or a button's bottom edge is.
+  static const cardEdge = 4.0;
+  static const keyEdge = 5.0;
+
+  /// A card's or a key's outline.
+  static const outline = 2.0;
 
   static const iconSm = 16.0;
   static const iconMd = 24.0;

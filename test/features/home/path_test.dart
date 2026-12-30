@@ -7,21 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('where the stops stand', () {
     UnitPathGeometry at(double width, {int stops = 6, int? current = 3}) =>
-        UnitPathGeometry.compute(
-          width: width,
-          stops: stops,
-          current: current,
-          labelHeight: 48,
-        );
+        UnitPathGeometry.compute(width: width, stops: stops, current: current);
 
-    test('the drawn picture, 375 wide', () {
-      final path = at(375);
+    test('the approved picture, 390 wide', () {
+      final path = at(390);
       expect(
         [for (final stop in path.stops) stop.dx],
-        [187.5, 247.5, 271.5, 199.5, 131.5, 175.5],
+        [98, 278, 102, 270, 98, 278],
       );
-      expect(path.stops.first.dy, 60);
-      expect(path.stops[1].dy - path.stops[0].dy, 98);
+      expect(path.stops.first.dy, 62);
+      expect(path.stops[1].dy - path.stops[0].dy, 100);
     });
 
     for (final width in [288.0, 320.0, 375.0, 600.0]) {
@@ -38,40 +33,37 @@ void main() {
               expect(path.topOf(i), greaterThan(path.bottomOf(i - 1) - 1));
             }
           }
-          expect(path.label!.left, greaterThanOrEqualTo(0));
-          expect(path.label!.right, lessThanOrEqualTo(width));
           expect(path.height, greaterThan(path.bottomOf(13)));
         }
       });
     }
 
-    test('each round of the wave winds the other way', () {
-      final path = at(375, stops: 12, current: null);
-      expect(path.stops[7].dx - 187.5, -(path.stops[1].dx - 187.5));
-    });
-
-    test('the guide stands beside the bend, clear of the stops', () {
-      final path = at(375);
-      final guide = Rect.fromCenter(
-        center: path.guide!,
-        width: path.guideSize,
-        height: path.guideSize,
-      );
-      expect(guide.left, greaterThanOrEqualTo(0));
-      for (final stop in path.stops) {
-        final box = Rect.fromCircle(
-          center: stop,
-          radius: UnitPathGeometry.reach,
-        );
-        expect(guide.overlaps(box), isFalse);
+    test('the guide stands across from the stop to do now', () {
+      for (var current = 0; current < 6; current++) {
+        for (final width in [320.0, 375.0, 600.0]) {
+          final path = at(width, current: current);
+          final guide = Rect.fromCenter(
+            center: path.guideBeside(current)!,
+            width: path.guideSize,
+            height: path.guideSize,
+          );
+          expect(guide.left, greaterThanOrEqualTo(-8), reason: '$width');
+          expect(guide.right, lessThanOrEqualTo(width + 8), reason: '$width');
+          for (final (i, stop) in path.stops.indexed) {
+            final box = Rect.fromCircle(
+              center: stop,
+              radius: UnitPathGeometry.reach - 8,
+            );
+            expect(guide.overlaps(box), isFalse, reason: '$width $current $i');
+          }
+        }
       }
-      expect(at(375, stops: 2, current: 0).guide, isNull);
+      expect(at(375, stops: 0, current: null).guideBeside(null), isNull);
     });
 
-    test('a unit with no lesson to do has no words', () {
+    test('a unit with no lesson to do has even steps', () {
       final path = at(375, current: null);
-      expect(path.label, isNull);
-      expect(path.stops[5].dy - path.stops[4].dy, 98);
+      expect(path.stops[5].dy - path.stops[4].dy, 100);
     });
   });
 

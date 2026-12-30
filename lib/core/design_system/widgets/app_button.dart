@@ -1,8 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:englizia/core/design_system/app_semantic_colors.dart';
 import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:englizia/core/design_system/widgets/app_spinner.dart';
 import 'package:flutter/material.dart';
 
@@ -16,11 +18,17 @@ enum AppButtonVariant {
   destructive,
 }
 
+/// What a primary button is about; its colours are the tone's strong block
+/// and edge. [light] is the white one of a coloured card.
+enum AppButtonTone { primary, success, error, ai, light }
+
 /// [large] is the main call to action of a hero screen (welcome, onboarding);
 /// [kids] the bigger one of kids mode (72 high, rounder, a title's text).
 enum AppButtonSize { regular, large, kids }
 
 /// The app button, built on Material buttons for semantics, focus and ripple.
+/// A primary or a secondary one is a key: it stands on a thick edge and a
+/// press puts it down ([PressDown]).
 /// Disabled while [isLoading] or when [onPressed] is null.
 ///
 /// Every button in the app waits the same way: while [isLoading] it keeps
@@ -32,6 +40,7 @@ class AppButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.variant = AppButtonVariant.primary,
+    this.tone = AppButtonTone.primary,
     this.icon,
     this.isLoading = false,
     this.isDone = false,
@@ -44,6 +53,9 @@ class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
+
+  /// Of a primary button.
+  final AppButtonTone tone;
   final IconData? icon;
   final bool isLoading;
 
@@ -83,9 +95,7 @@ class AppButton extends StatelessWidget {
           Size(AppSizes.minTapTarget, _largeHeight),
         ),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(_radius)),
         ),
       ),
       AppButtonSize.kids => ButtonStyle(
@@ -93,19 +103,26 @@ class AppButton extends StatelessWidget {
           Size(AppSizes.kidsMinTapTarget, _kidsHeight),
         ),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-          ),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(_radius)),
         ),
         textStyle: WidgetStatePropertyAll(context.texts.title),
         iconSize: const WidgetStatePropertyAll(_kidsIconSize),
       ),
     };
-    final tone = variant == AppButtonVariant.destructive
-        ? TextButton.styleFrom(foregroundColor: context.colors.error.text)
-        : null;
-    final shaped = tone?.merge(sizeStyle) ?? sizeStyle;
-    final style = busy ? _enabledLook(context, tone).merge(shaped) : shaped;
+    final block = _block(context.colors);
+    final toned = switch (variant) {
+      AppButtonVariant.destructive => TextButton.styleFrom(
+        foregroundColor: context.colors.error.text,
+      ),
+      AppButtonVariant.primary when tone != AppButtonTone.primary =>
+        FilledButton.styleFrom(
+          backgroundColor: block.fill,
+          foregroundColor: block.ink,
+        ),
+      _ => null,
+    };
+    final shaped = toned?.merge(sizeStyle) ?? sizeStyle;
+    final style = busy ? _enabledLook(context, toned).merge(shaped) : shaped;
 
     final button = switch (variant) {
       AppButtonVariant.primary =>
@@ -155,19 +172,62 @@ class AppButton extends StatelessWidget {
               ),
     };
 
-    return expand ? SizedBox(width: double.infinity, child: button) : button;
+    final key = switch (variant) {
+      AppButtonVariant.primary || AppButtonVariant.secondary => PressDown(
+        edge: variant == AppButtonVariant.secondary
+            ? context.colors.edge
+            : onPressed == null && !busy
+            ? context.colors.edge
+            : block.edge,
+        radius: _radius,
+        thickness: AppSizes.keyEdge,
+        enabled: callback != null,
+        child: expand
+            ? SizedBox(width: double.infinity, child: button)
+            : button,
+      ),
+      _ => expand ? SizedBox(width: double.infinity, child: button) : button,
+    };
+    return key;
   }
+
+  double get _radius =>
+      size == AppButtonSize.kids ? AppRadius.xl : AppRadius.lg;
+
+  ({Color fill, Color ink, Color edge}) _block(AppSemanticColors colors) {
+    final on = colors.onPrimaryStrong;
+    ({Color fill, Color ink, Color edge}) strong(ToneColors tone) =>
+        (fill: tone.strong, ink: on, edge: tone.edge);
+    return switch (tone) {
+      AppButtonTone.primary => strong(colors.primary),
+      AppButtonTone.success => strong(colors.success),
+      AppButtonTone.error => strong(colors.error),
+      AppButtonTone.ai => strong(colors.ai),
+      AppButtonTone.light => (
+        fill: on,
+        ink: colors.primary.edge,
+        edge: Color.alphaBlend(
+          colors.primary.strong.withValues(alpha: _lightEdge),
+          on,
+        ),
+      ),
+    };
+  }
+
+  static const _lightEdge = .3;
 
   /// The variant's enabled colors, so a loading button does not fade like a
   /// disabled one.
-  ButtonStyle _enabledLook(BuildContext context, ButtonStyle? tone) {
+  ButtonStyle _enabledLook(BuildContext context, ButtonStyle? toned) {
     final theme = Theme.of(context);
     final themed = switch (variant) {
-      AppButtonVariant.primary => theme.filledButtonTheme.style,
+      AppButtonVariant.primary =>
+        toned?.merge(theme.filledButtonTheme.style) ??
+            theme.filledButtonTheme.style,
       AppButtonVariant.secondary => theme.outlinedButtonTheme.style,
       AppButtonVariant.text => theme.textButtonTheme.style,
       AppButtonVariant.destructive =>
-        tone?.merge(theme.textButtonTheme.style) ?? tone,
+        toned?.merge(theme.textButtonTheme.style) ?? toned,
     };
     const enabled = <WidgetState>{};
     return ButtonStyle(

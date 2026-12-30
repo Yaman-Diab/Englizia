@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 /// - [fill]: icons, option borders, progress, large areas (≥3:1).
 /// - [text]: any text in the role color, e.g. "✓ صحيح" (≥4.5:1).
 /// - [surface]: light background that [text] is written on.
+/// - [strong]: a solid block a white label or icon sits on (a button, a stop
+///   of the path); reward's and streak's carry icons and big numbers only.
+/// - [edge]: the darker edge such a block stands on.
 ///
 /// A state is never conveyed by color alone — always with an icon and text.
 @immutable
@@ -13,16 +16,22 @@ final class ToneColors {
     required this.fill,
     required this.text,
     required this.surface,
+    required this.strong,
+    required this.edge,
   });
 
   final Color fill;
   final Color text;
   final Color surface;
+  final Color strong;
+  final Color edge;
 
   static ToneColors lerp(ToneColors a, ToneColors b, double t) => ToneColors(
     fill: Color.lerp(a.fill, b.fill, t)!,
     text: Color.lerp(a.text, b.text, t)!,
     surface: Color.lerp(a.surface, b.surface, t)!,
+    strong: Color.lerp(a.strong, b.strong, t)!,
+    edge: Color.lerp(a.edge, b.edge, t)!,
   );
 }
 
@@ -225,7 +234,6 @@ final class CategoryTiles {
 final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   const AppSemanticColors({
     required this.primary,
-    required this.primaryStrong,
     required this.onPrimaryStrong,
     required this.success,
     required this.streak,
@@ -237,7 +245,9 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.textSecondary,
     required this.background,
     required this.surface,
+    required this.soft,
     required this.border,
+    required this.edge,
     required this.reader,
     required this.tiles,
     required this.soonBadge,
@@ -248,7 +258,9 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   final ToneColors primary;
 
   /// PRIMARY_STRONG — button backgrounds and selected words.
-  final Color primaryStrong;
+  Color get primaryStrong => primary.strong;
+
+  /// On any tone's strong block but reward's.
   final Color onPrimaryStrong;
 
   final ToneColors success;
@@ -264,7 +276,13 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   final Color textSecondary;
   final Color background;
   final Color surface;
+
+  /// A quiet block inside a page or a card, with no border of its own.
+  final Color soft;
   final Color border;
+
+  /// What a card, a key or a disabled button stands on.
+  final Color edge;
 
   final ReaderColors reader;
 
@@ -289,44 +307,59 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       fill: AppPalette.blue500,
       text: AppPalette.blue700,
       surface: AppPalette.blue100,
+      strong: AppPalette.blue600,
+      edge: AppPalette.blue700,
     ),
-    primaryStrong: AppPalette.blue600,
     onPrimaryStrong: AppPalette.white,
     success: ToneColors(
       fill: AppPalette.green500,
       text: AppPalette.green700,
       surface: AppPalette.green100,
+      strong: AppPalette.green600,
+      edge: AppPalette.green800,
     ),
     streak: ToneColors(
       fill: AppPalette.orange500,
       text: AppPalette.orange700,
       surface: AppPalette.orange100,
+      strong: AppPalette.orange600,
+      edge: AppPalette.orange800,
     ),
     reward: ToneColors(
       fill: AppPalette.amber500,
       text: AppPalette.amber700,
       surface: AppPalette.amber100,
+      strong: AppPalette.amber450,
+      edge: AppPalette.amber600,
     ),
     ai: ToneColors(
       fill: AppPalette.violet500,
       text: AppPalette.violet700,
       surface: AppPalette.violet100,
+      strong: AppPalette.violet600,
+      edge: AppPalette.violet700,
     ),
     error: ToneColors(
       fill: AppPalette.red500,
       text: AppPalette.red700,
       surface: AppPalette.red100,
+      strong: AppPalette.red600,
+      edge: AppPalette.red800,
     ),
     info: ToneColors(
       fill: AppPalette.cyan500,
       text: AppPalette.cyan700,
       surface: AppPalette.cyan100,
+      strong: AppPalette.cyan600,
+      edge: AppPalette.cyan800,
     ),
-    textPrimary: AppPalette.slate800,
-    textSecondary: AppPalette.slate500,
-    background: AppPalette.slate50,
+    textPrimary: AppPalette.ink800,
+    textSecondary: AppPalette.ink500,
+    background: AppPalette.white,
     surface: AppPalette.white,
-    border: AppPalette.slate200,
+    soft: AppPalette.ink50,
+    border: AppPalette.ink100,
+    edge: AppPalette.ink200,
     reader: ReaderColors(
       karaokeBackground: AppPalette.blue200,
       sentenceBand: AppPalette.blue50,
@@ -340,56 +373,67 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     ),
   );
 
-  /// Dark neutrals, primary text, error and success follow the designs' token
-  /// table; info stays cyan like its light role (the table's blue info
-  /// conflicts with the designs' own note that info is cyan).
   static const dark = AppSemanticColors(
     primary: ToneColors(
       fill: AppPalette.blue400,
-      text: AppPalette.sky300,
-      surface: AppPalette.blueSoftDark,
+      text: AppPalette.blue300,
+      surface: AppPalette.blue900,
+      strong: AppPalette.blue600Dark,
+      edge: AppPalette.blue700,
     ),
-    // v2: the button background is #2563EB in both modes.
-    primaryStrong: AppPalette.blue600,
     onPrimaryStrong: AppPalette.white,
     success: ToneColors(
-      fill: AppPalette.mint400,
-      text: AppPalette.mint300,
-      surface: AppPalette.greenSoftDark,
+      fill: AppPalette.green400,
+      text: AppPalette.green300,
+      surface: AppPalette.green900,
+      strong: AppPalette.green600Dark,
+      edge: AppPalette.green800,
     ),
     streak: ToneColors(
       fill: AppPalette.orange400,
       text: AppPalette.orange300,
       surface: AppPalette.orange900,
+      strong: AppPalette.orange600,
+      edge: AppPalette.orange800,
     ),
     reward: ToneColors(
       fill: AppPalette.amber400,
       text: AppPalette.amber300,
       surface: AppPalette.amber900,
+      strong: AppPalette.amber450,
+      edge: AppPalette.amber600,
     ),
     ai: ToneColors(
       fill: AppPalette.violet400,
       text: AppPalette.violet300,
       surface: AppPalette.violet900,
+      strong: AppPalette.violet600,
+      edge: AppPalette.violet700,
     ),
     error: ToneColors(
-      fill: AppPalette.coral400,
-      text: AppPalette.coral200,
-      surface: AppPalette.coral950,
+      fill: AppPalette.red400,
+      text: AppPalette.red300,
+      surface: AppPalette.red900,
+      strong: AppPalette.red600,
+      edge: AppPalette.red800,
     ),
     info: ToneColors(
       fill: AppPalette.cyan400,
       text: AppPalette.cyan300,
       surface: AppPalette.cyan900,
+      strong: AppPalette.cyan600Dark,
+      edge: AppPalette.cyan800,
     ),
     textPrimary: AppPalette.night100,
     textSecondary: AppPalette.night300,
     background: AppPalette.night950,
-    surface: AppPalette.night900,
-    border: AppPalette.night500,
+    surface: AppPalette.night800,
+    soft: AppPalette.night900,
+    border: AppPalette.night600,
+    edge: AppPalette.night925,
     reader: ReaderColors(
-      karaokeBackground: AppPalette.blue900,
-      sentenceBand: AppPalette.blue950,
+      karaokeBackground: AppPalette.blue700,
+      sentenceBand: AppPalette.blue900,
       tappableUnderline: AppPalette.blue400,
       selectedWord: AppPalette.blue400,
     ),
@@ -403,7 +447,6 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   @override
   AppSemanticColors copyWith({
     ToneColors? primary,
-    Color? primaryStrong,
     Color? onPrimaryStrong,
     ToneColors? success,
     ToneColors? streak,
@@ -415,13 +458,14 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     Color? textSecondary,
     Color? background,
     Color? surface,
+    Color? soft,
     Color? border,
+    Color? edge,
     ReaderColors? reader,
     CategoryTiles? tiles,
     BadgeColors? soonBadge,
   }) => AppSemanticColors(
     primary: primary ?? this.primary,
-    primaryStrong: primaryStrong ?? this.primaryStrong,
     onPrimaryStrong: onPrimaryStrong ?? this.onPrimaryStrong,
     success: success ?? this.success,
     streak: streak ?? this.streak,
@@ -433,7 +477,9 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     textSecondary: textSecondary ?? this.textSecondary,
     background: background ?? this.background,
     surface: surface ?? this.surface,
+    soft: soft ?? this.soft,
     border: border ?? this.border,
+    edge: edge ?? this.edge,
     reader: reader ?? this.reader,
     tiles: tiles ?? this.tiles,
     soonBadge: soonBadge ?? this.soonBadge,
@@ -444,7 +490,6 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     if (other == null) return this;
     return AppSemanticColors(
       primary: ToneColors.lerp(primary, other.primary, t),
-      primaryStrong: Color.lerp(primaryStrong, other.primaryStrong, t)!,
       onPrimaryStrong: Color.lerp(onPrimaryStrong, other.onPrimaryStrong, t)!,
       success: ToneColors.lerp(success, other.success, t),
       streak: ToneColors.lerp(streak, other.streak, t),
@@ -456,7 +501,9 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       background: Color.lerp(background, other.background, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
+      soft: Color.lerp(soft, other.soft, t)!,
       border: Color.lerp(border, other.border, t)!,
+      edge: Color.lerp(edge, other.edge, t)!,
       reader: ReaderColors.lerp(reader, other.reader, t),
       tiles: CategoryTiles.lerp(tiles, other.tiles, t),
       soonBadge: BadgeColors.lerp(soonBadge, other.soonBadge, t),

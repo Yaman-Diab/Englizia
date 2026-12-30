@@ -295,29 +295,31 @@ mixin HomeFlows<T extends HomeView> on State<T>, RouteAware {
 
   /// Nothing to show yet: [loading]'s shapes, or no data and a retry; the top
   /// bar keeps only its capsule.
-  Widget emptyHome(HomeState state, Widget loading) => Column(
+  /// [head] takes the top bar's place.
+  Widget emptyHome(HomeState state, Widget loading, {Widget? head}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SizedBox(
-        height: StageMetrics.topBar,
-        child: TopBar(
-          trackTitle: state.trackTitle,
-          kids: state.kids,
-          v01: false,
-          emar: false,
-          skeleton: true,
-          streak: 0,
-          atRisk: false,
-          stars: null,
-          dividerOn: false,
-          overrides: HeaderOverrides.none,
-          wobble: const AlwaysStoppedAnimation(0),
-          onTracks: () => unawaited(openTracks()),
-          onStreak: () {},
-          onPageSearch: () {},
-          onLongPress: widget.actions.openDev,
-        ),
-      ),
+      head ??
+          SizedBox(
+            height: StageMetrics.topBar,
+            child: TopBar(
+              trackTitle: state.trackTitle,
+              kids: state.kids,
+              v01: false,
+              emar: false,
+              skeleton: true,
+              streak: 0,
+              atRisk: false,
+              stars: null,
+              dividerOn: false,
+              overrides: HeaderOverrides.none,
+              wobble: const AlwaysStoppedAnimation(0),
+              onTracks: () => unawaited(openTracks()),
+              onStreak: () {},
+              onPageSearch: () {},
+              onLongPress: widget.actions.openDev,
+            ),
+          ),
       Expanded(
         child: switch ((state.load, state.failure)) {
           (LoadStatus.failure, final failure?) => HomeNoData(

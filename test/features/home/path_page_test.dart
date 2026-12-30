@@ -95,6 +95,10 @@ StoneState _stateOf(WidgetTester tester, int i) =>
     tester.widget<PathStop>(_stop(i)).state;
 
 Future<void> _tapStop(WidgetTester tester, int i) async {
+  if (_stop(i).hitTestable().evaluate().isEmpty) {
+    await Scrollable.ensureVisible(tester.element(_stop(i)), alignment: .4);
+    await tester.pump();
+  }
   await tester.tap(_stop(i));
   await _steps(tester, _second);
 }
@@ -148,8 +152,6 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pumpHome(tester, _home(emar: true), size: const Size(320, 568));
       expect(tester.takeException(), isNull);
-      await tester.ensureVisible(_stop(3));
-      await tester.pump();
       await _tapStop(tester, 3);
       expect(find.byType(PathLessonCard), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -183,8 +185,8 @@ void main() {
       testWidgets('winds to the start first in $locale', (tester) async {
         await pumpHome(tester, _home(), locale: locale);
         final first = tester.getCenter(_stop(0)).dx;
-        final third = tester.getCenter(_stop(2)).dx;
-        expect(third > first, locale.languageCode == 'en');
+        final second = tester.getCenter(_stop(1)).dx;
+        expect(second > first, locale.languageCode == 'en');
       });
     }
 
@@ -192,9 +194,8 @@ void main() {
       tester,
     ) async {
       await pumpHome(tester, _home());
-      final bar = find.byWidgetPredicate(
-        (w) => w is UnitBar && w.unit.number == 3,
-      );
+      final bar = find.byType(UnitHead);
+      expect(tester.widget<UnitHead>(bar).unit.number, 3);
       final top = tester.getTopLeft(bar);
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await _steps(tester, _second);
@@ -384,7 +385,7 @@ void main() {
 
       await tester.tap(
         find.byWidgetPredicate(
-          (w) => w is AppIconView && w.icon == AppIcon.scriptPage,
+          (w) => w is AppIconView && w.icon == AppIcon.list,
         ),
       );
       await _steps(tester, _second);
@@ -457,13 +458,11 @@ void main() {
       final cubit = await _return(tester, _unitAt(2), _unitAt(3, fresh: true));
       await _steps(tester, const Duration(milliseconds: 100));
       expect(cubit.state.moment, isA<UnitDoneMoment>());
-      final bar = find.byWidgetPredicate(
-        (w) => w is UnitBar && w.onUnits != null,
-      );
-      expect(tester.widget<UnitBar>(bar).unit.number, 3, reason: 'not yet');
+      final bar = find.byType(UnitHead);
+      expect(tester.widget<UnitHead>(bar).unit.number, 3, reason: 'not yet');
       await _steps(tester, _second * 5);
       expect(cubit.state.moment, isNull);
-      expect(tester.widget<UnitBar>(bar).unit.number, 4);
+      expect(tester.widget<UnitHead>(bar).unit.number, 4);
       expect(_stateOf(tester, 0), StoneState.current);
       expect(find.byType(NextBubble).hitTestable(), findsOneWidget);
     });

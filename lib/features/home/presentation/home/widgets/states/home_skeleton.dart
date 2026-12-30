@@ -20,7 +20,7 @@ import 'package:flutter/material.dart';
 class HomeSkeleton extends StatefulWidget {
   const HomeSkeleton({super.key}) : _path = false;
 
-  /// The path's: a unit's bar and its lessons under it.
+  /// The path's: a unit's lessons.
   const HomeSkeleton.path({super.key}) : _path = true;
 
   final bool _path;
@@ -167,7 +167,6 @@ class _PathShapes extends StatelessWidget {
 
   final Color tone;
 
-  static const _bar = 64.0;
   static const _room = UnitPathGeometry.reach * 2;
 
   @override
@@ -181,17 +180,10 @@ class _PathShapes extends StatelessWidget {
         );
         return Stack(
           children: [
-            PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              top: AppSpacing.xs,
-              height: _bar,
-              child: _Fill(color: tone, radius: AppRadius.xl),
-            ),
             for (final stop in geometry.stops)
               PositionedDirectional(
                 start: stop.dx - _room / 2,
-                top: _bar + stop.dy - _room / 2 + AppSpacing.md,
+                top: stop.dy - _room / 2 + AppSpacing.md,
                 width: _room,
                 height: _room,
                 child: _Fill(color: tone, radius: _room / 2),

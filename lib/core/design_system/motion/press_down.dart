@@ -15,8 +15,20 @@ class PressDown extends StatefulWidget {
     super.key,
   });
 
+  /// As round as its box, whatever its size.
+  const PressDown.oval({
+    required this.edge,
+    required this.child,
+    this.enabled = true,
+    this.down = false,
+    this.thickness = depth,
+    super.key,
+  }) : radius = null;
+
   final Color edge;
-  final double radius;
+
+  /// Null for an oval.
+  final double? radius;
   final bool enabled;
   final bool down;
 
@@ -53,9 +65,14 @@ class _PressDownState extends State<PressDown> {
           Positioned.fill(
             top: widget.thickness,
             child: DecoratedBox(
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: widget.edge,
-                borderRadius: BorderRadius.circular(widget.radius),
+                shape: switch (widget.radius) {
+                  null => const OvalBorder(),
+                  final radius => RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(radius),
+                  ),
+                },
               ),
             ),
           ),

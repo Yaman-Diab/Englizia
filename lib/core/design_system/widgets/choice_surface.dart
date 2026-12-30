@@ -79,11 +79,17 @@ class ChoiceSurface extends StatelessWidget {
     };
     final pill = shape == ChoiceShape.pill;
     final side = switch ((selected, pill, dashed)) {
-      _ when tone != null => BorderSide(color: tone.fill, width: 2),
+      _ when tone != null => BorderSide(
+        color: tone.fill,
+        width: AppSizes.outline,
+      ),
       (true, true, _) => BorderSide.none,
-      (true, false, _) => BorderSide(color: colors.selection, width: 2),
+      (true, false, _) => BorderSide(
+        color: colors.selection,
+        width: AppSizes.outline,
+      ),
       (false, _, true) => BorderSide.none,
-      (false, _, false) => BorderSide(color: outline),
+      (false, _, false) => BorderSide(color: outline, width: AppSizes.outline),
     };
     final ShapeBorder border = pill
         ? StadiumBorder(side: side)

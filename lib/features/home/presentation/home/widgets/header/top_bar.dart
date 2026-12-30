@@ -7,6 +7,7 @@ import 'package:englizia/core/design_system/icons/app_icon.dart';
 import 'package:englizia/core/design_system/kids/kid_parts.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
+import 'package:englizia/core/design_system/widgets/hero_block.dart';
 import 'package:englizia/core/design_system/widgets/streak_flame.dart';
 import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/presentation/home/scene/home_scene.dart';
@@ -165,11 +166,15 @@ class TrackCapsule extends StatelessWidget {
     required this.title,
     required this.onPressed,
     this.level,
+    this.onHero = false,
     super.key,
   });
 
   final String title;
   final VoidCallback onPressed;
+
+  /// Standing on a coloured head, not on the page.
+  final bool onHero;
 
   /// Shown bare in the track's place, «A2 ⌄»; both are read.
   final String? level;
@@ -193,48 +198,58 @@ class TrackCapsule extends StatelessWidget {
       onTap: onPressed,
       margin: const EdgeInsetsDirectional.symmetric(vertical: 6),
       pressScale: AppMotion.scaleMedium,
-      builder: (context, _) => Container(
-        height: _height,
-        constraints: const BoxConstraints(minWidth: AppSizes.minTapTarget),
-        padding: level != null
-            ? EdgeInsetsDirectional.zero
-            : const EdgeInsetsDirectional.only(start: 12, end: 10),
-        decoration: level != null
-            ? null
-            : BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(_height / 2),
-                border: Border.all(color: context.scheme.outline),
+      builder: (context, _) => onHero
+          ? HeroPill(child: _row(context, colors.onPrimaryStrong))
+          : Container(
+              height: _height,
+              constraints: const BoxConstraints(
+                minWidth: AppSizes.minTapTarget,
               ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                level ?? title,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: level != null
-                    ? context.texts.bodyStrong.copyWith(
-                        height: 1.2,
-                        color: colors.primary.text,
-                      )
-                    : context.texts.captionStrong.copyWith(
-                        height: 1,
-                        color: colors.textPrimary,
-                      ),
-              ),
+              padding: level != null
+                  ? EdgeInsetsDirectional.zero
+                  : const EdgeInsetsDirectional.only(start: 12, end: 10),
+              decoration: level != null
+                  ? null
+                  : BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(_height / 2),
+                      border: Border.all(color: context.scheme.outline),
+                    ),
+              child: _row(context, null),
             ),
-            const SizedBox(width: 6),
-            AppIconView(
-              AppIcon.chevronDown,
-              size: _chevron,
-              color: colors.textSecondary,
-            ),
-          ],
+    );
+  }
+
+  /// [ink] replaces the page's colours on a coloured head.
+  Widget _row(BuildContext context, Color? ink) {
+    final colors = context.colors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            level ?? title,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: level != null
+                ? context.texts.bodyStrong.copyWith(
+                    height: 1.2,
+                    color: ink ?? colors.primary.text,
+                  )
+                : context.texts.captionStrong.copyWith(
+                    height: 1,
+                    color: colors.textPrimary,
+                  ),
+          ),
         ),
-      ),
+        const SizedBox(width: 6),
+        AppIconView(
+          AppIcon.chevronDown,
+          size: _chevron,
+          color: ink ?? colors.textSecondary,
+        ),
+      ],
     );
   }
 }
@@ -249,9 +264,12 @@ class HomeFlame extends StatelessWidget {
     required this.wobble,
     required this.overrides,
     required this.onPressed,
+    this.onHero = false,
     super.key,
   });
 
+  /// In a white pill, on a coloured head.
+  final bool onHero;
   final int streak;
   final int freezes;
   final int maxFreezes;
@@ -262,6 +280,7 @@ class HomeFlame extends StatelessWidget {
 
   static const _height = 44.0;
   static const _icon = 22.0;
+  static const _heroHeight = 38.0;
   static const _number = 22.0;
 
   /// The flame turns about 50% across, 80% down (the design's origin).
@@ -315,13 +334,17 @@ class HomeFlame extends StatelessWidget {
         },
       ),
       onTap: onPressed,
-      margin: const EdgeInsets.all(2),
+      margin: EdgeInsets.all(onHero ? 5 : 2),
       builder: (context, pressed) => Container(
-        height: _height,
+        height: onHero ? _heroHeight : _height,
         constraints: const BoxConstraints(minWidth: _height),
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+        padding: EdgeInsetsDirectional.symmetric(horizontal: onHero ? 14 : 8),
         decoration: BoxDecoration(
-          color: pressed ? scheme.surfaceContainerHigh : Colors.transparent,
+          color: onHero
+              ? colors.surface
+              : pressed
+              ? scheme.surfaceContainerHigh
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(_height / 2),
         ),
         child: Row(
@@ -411,7 +434,13 @@ class _Glint extends StatelessWidget {
 
 /// Emar: «ابحث برقم الصفحة».
 class HomePageSearch extends StatelessWidget {
-  const HomePageSearch({required this.onPressed, super.key});
+  const HomePageSearch({
+    required this.onPressed,
+    this.onHero = false,
+    super.key,
+  });
+
+  final bool onHero;
 
   final VoidCallback onPressed;
 
@@ -437,7 +466,7 @@ class HomePageSearch extends StatelessWidget {
         child: AppIconView(
           AppIcon.pageSearch,
           size: _icon,
-          color: colors.textPrimary,
+          color: onHero ? colors.onPrimaryStrong : colors.textPrimary,
         ),
       ),
     );

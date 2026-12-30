@@ -1,12 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
-import 'package:englizia/core/design_system/motion/press_scale.dart';
+import 'package:englizia/core/design_system/motion/press_down.dart';
 import 'package:flutter/material.dart';
 
-/// «تابع» over the current stop, its tail on the stop's ring: opens the
-/// lesson at once.
+/// «تابع» over the current stop, a white key: opens the lesson at once.
 class NextBubble extends StatelessWidget {
   const NextBubble({
     required this.text,
@@ -23,14 +20,12 @@ class NextBubble extends StatelessWidget {
   /// Marks the bubble's box, which the lesson grows out of.
   final Key? boxKey;
 
-  static const _border = 2.0;
-  static const _tail = 13.0;
-  static const _radius = 14.0;
+  static const _radius = 15.0;
+  static const _edge = 4.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final edge = BorderSide(color: colors.border, width: _border);
     return Semantics(
       container: true,
       button: true,
@@ -40,49 +35,30 @@ class NextBubble extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
-        child: PressScale(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
-            child: Stack(
-              alignment: Alignment.bottomCenter,
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    bottom: _tail / 2 + 2,
-                  ),
-                  child: Container(
-                    key: boxKey,
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: 18,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      border: Border.fromBorderSide(edge),
-                      borderRadius: BorderRadius.circular(_radius),
-                    ),
-                    child: Text(
-                      text,
-                      style: context.texts.button.copyWith(
-                        color: colors.primary.text,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
+        child: Padding(
+          // The rest of a full tap target.
+          padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 4, 0),
+          child: PressDown(
+            edge: Color.lerp(colors.surface, colors.primary.fill, .3)!,
+            radius: _radius,
+            thickness: _edge,
+            child: Container(
+              key: boxKey,
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 22,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(_radius),
+              ),
+              child: Text(
+                text,
+                style: context.texts.button.copyWith(
+                  color: colors.primary.text,
+                  height: 1.4,
                 ),
-                // Over the bubble's edge, so its two sides open into it.
-                Transform.rotate(
-                  angle: math.pi / 4,
-                  child: Container(
-                    width: _tail,
-                    height: _tail,
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      border: Border(right: edge, bottom: edge),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

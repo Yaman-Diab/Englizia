@@ -257,7 +257,29 @@ enum AppIcon {
     '<path d="M12 3v18"/>'
     '<path d="M4.2 7.5l15.6 9"/>'
     '<path d="M4.2 16.5l15.6-9"/>',
-  );
+  ),
+
+  /// The tabs' icons, and the ones the redesign added.
+  openBook(
+    '<path d="M12 7v13M3 5h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6v14h-6a3 3 0 0 0-3 2 '
+    '3 3 0 0 0-3-2H3z"/>',
+  ),
+  cards(
+    '<rect x="8" y="3" width="12" height="15" rx="2.5"/>'
+    '<path d="M5 7v11a3 3 0 0 0 3 3h8"/>',
+  ),
+  bubble('<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V5"/>'),
+  list('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1"/>'),
+  lines('<path d="M5 7h14M5 12h14M5 17h8"/>'),
+  brain(
+    '<path d="M9 21v-3H7a2 2 0 0 1-2-2v-2l-2-1 2-4a7 7 0 1 1 11.5 6.5V21"/>'
+    '<path d="M12 7v5M12 14.5v.1"/>',
+  ),
+  mic(
+    '<rect x="9" y="3" width="6" height="11" rx="3"/>'
+    '<path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  ),
+  flag('<path d="M5 21V4h13l-3 4.5 3 4.5H5"/>');
 
   const AppIcon(this._shapes);
 

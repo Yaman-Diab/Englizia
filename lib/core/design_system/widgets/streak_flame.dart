@@ -20,7 +20,7 @@ class StreakFlame extends StatelessWidget {
   final double size;
   final Duration? celebrateAfter;
 
-  /// The light heart of the flame, too fine to draw when it is small.
+  /// The amber heart of the flame, too fine to draw when it is small.
   final bool inner;
 
   static const _sparksAfter = Duration(milliseconds: 120);
@@ -35,8 +35,8 @@ class StreakFlame extends StatelessWidget {
     String hex(Color c) =>
         '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
     return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">'
-        '<path fill="${hex(flame)}" d="M12 2.5c.8 3.3 4.8 5.6 4.8 10.6a4.8 4.8 0 0 1-9.6 0c0-2 .9-3.4 1.9-4.4.1 1.8.9 2.8 1.9 3-1-2.9 0-6 1-9.2z"/>'
-        '${inner ? '<path fill="${hex(heart)}" fill-opacity=".55" d="M12 13.2c.6 1.4 1.9 2 1.9 3.6a1.9 1.9 0 0 1-3.8 0c0-.9.4-1.5 1-2"/>' : ''}'
+        '<path fill="${hex(flame)}" d="M12.5 1.5c.5 4 6.5 6.5 6.5 12.5a7 7 0 0 1-14 0c0-3 1.6-4.5 2.5-6.5 1 .8 1.5 1.7 1.7 2.8C11.5 8 12.5 5 12.5 1.5z"/>'
+        '${inner ? '<path fill="${hex(heart)}" d="M12.2 11c.3 2.3 3 3.2 3 5.8a3.2 3.2 0 0 1-6.4 0c0-2.2 2.4-3.2 3.4-5.8z"/>' : ''}'
         '</svg>';
   }
 
@@ -44,7 +44,7 @@ class StreakFlame extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final flame = SvgPicture.string(
-      _svg(colors.streak.fill, colors.surface),
+      _svg(colors.streak.fill, colors.reward.fill),
       width: size,
       height: size,
     );
