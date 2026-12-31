@@ -1,6 +1,8 @@
 import 'package:englizia/core/config/app_config.dart';
+import 'package:englizia/core/config/system_config.dart';
 import 'package:englizia/core/media/kept_media.dart';
 import 'package:englizia/core/media/media_vault.dart';
+import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/server_clock.dart';
 import 'package:englizia/core/progress/learner_day.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
@@ -94,6 +96,7 @@ void registerLessonDependencies(GetIt sl) {
             : ContentReportRemoteDataSourceImpl(sl()),
         sl(),
         isTrial: () => sl<AppSessionController>().isTrial,
+        perDay: () => sl<SystemConfig>().known?.readInt('contentReportsPerDay'),
       ),
     )
     ..registerLazySingleton<LessonPreviewRepository>(
@@ -114,6 +117,7 @@ void registerLessonDependencies(GetIt sl) {
           userId: () => sl<AppSessionController>().userId,
           day: sl(),
           completed: sl(),
+          features: sl(),
           reports: sl(),
           explains: mayExplain,
           shadowingMode: () => switch (sl<HomeRepository>().keptHome) {
@@ -140,7 +144,7 @@ void registerLessonDependencies(GetIt sl) {
     ..registerLazySingleton<UnitRemoteDataSource>(
       () => AppConfig.isMock
           ? UnitFakeDataSource(rootBundle)
-          : UnitRemoteDataSourceImpl(sl(), config: sl()),
+          : UnitRemoteDataSourceImpl(sl(), config: sl(), features: sl()),
     )
     ..registerLazySingleton<UnitRepository>(
       () => UnitRepositoryImpl(sl(), settings: sl()),

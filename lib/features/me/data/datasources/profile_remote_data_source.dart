@@ -246,6 +246,14 @@ final class ProfileFakeDataSource implements ProfileRemoteDataSource {
           'takenAt': day(-(placement.readInt('takenDaysAgo') ?? 18)),
           'retestAt': day(placement.readInt('retestInDays') ?? 12),
         },
+      if (json.readList('placements') case final tests?)
+        'placements': [
+          for (final test in tests)
+            {
+              'level': asJsonMap(test)['level'],
+              'takenAt': day(-(asJsonMap(test).readInt('takenDaysAgo') ?? 0)),
+            },
+        ],
     };
   }
 

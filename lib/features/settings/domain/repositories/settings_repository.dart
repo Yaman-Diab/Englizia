@@ -27,6 +27,10 @@ abstract interface class SettingsRepository {
   /// must be asked again, from the same settings.
   Future<Result<Duration>> getDownloadPeriod();
 
+  /// How many days a deleted account can still come back, from the same
+  /// settings.
+  Future<Result<int>> getDeletionDays();
+
   /// The ways into an account the panel has on, from the same settings;
   /// [fresh] asks the server again, after it refused a way as off.
   Future<Result<SignInWays>> getSignInWays({bool fresh = false});

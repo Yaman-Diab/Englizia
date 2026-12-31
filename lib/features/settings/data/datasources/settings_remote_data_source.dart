@@ -31,9 +31,8 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
 
   /// The server has no effective settings and won't (the backend, 2026-12-15):
   /// what the panel sets is in `system/config`, read into the bundled ones'
-  /// place, and the rest (a lesson's length, the challenge's question, the
-  /// reminder's times) the panel doesn't edit, so it stays the app's
-  /// (docs/api/settings.md).
+  /// place, and the rest (the challenge's question) the panel doesn't edit,
+  /// so it stays the app's (docs/api/settings.md).
   @override
   Future<EffectiveSettingsModel> getSettings() async {
     final json = asJsonMap(
@@ -42,6 +41,10 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
     final config = await getSystemConfig();
     final motivation = json.readMap('motivation');
     if (motivation != null) {
+      if (config.readInt('averageLessonMinutes') case final minutes?
+          when minutes > 0) {
+        motivation['averageLessonMinutes'] = minutes;
+      }
       _offered(
         motivation,
         config.readList('dailyGoalOptions'),
@@ -57,11 +60,32 @@ final class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
         byDefault: 'defaultChallenge',
       );
     }
+    _retimed(json.readMap('notifications'), config.readMap('reminderTimes'));
     _reworded(
       json.readMap('notifications')?.readMap('dailyReminder'),
       config.readMap('notifications')?.readMap('goalReminder'),
     );
     return EffectiveSettingsModel.fromJson(json);
+  }
+
+  /// Puts the panel's three times ([times], `{morning, noon, evening,
+  /// default}`) in the bundled ones' place in [notifications]: all of them, or
+  /// none when one is missing.
+  static void _retimed(
+    Map<String, Object?>? notifications,
+    Map<String, Object?>? times,
+  ) {
+    if (notifications == null || times == null) return;
+    final presets = [
+      for (final slot in const ['morning', 'noon', 'evening'])
+        if (times.readString(slot) case final time?)
+          {'slot': slot, 'time': time},
+    ];
+    if (presets.length < 3) return;
+    notifications['reminderTimes'] = presets;
+    if (times.readString('default') case final chosen?) {
+      notifications['defaultReminderSlot'] = chosen;
+    }
   }
 
   static final _place = RegExp(r'\{[^{}]*\}');

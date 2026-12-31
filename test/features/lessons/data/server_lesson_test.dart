@@ -588,6 +588,16 @@ void main() {
       expect(video.savedWatch, isNull);
     });
 
+    test('the lesson’s own share to watch comes before the panel’s (N-42)', () {
+      final video = LessonModel({
+        ...song(),
+        'completion': {'condition': 'watch_video', 'watchPercent': 60},
+        ServerLessonExtras.watchPercent: 80,
+      }).toEntity('seed').reader!.video!;
+
+      expect(video.requiredPercent, 60);
+    });
+
     test('the share to watch, and what the server kept of the watching', () {
       final video = LessonModel({
         ...song(),

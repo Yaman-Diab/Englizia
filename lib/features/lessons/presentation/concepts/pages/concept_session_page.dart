@@ -500,6 +500,7 @@ class _Question extends StatelessWidget {
                         ),
                       ),
                       onReport: state.reports ? cubit.report : null,
+                      reportsPerDay: cubit.reportsPerDay,
                       onRetry: cubit.retry,
                       onSkip: cubit.skip,
                       turn: state.index,

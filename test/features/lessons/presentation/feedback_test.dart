@@ -783,6 +783,30 @@ void main() {
       });
     }
 
+    testWidgets('the day’s limit is said by its number, when it is known '
+        '(N-42)', (tester) async {
+      lessons
+        ..reportOutcome = ReportOutcome.limited
+        ..reportsPerDay = 20;
+      final subject = await pump(
+        tester,
+        exercise: first<MultipleChoiceExercise>(),
+      );
+      await answer(tester, subject, 'go');
+      await open(tester);
+      await tester.tap(find.text('lesson_report_audio'.tr()));
+      await tester.pump();
+      await tester.tap(
+        find.widgetWithText(AppButton, 'lesson_report_send'.tr()),
+      );
+      await tester.pump();
+      await tester.settleEntrance(_settled);
+
+      expect(find.text('وصلت إلى 20 بلاغًا اليوم. أرسل غدًا.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await leave(tester);
+    });
+
     testLayouts('the longest line over the sheet fits', (tester, layout) async {
       lessons.reportOutcome = ReportOutcome.waiting;
       final subject = await pump(

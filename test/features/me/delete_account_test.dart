@@ -270,15 +270,21 @@ void main() {
 
   late FakeProfileRepository profiles;
   late FakeAccountRepository accounts;
+  late FakeSettingsRepository settings;
 
   setUp(() {
     profiles = FakeProfileRepository(mockProfile(now: today))
       ..deletionResults = [Ok(scheduled)];
     accounts = FakeAccountRepository();
+    settings = FakeSettingsRepository();
   });
 
   DeleteAccountCubit cubit({bool guest = false}) {
-    final subject = DeleteAccountCubit(profiles, isGuest: () => guest);
+    final subject = DeleteAccountCubit(
+      profiles,
+      settings,
+      isGuest: () => guest,
+    );
     addTearDown(subject.close);
     return subject;
   }
@@ -429,6 +435,32 @@ void main() {
       await pump(tester, guest: true, layout: layout);
       expect(tester.takeException(), isNull);
       expect(find.text('settings_delete_now'.tr()), findsOneWidget);
+    });
+
+    testLayouts('the wait with its days lays out without overflow', (
+      tester,
+      layout,
+    ) async {
+      final subject = await pump(tester, layout: layout);
+      await subject.readDays();
+      await tester.pump();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the wait names its days once they are known (N-42)', (
+      tester,
+    ) async {
+      final subject = await pump(tester);
+      await subject.readDays();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('settings_delete_wait_days'.plural(7)), findsOneWidget);
+
+      settings.deletionDays = const Err(NetworkFailure());
+      final other = cubit();
+      await other.readDays();
+      expect(other.state.days, isNull);
     });
 
     testWidgets('an account is told of the wait, not of an end at once', (

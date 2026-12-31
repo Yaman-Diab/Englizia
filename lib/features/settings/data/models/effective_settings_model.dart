@@ -122,10 +122,12 @@ final class EffectiveSettingsModel {
     _ => null,
   };
 
-  /// "HH:mm" on a 24-hour clock.
+  /// "HH:mm" on a 24-hour clock, or the server's "HH:mm:ss".
   static ReminderTime? _time(String? value) {
     final parts = value?.split(':');
-    if (parts == null || parts.length != 2) return null;
+    if (parts == null || parts.length < 2 || parts.length > 3) {
+      return null;
+    }
     final hour = int.tryParse(parts[0]);
     final minute = int.tryParse(parts[1]);
     if (hour == null || minute == null) return null;

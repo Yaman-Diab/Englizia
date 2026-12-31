@@ -9,10 +9,12 @@ import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/progress/learner_day.dart';
+import 'package:englizia/core/progress/level_features.dart';
 import 'package:englizia/features/home/data/datasources/home_mock_scenarios.dart';
 import 'package:englizia/features/home/data/models/home_model.dart';
 import 'package:englizia/features/home/data/models/server_home.dart';
 import 'package:englizia/features/lessons/data/datasources/panel_config.dart';
+import 'package:englizia/features/lessons/data/models/server_unit.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
 import 'package:englizia/features/tracks/data/datasources/enrollments_reader.dart';
 import 'package:flutter/services.dart';
@@ -26,11 +28,14 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     this._client, {
     LearnerDay? day,
     SystemConfig? config,
+    LevelFeatures? features,
   }) : _day = day,
+       _features = features,
        _panel = PanelConfig(config ?? SystemConfig(_client));
 
   final ApiClient _client;
   final PanelConfig _panel;
+  final LevelFeatures? _features;
 
   /// The server's last word of the day and the streak, from any reply.
   final LearnerDay? _day;
@@ -70,6 +75,7 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         _aside(ApiEndpoints.progressSummary),
       _aside(ApiEndpoints.profile),
     ]);
+    tellFeatures(_features, asJsonMap(map));
     if (_day case final day? when summary != null) {
       _summary = (json: asJsonMap(summary), epoch: day.epoch, said: day.said);
     }

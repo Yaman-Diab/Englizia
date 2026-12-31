@@ -75,6 +75,7 @@ Everything «أنا» shows, in one response. Needs a session. The phone keeps t
 | `week.days[]` | The week from Saturday to Friday that holds today (seven days, the first Saturday): `minutes`, or `frozen`, or neither for a day still to come. `today` is its index, Saturday being 0. Decided by the owner, 2026-11-08; the freezes are also added on Saturday morning (SV §17.7) |
 | `week.goalMinutes` | The daily goal, from the effective settings. The day starts at midnight on the learner's clock, with no field for it |
 | `placement` | The last placement test: the level, when, when it can be taken again, and the whole wait (`waitDays`) for the ring |
+| `placements[]` | Every test taken, `{level, takenAt}`, the newest first (N-42): those before the last are listed under its result in «نتائج اختباراتي», with nothing shown for one alone |
 | `wordBank` | The bank's words and those due today, for its row. The server writes one number for the bank's words, here and in `wordsSaved` ([practice.md](practice.md)); the app shows `wordBank.words` on the card too, `wordsSaved` only without it (the designer's batch 3, row 25). `kidsWords` is the count on a child's «أنا»; `kidsDue` isn't shown |
 
 ### Errors
@@ -139,7 +140,7 @@ A wrong current password is `400 auth.current_password_invalid` (a 400, as the s
 | `403 account.deletion_not_allowed` | A team's or a trial account: the band says it can't be deleted from the app |
 | `404 user.not_found` | Deleted already: the session ends |
 
-The warning doesn't say how many days: no answer carries the wait before the deletion's own. The web page Google Play also asks for is the server's (`deleteAccountUrl` in `system/config`, [settings.md](settings.md)); no screen links to it.
+The warning says how many days from `system/config`'s `accountDeletionDays` (N-42), and names no number while it isn't known. The web page Google Play also asks for is the server's (`deleteAccountUrl` in `system/config`, [settings.md](settings.md)); no screen links to it.
 
 ## The ways in: `POST /api/v1/app/me/sign-in-methods/…`, `POST /api/v1/app/me/password`
 
@@ -178,7 +179,7 @@ The backend's answers (2026-12-17): a wrong, ended or used code in `confirm` is 
 
 ## Questions for the backend team
 
-1. The deletion's wait in days, for the warning to say before the request: could `system/config` or the settings carry it?
+1. Answered (N-42): `system/config`'s `accountDeletionDays`.
 2. Answered: joining another track from «أنا» (`«انضم»`) is `POST /api/v1/app/enrollments` ([tracks.md](tracks.md)), which makes it the active one.
 3. Answered (2026-12-17): the ways in, above. Was: what a wrong `emailCode` in `confirm` answers, whether `email_code` counts as a way, who may ask a code to confirm, and `…/telegram/unlink`'s body.
 4. Answered (2026-12-18): a code to confirm is sent whenever the server's mailbox is ready, whatever the panel's switch, always to the account's own email; `signIn.emailCode` is on only with the switch and the mailbox both, so the app doesn't go by it: it offers the code to any account with an email, and drops it when the server can't send (above). Was: with `signIn.emailCode` off, is a code to confirm still sent?

@@ -8,6 +8,7 @@ import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/network/learner_day_interceptor.dart';
 import 'package:englizia/core/progress/learner_day.dart';
+import 'package:englizia/core/progress/level_features.dart';
 import 'package:englizia/features/home/data/datasources/home_remote_data_source.dart';
 import 'package:englizia/features/home/data/models/home_model.dart';
 import 'package:englizia/features/home/data/models/server_home.dart';
@@ -1055,6 +1056,34 @@ void main() {
       ).getHome()).toEntity();
 
       expect(home.review?.total, 6);
+    });
+
+    test('its map says what the assistant does in each lesson’s level '
+        '(N-42)', () async {
+      final features = LevelFeatures();
+      final home = (await HomeRemoteDataSourceImpl(
+        client,
+        features: features,
+      ).getHome()).toEntity();
+      final id = home.units
+          .expand((unit) => unit.lessons)
+          .map((lesson) => lesson.id)
+          .firstWhere((id) => features.of(id) != null);
+
+      // This map came before the fields: nothing is turned off by it.
+      expect(features.of(id), (explain: true, speakAnswer: true));
+      tellFeatures(features, {
+        'features': {'explain': false, 'speakAnswer': true},
+        'units': [
+          {
+            'lessons': [
+              {'id': id},
+            ],
+          },
+        ],
+      });
+      expect(features.of(id), (explain: false, speakAnswer: true));
+      expect(features.of('another'), isNull);
     });
 
     test('a test put off is asked about, for its card', () async {

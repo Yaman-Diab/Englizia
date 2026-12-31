@@ -280,6 +280,9 @@ class FakeLessonRepository implements LessonRepository {
   }
 
   @override
+  int? reportsPerDay;
+
+  @override
   Future<ReportOutcome> saveReport(ExerciseReport report) async {
     reports.add(report);
     return reportOutcome;

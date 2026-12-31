@@ -721,6 +721,19 @@ void main() {
     test('a question sent without its answer takes what the server does', () {
       expect(blank('a', ['?']).maxLetters, 200);
     });
+
+    test('or what the server says of it (N-42)', () {
+      const said = FillTypedExercise(
+        id: 'a',
+        instruction: '',
+        accepted: ['?'],
+        before: '',
+        after: '',
+        baseWord: '',
+        mostLetters: 24,
+      );
+      expect(said.maxLetters, 24);
+    });
   });
 
   group('ordering sentences', () {

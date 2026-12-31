@@ -79,6 +79,10 @@
       "retestInDays": 12,
       "waitDays": 30
     },
+    "placements": [
+      { "level": "A2", "takenDaysAgo": 18 },
+      { "level": "A1", "takenDaysAgo": 61 }
+    ],
     "wordBank": {
       "words": 48,
       "due": 12

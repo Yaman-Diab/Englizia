@@ -1590,10 +1590,12 @@ GoRouter createAppRouter(
             key: ValueKey(externalId),
             create: (_) => sl<LessonPreviewCubit>(param1: externalId)..open(),
             child: LessonPreviewPage(
-              // The preview doesn't say whose track the lesson is, so a
-              // child's opens on the learners' screens (STATUS D-163).
               onOpen: (preview) => context.push(
-                lessonPath(id: preview.lesson.id, kind: preview.kind),
+                lessonPath(
+                  id: preview.lesson.id,
+                  kind: preview.kind,
+                  kids: preview.kids,
+                ),
               ),
               onSignIn: () => context.push(AppRoutes.signIn),
               onOtherAccount: () async {

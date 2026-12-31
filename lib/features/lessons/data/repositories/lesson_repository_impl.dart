@@ -13,6 +13,7 @@ import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/progress/completed_lessons.dart';
 import 'package:englizia/core/progress/learner_day.dart';
+import 'package:englizia/core/progress/level_features.dart';
 import 'package:englizia/core/result/guard.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/storage/settings_storage_service.dart';
@@ -49,6 +50,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     String? Function()? userId,
     LearnerDay? day,
     CompletedLessons? completed,
+    LevelFeatures? features,
     ContentReports? reports,
     bool Function()? explains,
     ShadowingMode? Function()? shadowingMode,
@@ -63,6 +65,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
        _userId = userId ?? (() => null),
        _day = day,
        _completed = completed,
+       _features = features,
        _reports = reports,
        _explains = explains ?? (() => true),
        _shadowingMode = shadowingMode ?? (() => null),
@@ -90,6 +93,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
 
   /// Told of the lessons each sync completed.
   final CompletedLessons? _completed;
+
+  /// What the assistant does in each lesson's level, as its map said.
+  final LevelFeatures? _features;
 
   /// Where «أبلغ عن مشكلة» goes; with none, it isn't offered.
   final ContentReports? _reports;
@@ -335,6 +341,10 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     return LessonModel({
       ...json,
       ...lessonMarking(config, video: video),
+      if (_features?.of(lessonId) case final level?) ...{
+        if (!level.explain) ServerLessonExtras.aiExplain: false,
+        if (!level.speakAnswer) ServerLessonExtras.aiGrading: false,
+      },
       ServerLessonExtras.resume: ?resume,
     });
   }
@@ -827,7 +837,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
   /// The lesson is done on the phone from here, its answers gone or not, so
   /// one finished with no connection opens the next (S §21); the map sets it
   /// right once they have gone ([mapRead]). One with no question to answer
-  /// isn't the phone's to call done: the server completes by answers.
+  /// isn't the phone's to call done: the server completes by answers. Nor is
+  /// what else it asks (a video watched, a text read to its end, N-42): the
+  /// map says so.
   Future<Result<LessonResult>> _endOnServer(LessonSummary summary) async {
     final lessonId = summary.lessonId;
     await sendSaved();
@@ -842,7 +854,10 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     final xp = store.points.remove(lessonId)?.readInt('xp');
     final carried = store.carried.remove(lessonId);
     final best = store.bests.remove(lessonId);
-    if (xp != null || carried || best != null) await _keep(store);
+    final missed = store.missed.remove(lessonId);
+    if (xp != null || carried || best != null || missed != null) {
+      await _keep(store);
+    }
     final moved = await _moved(lessonId);
     return Ok(
       LessonResult(
@@ -856,6 +871,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
         seconds: summary.seconds,
         pending: summary.pending,
         wordsSaved: savedWords(lessonId).length,
+        concepts: missed ?? const [],
         goal: moved?.goal,
         streak: moved?.streak,
       ),
@@ -924,28 +940,48 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     int lessonVersion,
     WatchState watch,
   ) async {
-    final server = _fromServer(lessonId);
-    final kind = server ? _positionKind : _watchKind;
+    final opened = (_opened[lessonId] ?? _keptModel(lessonId))?.json;
+    // The server keeps where a lesson stopped and the share of its video
+    // watched, through the sync.
+    if (_fromServer(lessonId) && opened != null) {
+      return _enqueuePosition(
+        lessonId,
+        positionToJson(
+          watch,
+          lessonVersionId: opened.readString('versionId'),
+          videoMs: serverVideoMs(opened) ?? 0,
+          at: _now(),
+        ),
+      );
+    }
+    await _enqueueLatest(
+      _watchKind,
+      lessonId,
+      watchToJson(watch, lessonVersion: lessonVersion),
+    );
+  }
+
+  Future<void> _enqueuePosition(
+    String lessonId,
+    Map<String, Object?> position,
+  ) => _enqueueLatest(_positionKind, lessonId, position);
+
+  /// In the place of the lesson's one that still waits.
+  Future<void> _enqueueLatest(
+    String kind,
+    String lessonId,
+    Map<String, Object?> request,
+  ) {
     final store = _store();
     store.unsent.removeWhere(
       (entry) => entry['kind'] == kind && entry['lessonId'] == lessonId,
     );
-    await _keep(store);
-    final opened = (_opened[lessonId] ?? _keptModel(lessonId))?.json;
-    await _enqueue(
+    return _enqueue(
       kind,
       lessonId,
       SettingsStorageService.randomId(),
-      // The server keeps where a lesson stopped and the share of its video
-      // watched, through the sync.
-      server && opened != null
-          ? positionToJson(
-              watch,
-              lessonVersionId: opened.readString('versionId'),
-              videoMs: serverVideoMs(opened) ?? 0,
-              at: _now(),
-            )
-          : watchToJson(watch, lessonVersion: lessonVersion),
+      request,
+      store: store,
     );
   }
 
@@ -1207,11 +1243,19 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
     }
   }
 
-  /// The server completes a lesson by its questions alone: reading, listening
-  /// and repeating send it nothing (the backend's note B-21).
+  /// A lesson of the server's sends it as a position; telling it again is
+  /// harmless, the earliest counts (N-42).
   @override
   Future<void> sendContentDone(String lessonId, int lessonVersion) async {
-    if (_fromServer(lessonId)) return;
+    if (_fromServer(lessonId)) {
+      final version = (_opened[lessonId] ?? _keptModel(lessonId))?.json
+          .readString('versionId');
+      if (version == null) return;
+      return _enqueuePosition(
+        lessonId,
+        contentDoneToJson(lessonVersionId: version, at: _now()),
+      );
+    }
     await _enqueue(
       _contentDoneKind,
       lessonId,
@@ -1219,6 +1263,9 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       {'lessonVersion': lessonVersion},
     );
   }
+
+  @override
+  int? get reportsPerDay => _reports?.perDay;
 
   @override
   Future<ReportOutcome> saveReport(ExerciseReport report) async {
@@ -1347,7 +1394,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
         await switch (first['kind']) {
           _completionKind => _remote.completeLesson(lessonId, request),
           _watchKind => _remote.sendWatch(lessonId, request),
-          _positionKind => _remote.sendPosition(request, sentAt: _now()),
+          _positionKind => _sendPosition(request),
           _wordKind => _remote.sendWord(lessonId, request),
           _contentDoneKind => _remote.sendContentDone(lessonId, request),
           // A lesson of the server's sends it as a practice.
@@ -1374,6 +1421,11 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
       await _keep(store);
     }
   }
+
+  /// A place can be what completes its lesson, its answers there before it:
+  /// what the reply says of that is taken as an answer's reply is.
+  Future<void> _sendPosition(Map<String, Object?> request) async =>
+      _settle(const [], await _remote.sendPosition(request, sentAt: _now()));
 
   /// `POST /app/sync`: the oldest answers first, a batch at a time, until none
   /// is left. Each answer leaves the phone once the server has said what it
@@ -1554,6 +1606,7 @@ final class LessonRepositoryImpl implements LessonRepository, ExplainSubjects {
         store.bests[lessonId] = {'right': best.right, 'counted': best.counted};
       }
     }
+    store.missed.addAll(reply.missed);
     await _keep(store);
     await _keepAnswers(
       _answers()..removeWhere((entry) => settled.contains(entry['id'])),

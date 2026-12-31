@@ -16,6 +16,7 @@ import 'package:englizia/features/lessons/domain/entities/kid_lesson.dart';
 import 'package:englizia/features/lessons/domain/entities/lesson_result.dart';
 import 'package:englizia/features/lessons/domain/repositories/lesson_repository.dart';
 import 'package:englizia/features/lessons/domain/services/exercise_evaluator.dart';
+import 'package:englizia/features/lessons/domain/services/watch_keeper.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -411,6 +412,12 @@ class KidLessonCubit extends Cubit<KidLessonState> {
 
   final _timers = <Timer>[];
   StreamSubscription<VideoSnapshot>? _videoChanges;
+
+  /// The song's watching, which completes its lesson, and where the video
+  /// was when last heard of.
+  WatchKeeper? _watch;
+  Duration _reported = Duration.zero;
+  var _contentTold = false;
   late DateTime _startedAt;
   var _misses = 0;
 
@@ -458,6 +465,7 @@ class KidLessonCubit extends Cubit<KidLessonState> {
             won: at.won,
           ),
         );
+        _tellContentDone();
         _enter();
       case Ok():
         emit(
@@ -578,6 +586,7 @@ class KidLessonCubit extends Cubit<KidLessonState> {
     _hush();
     unawaited(_stopVideo());
     if (step >= state.stepCount) return _finish();
+    _tellContentDone(at: step);
     emit(
       KidLessonState(
         stage: KidStage.playing,
@@ -600,6 +609,24 @@ class KidLessonCubit extends Cubit<KidLessonState> {
       ),
     );
     _enter();
+  }
+
+  /// Past the story's or the cards' last screen, the lesson's content is done:
+  /// the server completes a text's or a vocabulary lesson only then (N-42).
+  /// One with nothing here to show of it has nothing left to see.
+  void _tellContentDone({int? at}) {
+    final step = at ?? state.step;
+    final left = state.kids!.steps
+        .skip(step)
+        .any((step) => step is KidStoryStep || step is KidWordStep);
+    final lesson = state.lesson!;
+    final reader = lesson.reader;
+    final asked = reader != null
+        ? reader.video == null
+        : lesson.vocabulary != null;
+    if (_contentTold || left || !asked) return;
+    _contentTold = true;
+    unawaited(_lessons.sendContentDone(lessonId, lesson.version));
   }
 
   void _set(KidLessonState next) => emit(next);
@@ -776,6 +803,7 @@ class KidLessonCubit extends Cubit<KidLessonState> {
 
   void _finish() {
     final lesson = state.lesson!;
+    _tellContentDone(at: state.stepCount);
     unawaited(_places?.forget(lessonId));
     final questions = lesson.kids!.steps.whereType<KidQuestionStep>().length;
     final earned = KidStars.lesson(

@@ -211,6 +211,9 @@ class ConceptSessionCubit extends Cubit<ConceptSessionState> {
   void retry() =>
       emit(state.copyWith(draft: () => null, evaluation: () => null));
 
+  /// How many reports a day are taken, when it is known.
+  int? get reportsPerDay => _concepts.reportsPerDay;
+
   /// Sends a problem with this question, and says what became of it.
   Future<ReportOutcome> report(ProblemReason reason) async {
     final concept = state.concept;

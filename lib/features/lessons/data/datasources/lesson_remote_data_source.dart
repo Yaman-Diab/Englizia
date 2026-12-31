@@ -87,7 +87,7 @@ abstract interface class LessonRemoteDataSource {
 
   /// Where a lesson stopped and how much of its video was watched, through
   /// the sync with no answers. [position] comes from `positionToJson`.
-  Future<void> sendPosition(
+  Future<SyncReplyModel> sendPosition(
     Map<String, Object?> position, {
     required DateTime sentAt,
   });
@@ -247,7 +247,7 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
 
   /// The server wants `attempts` there, even with none.
   @override
-  Future<void> sendPosition(
+  Future<SyncReplyModel> sendPosition(
     Map<String, Object?> position, {
     required DateTime sentAt,
   }) async {
@@ -266,6 +266,7 @@ final class LessonRemoteDataSourceImpl implements LessonRemoteDataSource {
         AppLogger.warning('Sync: a position refused: ${result['error']}');
       }
     }
+    return SyncReplyModel.fromJson(answer);
   }
 }
 
@@ -474,8 +475,8 @@ final class LessonFakeDataSource implements LessonRemoteDataSource {
   Future<Map<String, Object?>> config() async => const {};
 
   @override
-  Future<void> sendPosition(
+  Future<SyncReplyModel> sendPosition(
     Map<String, Object?> position, {
     required DateTime sentAt,
-  }) => Future<void>.delayed(latency);
+  }) => Future.delayed(latency, () => const SyncReplyModel([]));
 }

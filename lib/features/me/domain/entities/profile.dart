@@ -229,6 +229,9 @@ final class PlacementResult extends Equatable {
   List<Object?> get props => [level, takenAt, retestAt, waitDays];
 }
 
+/// A placement test taken: its level and when.
+typedef TakenPlacement = ({String level, DateTime takenAt});
+
 final class WordBankTally extends Equatable {
   const WordBankTally({required this.words, required this.due, this.kidsWords});
 
@@ -259,6 +262,7 @@ final class Profile extends Equatable {
     this.points,
     this.week,
     this.placement,
+    this.placements = const [],
     this.wordBank,
     this.whatsapp,
     this.signIn = SignInMethod.password,
@@ -279,6 +283,16 @@ final class Profile extends Equatable {
   final Points? points;
   final StudyWeek? week;
   final PlacementResult? placement;
+
+  /// Every placement test taken, the newest first.
+  final List<TakenPlacement> placements;
+
+  /// Those before the last one, which [placement] tells of.
+  List<TakenPlacement> get earlierPlacements => [
+    for (final test in placements)
+      if (placement case final last? when test.takenAt.isBefore(last.takenAt))
+        test,
+  ];
   final WordBankTally? wordBank;
 
   /// Kids: the stars earned in all, which are the account's points (the
@@ -314,6 +328,7 @@ final class Profile extends Equatable {
     points: points,
     week: week,
     placement: placement,
+    placements: placements,
     wordBank: wordBank,
     whatsapp: whatsapp,
     signIn: signIn,
@@ -334,6 +349,7 @@ final class Profile extends Equatable {
     points,
     week,
     placement,
+    placements,
     wordBank,
     whatsapp,
     signIn,

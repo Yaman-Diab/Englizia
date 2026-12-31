@@ -392,6 +392,7 @@ FillTypedExercise _fillTyped(
     bookReference: bookReference,
     explanation: explanation,
     answerAudioUrl: prompt.readString('audio'),
+    mostLetters: json.readInt('answerMaxLength'),
   );
 }
 
@@ -943,6 +944,7 @@ final class LessonStoreModel {
     Map<String, Map<String, Object?>>? points,
     Set<String>? carried,
     Map<String, Map<String, Object?>>? bests,
+    Map<String, List<String>>? missed,
     Set<String>? ended,
     Map<String, Map<String, Object?>>? readings,
     Map<String, Map<String, Object?>>? awaiting,
@@ -953,6 +955,7 @@ final class LessonStoreModel {
        points = points ?? {},
        carried = carried ?? {},
        bests = bests ?? {},
+       missed = missed ?? {},
        ended = ended ?? {},
        readings = readings ?? {},
        awaiting = awaiting ?? {},
@@ -984,6 +987,12 @@ final class LessonStoreModel {
       for (final entry
           in (json.readMap('bests') ?? const <String, Object?>{}).entries)
         if (entry.value is Map) entry.key: asJsonMap(entry.value),
+    },
+    missed: {
+      for (final entry
+          in (json.readMap('missed') ?? const <String, Object?>{}).entries)
+        if (entry.value case final List<Object?> names)
+          entry.key: names.whereType<String>().toList(),
     },
     ended: {
       for (final id in json.readList('ended') ?? const <Object?>[])
@@ -1034,6 +1043,10 @@ final class LessonStoreModel {
   /// The server's best run of each carried lesson, `{right, counted}`, as
   /// a reply gave it: its end shows that, the phone knowing only its own.
   final Map<String, Map<String, Object?>> bests;
+
+  /// What each lesson's last completed run missed most, until its end shows
+  /// it: the concepts' names.
+  final Map<String, List<String>> missed;
 
   /// Lessons whose run ended on this phone: done here, their answers gone
   /// or not, until the server's map says where they stand.
@@ -1130,6 +1143,7 @@ final class LessonStoreModel {
     'points': points,
     'carried': carried.toList(),
     'bests': bests,
+    'missed': missed,
     'ended': ended.toList(),
     'readings': readings,
     'awaiting': awaiting,

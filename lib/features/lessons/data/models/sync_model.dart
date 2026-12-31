@@ -44,11 +44,13 @@ Map<String, Object?>? syncAttemptToJson(
 
 /// [draft] as the server takes an answer to [question] (in the app's own
 /// shape), in the sync and in a unit test alike; null for a template it
-/// doesn't mark.
+/// doesn't mark. A skip is a lesson's alone.
 Map<String, Object?>? serverAnswerOf(
   Map<String, Object?> question,
   ExerciseDraft draft,
 ) => switch ((question.readString('template'), draft)) {
+  // Any template of a lesson's: it completes, and is in no count (N-42).
+  (_, SkippedDraft()) => {'skipped': true},
   ('multipleChoice' || 'imageChoice' || 'listenChoose', final ChoiceDraft d) =>
     {'optionId': d.optionId},
   // Each card's text as it came: the server compares it letter for letter.
@@ -97,10 +99,6 @@ Map<String, Object?>? serverAnswerOf(
   ('speakAnswer', final SpokenDraft d) => {
     'text': _cut(d.text, most: _maxSpoken),
     'typed': d.typed,
-  },
-  // The server takes a skip of these alone (tried 2026-12-30).
-  ('repeatSentence' || 'shadowing' || 'speakAnswer', SkippedDraft()) => {
-    'skipped': true,
   },
   _ => null,
 };
@@ -175,6 +173,23 @@ Map<String, Object?> positionToJson(
     'savedAt': syncTime(at),
   };
 }
+
+/// The end of a text, or of a vocabulary lesson's cards, as one of the sync's
+/// `positions` (N-42): from the app's 0.6.0 the server asks for it before it
+/// completes the lesson. Its place is the start, so a phone that opens the
+/// lesson again begins there.
+Map<String, Object?> contentDoneToJson({
+  required String lessonVersionId,
+  required DateTime at,
+}) => {
+  'lessonVersionId': lessonVersionId,
+  'part': 'content',
+  'itemId': null,
+  'positionMs': 0,
+  'watchedPercent': 0,
+  'contentDone': true,
+  'savedAt': syncTime(at),
+};
 
 /// For each word, in the lesson's order, the place of what it was put with.
 ///
@@ -348,6 +363,7 @@ final class SyncReplyModel {
     this.lessonXp = const {},
     this.lessonBest = const {},
     this.completed = const {},
+    this.missed = const {},
     this.graded = const [],
     this.serverTime,
   });
@@ -373,6 +389,18 @@ final class SyncReplyModel {
         for (final (id, lesson) in lessons)
           if (lesson.readString('state') == 'completed') id,
       },
+      missed: {
+        for (final run in json.readList('completedRuns') ?? const <Object?>[])
+          if (run is Map)
+            if (run['lessonId'] case final String id)
+              id: [
+                for (final concept
+                    in run.cast<String, Object?>().readList('concepts') ??
+                        const <Object?>[])
+                  if (concept is Map)
+                    ?concept.cast<String, Object?>().readString('nameAr'),
+              ],
+      },
       graded: [
         for (final answer in json.readList('graded') ?? const <Object?>[])
           if (answer is Map) SyncResultModel.graded(answer.cast()),
@@ -390,6 +418,10 @@ final class SyncReplyModel {
 
   /// The batch's lessons the server has as completed, now or before.
   final Set<String> completed;
+
+  /// For each lesson with a run the batch completed, played again or not: the
+  /// concepts missed most in it, two at most, by their Arabic names (N-42).
+  final Map<String, List<String>> missed;
 
   /// Spoken answers judged since the time the request named (`lastSyncAt`).
   final List<SyncResultModel> graded;

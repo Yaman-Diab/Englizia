@@ -103,6 +103,9 @@ class FakeConceptRepository implements ConceptRepository {
   }) async => silentAnswers.add((silent.conceptId, draft, hinted));
 
   @override
+  int? reportsPerDay;
+
+  @override
   Future<ReportOutcome> reportSilent(
     SilentQuestion silent,
     ProblemReason reason,

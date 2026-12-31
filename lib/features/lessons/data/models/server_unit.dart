@@ -1,5 +1,6 @@
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/progress/kid_stars.dart';
+import 'package:englizia/core/progress/level_features.dart';
 
 /// The level's map as the server sends it (`LevelMapDto`, docs/api/home.md),
 /// put in the shapes the app's readers take: a unit's screen here, and home
@@ -31,6 +32,21 @@ List<Map<String, Object?>> mapUnits(Map<String, Object?> map) => [
 bool aiConversations(Map<String, Object?> map, {bool? on}) =>
     (on ?? true) &&
     (map.readMap('features')?.readBool('aiConversation') ?? false);
+
+/// Tells [features] what the assistant does in the lessons of [map].
+void tellFeatures(LevelFeatures? features, Map<String, Object?> map) {
+  final on = map.readMap('features');
+  features?.tell(
+    [
+      for (final unit in mapUnits(map))
+        for (final lesson in unit.readList('lessons') ?? const <Object?>[])
+          if (lesson is Map)
+            if (lesson['id'] case final String id) id,
+    ],
+    explain: on?.readBool('explain'),
+    speakAnswer: on?.readBool('speakAnswer'),
+  );
+}
 
 /// One of a unit's `lessons[]`, as a unit's screen and home read it. [ai] is
 /// the level's [aiConversations]; [kids], the map's `kidsMode`, shows its

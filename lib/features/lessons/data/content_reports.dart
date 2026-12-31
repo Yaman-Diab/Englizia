@@ -17,7 +17,9 @@ final class ContentReports {
     SettingsStorageService settings, {
     bool Function()? isTrial,
     DateTime Function()? now,
+    int? Function()? perDay,
   }) : _isTrial = isTrial ?? (() => false),
+       _perDay = perDay ?? (() => null),
        _now = now ?? DateTime.now {
     _queue = SendQueue(
       read: () => settings.reportsOutbox,
@@ -28,6 +30,15 @@ final class ContentReports {
 
   final ContentReportRemoteDataSource _remote;
   final bool Function() _isTrial;
+  final int? Function() _perDay;
+
+  /// How many a day the server takes (`contentReportsPerDay`), for the words
+  /// that say they are used up; null when it isn't known.
+  int? get perDay => switch (_perDay()) {
+    final most? when most > 0 => most,
+    _ => null,
+  };
+
   final DateTime Function() _now;
   late final SendQueue _queue;
 

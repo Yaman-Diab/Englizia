@@ -45,7 +45,8 @@ void main() {
     final lesson = _lesson(name);
     lessons = FakeLessonRepository(exercises: lesson.exercises)
       ..kids = lesson.kids
-      ..reader = lesson.reader;
+      ..reader = lesson.reader
+      ..vocabulary = lesson.vocabulary;
   }
 
   setUp(() {
@@ -264,6 +265,81 @@ void main() {
       expect(video.opened.single.url, lessons.videoLink);
       expect(video.opened.single.speed, KidSongStep.slow);
       expect(subject.state.song.status, KidVideoStatus.playing);
+    });
+
+    test('the song’s watching goes to the server as it ends, only what '
+        'played (N-42)', () async {
+      open('app_lesson_kids_song');
+      final subject = cubit();
+      addTearDown(subject.close);
+      await subject.start();
+      await subject.playSong();
+      Future<void> at(int seconds, {bool ended = false}) async {
+        video.report(
+          VideoSnapshot(
+            ready: true,
+            playing: !ended,
+            ended: ended,
+            position: Duration(seconds: seconds),
+            duration: const Duration(seconds: 13),
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      for (var second = 0; second <= 6; second++) {
+        await at(second);
+      }
+      expect(lessons.watchesSent, isEmpty);
+      // The rest jumped over isn't watched.
+      await at(12, ended: true);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(lessons.watchesSent.single.ranges, [(0, 6)]);
+      expect(lessons.contentDone, 0, reason: 'a video has its own share');
+    });
+
+    for (final (name, step) in [
+      ('app_lesson_kids_story', KidStoryStep),
+      ('app_lesson_kids_words', KidWordStep),
+    ]) {
+      test('$name: past its last $step the server is told, once', () async {
+        open(name);
+        final subject = cubit();
+        addTearDown(subject.close);
+        await subject.start();
+        final last = subject.state.kids!.steps.lastIndexWhere(
+          (s) => s.runtimeType == step,
+        );
+        for (var i = 0; subject.state.step <= last && i < 80; i++) {
+          expect(lessons.contentDone, 0);
+          final step = subject.state.step;
+          if (subject.state.current is! KidStoryStep) {
+            subject.next();
+            await Future<void>.delayed(KidLessonCubit.nextAfterPress * 1.5);
+          } else {
+            subject.turnPage(1);
+            await Future<void>.delayed(KidMediaSteps.pageTurn * 1.2);
+            if (subject.state.wonFrom != null) {
+              await until(() => subject.state.step > step);
+            }
+          }
+        }
+
+        expect(subject.state.step, last + 1);
+        expect(lessons.contentDone, 1);
+      });
+    }
+
+    test('a letter has no such end to tell of', () async {
+      final subject = cubit();
+      addTearDown(subject.close);
+      await subject.start();
+      subject.next();
+      await Future<void>.delayed(KidLessonCubit.nextAfterPress * 2);
+
+      expect(subject.state.step, greaterThan(0));
+      expect(lessons.contentDone, 0);
     });
 
     test(

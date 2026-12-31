@@ -1,6 +1,6 @@
 # Effective settings
 
-Status: **not built, and won't be** (the backend, 2026-12-15): what the panel sets is in `GET /api/v1/app/system/config` (below), and what it doesn't edit (a lesson's length, the challenge's question, the reminder's times) stays the app's. The app asks for no settings: it reads the bundled ones (`assets/settings/effective.json`, in every build), with the goals and the streak challenges `system/config` offers in the bundled ones' place (`dailyGoalOptions`, `streakGoalOptions`: their values, Arabic names and default; `labelEn` is coming, and until then the bundled option of the same value lends its English name): onboarding's goal, challenge and reminder and the settings' goal and reminder run on them, as the backend asks. The bundled `downloads` group is left out against the server, which has no call for a lesson's files: downloads are off there ([downloads.md](downloads.md)). Mock mode serves the same file. `system/config` below is live.
+Status: **not built, and won't be** (the backend, 2026-12-15): what the panel sets is in `GET /api/v1/app/system/config` (below), and what it doesn't edit (the challenge's question) stays the app's. The app asks for no settings: it reads the bundled ones (`assets/settings/effective.json`, in every build), with the goals and the streak challenges `system/config` offers in the bundled ones' place (`dailyGoalOptions`, `streakGoalOptions`: their values, Arabic names and default; `labelEn` is coming, and until then the bundled option of the same value lends its English name), and its reminder times and lesson length likewise (N-42): onboarding's goal, challenge and reminder and the settings' goal and reminder run on them, as the backend asks. The bundled `downloads` group is left out against the server, which has no call for a lesson's files: downloads are off there ([downloads.md](downloads.md)). Mock mode serves the same file. `system/config` below is live.
 Requirements: server doc §17.1 (inheritance and reading), §17.7 (motivation), §17.8 (notifications), §19.2 ("the app reads the effective settings on open and caches them"; the app versions); student doc §4.2 (reminder step) and §20.
 
 ## `GET /api/v1/app/settings`
@@ -57,13 +57,13 @@ The global settings after inheritance, as the app needs them before any track is
 |---|---|---|---|
 | `motivation.dailyGoalOptions[]` | `{minutes, label}`, four of them | The goal choices and the panel's word for each (§17.7: «مريح», «قياسي», «جاد», «مكثّف»); the app sorts them by minutes | yes (the goal step) |
 | `motivation.defaultDailyGoal` | int (minutes) | The preselected goal; when it is not among the options the first one is used | yes |
-| `motivation.averageLessonMinutes` | int (minutes), optional | How long an average lesson takes, so the goal step can say "≈ درس ونصف يوميًا" (10 minutes → one lesson). **Our proposal**: §17.7 names no such setting. Without it the preview shows the weekly total only | yes |
+| `motivation.averageLessonMinutes` | int (minutes), optional | How long an average lesson takes, so the goal step can say "≈ درس ونصف يوميًا" (10 minutes → one lesson). Against the server it is `system/config`'s (N-42). Without it the preview shows the weekly total only | yes |
 | `motivation.challengeOptions[]` | `{days, label}`, four of them | The streak challenge lengths and the panel's word for each (§17.7); the app sorts them by days | yes (the challenge step) |
 | `motivation.defaultChallenge` | int (days) | The preselected length; when it is not among the options the first one is used | yes |
 | `motivation.challengeQuestion` | bilingual text | The guide's question on the challenge step, as edited in the panel (§17.7) | yes |
 | `motivation.medals` | `{streakDays[], lessons[], words[], points[]}`, optional | How many of each earn a medal in «أنا»; the app sorts them, and an empty list has no medals of its kind. **The app's own** (STATUS D-180): the panel has no such setting | no: without it there are no medals |
 | `notifications.reminderTimes[].slot` | `morning` \| `noon` \| `evening` | Which preset this is; the app names and draws it | yes |
-| `notifications.reminderTimes[].time` | `"HH:mm"`, 24-hour, phone time | The preset's time (§17.8) | yes |
+| `notifications.reminderTimes[].time` | `"HH:mm"` (or `"HH:mm:ss"`), 24-hour, phone time | The preset's time (§17.8). Against the server the three and the default are `system/config`'s `reminderTimes` | yes |
 | `notifications.defaultReminderSlot` | slot | The preselected time (§17.8: evening) | yes |
 | `notifications.dailyReminder.enabled` | bool | Whether the daily reminder is on | not yet |
 | `notifications.dailyReminder.title` / `.body` | bilingual text | The reminder's text as edited in the panel; `{minutes}` is the learner's daily goal | yes (the preview). Against the server it is `system/config`'s `notifications.goalReminder` (below) |
@@ -87,7 +87,11 @@ Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** a
 | `latestVersion` | An older one gets a reminder on home, once a day: with the update screen, the only way the app asks for an update, hidden questions included (ADR 24) | yes |
 | `storeUrl` | The app's store page. Android opens Google Play's app first and this page after it; iOS opens this page only. «شارك التطبيق» shares it too | yes |
 | `onboarding` | The tracks each audience of "who will learn" leads to, with their levels ([tracks.md](tracks.md)) | yes |
-| `dailyGoalOptions` | The goals: `{minutes, labelAr, isDefault}` («مريح» 5, «قياسي» 10 the default, «جاد» 15, «مكثّف» 20; `test/fixtures/api/app_system_config_goals.json`) | yes: the goal step and the settings' goal. A lesson's length still comes from the bundled settings |
+| `dailyGoalOptions` | The goals: `{minutes, labelAr, isDefault}` («مريح» 5, «قياسي» 10 the default, «جاد» 15, «مكثّف» 20; `test/fixtures/api/app_system_config_goals.json`) | yes: the goal step and the settings' goal |
+| `averageLessonMinutes` | How long an average lesson takes (N-42) | yes, in the bundled one's place |
+| `reminderTimes` | `{morning, noon, evening, default}`: three `HH:mm:ss` and the slot chosen first (N-42) | yes, in the bundled ones' place, all three or none |
+| `accountDeletionDays` | How many days a deleted account can come back (7; N-42) | yes: the deletion's warning ([me.md](me.md)) |
+| `contentReportsPerDay` | How many problem reports a day are taken (20; N-42) | yes: said once they are used up ([content-reports.md](content-reports.md)) |
 | `streakGoalOptions` | The streak challenges: `{days, labelAr, isDefault}` (7 the default, 14, 30, 40) | yes: onboarding's challenge step; its question's text is the bundled one |
 | `kidsDailyGoalMinutes` | A child's daily goal (5 or 7), which the server applies itself | not read: the server counts a child's day by it ([progress.md](progress.md)) |
 | `xpValues` | What each deed earns in points | `firstTryCorrect` and `laterCorrect` are read beside a lesson, for the badge on a right answer; the rest aren't: the server gives those points itself ([progress.md](progress.md)) |
@@ -112,7 +116,7 @@ A version that isn't a release number (a build `+12` or a tag `-beta` is ignored
 
 1. Answered (2026-12-15): no settings call; `system/config` has what the panel sets.
 2. Answered by `system/config` (2026-12-14): the reminder's text has `{الدقائق}` in Arabic and `{minutes}` in English.
-3. Answered (2026-12-15): a lesson's length isn't the panel's, and stays the app's. The weekly total is minutes × 7.
+3. Answered (N-42): a lesson's length is `averageLessonMinutes`. The weekly total is minutes × 7.
 4. Times are phone-local "HH:mm" (the learner's time zone), not UTC instants. Confirm, and how the chosen time is sent back with the account (§4.3).
 5. Answered in part by the dev server's `system/config` (2026-12-03): the goals and the streak challenges are there with their Arabic names and default. Their English names came beside them (`labelEn`, seen 2026-12-06: `test/fixtures/api/app_system_config_labels_en.json`). Still asked: a lesson's length, the challenge's question and the reminder times. Until then those three come from the settings bundled with the app.
 6. «شارك التطبيق» shares `storeUrl`, which is this platform's store only. Could `system/config` carry one link for both stores (a web page that sends each phone to its own)?

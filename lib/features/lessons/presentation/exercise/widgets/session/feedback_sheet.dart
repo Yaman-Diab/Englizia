@@ -51,6 +51,7 @@ class FeedbackSheet extends StatefulWidget {
     required this.clip,
     required this.onNext,
     required this.onExplain,
+    this.reportsPerDay,
     required this.onReport,
     required this.onRetry,
     required this.onSkip,
@@ -73,6 +74,9 @@ class FeedbackSheet extends StatefulWidget {
   /// «أبلغ عن مشكلة», saying what became of the report; none where a report
   /// has nowhere to go, and then the button isn't there.
   final Future<ReportOutcome> Function(ProblemReason reason)? onReport;
+
+  /// How many a day the server takes, said once they are used up.
+  final int? reportsPerDay;
 
   /// A sentence not heard well enough: try again, or move on uncounted.
   final VoidCallback onRetry;
@@ -336,7 +340,7 @@ class _FeedbackSheetState extends State<FeedbackSheet>
                       horizontal: AppSpacing.lg,
                     ),
                   ),
-                  child: _ReportedStrip(outcome),
+                  child: _ReportedStrip(outcome, perDay: widget.reportsPerDay),
                 ),
               ),
             ),
@@ -1390,9 +1394,10 @@ class _AiNote extends StatelessWidget {
 /// What became of a report, over the sheet for a moment; the sheet stays as
 /// it was. Thanks only once the server has it.
 class _ReportedStrip extends StatelessWidget {
-  const _ReportedStrip(this.outcome);
+  const _ReportedStrip(this.outcome, {this.perDay});
 
   final ReportOutcome outcome;
+  final int? perDay;
 
   static const _minHeight = AppSizes.minTapTarget;
   static const _iconSize = 20.0;
@@ -1414,12 +1419,13 @@ class _ReportedStrip extends StatelessWidget {
         AppIcon.clock,
         'lesson_report_kept'.tr(),
       ),
-      // ASSUMPTION(design): the design's «وصلت إلى 20 بلاغًا اليوم», without
-      // the number, which the server doesn't send.
       ReportOutcome.limited => (
         colors.info,
         AppIcon.infoCircle,
-        'lesson_report_limit'.tr(),
+        switch (perDay) {
+          final most? => 'lesson_report_limit_of'.plural(most),
+          null => 'lesson_report_limit'.tr(),
+        },
       ),
       ReportOutcome.refused => (
         colors.error,

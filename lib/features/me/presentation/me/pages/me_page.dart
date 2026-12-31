@@ -236,6 +236,7 @@ class _Me extends StatelessWidget {
                   if (placement != null)
                     TestsCard(
                       result: placement,
+                      earlier: profile.earlierPlacements,
                       now: DateTime.now(),
                       draw: state.firstView,
                       onRetest: actions.onRetest,

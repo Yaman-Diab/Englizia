@@ -50,11 +50,11 @@ Once «إرسال» is tapped, the report goes at once, after any waiting before
 |---|---|
 | Taken (`201`, `200`) | «وصلنا بلاغك، شكرًا. سنخبرك حين نصحّحه.» (the design's row 52) |
 | Kept on the phone: no connection, a failure to try again, or a text's question waiting for the rest | «حفظنا بلاغك، وسنرسله حين نستطيع. شكرًا.» (`ASSUMPTION(design)`) |
-| The day's limit | «وصلت إلى حدّ البلاغات اليوم. أرسل غدًا.» The design says «وصلت إلى 20 بلاغًا اليوم», but no answer carries the number (`ASSUMPTION(design)`, question 1) |
+| The day's limit | «وصلت إلى 20 بلاغًا اليوم. أرسل غدًا.», the number from `system/config`'s `contentReportsPerDay` (N-42); not known, «وصلت إلى حدّ البلاغات اليوم. أرسل غدًا.» |
 | Refused for good | «تعذّر إرسال هذا البلاغ.» (`ASSUMPTION(design)`) |
 
 The thanks promises word of the fix: the push `report_fixed` (N-28), whose tap opens the lesson's exercises, or the mistake bank ([notifications.md](notifications.md)).
 
 ## Questions for the backend team
 
-1. May the `429 content_report.daily_limit` say the day's limit (`details.limit`, say), so the app can say «وصلت إلى 20 بلاغًا اليوم» as the design does?
+1. Answered (N-42) by `system/config`'s `contentReportsPerDay`. Was: may the `429 content_report.daily_limit` say the day's limit (`details.limit`, say), so the app can say «وصلت إلى 20 بلاغًا اليوم» as the design does?

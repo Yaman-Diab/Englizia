@@ -41,11 +41,14 @@ final class SystemConfig {
     try {
       return await _ask();
     } on Exception {
-      final known = _answer ?? _kept();
-      if (known == null) rethrow;
-      return known;
+      final last = known;
+      if (last == null) rethrow;
+      return last;
     }
   }
+
+  /// The last answer this phone had, with nothing asked; null with none.
+  Map<String, Object?>? get known => _answer ?? _kept();
 
   Future<Map<String, Object?>> _ask() =>
       _asking ??= _fetch().whenComplete(() => _asking = null);

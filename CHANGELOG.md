@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- The end of a text, of the vocabulary cards and of a child's story or words, and how much of a child's song was watched, count towards completing their lesson.
+- «سنراجعها معك» at a lesson's end names the concepts you missed in it.
+- Your earlier placement tests are listed under the last one in «أنا».
+- The deletion's warning says how many days your account can come back, and a report past the day's limit says the limit.
+- The reminder's times and a lesson's length are the panel's; «اشرح لي» and spoken answers follow each level's own switches.
+- A lesson's preview of a kids' level opens on the kids' screens.
 - Your words show while you say them in an AI conversation, then wait for you to read and send them. With cloud speech to text on, a sentence cut by the network isn't lost.
 - The cloud speech sheet asks again, as it covers conversations now; the privacy policy says so too.
 - «ساعدني» in a conversation: what to say now, in Arabic, and the first words of an answer.

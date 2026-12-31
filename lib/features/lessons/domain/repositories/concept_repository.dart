@@ -39,6 +39,9 @@ abstract interface class ConceptRepository {
     bool hinted = false,
   });
 
+  /// How many reports a day the server takes; null when it isn't known.
+  int? get reportsPerDay;
+
   /// «أبلغ عن مشكلة» on a silent question, with the answer given.
   Future<ReportOutcome> reportSilent(
     SilentQuestion silent,

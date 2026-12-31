@@ -822,10 +822,7 @@ class ExerciseCubit extends Cubit<ExerciseState> {
     await _showFrom(state.index + 1);
   }
 
-  /// Only a question to say aloud is skipped to the server; any other kind
-  /// has no such answer there.
   Future<void> _saveSkip(Exercise question) async {
-    if (!question.isSpeech) return;
     await _lessons.saveAttempt(
       ExerciseAttempt(
         lessonId: lessonId,
@@ -836,6 +833,9 @@ class ExerciseCubit extends Cubit<ExerciseState> {
       ),
     );
   }
+
+  /// How many reports a day are taken, when it is known.
+  int? get reportsPerDay => _lessons.reportsPerDay;
 
   /// Sends a problem with this question, with the answer given (S §18), and
   /// says what became of it.

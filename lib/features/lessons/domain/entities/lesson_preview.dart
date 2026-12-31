@@ -11,6 +11,7 @@ final class LessonPreview extends Equatable {
     required this.lesson,
     required this.kind,
     required this.savedAt,
+    this.kids = false,
     this.skipped = const [],
   });
 
@@ -18,6 +19,9 @@ final class LessonPreview extends Equatable {
 
   /// Which screens it opens on.
   final LessonKind kind;
+
+  /// Its level is in kids mode: it opens on the kids' screens.
+  final bool kids;
 
   /// When the panel last saved it.
   final DateTime savedAt;
@@ -29,5 +33,5 @@ final class LessonPreview extends Equatable {
   bool get noneFinished => skipped.isNotEmpty && lesson.exercises.isEmpty;
 
   @override
-  List<Object?> get props => [lesson, kind, savedAt, skipped];
+  List<Object?> get props => [lesson, kind, savedAt, kids, skipped];
 }

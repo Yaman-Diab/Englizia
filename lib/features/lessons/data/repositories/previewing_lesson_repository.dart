@@ -207,6 +207,9 @@ final class PreviewingLessonRepository
       : _lessons.saveReport(report);
 
   @override
+  int? get reportsPerDay => _lessons.reportsPerDay;
+
+  @override
   Future<void> forgetAnswers(String? userId) => _lessons.forgetAnswers(userId);
 
   @override

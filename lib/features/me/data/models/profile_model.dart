@@ -37,6 +37,10 @@ final class ProfileModel {
       points: _points(json.readMap('points')),
       week: weekOf(json.readMap('week')),
       placement: _placement(json.readMap('placement')),
+      placements: [
+        for (final test in json.readList('placements') ?? const <Object?>[])
+          if (test is Map) ?_taken(test.cast()),
+      ],
       wordBank: bank,
       signIn: switch (json.readString('signIn')) {
         'google' => SignInMethod.google,
@@ -182,6 +186,12 @@ final class ProfileModel {
       waitDays: json.readInt('waitDays') ?? retestAt.difference(takenAt).inDays,
     );
   }
+
+  static TakenPlacement? _taken(Map<String, Object?> json) =>
+      switch ((json.readString('level'), json.readDateTime('takenAt'))) {
+        (final level?, final takenAt?) => (level: level, takenAt: takenAt),
+        _ => null,
+      };
 
   static WordBankTally? _wordBank(Map<String, Object?>? json) {
     final words = json?.readInt('words');

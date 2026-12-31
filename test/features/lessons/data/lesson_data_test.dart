@@ -15,6 +15,7 @@ import 'package:englizia/core/network/media_client.dart';
 import 'package:englizia/core/network/network_exception.dart';
 import 'package:englizia/core/progress/completed_lessons.dart';
 import 'package:englizia/core/progress/learner_day.dart';
+import 'package:englizia/core/progress/level_features.dart';
 import 'package:englizia/core/random/stable_order.dart';
 import 'package:englizia/core/result/result.dart';
 import 'package:englizia/core/session/app_session_controller.dart';
@@ -130,13 +131,17 @@ class _Remote implements LessonRemoteDataSource {
   }
 
   @override
-  Future<void> sendPosition(
+  Future<SyncReplyModel> sendPosition(
     Map<String, Object?> position, {
     required DateTime sentAt,
   }) async {
     if (offline) throw const NetworkException('connectionError');
     positions.add(position);
+    return SyncReplyModel.fromJson(positionReply);
   }
+
+  /// What the server says of the next position.
+  Map<String, Object?> positionReply = const {};
 
   @override
   Future<LessonModel> getLesson(String lessonId) async {
@@ -2314,8 +2319,90 @@ void main() {
         expect(repository.speechTarget('les_grammar', itemId: 's2'), isNull);
       });
 
-      test('reading it and repeating after it send nothing (B-21)', () async {
+      test('its end reached goes as a position, once however often it is '
+          'told, and waits for a connection (N-42)', () async {
+        remote.offline = true;
         await repository.sendContentDone('real', 1);
+        await repository.sendContentDone('real', 1);
+        await settle();
+        expect(remote.positions, isEmpty);
+
+        remote.offline = false;
+        await repository.sendSaved();
+
+        expect(remote.contentDone, isEmpty, reason: 'no call of its own');
+        final sent = remote.positions.single;
+        expect(sent, {
+          'lessonVersionId': '01a1f24f-f2b6-7cd3-871b-7eb62e9b501b',
+          'part': 'content',
+          'itemId': null,
+          'positionMs': 0,
+          'watchedPercent': 0,
+          'contentDone': true,
+          'savedAt': sent['savedAt'],
+        });
+        expect(DateTime.parse(sent['savedAt']! as String).isUtc, isTrue);
+        expect(unsent(), isEmpty);
+      });
+
+      test('completed by its position, its answers there before: the points '
+          'and the concepts missed are the end’s, once', () async {
+        remote.positionReply = {
+          'lessons': [
+            {'lessonId': 'real', 'state': 'completed', 'xp': 5},
+          ],
+          'completedRuns': [
+            {
+              'runId': 'r1',
+              'lessonId': 'real',
+              'concepts': [
+                {'id': 'c1', 'nameAr': 'المضارع البسيط', 'nameEn': 'Present'},
+                {'id': 'c2', 'nameAr': 'الضمائر', 'nameEn': 'Pronouns'},
+              ],
+            },
+          ],
+        };
+        remote.offline = true;
+        await repository.saveAttempt(answer);
+        await repository.sendContentDone('real', 1);
+        await settle();
+        remote.offline = false;
+
+        final first = await repository.completeLesson(done);
+        final value = (first as Ok<LessonResult>).value;
+        expect(value.xp, 5);
+        expect(value.concepts, ['المضارع البسيط', 'الضمائر']);
+
+        // Another go whose end said nothing of them has none.
+        remote.positionReply = const {};
+        await repository.saveAttempt(answer);
+        final again = await repository.completeLesson(done);
+        expect((again as Ok<LessonResult>).value.concepts, isEmpty);
+      });
+
+      test('«اشرح لي» and the judging are off where its level’s map says so '
+          '(N-42)', () async {
+        remote.systemConfig = const {
+          'aiEnabled': {'explain': true, 'grading': true},
+        };
+        final features = LevelFeatures();
+        final subject = LessonRepositoryImpl(
+          remote,
+          settings: settings,
+          features: features,
+        );
+        addTearDown(subject.dispose);
+        Future<Lesson> open(String id) async =>
+            (await subject.getLesson(id) as Ok<Lesson>).value;
+
+        expect((await open('unknown')).explainEnabled, isTrue);
+        features.tell(['on'], explain: true, speakAnswer: true);
+        features.tell(['off'], explain: false, speakAnswer: false);
+        expect((await open('on')).explainEnabled, isTrue);
+        expect((await open('off')).explainEnabled, isFalse);
+      });
+
+      test('repeating after it sends nothing with no word heard', () async {
         await repository.saveShadowingScore(
           const ShadowingScore(
             lessonId: 'real',
@@ -2326,7 +2413,6 @@ void main() {
         );
         await settle();
 
-        expect(remote.contentDone, isEmpty);
         expect(remote.shadowing, isEmpty);
         expect(unsent(), isEmpty);
       });

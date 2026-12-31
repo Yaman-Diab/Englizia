@@ -131,6 +131,9 @@ abstract interface class LessonRepository {
   /// became of it as it was sent. Never fails.
   Future<ReportOutcome> saveReport(ExerciseReport report);
 
+  /// How many reports a day the server takes; null when it isn't known.
+  int? get reportsPerDay;
+
   /// Forgets the answers kept for [userId]'s account, which the server no
   /// longer has: a guest who signed out, or an account deleted.
   Future<void> forgetAnswers(String? userId);

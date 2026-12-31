@@ -513,6 +513,7 @@ class WordBankRow extends StatelessWidget {
 class TestsCard extends StatelessWidget {
   const TestsCard({
     required this.result,
+    this.earlier = const [],
     required this.now,
     required this.draw,
     required this.onRetest,
@@ -520,6 +521,10 @@ class TestsCard extends StatelessWidget {
   });
 
   final PlacementResult result;
+
+  /// The tests before it, the newest first.
+  // ASSUMPTION(design): the design draws the last one alone.
+  final List<TakenPlacement> earlier;
   final DateTime now;
 
   /// The wait's ring draws itself: the day's first view.
@@ -667,6 +672,41 @@ class TestsCard extends StatelessWidget {
                   onPressed: onRetest,
                   variant: AppButtonVariant.secondary,
                 ),
+              ],
+              if (earlier.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Divider(height: 1, color: colors.border),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'me_tests_earlier'.tr(),
+                  style: texts.captionStrong.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                for (final test in earlier)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      top: AppSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            formatDay(
+                              test.takenAt,
+                              context.locale.languageCode,
+                            ),
+                            style: texts.caption,
+                          ),
+                        ),
+                        Text(
+                          test.level,
+                          textDirection: TextDirection.ltr,
+                          style: texts.captionStrong,
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ],
           ),

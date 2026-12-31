@@ -69,6 +69,17 @@ final class SettingsRepositoryImpl implements SettingsRepository {
   });
 
   @override
+  Future<Result<int>> getDeletionDays() => guard(() async {
+    final days = (await _remote.getSystemConfig()).readInt(
+      'accountDeletionDays',
+    );
+    if (days == null || days <= 0) {
+      throw const FormatException('No accountDeletionDays');
+    }
+    return days;
+  });
+
+  @override
   Future<Result<SignInWays>> getSignInWays({bool fresh = false}) => guard(
     () async =>
         SignInWaysModel.fromJson(await _remote.getSystemConfig(fresh: fresh)),

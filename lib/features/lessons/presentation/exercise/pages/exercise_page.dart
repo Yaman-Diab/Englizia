@@ -390,6 +390,7 @@ class _Footer extends StatelessWidget {
           ),
         ),
         onReport: state.reports ? cubit.report : null,
+        reportsPerDay: cubit.reportsPerDay,
         onRetry: cubit.retrySpeech,
         onSkip: cubit.skipQuestion,
         turn: state.reviewing ? state.mistake : state.index,

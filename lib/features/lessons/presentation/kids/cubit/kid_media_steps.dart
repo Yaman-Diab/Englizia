@@ -150,6 +150,17 @@ extension KidMediaSteps on KidLessonCubit {
       _setSong(state.song.copyWith(status: KidVideoStatus.done, progress: 1));
       return;
     }
+    final video = state.lesson!.reader?.video;
+    if (video != null) {
+      _watch ??= WatchKeeper(
+        _lessons,
+        lessonId: lessonId,
+        lessonVersion: state.lesson!.version,
+        video: video.video,
+        fromServer: video.savedWatch,
+      );
+    }
+    _reported = Duration.zero;
     await _videoChanges?.cancel();
     _videoChanges = _video.changes.listen((shot) => _onSong(shot, step));
     await _video.open(url, speed: state.song.speed);
@@ -165,6 +176,10 @@ extension KidMediaSteps on KidLessonCubit {
   void _onSong(VideoSnapshot shot, KidSongStep step) {
     if (isClosed || state.song.status != KidVideoStatus.playing) return;
     final position = shot.position;
+    if (shot.ready && shot.playing && !shot.buffering) {
+      _watch?.played(_reported, position, speed: state.song.speed);
+    }
+    _reported = position;
     var line = -1;
     var word = -1;
     for (final (l, words) in step.lines.indexed) {
@@ -190,7 +205,10 @@ extension KidMediaSteps on KidLessonCubit {
         progress: ended ? 1 : share,
       ),
     );
-    if (ended) unawaited(_stopVideo());
+    if (ended) {
+      unawaited(_watch?.keep(position, send: true));
+      unawaited(_stopVideo());
+    }
   }
 
   /// 0.75 or normal speed, at once if it plays.

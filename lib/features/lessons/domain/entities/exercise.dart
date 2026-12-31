@@ -595,6 +595,7 @@ final class FillTypedExercise extends TypedExercise {
     required this.before,
     required this.after,
     required this.baseWord,
+    this.mostLetters,
     super.typoMinLetters,
     super.hint,
     super.bookReference,
@@ -605,17 +606,28 @@ final class FillTypedExercise extends TypedExercise {
   final String before;
   final String after;
 
+  /// The room the server says to give, for a question that comes without its
+  /// answers (a unit test's).
+  final int? mostLetters;
+
   /// In its brackets, «(read)»; empty when the question gives none.
   final String baseWord;
 
   /// How much may be typed: the longest answer that would be marked right,
-  /// or all the server takes when the question came without its answers.
+  /// or the server's word when the question came without its answers.
   int get maxLetters =>
+      mostLetters ??
       longestRightAnswer(accepted, typoMinLetters) ??
       TypedExercise.serverMaxLetters;
 
   @override
-  List<Object?> get props => [...super.props, before, after, baseWord];
+  List<Object?> get props => [
+    ...super.props,
+    before,
+    after,
+    baseWord,
+    mostLetters,
+  ];
 }
 
 /// Sentences to put in order.

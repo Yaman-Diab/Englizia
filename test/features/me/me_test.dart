@@ -158,6 +158,25 @@ void main() {
       expect(() => const ProfileModel({}).toEntity(), throwsFormatException);
     });
 
+    test('the placement tests taken, the last one told apart (N-42)', () {
+      final profile = const ProfileModel({
+        'name': 'Learner',
+        'placement': {
+          'level': 'A2',
+          'takenAt': '2026-12-20T10:00:00Z',
+          'retestAt': '2027-01-19T10:00:00Z',
+        },
+        'placements': [
+          {'level': 'A2', 'takenAt': '2026-12-20T10:00:00Z'},
+          {'level': 'A1', 'takenAt': '2026-11-02T10:00:00Z'},
+          {'level': null, 'takenAt': '2026-10-02T10:00:00Z'},
+        ],
+      }).toEntity();
+
+      expect(profile.placements.map((t) => t.level), ['A2', 'A1']);
+      expect(profile.earlierPlacements.map((t) => t.level), ['A1']);
+    });
+
     test('the saved words are the bank\'s own number (N-5)', () {
       Profile read(Map<String, Object?> extra) => ProfileModel({
         'name': 'Learner',
@@ -734,6 +753,28 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testLayouts('the earlier tests stand under the last one', (
+      tester,
+      layout,
+    ) async {
+      await pump(
+        tester,
+        locale: layout.locale,
+        size: layout.size,
+        themeMode: layout.themeMode,
+      );
+      final earlier = find.text('me_tests_earlier'.tr());
+      await tester.scrollUntilVisible(
+        earlier,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await settle(tester);
+      expect(earlier, findsOneWidget);
+      expect(find.text('A1'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
     testLayouts('every part fits', (tester, layout) async {
       for (final kids in [false, true]) {

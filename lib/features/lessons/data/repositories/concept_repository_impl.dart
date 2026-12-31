@@ -277,6 +277,9 @@ final class ConceptRepositoryImpl
   ) => _report(concept.id, reason, draft);
 
   @override
+  int? get reportsPerDay => _reports?.perDay;
+
+  @override
   Future<ReportOutcome> reportSilent(
     SilentQuestion silent,
     ProblemReason reason,

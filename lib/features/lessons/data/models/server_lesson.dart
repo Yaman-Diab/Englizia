@@ -40,7 +40,8 @@ Set<String> get serverTemplates => _templates.keys.toSet();
 /// The keys the app adds to a lesson of the server's before it is read and
 /// kept: what the lesson itself doesn't carry, asked for beside it.
 abstract final class ServerLessonExtras {
-  /// `system/config`'s `videoWatchPercent`.
+  /// `system/config`'s `videoWatchPercent`, for a lesson that doesn't name its
+  /// own (`completion.watchPercent`, N-42).
   static const watchPercent = 'appVideoWatchPercent';
 
   /// `GET …/lessons/{id}/resume`, as it came.
@@ -124,7 +125,9 @@ Map<String, Object?> lessonFromServer(Map<String, Object?> json) {
       ? const <String, Object?>{}
       : {
           'requiredWatchPercent':
-              json.readInt(ServerLessonExtras.watchPercent) ?? 0,
+              json.readMap('completion')?.readInt('watchPercent') ??
+              json.readInt(ServerLessonExtras.watchPercent) ??
+              0,
           'watch': ?_watch(json),
         };
   return {
@@ -637,6 +640,9 @@ Map<String, Object?> _question(
         },
         'accepted': _strings(key.readList('answers')),
         'typoTolerance': key.readBool('typoTolerance') ?? false,
+        // ASSUMPTION(api): with the sentence in the question's content; the
+        // contract (6.23) names the field and not its place.
+        'answerMaxLength': ?body.readInt('answerMaxLength'),
       },
       // In their right order; the app shows them in the learner's own.
       'sentence_order' => {

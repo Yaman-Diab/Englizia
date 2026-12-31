@@ -49,6 +49,7 @@ import 'package:englizia/core/notifications/notification_permission.dart';
 import 'package:englizia/core/notifications/push_channel.dart';
 import 'package:englizia/core/progress/completed_lessons.dart';
 import 'package:englizia/core/progress/learner_day.dart';
+import 'package:englizia/core/progress/level_features.dart';
 import 'package:englizia/core/progress/stop_places.dart';
 import 'package:englizia/core/security/screen_protection.dart';
 import 'package:englizia/core/session/account_suspension.dart';
@@ -115,6 +116,7 @@ Future<void> setupCoreDependencies(GetIt sl) async {
     ..registerLazySingleton(ServerClock.new)
     ..registerLazySingleton(LearnerDay.new)
     ..registerLazySingleton(CompletedLessons.new)
+    ..registerLazySingleton(LevelFeatures.new)
     ..registerLazySingleton<Dio>(
       () => DioFactory.createMainDio(
         baseUrl: AppConfig.baseUrl,

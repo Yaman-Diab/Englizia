@@ -264,6 +264,42 @@ void main() {
       expect(settings.challenge.defaultDays, 7);
     });
 
+    test('the reminder’s times and a lesson’s length are the panel’s '
+        '(N-42), and the bundled ones without them', () async {
+      Future<EffectiveSettings> read(Map<String, Object?> config) async {
+        answers['/api/v1/app/system/config'] = FakeResponse(
+          200,
+          body: {'statusCode': 200, 'data': config},
+        );
+        return (await source().getSettings()).entity;
+      }
+
+      final panel = await read({
+        'averageLessonMinutes': 12,
+        'reminderTimes': {
+          'morning': '07:30:00',
+          'noon': '13:00:00',
+          'evening': '20:15:00',
+          'default': 'noon',
+        },
+      });
+      expect(panel.dailyGoal.lessonMinutes, 12);
+      expect(panel.reminder.presets.map((p) => p.time), const [
+        ReminderTime(7, 30),
+        ReminderTime(13, 0),
+        ReminderTime(20, 15),
+      ]);
+      expect(panel.reminder.defaultSlot, ReminderSlot.noon);
+
+      final bundled = await read({});
+      expect(bundled.dailyGoal.lessonMinutes, 10);
+      expect(bundled.reminder.presets, hasLength(3));
+      final half = await read({
+        'reminderTimes': {'morning': '07:30:00'},
+      });
+      expect(half.reminder, bundled.reminder, reason: 'all three or none');
+    });
+
     test('an option the app has no English for shows its Arabic name, and '
         'the default is the one marked', () async {
       answers['/api/v1/app/system/config'] = const FakeResponse(

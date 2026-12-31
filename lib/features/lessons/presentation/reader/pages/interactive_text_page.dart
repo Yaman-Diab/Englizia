@@ -230,8 +230,12 @@ class _InteractiveTextPageState extends State<InteractiveTextPage> {
                                   size: _guide,
                                   animate: false,
                                 ),
-                                onContinue: () =>
-                                    widget.onContinue(content.hasShadowing),
+                                onContinue: () {
+                                  // A text short enough not to scroll has its
+                                  // end on the screen from the start.
+                                  _cubit.reachedEnd();
+                                  widget.onContinue(content.hasShadowing);
+                                },
                               ),
                             ),
                           ],

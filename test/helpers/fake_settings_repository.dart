@@ -124,6 +124,11 @@ class FakeSettingsRepository implements SettingsRepository {
   @override
   Future<Result<Duration>> getDownloadPeriod() async => downloadPeriod;
 
+  Result<int> deletionDays = const Ok(7);
+
+  @override
+  Future<Result<int>> getDeletionDays() async => deletionDays;
+
   @override
   Future<Result<ReminderRules>> getReminderRules() async => reminders;
 

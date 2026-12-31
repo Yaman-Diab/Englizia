@@ -955,9 +955,8 @@ void main() {
         );
       });
 
-      test('a sentence to say that can’t be read goes as skipped too, and a '
-          'template this version doesn’t know doesn’t, as the server refuses '
-          'its skip', () async {
+      test('a question that can’t be read goes as skipped too, and one of a '
+          'template this version doesn’t know (N-42)', () async {
         server.lesson = {
           ...real,
           'questions': [
@@ -978,14 +977,11 @@ void main() {
         );
         await settle();
 
-        expect(
-          [
-            for (final attempt in sent())
-              if (asJsonMap(attempt['answer'])['skipped'] == true)
-                attempt['questionVersionId'],
-          ],
-          [...spoken, 'broken'],
-        );
+        expect([
+          for (final attempt in sent())
+            if (asJsonMap(attempt['answer'])['skipped'] == true)
+              attempt['questionVersionId'],
+        ], unorderedEquals([...spoken, 'new', 'broken']));
       });
 
       test('with the judging on they are shown, and none goes skipped by '

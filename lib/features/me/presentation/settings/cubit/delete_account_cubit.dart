@@ -5,6 +5,7 @@ import 'package:englizia/features/account/domain/entities/account_proof.dart';
 import 'package:englizia/features/me/domain/entities/account_deletion.dart';
 import 'package:englizia/features/me/domain/entities/account_ways.dart';
 import 'package:englizia/features/me/domain/repositories/profile_repository.dart';
+import 'package:englizia/features/settings/domain/repositories/settings_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -14,6 +15,7 @@ final class DeleteAccountState extends Equatable {
     this.reading = false,
     this.sending = false,
     this.deletion,
+    this.days,
   });
 
   /// How the account can confirm; null until read.
@@ -28,6 +30,9 @@ final class DeleteAccountState extends Equatable {
   /// The server's answer: the account's sessions are over.
   final AccountDeletion? deletion;
 
+  /// How many days it can still be taken back; null while it isn't known.
+  final int? days;
+
   bool get busy => reading || sending;
 
   DeleteAccountState copyWith({
@@ -35,15 +40,17 @@ final class DeleteAccountState extends Equatable {
     bool? reading,
     bool? sending,
     AccountDeletion? deletion,
+    int? days,
   }) => DeleteAccountState(
     ways: ways != null ? ways() : this.ways,
     reading: reading ?? this.reading,
     sending: sending ?? this.sending,
     deletion: deletion ?? this.deletion,
+    days: days ?? this.days,
   );
 
   @override
-  List<Object?> get props => [ways, reading, sending, deletion];
+  List<Object?> get props => [ways, reading, sending, deletion, days];
 }
 
 /// «حذف الحساب» (S §19.2, the backend's note B-38): the account confirms with
@@ -51,13 +58,26 @@ final class DeleteAccountState extends Equatable {
 /// a guest with none, and the server answers when it will be deleted. Each
 /// step answers its failure, for the page to say where it belongs.
 class DeleteAccountCubit extends Cubit<DeleteAccountState> {
-  DeleteAccountCubit(this._profiles, {required bool Function() isGuest})
-    : _isGuest = isGuest,
-      super(const DeleteAccountState());
+  DeleteAccountCubit(
+    this._profiles,
+    this._settings, {
+    required bool Function() isGuest,
+  }) : _isGuest = isGuest,
+       super(const DeleteAccountState());
 
   final ProfileRepository _profiles;
+  final SettingsRepository _settings;
   final bool Function() _isGuest;
   Future<Failure?>? _reading;
+
+  /// For the warning's words; not known, they name no number.
+  Future<void> readDays() async {
+    if (await _settings.getDeletionDays() case Ok(
+      :final value,
+    ) when !isClosed) {
+      emit(state.copyWith(days: value));
+    }
+  }
 
   /// The ways to confirm, read once; a read that failed is tried again when
   /// asked. A guest's are known with no request.

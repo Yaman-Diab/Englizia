@@ -115,7 +115,7 @@ If approved: the values in `app_palette.dart`, `app_semantic_colors.dart`, `app_
 | Medium | `support@` named on the legal pages only once the mailbox exists; `system/config` has no support email or WhatsApp yet | Yes | D-147 |
 | Medium | A fixed period for the host's weekly copy, for the privacy text | Yes | D-147 |
 | Low | The length of the longest right answer with a `gap_typing` in a unit's test | Yes | D-171 |
-| Low | A panel account on the dev server to open a lesson's preview, and the preview saying whether its track is a child's | Yes | D-160, D-163 |
+| Low | A panel account on the dev server to open a lesson's preview | Yes | D-160 |
 | Low | Throwing away an unfinished placement test | Yes | D-121 |
 
 Arrived since: the legal pages answer at `engleazia.com/privacy`, `/terms` and `/delete-account`, their links are in `system/config`, and each has an English page at `/en` after it. Whether the app may add `/en` by itself is to be confirmed.

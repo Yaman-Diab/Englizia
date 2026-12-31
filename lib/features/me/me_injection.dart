@@ -63,8 +63,9 @@ void registerMeDependencies(GetIt sl) {
     ..registerFactory(
       () => DeleteAccountCubit(
         sl(),
+        sl(),
         isGuest: () => sl<AppSessionController>().status == SessionStatus.guest,
-      ),
+      )..readDays(),
     )
     ..registerFactory(() => OwnerProofCubit(sl(), sl()))
     ..registerFactory(() => SignInMethodsCubit(sl(), sl(), sl()))

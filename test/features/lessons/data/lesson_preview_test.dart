@@ -95,6 +95,28 @@ void main() {
       expect(subject.current, preview);
     });
 
+    test(
+      'one of a kids’ level says so, for the kids’ screens (N-42)',
+      () async {
+        Future<bool> kids(Object? mode) async {
+          final (subject, _) = server(
+            (_) => FakeResponse(
+              200,
+              body: {
+                'statusCode': 200,
+                'data': {..._previewData(), 'kidsMode': ?mode},
+              },
+            ),
+          );
+          return ((await subject.open(_link)) as Ok<LessonPreview>).value.kids;
+        }
+
+        expect(await kids(true), isTrue);
+        expect(await kids(false), isFalse);
+        expect(await kids(null), isFalse);
+      },
+    );
+
     test('a lesson never published opens with no version of its own', () async {
       final (subject, _) = server(
         (_) => FakeResponse(

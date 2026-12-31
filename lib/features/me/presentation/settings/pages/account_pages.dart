@@ -333,7 +333,12 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                 Text(
                   guest
                       ? 'settings_delete_now'.tr()
-                      : 'settings_delete_wait'.tr(),
+                      : switch (state.days) {
+                          final days? => 'settings_delete_wait_days'.plural(
+                            days,
+                          ),
+                          null => 'settings_delete_wait'.tr(),
+                        },
                   style: texts.bodyStrong,
                 ),
               ],

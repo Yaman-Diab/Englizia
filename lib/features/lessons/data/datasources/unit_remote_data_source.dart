@@ -6,6 +6,7 @@ import 'package:englizia/core/network/api_endpoints.dart';
 import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
+import 'package:englizia/core/progress/level_features.dart';
 import 'package:englizia/features/lessons/data/datasources/panel_config.dart';
 import 'package:englizia/features/lessons/data/models/server_unit.dart';
 import 'package:englizia/features/lessons/data/models/unit_plan_model.dart';
@@ -19,10 +20,15 @@ abstract interface class UnitRemoteDataSource {
 /// The server has no call for one unit: it is read from its level's map
 /// (`GET /app/enrollments/{trackId}/map`, docs/api/home.md).
 final class UnitRemoteDataSourceImpl implements UnitRemoteDataSource {
-  UnitRemoteDataSourceImpl(this._client, {SystemConfig? config})
-    : _panel = PanelConfig(config ?? SystemConfig(_client));
+  UnitRemoteDataSourceImpl(
+    this._client, {
+    SystemConfig? config,
+    LevelFeatures? features,
+  }) : _panel = PanelConfig(config ?? SystemConfig(_client)),
+       _features = features;
 
   final ApiClient _client;
+  final LevelFeatures? _features;
   final PanelConfig _panel;
 
   /// The track whose map held the last unit, so the next is found without
@@ -56,6 +62,7 @@ final class UnitRemoteDataSourceImpl implements UnitRemoteDataSource {
     final map = asJsonMap(
       await _client.get(ApiEndpoints.levelMap(trackId), conditional: true),
     );
+    tellFeatures(_features, map);
     final unit = unitFromMap(map, unitId, aiOn: await aiOn);
     return unit == null ? null : UnitPlanModel(unit);
   }

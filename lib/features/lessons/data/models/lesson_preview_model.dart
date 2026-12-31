@@ -32,6 +32,7 @@ LessonPreview lessonPreviewFromJson(
     lesson: lesson,
     kind: lessonKindFrom(appLessonKind(json.readString('type'))),
     savedAt: savedAt.toLocal(),
+    kids: json.readBool('kidsMode') ?? false,
     skipped: [
       for (final question
           in info?.readList('skippedQuestions') ?? const <Object?>[])
