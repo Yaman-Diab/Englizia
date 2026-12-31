@@ -17,5 +17,5 @@ The splash (student doc §4.1) must follow the system's splash without a flash, 
 ## Consequences
 - The forced update and the offline first open are the splash's states, not routes: nothing to deep-link past.
 - A change of versions in the panel reaches an app left open in front when it next leaves the front and comes back (STATUS D-109); a forced one with its next call.
-- The update screen is in the redesign's look (ADR 33): the guide says it from the questions' hills (`UpdateView`), over the splash's own opening.
+- The update screen stays the splash's plain page (owner, 2026-12-31: not the redesign's hills), the guide and its words in the middle over the button.
 - iOS still shows Flutter's white launch screen before the page (STATUS D-107).

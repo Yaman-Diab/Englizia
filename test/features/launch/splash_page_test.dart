@@ -110,11 +110,14 @@ void main() {
     expect(find.text('حدّث Engleazia لتتابع التعلّم.'), findsOneWidget);
     expect(find.text('إعادة المحاولة'), findsNothing);
 
-    // The guide says it above; the button is at the foot.
-    expect(
-      tester.getTopLeft(find.byType(AppButton)).dy,
-      greaterThan(tester.getBottomLeft(find.byType(Mascot)).dy),
-    );
+    // The guide and its words in the middle of what is over the button.
+    final button = tester.getRect(find.byType(AppButton));
+    final body = tester.getRect(find.text('حدّث Engleazia لتتابع التعلّم.'));
+    final above = tester.getRect(find.byType(Mascot)).top;
+    expect(button.bottom, greaterThan(defaultViewport.height * .9));
+    expect(body.bottom, lessThan(button.top));
+    // The guide stands a little inside its circle.
+    expect(above - (button.top - body.bottom), inInclusiveRange(0, 60));
     await tester.tap(find.text('تحديث الآن'));
     verify(cubit.openStore).called(1);
   });

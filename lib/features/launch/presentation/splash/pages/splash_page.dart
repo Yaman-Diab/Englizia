@@ -9,21 +9,20 @@ import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
-import 'package:englizia/core/design_system/motion/swap.dart';
 import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/features/launch/presentation/splash/cubit/splash_cubit.dart';
 import 'package:englizia/features/launch/presentation/splash/cubit/splash_state.dart';
 import 'package:englizia/features/launch/presentation/splash/widgets/loading_dots.dart';
-import 'package:englizia/features/launch/presentation/splash/widgets/update_view.dart';
+import 'package:englizia/features/launch/presentation/splash/widgets/store_link_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The splash (student doc §4.1, design Splash Form): it takes over from the
 /// system's splash with the same circle at the same place, plays its intro
 /// while the app loads, and stays only for a first open without a
-/// connection or a version too old to run ([UpdateView]). Leaving it is the
+/// connection or a version too old to run (App Update). Leaving it is the
 /// router's job, once [SplashCubit] lets the app on.
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -66,44 +65,40 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   Widget build(BuildContext context) {
+    final insets = MediaQuery.paddingOf(context);
     return BlocBuilder<SplashCubit, SplashState>(
       builder: (context, state) => Scaffold(
-        body: Swap(
-          child: state.mode == SplashMode.update
-              ? UpdateView(
-                  key: const ValueKey(SplashMode.update),
-                  state: state,
-                  onUpdate: context.read<SplashCubit>().openStore,
-                )
-              : _opening(context, state),
-        ),
-      ),
-    );
-  }
-
-  Widget _opening(BuildContext context, SplashState state) {
-    final insets = MediaQuery.paddingOf(context);
-    return Padding(
-      key: const ValueKey(SplashMode.loading),
-      padding: context.contentPadding(
-        EdgeInsetsDirectional.only(
-          start: AppSpacing.xl,
-          end: AppSpacing.xl,
-          bottom: insets.bottom + AppSpacing.xl,
-        ),
-      ),
-      child: CustomMultiChildLayout(
-        delegate: _SplashLayout(top: insets.top, bottom: insets.bottom),
-        children: [
-          LayoutId(
-            id: _Part.hero,
-            child: _Hero(state: state, intro: _intro),
+        body: Padding(
+          padding: context.contentPadding(
+            EdgeInsetsDirectional.only(
+              start: AppSpacing.xl,
+              end: AppSpacing.xl,
+              bottom: insets.bottom + AppSpacing.xl,
+            ),
           ),
-          LayoutId(
-            id: _Part.actions,
-            child: _Actions(state: state),
+          child: TweenAnimationBuilder(
+            tween: Tween<double>(end: state.mode == SplashMode.update ? 1 : 0),
+            duration: AppMotion.resolve(context, AppMotion.medium),
+            curve: AppMotion.smoothOut,
+            builder: (context, settled, _) => CustomMultiChildLayout(
+              delegate: _SplashLayout(
+                top: insets.top,
+                bottom: insets.bottom,
+                settled: settled,
+              ),
+              children: [
+                LayoutId(
+                  id: _Part.hero,
+                  child: _Hero(state: state, intro: _intro),
+                ),
+                LayoutId(
+                  id: _Part.actions,
+                  child: _Actions(state: state),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -112,13 +107,22 @@ class _SplashPageState extends State<SplashPage>
 enum _Part { hero, actions }
 
 /// The circle at the middle of the screen, where the system's splash drew
-/// it; lifted only as far as the actions below need.
+/// it, lifted only as far as the actions below need. For the update screen
+/// ([settled]) the guide and its words are in the middle of what is over the
+/// button.
 class _SplashLayout extends MultiChildLayoutDelegate {
-  _SplashLayout({required this.top, required this.bottom});
+  _SplashLayout({
+    required this.top,
+    required this.bottom,
+    required this.settled,
+  });
 
   /// The status bar's and the gesture bar's heights.
   final double top;
   final double bottom;
+
+  /// How far it has gone from the splash's place (0) to the screen's (1).
+  final double settled;
 
   @override
   void performLayout(Size size) {
@@ -136,18 +140,23 @@ class _SplashLayout extends MultiChildLayoutDelegate {
     final middle = (size.height + bottom + AppSpacing.xl) / 2;
     final centered = middle - _Hero.stage / 2;
     final fits = actionsTop - AppSpacing.xl - hero.height;
+    final opening = math.max(top, math.min(centered, fits));
+    final screen = math.max(top, (top + actionsTop - hero.height) / 2);
     positionChild(
       _Part.hero,
-      Offset(0, math.max(top, math.min(centered, fits))),
+      Offset(0, opening + (screen - opening) * settled),
     );
   }
 
   @override
   bool shouldRelayout(_SplashLayout oldDelegate) =>
-      top != oldDelegate.top || bottom != oldDelegate.bottom;
+      top != oldDelegate.top ||
+      bottom != oldDelegate.bottom ||
+      settled != oldDelegate.settled;
 }
 
-/// The stage, the guide and the name under them.
+/// The stage, the guide and what is under them: the name, or the update's
+/// title and text.
 class _Hero extends StatelessWidget {
   const _Hero({required this.state, required this.intro});
 
@@ -165,6 +174,8 @@ class _Hero extends StatelessWidget {
   /// Where the guide stands in the circle (design: 28 from its top).
   static const _guideRise = 2.0;
 
+  static const _textMaxWidth = 290.0;
+
   /// [intro]'s share of the whole between [start] and [length].
   Animation<double> _part(Duration start, Duration length, Curve curve) {
     final total = SplashIntro.settled.inMicroseconds;
@@ -181,6 +192,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final update = state.mode == SplashMode.update;
     final stageIn = _part(Duration.zero, SplashIntro.stage, AppMotion.out);
     final guideIn = _part(Duration.zero, SplashIntro.guide, AppMotion.out);
     final ripple = _part(
@@ -244,6 +256,7 @@ class _Hero extends StatelessWidget {
                   child: Mascot(
                     expression: switch (state.mode) {
                       SplashMode.offline => MascotExpression.understand,
+                      SplashMode.update => MascotExpression.happy,
                       _ => MascotExpression.welcome,
                     },
                     size: _guide,
@@ -258,21 +271,56 @@ class _Hero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        AnimatedBuilder(
-          animation: name,
-          builder: (context, child) => Opacity(
-            opacity: name.value,
-            child: Transform.translate(
-              offset: Offset(0, AppMotion.distanceSmall * (1 - name.value)),
-              child: child,
+        if (update)
+          Entrance(
+            key: const ValueKey(SplashMode.update),
+            motion: EntranceMotion.up,
+            delay: Duration.zero,
+            duration: SplashIntro.content,
+            child: Semantics(
+              liveRegion: true,
+              container: true,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _textMaxWidth),
+                child: Column(
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'update_required_title'.tr(),
+                        textAlign: TextAlign.center,
+                        style: context.texts.title,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'update_required_body'.tr(),
+                      textAlign: TextAlign.center,
+                      style: context.texts.body.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          AnimatedBuilder(
+            animation: name,
+            builder: (context, child) => Opacity(
+              opacity: name.value,
+              child: Transform.translate(
+                offset: Offset(0, AppMotion.distanceSmall * (1 - name.value)),
+                child: child,
+              ),
+            ),
+            child: Text(
+              'app_wordmark'.tr(),
+              textDirection: TextDirection.ltr,
+              style: context.texts.display.copyWith(color: colors.primary.text),
             ),
           ),
-          child: Text(
-            'app_wordmark'.tr(),
-            textDirection: TextDirection.ltr,
-            style: context.texts.display.copyWith(color: colors.primary.text),
-          ),
-        ),
       ],
     );
   }
@@ -316,8 +364,8 @@ class _GuideHop extends StatelessWidget {
   }
 }
 
-/// Under the hero: «جاري التحميل…» when slow, or the first open's notice and
-/// «إعادة المحاولة».
+/// Under the hero: «جاري التحميل…» when slow, the first open's notice and
+/// «إعادة المحاولة», or «تحديث الآن» with the store's link when it didn't open.
 class _Actions extends StatelessWidget {
   const _Actions({required this.state});
 
@@ -331,7 +379,6 @@ class _Actions extends StatelessWidget {
       SplashMode.done => state.slow ? const _Slow() : const SizedBox.shrink(),
       SplashMode.offline => _arriving(
         SplashMode.offline,
-        // The hero is laid out over what this leaves.
         Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -347,10 +394,29 @@ class _Actions extends StatelessWidget {
           ],
         ),
       ),
-      SplashMode.update => const SizedBox.shrink(),
+      SplashMode.update => _arriving(
+        SplashMode.update,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (state.storeFailed) ...[
+              StoreLinkField(link: state.storePage),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            AppButton(
+              label: 'update_required_action'.tr(),
+              size: AppButtonSize.large,
+              onPressed: cubit.openStore,
+            ),
+          ],
+        ),
+      ),
     };
   }
 
+  /// [child] as tall as its content: the hero is laid out over what it
+  /// leaves.
   Widget _arriving(SplashMode mode, Widget child) => Entrance(
     key: ValueKey(mode),
     motion: EntranceMotion.up,
