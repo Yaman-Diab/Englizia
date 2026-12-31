@@ -92,6 +92,43 @@ void main() {
     expect(find.text(AppRoutes.onboardingAudience), findsOneWidget);
   });
 
+  group('signing in for a preview', () {
+    final link = AppRoutes.lessonPreviewOf('demo-gen-a1-u03-l02');
+
+    String? from(
+      String pattern, {
+      SessionStatus status = SessionStatus.member,
+      String? waiting,
+    }) => AppRedirect(
+      status: () => status,
+      policyFor: policyFor,
+      needsSetup: () => true,
+      afterSignIn: () => waiting,
+      splashLocation: AppRoutes.splash,
+      homeLocation: AppRoutes.home,
+      signedOutLocation: AppRoutes.welcome,
+      setupLocation: AppRoutes.onboardingAudience,
+    ).resolve(location: pattern, routePattern: pattern);
+
+    test('goes back to it, not to onboarding, from wherever it ended', () {
+      for (final page in [
+        AppRoutes.signIn,
+        AppRoutes.emailCode,
+        AppRoutes.home,
+        AppRoutes.onboardingAudience,
+      ]) {
+        expect(from(page, waiting: link), link, reason: page);
+        expect(from(page), isNot(link), reason: page);
+      }
+    });
+
+    test('a guest or a phone signed out is still signing in', () {
+      for (final status in [SessionStatus.guest, SessionStatus.signedOut]) {
+        expect(from(AppRoutes.signIn, status: status, waiting: link), isNull);
+      }
+    });
+  });
+
   test('its id is one part of the path', () {
     expect(AppRoutes.lessonPreviewOf('gen-a2/u03'), '/open/gen-a2%2Fu03');
   });

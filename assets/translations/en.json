@@ -532,7 +532,7 @@
   "lesson_preview_refused": "This account can't preview lessons. Sign in with your control panel account",
   "lesson_preview_other_account": "Sign in with another account",
   "lesson_preview_missing": "This lesson isn't there. It may have been deleted, or its ID changed",
-  "lesson_preview_signed_out": "Sign in with your control panel account, then open the preview link again",
+  "lesson_preview_signed_out": "Sign in with your panel account to open the preview",
   "lesson_preview_sign_in": "Sign in",
   "lesson_preview_ended": "The lesson is closed. Open it again as it was last saved",
   "lesson_preview_again": "Open the last saved version",

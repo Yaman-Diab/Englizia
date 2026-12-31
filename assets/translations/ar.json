@@ -612,7 +612,7 @@
   "lesson_preview_refused": "هذا الحساب لا يعاين الدروس. ادخل بحساب اللوحة",
   "lesson_preview_other_account": "ادخل بحساب آخر",
   "lesson_preview_missing": "الدرس غير موجود. ربما حُذف أو تغيّر معرّفه",
-  "lesson_preview_signed_out": "ادخل بحساب اللوحة، ثم افتح رابط المعاينة من جديد",
+  "lesson_preview_signed_out": "ادخل بحساب اللوحة لتُفتح المعاينة",
   "lesson_preview_sign_in": "ادخل",
   "lesson_preview_ended": "أُغلق الدرس. افتحه من جديد كما حُفظ آخر مرة",
   "lesson_preview_again": "افتح آخر نسخة محفوظة",

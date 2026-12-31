@@ -31,6 +31,7 @@ final class AppRedirect {
     bool Function()? needsSetup,
     bool Function()? suspended,
     bool Function()? trialEnded,
+    String? Function()? afterSignIn,
     required this.splashLocation,
     required this.homeLocation,
     required this.signedOutLocation,
@@ -43,6 +44,7 @@ final class AppRedirect {
        _needsSetup = needsSetup,
        _suspended = suspended,
        _trialEnded = trialEnded,
+       _afterSignIn = afterSignIn,
        setupLocation = setupLocation ?? homeLocation;
 
   final SessionStatus Function() _status;
@@ -59,6 +61,10 @@ final class AppRedirect {
 
   /// The session that ended was a trial code's (N-4a).
   final bool Function()? _trialEnded;
+
+  /// The link that asked for the sign-in under way: the account it ends with
+  /// goes there first, before home or onboarding's steps.
+  final String? Function()? _afterSignIn;
   final String splashLocation;
   final String homeLocation;
   final String signedOutLocation;
@@ -94,6 +100,11 @@ final class AppRedirect {
         when status == SessionStatus.guest && (_suspended?.call() ?? false)) {
       final open = !atSplash && _policyFor(routePattern) == RoutePolicy.public;
       return location == kept || open ? null : kept;
+    }
+    if (_afterSignIn?.call() case final link?
+        when status == SessionStatus.member &&
+            _policyFor(routePattern) != RoutePolicy.public) {
+      return location == link ? null : link;
     }
     final hasSession = status != SessionStatus.signedOut;
     if (atSplash) return hasSession ? homeLocation : signedOutLocation;

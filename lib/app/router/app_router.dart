@@ -205,6 +205,10 @@ GoRouter createAppRouter(
   AccountSuspension? suspension,
 }) {
   final previews = sl<LessonPreviewRepository>();
+
+  // A lesson's preview link opened on a phone without the panel's account:
+  // signing in for it comes back to it. In memory, until it opens or is left.
+  String? previewAfterSignIn;
   final redirect = AppRedirect(
     status: () => session.status,
     launch: () => launch.state.launch,
@@ -213,6 +217,7 @@ GoRouter createAppRouter(
         heldForSetup(session.needsSetup, previewing: previews.current),
     suspended: () => suspension?.raised ?? false,
     trialEnded: () => session.trialEnded,
+    afterSignIn: () => previewAfterSignIn,
     splashLocation: AppRoutes.splash,
     homeLocation: AppRoutes.home,
     signedOutLocation: AppRoutes.welcome,
@@ -279,14 +284,17 @@ GoRouter createAppRouter(
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashPage()),
       GoRoute(
         path: AppRoutes.home,
-        builder: (_, state) => _homeTab(
-          state,
-          pages,
-          restart: homeRestart = switch (state.extra) {
-            final HomeRestart restart => restart,
-            _ => homeRestart,
-          },
-        ),
+        builder: (_, state) {
+          previewAfterSignIn = null;
+          return _homeTab(
+            state,
+            pages,
+            restart: homeRestart = switch (state.extra) {
+              final HomeRestart restart => restart,
+              _ => homeRestart,
+            },
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.foundation,
@@ -663,9 +671,11 @@ GoRouter createAppRouter(
                   context.push(AppRoutes.forgotPassword, extra: email),
               // Back to sign-up when it led here; else from the start of
               // onboarding, where accounts are made (S §4.3).
-              onCreateAccount: () => fromSignUp
-                  ? context.pop()
-                  : context.push(AppRoutes.onboardingLanguage),
+              onCreateAccount: () {
+                previewAfterSignIn = null;
+                if (fromSignUp) return context.pop();
+                unawaited(context.push(AppRoutes.onboardingLanguage));
+              },
               onBack: () => context.pop(),
               onTrialCode: () => context.push(AppRoutes.trialCode),
               onSuspended: () => context.push<void>(AppRoutes.accountSuspended),
@@ -1586,26 +1596,40 @@ GoRouter createAppRouter(
         path: AppRoutes.lessonPreview,
         builder: (context, state) {
           final externalId = state.pathParameters['externalId']!;
+          Future<void> signIn() {
+            previewAfterSignIn = AppRoutes.lessonPreviewOf(externalId);
+            return context.push(AppRoutes.signIn);
+          }
+
           return BlocProvider(
-            key: ValueKey(externalId),
+            // Another account asks for it anew.
+            key: ValueKey((externalId, session.status, session.userId)),
             create: (_) => sl<LessonPreviewCubit>(param1: externalId)..open(),
             child: LessonPreviewPage(
-              onOpen: (preview) => context.push(
-                lessonPath(
-                  id: preview.lesson.id,
-                  kind: preview.kind,
-                  kids: preview.kids,
-                ),
-              ),
-              onSignIn: () => context.push(AppRoutes.signIn),
+              onOpen: (preview) {
+                previewAfterSignIn = null;
+                unawaited(
+                  context.push(
+                    lessonPath(
+                      id: preview.lesson.id,
+                      kind: preview.kind,
+                      kids: preview.kids,
+                    ),
+                  ),
+                );
+              },
+              onSignIn: signIn,
               onOtherAccount: () async {
                 // A guest is the phone's own account, and isn't left for it.
                 if (session.status == SessionStatus.member) {
                   await _leaveAccount();
                 }
-                if (context.mounted) unawaited(context.push(AppRoutes.signIn));
+                if (context.mounted) unawaited(signIn());
               },
-              onLeave: () => context.go(AppRoutes.home),
+              onLeave: () {
+                previewAfterSignIn = null;
+                context.go(AppRoutes.home);
+              },
             ),
           );
         },
