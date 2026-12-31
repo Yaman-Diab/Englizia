@@ -7,6 +7,7 @@ import 'package:englizia/core/network/api_exception.dart';
 import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:englizia/core/network/json_reader.dart';
 import 'package:englizia/core/progress/level_features.dart';
+import 'package:englizia/features/lessons/data/datasources/level_maps.dart';
 import 'package:englizia/features/lessons/data/datasources/panel_config.dart';
 import 'package:englizia/features/lessons/data/models/server_unit.dart';
 import 'package:englizia/features/lessons/data/models/unit_plan_model.dart';
@@ -24,12 +25,17 @@ final class UnitRemoteDataSourceImpl implements UnitRemoteDataSource {
     this._client, {
     SystemConfig? config,
     LevelFeatures? features,
+    LevelMaps? maps,
   }) : _panel = PanelConfig(config ?? SystemConfig(_client)),
-       _features = features;
+       _features = features,
+       _maps = maps;
 
   final ApiClient _client;
   final LevelFeatures? _features;
   final PanelConfig _panel;
+
+  /// Where a unit of a level behind the learner is.
+  final LevelMaps? _maps;
 
   /// The track whose map held the last unit, so the next is found without
   /// asking again which track is in use.
@@ -51,10 +57,19 @@ final class UnitRemoteDataSourceImpl implements UnitRemoteDataSource {
         ? null
         : await _unitOf(active, unitId);
     if (unit == null) {
-      throw const ApiException(statusCode: ApiStatusCodes.notFound);
+      return await _behind(unitId) ??
+          (throw const ApiException(statusCode: ApiStatusCodes.notFound));
     }
     _trackId = active;
     return unit;
+  }
+
+  Future<UnitPlanModel?> _behind(String unitId) async {
+    final map = _maps?.holding(unitId);
+    if (map == null) return null;
+    tellFeatures(_features, map);
+    final unit = unitFromMap(map, unitId, aiOn: await _panel.conversationsOn());
+    return unit == null ? null : UnitPlanModel(unit);
   }
 
   Future<UnitPlanModel?> _unitOf(String trackId, String unitId) async {

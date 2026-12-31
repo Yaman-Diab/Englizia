@@ -67,6 +67,11 @@ The backend's note B-35 (2026-11-28), tried on the dev server (2026-12-01) with 
 
 ### A unit's screen
 
+**The track's other levels** (ADR 36, D-194): the map is of the learner's current level alone. The app keeps each level's last map on the phone (`LevelMaps`) and shows it over today's, everything in it open: the server opens and counts a lesson of an earlier level (its `LessonContentService` and `ProgressRecorder`, read 2026-12-30). A unit of such a level is read from the kept map too. Asked of the backend, names open:
+
+- the track's levels in order in the map, each with its id, names, `cefrCode` and whether it is behind, current or locked;
+- the map of an earlier level by its id, the learner's progress in it included, also for one who started after it.
+
 The server has no call for one unit either: its screen is read from the same map (`unitFromMap`), in the shape of `GET /units/{id}` in [lessons.md](lessons.md). Its number is its place in the level; `objectives` are «ستتعلّم أن…» and `concepts` «قواعد الوحدة», in Arabic; the unit that locks it and the next one are its neighbours. The app remembers which track held the last unit, and asks for the active one again when a unit isn't there.
 
 ## The app's own shape: `GET /api/v1/app/home` (mock mode)

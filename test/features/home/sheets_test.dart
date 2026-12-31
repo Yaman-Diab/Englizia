@@ -205,15 +205,21 @@ void main() {
       );
       await openSheet(tester);
       expect(find.text('وحدات A2، ما قبل المتوسط'), findsOneWidget);
-      expect(find.text('الوحدة 1 · مكتملة'), findsOneWidget);
+      expect(find.text('الوحدة 1 · مكتملة'), findsNWidgets(2));
       expect(find.text('الوحدة 3 · 3 من 6 دروس'), findsOneWidget);
       expect(find.text('أنت هنا'), findsOneWidget);
       expect(find.text('الوحدة 4 · تُفتح بعد الوحدة 3'), findsOneWidget);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      // The other levels: the ones behind with their units, the next locked.
+      expect(find.text('A1، المبتدئ'), findsOneWidget);
+      expect(find.text('أهلًا بك'), findsOneWidget);
+      expect(find.text('B1، المتوسط'), findsOneWidget);
+      expect(find.text('مقفول حتى تكمل وحدات A2'), findsOneWidget);
+      expect(find.text('مقفول حتى تكمل وحدات B1'), findsOneWidget);
       await tester.tap(find.text('في السوق'));
       await settle(tester);
-      expect(results, [3]);
+      expect(results, [mockHome(now: today).units[3]]);
       handle.dispose();
     });
 

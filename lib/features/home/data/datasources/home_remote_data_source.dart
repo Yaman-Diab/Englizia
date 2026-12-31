@@ -13,6 +13,7 @@ import 'package:englizia/core/progress/level_features.dart';
 import 'package:englizia/features/home/data/datasources/home_mock_scenarios.dart';
 import 'package:englizia/features/home/data/models/home_model.dart';
 import 'package:englizia/features/home/data/models/server_home.dart';
+import 'package:englizia/features/lessons/data/datasources/level_maps.dart';
 import 'package:englizia/features/lessons/data/datasources/panel_config.dart';
 import 'package:englizia/features/lessons/data/models/server_unit.dart';
 import 'package:englizia/features/me/data/datasources/profile_remote_data_source.dart';
@@ -29,13 +30,18 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     LearnerDay? day,
     SystemConfig? config,
     LevelFeatures? features,
+    LevelMaps? maps,
   }) : _day = day,
        _features = features,
+       _maps = maps,
        _panel = PanelConfig(config ?? SystemConfig(_client));
 
   final ApiClient _client;
   final PanelConfig _panel;
   final LevelFeatures? _features;
+
+  /// The levels the learner has been through on this phone.
+  final LevelMaps? _maps;
 
   /// The server's last word of the day and the streak, from any reply.
   final LearnerDay? _day;
@@ -75,7 +81,12 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         _aside(ApiEndpoints.progressSummary),
       _aside(ApiEndpoints.profile),
     ]);
-    tellFeatures(_features, asJsonMap(map));
+    final level = asJsonMap(map);
+    await _maps?.keep(level);
+    final past = _maps?.before(level) ?? const [];
+    for (final map in [...past, level]) {
+      tellFeatures(_features, map);
+    }
     if (_day case final day? when summary != null) {
       _summary = (json: asJsonMap(summary), epoch: day.epoch, said: day.said);
     }
@@ -83,7 +94,8 @@ final class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       homeFromServer(
         me: asJsonMap(me),
         enrollments: enrollments,
-        map: asJsonMap(map),
+        map: level,
+        past: past,
         placement: (active.readBool('placementPending') ?? false)
             ? await _placement(trackId)
             : null,

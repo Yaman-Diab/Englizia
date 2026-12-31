@@ -19,6 +19,7 @@ import 'package:englizia/features/lessons/data/datasources/content_report_remote
 import 'package:englizia/features/lessons/data/datasources/explain_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/learning_time_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/lesson_remote_data_source.dart';
+import 'package:englizia/features/lessons/data/datasources/level_maps.dart';
 import 'package:englizia/features/lessons/data/datasources/teacher_question_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_remote_data_source.dart';
 import 'package:englizia/features/lessons/data/datasources/unit_test_remote_data_source.dart';
@@ -141,10 +142,16 @@ void registerLessonDependencies(GetIt sl) {
         signedIn: () => sl<AppSessionController>().hasSession,
       ),
     )
+    ..registerLazySingleton(() => LevelMaps(sl()))
     ..registerLazySingleton<UnitRemoteDataSource>(
       () => AppConfig.isMock
           ? UnitFakeDataSource(rootBundle)
-          : UnitRemoteDataSourceImpl(sl(), config: sl(), features: sl()),
+          : UnitRemoteDataSourceImpl(
+              sl(),
+              config: sl(),
+              features: sl(),
+              maps: sl(),
+            ),
     )
     ..registerLazySingleton<UnitRepository>(
       () => UnitRepositoryImpl(sl(), settings: sl()),

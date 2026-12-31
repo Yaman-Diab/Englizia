@@ -353,19 +353,25 @@ abstract final class HomeRules {
   /// Where the lesson [lessonId], just done, stands in its unit and what comes
   /// after it: the next lesson not done yet (the ones after it first), the
   /// unit's test last, then the next unit. A lesson done again goes to the one
-  /// after it. Nothing of a lesson the level doesn't hold.
+  /// after it. In a level gone back to as in today's; nothing of a lesson home
+  /// doesn't hold.
   static ({UnitProgress? unit, NextStep? next}) placeOf(
     HomeSnapshot home,
     String lessonId,
   ) {
-    for (final (u, unit) in home.units.indexed) {
+    final units = [
+      for (final level in home.past) level.units,
+      home.units,
+    ].where((units) => units.any((unit) => unit.holds(lessonId))).firstOrNull;
+    if (units == null) return (unit: null, next: null);
+    for (final (u, unit) in units.indexed) {
       final at = unit.lessons.indexWhere((lesson) => lesson.id == lessonId);
       if (at < 0) continue;
       final others = [...unit.lessons.skip(at + 1), ...unit.lessons.take(at)];
       final next =
           others.where((lesson) => !lesson.done).firstOrNull ??
           (unit.lessons[at].done ? unit.lessons.elementAtOrNull(at + 1) : null);
-      final after = home.units.elementAtOrNull(u + 1);
+      final after = units.elementAtOrNull(u + 1);
       return (
         unit: UnitProgress(
           number: unit.number,
@@ -413,12 +419,7 @@ abstract final class HomeRules {
   static LevelEnd? levelEnd(HomeSnapshot before, HomeSnapshot after) {
     if (before.enrollment.id != after.enrollment.id) return null;
     final level = before.level;
-    final done = HomeLevelRef(
-      id: level.id,
-      label: level.label,
-      name: level.name,
-      cefr: level.cefr,
-    );
+    final done = level.ref;
     final grade = after.enrollment.levelLabel == HomeLevelLabel.grade;
     if (level.id != after.level.id) {
       final left = before.units
@@ -430,16 +431,10 @@ abstract final class HomeRules {
           level.next?.id != after.level.id) {
         return null;
       }
-      final now = after.level;
       return LevelEnd(
         kind: LevelEndKind.moved,
         done: done,
-        next: HomeLevelRef(
-          id: now.id,
-          label: now.label,
-          name: now.name,
-          cefr: now.cefr,
-        ),
+        next: after.level.ref,
       );
     }
     if (level.completed || !after.level.completed) return null;

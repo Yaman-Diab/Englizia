@@ -164,7 +164,8 @@ Map<String, Object?>? _review(
 /// [placement] the test's state when the track still waits for it, and
 /// [review], [summary] and [profile] `GET /app/review/today`'s,
 /// `GET /app/progress/summary`'s and `GET /app/me/profile`'s answers when
-/// they came.
+/// they came. [past] are the maps of the levels before, as `LevelMaps` keeps
+/// them.
 Map<String, Object?> homeFromServer({
   required Map<String, Object?> me,
   required List<Map<String, Object?>> enrollments,
@@ -173,6 +174,7 @@ Map<String, Object?> homeFromServer({
   Map<String, Object?>? review,
   Map<String, Object?>? summary,
   Map<String, Object?>? profile,
+  List<Map<String, Object?>> past = const [],
   bool? aiOn,
   int? streakRiskHours,
 }) {
@@ -182,9 +184,7 @@ Map<String, Object?> homeFromServer({
       .firstOrNull;
   final units = mapUnits(map);
   final level = map.readMap('level');
-  final names = levelNames(level);
   final next = map.readMap('nextLevel');
-  final nextNames = levelNames(next);
   // The unit the learner is in: the one that holds the next lesson, else the
   // first not finished that is open.
   final nextLesson = map.readString('nextLessonId');
@@ -234,64 +234,21 @@ Map<String, Object?> homeFromServer({
         _track(enrollment, current < 0 ? null : units[current]),
     ],
     'level': {
-      'id': level?.readString('id'),
-      'label': names.label,
-      'name': names.name,
-      'cefr': ?_cefr[level?.readString('cefrCode')],
+      ..._levelRef(level),
       'completed': completed,
       // The first level published after this one; none after the last.
-      if (next?.readString('id') case final id?)
-        'next': {
-          'id': id,
-          'label': nextNames.label,
-          'name': nextNames.name,
-          'cefr': ?_cefr[next?.readString('cefrCode')],
-        },
+      if (next?.readString('id') != null) 'next': _levelRef(next),
     },
-    'units': [
-      for (final (i, unit) in units.indexed)
-        {
-          'id': unit.readString('id'),
-          'number': i + 1,
-          'title': {
-            'ar': unit.readString('titleAr'),
-            'en': ?unit.readString('titleEn'),
+    'units': _units(map, current: current, ordered: ordered, aiOn: aiOn),
+    // A child's home is the islands of one level.
+    if (!kids && past.isNotEmpty)
+      'past': [
+        for (final before in past)
+          {
+            ..._levelRef(before.readMap('level')),
+            'units': _units(before, current: -1, ordered: false, aiOn: aiOn),
           },
-          'cover': ?unit.readString('coverUrl'),
-          'status': switch (unit.readString('state')) {
-            'completed' => 'done',
-            'unlocked' => i == current ? 'current' : 'open',
-            _ => 'locked',
-          },
-          'bookPages': ?unit.readMap('bookPages'),
-          if (kids) 'starHalves': unitHalves(unit),
-          // Said aloud by the guide, in kids' tracks only (N-32).
-          if (kids) 'titleAudio': ?unit.readString('nameAudioUrl'),
-          'lockedBy': ?(ordered ? lockedByFromMap(units, i) : null),
-          // A grown learner's path draws every unit's (ADR 34); a child's
-          // islands only the one they are on.
-          if (i == current || !kids)
-            'lessons': lessonsFromMap(
-              unit,
-              ai: aiConversations(map, on: aiOn),
-              kids: kids,
-            ),
-          if (i != current && unit.readString('state') == 'locked')
-            'preview': {
-              'goal': [
-                for (final goal
-                    in unit.readList('objectives') ?? const <Object?>[])
-                  if (goal is Map)
-                    ?goal.cast<String, Object?>().readString('ar'),
-              ].firstOrNull,
-              'lessons': lessonsFromMap(
-                unit,
-                test: false,
-                ai: aiConversations(map, on: aiOn),
-              ),
-            },
-        },
-    ],
+      ],
     'week': ?weekFromServer(
       summary?.readMap('week'),
       today: summary?.readMap('today')?.readString('localDate'),
@@ -306,6 +263,63 @@ Map<String, Object?> homeFromServer({
       'levelSuggestion': ?map.readMap('levelCheck'),
     },
   };
+}
+
+Map<String, Object?> _levelRef(Map<String, Object?>? level) {
+  final names = levelNames(level);
+  return {
+    'id': level?.readString('id'),
+    'label': names.label,
+    'name': names.name,
+    'cefr': ?_cefr[level?.readString('cefrCode')],
+  };
+}
+
+/// The units of [map], [current] the one being learned.
+List<Map<String, Object?>> _units(
+  Map<String, Object?> map, {
+  required int current,
+  required bool ordered,
+  bool? aiOn,
+}) {
+  final units = mapUnits(map);
+  final kids = map.readBool('kidsMode') ?? false;
+  final ai = aiConversations(map, on: aiOn);
+  return [
+    for (final (i, unit) in units.indexed)
+      {
+        'id': unit.readString('id'),
+        'number': i + 1,
+        'title': {
+          'ar': unit.readString('titleAr'),
+          'en': ?unit.readString('titleEn'),
+        },
+        'cover': ?unit.readString('coverUrl'),
+        'status': switch (unit.readString('state')) {
+          'completed' => 'done',
+          'unlocked' => i == current ? 'current' : 'open',
+          _ => 'locked',
+        },
+        'bookPages': ?unit.readMap('bookPages'),
+        if (kids) 'starHalves': unitHalves(unit),
+        // Said aloud by the guide, in kids' tracks only (N-32).
+        if (kids) 'titleAudio': ?unit.readString('nameAudioUrl'),
+        'lockedBy': ?(ordered ? lockedByFromMap(units, i) : null),
+        // A grown learner's path draws every unit's (ADR 34); a child's
+        // islands only the one they are on.
+        if (i == current || !kids)
+          'lessons': lessonsFromMap(unit, ai: ai, kids: kids),
+        if (i != current && unit.readString('state') == 'locked')
+          'preview': {
+            'goal': [
+              for (final goal
+                  in unit.readList('objectives') ?? const <Object?>[])
+                if (goal is Map) ?goal.cast<String, Object?>().readString('ar'),
+            ].firstOrNull,
+            'lessons': lessonsFromMap(unit, test: false, ai: ai),
+          },
+      },
+  ];
 }
 
 /// A joined track, as `ProfileModel.trackOf` reads it. The server knows an

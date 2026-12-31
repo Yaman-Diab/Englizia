@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Home's path has the whole track: the levels before yours are over it, their lessons open to do again, and the ones after it show locked with what opens them. The list of units has them too.
 - The end of a text, of the vocabulary cards and of a child's story or words, and how much of a child's song was watched, count towards completing their lesson.
 - «سنراجعها معك» at a lesson's end names the concepts you missed in it.
 - Your earlier placement tests are listed under the last one in «أنا».

@@ -26,6 +26,8 @@ final class HomeSnapshot extends Equatable {
     required this.enrollments,
     required this.level,
     required this.units,
+    this.past = const [],
+    this.later = const [],
     this.week,
     this.streak,
     this.freezesPerWeek = 1,
@@ -44,6 +46,13 @@ final class HomeSnapshot extends Equatable {
 
   /// All the units of the level, in order.
   final List<HomeUnit> units;
+
+  /// The track's levels before [level], the first one first: all open to go
+  /// back to. Empty when none is known, and for a child.
+  final List<HomePastLevel> past;
+
+  /// The levels after the next one ([HomeLevel.next]), in order: locked.
+  final List<HomeLevelRef> later;
 
   /// Null on a v0.1 server: no ring and no minutes.
   final StudyWeek? week;
@@ -94,10 +103,13 @@ final class HomeSnapshot extends Equatable {
 
   int get goalMinutes => week?.goalMinutes ?? 0;
 
-  /// Merged with what the phone knows of the current unit's lessons: those
-  /// completed here, where one left off, which open offline.
+  /// Merged with what the phone knows of the lessons: those completed here,
+  /// where one left off, which open offline.
   HomeSnapshot withPhone(LessonOnPhone Function(String lessonId) phone) =>
-      copyWith(units: [for (final unit in units) unit.withPhone(phone)]);
+      copyWith(
+        units: [for (final unit in units) unit.withPhone(phone)],
+        past: [for (final level in past) level.withPhone(phone)],
+      );
 
   HomeSnapshot copyWith({
     HomeLearner? learner,
@@ -105,6 +117,7 @@ final class HomeSnapshot extends Equatable {
     List<ProfileTrack>? enrollments,
     HomeLevel? level,
     List<HomeUnit>? units,
+    List<HomePastLevel>? past,
     StudyWeek? Function()? week,
     Streak? Function()? streak,
     int? freezesPerWeek,
@@ -118,6 +131,8 @@ final class HomeSnapshot extends Equatable {
     enrollments: enrollments ?? this.enrollments,
     level: level ?? this.level,
     units: units ?? this.units,
+    past: past ?? this.past,
+    later: later,
     week: week != null ? week() : this.week,
     streak: streak != null ? streak() : this.streak,
     freezesPerWeek: freezesPerWeek ?? this.freezesPerWeek,
@@ -134,6 +149,8 @@ final class HomeSnapshot extends Equatable {
     enrollments,
     level,
     units,
+    past,
+    later,
     week,
     streak,
     freezesPerWeek,
@@ -258,6 +275,27 @@ final class HomeLevelRef extends Equatable {
   List<Object?> get props => [id, label, name, cefr];
 }
 
+/// A level behind the learner, by the track's order: every unit of it is open,
+/// whether they went through it or started after it.
+final class HomePastLevel extends Equatable {
+  HomePastLevel({required this.level, required List<HomeUnit> units})
+    : units = [for (final unit in units) unit.behind()];
+
+  final HomeLevelRef level;
+  final List<HomeUnit> units;
+
+  bool get done => units.every((unit) => unit.status == UnitLessonStatus.done);
+
+  HomePastLevel withPhone(LessonOnPhone Function(String lessonId) phone) =>
+      HomePastLevel(
+        level: level,
+        units: [for (final unit in units) unit.withPhone(phone)],
+      );
+
+  @override
+  List<Object?> get props => [level, units];
+}
+
 final class HomeLevel extends Equatable {
   const HomeLevel({
     required this.id,
@@ -283,6 +321,9 @@ final class HomeLevel extends Equatable {
 
   /// Null at the track's last level.
   final HomeLevelRef? next;
+
+  HomeLevelRef get ref =>
+      HomeLevelRef(id: id, label: label, name: name, cefr: cefr);
 
   HomeLevel copyWith({bool? completed}) => HomeLevel(
     id: id,
@@ -342,6 +383,8 @@ final class HomeUnit extends Equatable {
   /// Its lessons; a child's home has only the current unit's.
   final List<HomeLesson> lessons;
 
+  bool holds(String lessonId) => lessons.any((lesson) => lesson.id == lessonId);
+
   int get doneCount => lessons.where((lesson) => lesson.done).length;
 
   /// The lesson to do now; [lessons]`.length` once all are done.
@@ -353,6 +396,25 @@ final class HomeUnit extends Equatable {
       lessons.isEmpty
       ? this
       : copyWith(lessons: [for (final l in lessons) l.withPhone(phone(l.id))]);
+
+  /// As a level behind the learner has it: done, or open.
+  HomeUnit behind() {
+    final done =
+        status == UnitLessonStatus.done ||
+        lessons.isNotEmpty && lessons.every((lesson) => lesson.done);
+    return HomeUnit(
+      id: id,
+      number: number,
+      title: title,
+      status: done ? UnitLessonStatus.done : UnitLessonStatus.open,
+      titleEn: titleEn,
+      coverUrl: coverUrl,
+      bookPages: bookPages,
+      starHalves: starHalves,
+      titleAudioUrl: titleAudioUrl,
+      lessons: lessons,
+    );
+  }
 
   HomeUnit copyWith({
     UnitLessonStatus? status,

@@ -394,6 +394,26 @@ void main() {
       expect(place.next?.lessonId, 'l01');
     });
 
+    test('in a level gone back to, the lesson after it there', () {
+      final past = level([
+        [true, true],
+        [false],
+      ]);
+      final home =
+          level([
+            [false],
+          ]).copyWith(
+            units: const [],
+            past: [HomePastLevel(level: past.level.ref, units: past.units)],
+          );
+      expect(HomeRules.placeOf(home, 'l00').next?.lessonId, 'l01');
+      final last = HomeRules.placeOf(home, 'l01').next;
+      expect(last?.kind, NextKind.unit);
+      expect(last?.unitNumber, 2);
+      // The level after it isn't offered as its next unit.
+      expect(HomeRules.placeOf(home, 'l10').next, isNull);
+    });
+
     test('nothing after the level’s last, nor of a lesson it hasn’t', () {
       final home = level([
         [true, true, false],

@@ -44,6 +44,7 @@ final class SettingsStorageService {
   static const _reportsOutboxKey = 'account.reports_outbox';
   static const _unitsKey = 'account.units';
   static const _unitsSeenKey = 'account.units_seen';
+  static const _levelMapsKey = 'account.level_maps';
   static const _profileKey = 'account.profile';
   static const _meSeenKey = 'account.me_seen_day';
   static const _homeKey = 'account.home';
@@ -322,6 +323,13 @@ final class SettingsStorageService {
     await _prefs.setString(_unitsKey, json);
   }
 
+  /// The last map of each level the learner was in, by the level's id.
+  String? get levelMaps => _prefs.getString(_levelMapsKey);
+
+  Future<void> setLevelMaps(String json) async {
+    await _prefs.setString(_levelMapsKey, json);
+  }
+
   /// Units whose goals were shown open once.
   List<String> get unitsSeen => _prefs.getStringList(_unitsSeenKey) ?? const [];
 
@@ -494,6 +502,7 @@ final class SettingsStorageService {
       await _prefs.remove(_reportsOutboxKey);
       await _prefs.remove(_unitsKey);
       await _prefs.remove(_unitsSeenKey);
+      await _prefs.remove(_levelMapsKey);
       await _prefs.remove(_profileKey);
       await _prefs.remove(_meSeenKey);
       await _prefs.remove(_homeKey);

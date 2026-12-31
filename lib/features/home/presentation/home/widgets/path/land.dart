@@ -5,7 +5,7 @@ import 'package:englizia/core/design_system/land_palette.dart';
 import 'package:englizia/features/home/presentation/home/path/unit_path_geometry.dart';
 import 'package:flutter/material.dart';
 
-/// The ground under the whole level, as wide as the window: hill behind hill
+/// The ground under the whole path, as wide as the window: hill behind hill
 /// all the way down, moving with the path's [scroll].
 class LandPainter extends CustomPainter {
   LandPainter({required this.ground, required this.scroll})
@@ -23,8 +23,9 @@ class LandPainter extends CustomPainter {
     canvas
       ..clipRect(Offset.zero & size)
       ..drawRect(Offset.zero & size, Paint()..color = ground.flat);
-    // From the hill that began over the view.
-    final first = math.max(0, at ~/ _hill - 1);
+    // From the hill that began over the view; the levels behind the learner
+    // are over 0.
+    final first = (at / _hill).floor() - 1;
     for (var i = first; ; i++) {
       final y = _hill * (i + .8) - at;
       if (y - _rise > size.height) break;
@@ -63,7 +64,7 @@ class Scenery extends StatelessWidget {
     super.key,
   });
 
-  /// The unit's place in its level, which picks its things.
+  /// The unit's place on the path, which picks its things.
   final int unit;
   final UnitPathGeometry geometry;
   final Offset? guideAt;

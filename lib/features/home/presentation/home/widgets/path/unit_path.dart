@@ -51,6 +51,7 @@ class UnitPath extends StatelessWidget {
     this.frame = PathFrame.still,
     this.guide,
     this.left = false,
+    this.first = false,
     this.before,
     this.bubbleKey,
     this.cardKey,
@@ -64,8 +65,11 @@ class UnitPath extends StatelessWidget {
   final UnitPathGeometry? before;
   final PathFrame frame;
 
-  /// The unit's place in its level.
+  /// The unit's place on the path.
   final int unit;
+
+  /// The path starts at its sign.
+  final bool first;
 
   /// Its name, over its first lesson.
   final Widget sign;
@@ -140,7 +144,7 @@ class UnitPath extends StatelessWidget {
               trail: land.trail,
               dashes: land.dashes,
               direction: Directionality.of(context),
-              from: unit == 0 ? shown.top / 2 : 0,
+              from: first ? shown.top / 2 : 0,
               reached: plan.reached,
               left: left,
             ),

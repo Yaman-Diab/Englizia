@@ -7,7 +7,7 @@ import 'package:englizia/features/home/presentation/home/widgets/map/stone.dart'
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:englizia/features/lessons/presentation/complete/widgets/kind_icon.dart';
 
-/// A unit's stops on the level's path: its lessons, and in the one being
+/// A unit's stops on the path: its lessons, and in the one being
 /// learned the review before today's when it comes first (back after a while).
 final class UnitPathPlan {
   const UnitPathPlan._({
@@ -18,19 +18,21 @@ final class UnitPathPlan {
     required this.ordered,
   });
 
-  /// The whole level's, unit after unit.
-  static List<UnitPathPlan> level(HomeState state, HomeSnapshot home) {
+  /// The whole path's, unit after unit: the levels behind the learner, then
+  /// today's.
+  static List<UnitPathPlan> track(HomeState state, HomeSnapshot home) {
     final current = home.currentUnitIndex;
+    UnitPathPlan still(HomeUnit unit) => UnitPathPlan._(
+      unit: unit,
+      lessons: [for (var k = 0; k < unit.lessons.length; k++) k],
+      now: null,
+      content: null,
+      ordered: home.enrollment.ordered,
+    );
     return [
+      for (final level in home.past) ...level.units.map(still),
       for (final (i, unit) in home.units.indexed)
-        (i == current ? of(state, home) : null) ??
-            UnitPathPlan._(
-              unit: unit,
-              lessons: [for (var k = 0; k < unit.lessons.length; k++) k],
-              now: null,
-              content: null,
-              ordered: home.enrollment.ordered,
-            ),
+        (i == current ? of(state, home) : null) ?? still(unit),
     ];
   }
 

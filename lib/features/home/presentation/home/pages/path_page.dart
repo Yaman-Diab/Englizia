@@ -30,6 +30,7 @@ import 'package:englizia/features/home/presentation/home/widgets/path/day_lines.
 import 'package:englizia/features/home/presentation/home/widgets/path/day_sheet.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/land.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/level_gate.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/level_sign.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_scaffold.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_stop.dart';
 import 'package:englizia/features/home/presentation/home/widgets/path/path_top_bar.dart';
@@ -44,12 +45,14 @@ import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// A grown learner's «تعلّم» tab (S §6.1, ADR 34): the whole level as one path,
-/// every unit's lessons after the last one's, to the gate of the next level. The unit being learned keeps its name
-/// in the blue head; the lesson to do now stands out with «تابع» over it, and
-/// any stop tells more when tapped. What the day has to say is in a sheet at
-/// the bottom (ADR 33). It opens on today's lesson, plays the day's opening once, and on
-/// coming back from a lesson shows what changed.
+/// A grown learner's «تعلّم» tab (S §6.1, ADR 34, 36): the whole track as one
+/// path, every unit's lessons after the last one's. The levels before today's
+/// are over it, open to go back to; the ones after it, locked, under it. The
+/// unit being learned keeps its name in the blue head; the lesson to do now
+/// stands out with «تابع» over it, and any stop tells more when tapped. What
+/// the day has to say is in a sheet at the bottom (ADR 33). It opens on
+/// today's lesson, plays the day's opening once, and on coming back from a
+/// lesson shows what changed.
 class PathPage extends HomeView {
   const PathPage({
     required super.actions,
@@ -74,6 +77,11 @@ class _PathPageState extends State<PathPage>
   final _bubbleKey = GlobalKey();
   final _cardKey = GlobalKey();
   final _viewKey = GlobalKey();
+  final _gateKey = GlobalKey();
+
+  /// Where today's level begins: the levels behind it grow up from here, so
+  /// what is known of them never moves today's lesson.
+  static const _here = ValueKey('today');
 
   PathMotion? _motion;
   int? _turning;
@@ -82,9 +90,14 @@ class _PathPageState extends State<PathPage>
   HomeSnapshot? _drawn;
   bool _revealing = false;
 
-  /// Every unit's stops, and the unit being learned's among them.
+  /// Every unit's stops, the levels behind the learner first; [_behind] is
+  /// how many are theirs. The unit being learned's among them.
+  int _behind = 0;
   List<UnitPathPlan> _plans = const [];
   List<UnitPathGeometry> _geometries = const [];
+
+  /// How many stops the path has made before each unit.
+  List<int> _waves = const [];
   UnitPathPlan? _plan;
   UnitPathGeometry? _geometry;
   ({int unit, int stop})? _open;
@@ -294,14 +307,21 @@ class _PathPageState extends State<PathPage>
       _unitKeys.putIfAbsent(unit.id, GlobalKey.new);
 
   /// Where the path scrolls to put [unit]'s sign right under the head.
-  double? _topOf(HomeUnit? unit) {
-    if (unit == null || !_scroll.hasClients) return null;
-    final box = _unitKeys[unit.id]?.currentContext?.findRenderObject();
-    if (box == null || !box.attached) return null;
-    final offset = RenderAbstractViewport.maybeOf(
+  double? _topOf(HomeUnit? unit) => unit == null
+      ? null
+      : switch (_reveal(_unitKeys[unit.id], 0)) {
+          final offset? => offset - PathScaffold.overlap,
+          null => null,
+        };
+
+  /// Where the path scrolls to have [key]'s piece at the view's top (0) or
+  /// foot (1).
+  double? _reveal(GlobalKey? key, double alignment) {
+    final box = key?.currentContext?.findRenderObject();
+    if (box == null || !box.attached || !_scroll.hasClients) return null;
+    return RenderAbstractViewport.maybeOf(
       box,
-    )?.getOffsetToReveal(box, 0).offset;
-    return offset == null ? null : offset - PathScaffold.overlap;
+    )?.getOffsetToReveal(box, alignment).offset;
   }
 
   /// The path's room between the head and the day's sheet.
@@ -330,11 +350,12 @@ class _PathPageState extends State<PathPage>
     _scroll.position.maxScrollExtent,
   );
 
-  /// Today's lesson where home opens on it; a finished level's end.
+  /// Today's lesson where home opens on it; a finished level's gate.
   void _toAnchor() {
     if (!_scroll.hasClients) return;
+    final gate = _reveal(_gateKey, 1);
     final offset = cubit.state.home?.currentUnit == null
-        ? _scroll.position.maxScrollExtent
+        ? (gate == null ? null : gate + _gateUnder + PathScaffold.overlap)
         : _offsetOf(_plan?.now);
     if (offset != null) _scroll.jumpTo(_kept(offset));
   }
@@ -457,8 +478,18 @@ class _PathPageState extends State<PathPage>
     unawaited(AppHaptics.selectionClick());
     setState(() => _open = _open == stop ? null : stop);
     if (_open == null) return;
+    final before = unit < _behind ? _rectOf(_keyOf(_plans[unit].unit)) : null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_showCard());
+      if (!mounted) return;
+      // A piece over today's level keeps its foot as a card makes it taller:
+      // its stop goes back under the finger.
+      final after = before == null ? null : _rectOf(_keyOf(_plans[unit].unit));
+      if (before != null && after != null && after.top != before.top) {
+        _scroll.jumpTo(_kept(_scroll.position.pixels + after.top - before.top));
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_showCard());
+      });
     });
   }
 
@@ -529,9 +560,8 @@ class _PathPageState extends State<PathPage>
     final home = cubit.state.home;
     if (home == null) return;
     _close();
-    final index = await showUnitsSheet(context, home: home);
-    if (index == null || !mounted) return;
-    final unit = home.units[index];
+    final unit = await showUnitsSheet(context, home: home);
+    if (unit == null || !mounted) return;
     if (unit.status == UnitLessonStatus.current) {
       await _goToNow();
     } else {
@@ -547,10 +577,11 @@ class _PathPageState extends State<PathPage>
     if (hit == null || !mounted) return;
     final top = _topOf(home.units[hit.unitIndex]);
     if (hit is PageLessonHit && top != null) {
-      final stop = _plans[hit.unitIndex].stopOf(hit.lessonIndex);
-      final at = _geometries[hit.unitIndex].stops[stop].dy;
+      final unit = _behind + hit.unitIndex;
+      final stop = _plans[unit].stopOf(hit.lessonIndex);
+      final at = _geometries[unit].stops[stop].dy;
       await _scrollTo(top + at - _view * _middle, AppMotion.homeGoScroll);
-      if (mounted) _onStop(hit.unitIndex, stop);
+      if (mounted) _onStop(unit, stop);
     } else {
       await _scrollTo(top, AppMotion.homeGoScroll);
     }
@@ -632,18 +663,23 @@ class _PathPageState extends State<PathPage>
   }) {
     final drawn = _drawn ?? home;
     final width = size.width - 2 * ContentWidth.marginIn(size.width);
-    final plans = _plans = UnitPathPlan.level(state, drawn);
-    var wave = 0;
-    _geometries = [
+    final plans = _plans = UnitPathPlan.track(state, drawn);
+    _behind = plans.length - drawn.units.length;
+    // Counted from today's level, whose winding is the same whatever is over
+    // it.
+    var wave = -plans
+        .take(_behind)
+        .fold(0, (sum, plan) => sum + plan.lessons.length);
+    _waves = [
       for (final plan in plans)
-        UnitPath.geometryOf(
-          context,
-          plan,
-          width,
-          wave: (wave += plan.lessons.length) - plan.lessons.length,
-        ),
+        (wave += plan.lessons.length) - plan.lessons.length,
     ];
-    final at = drawn.currentUnitIndex;
+    _geometries = [
+      for (final (i, plan) in plans.indexed)
+        UnitPath.geometryOf(context, plan, width, wave: _waves[i]),
+    ];
+    final today = drawn.currentUnitIndex;
+    final at = today < 0 ? -1 : _behind + today;
     final plan = _plan = at < 0 ? null : plans[at];
     _geometry = at < 0 ? null : _geometries[at];
     if (_open case final open?
@@ -810,6 +846,11 @@ class _PathPageState extends State<PathPage>
     double width,
   ) {
     final land = LandPalette.of(context);
+    final past = _past(state, home);
+    final top = SliverPadding(
+      key: past.isEmpty ? _here : null,
+      padding: const EdgeInsetsDirectional.only(top: PathScaffold.overlap),
+    );
     return RefreshIndicator(
       onRefresh: () => cubit.refresh(byUser: true),
       edgeOffset: PathScaffold.overlap,
@@ -821,10 +862,28 @@ class _PathPageState extends State<PathPage>
           physics: const AlwaysScrollableScrollPhysics(
             parent: ClampingScrollPhysics(),
           ),
+          center: _here,
           slivers: [
-            const SliverPadding(
-              padding: EdgeInsetsDirectional.only(top: PathScaffold.overlap),
-            ),
+            if (past.isNotEmpty) ...[
+              top,
+              // From the unit just before today's level, up.
+              SliverList.builder(
+                itemCount: past.length,
+                itemBuilder: (context, i) => past[i](),
+              ),
+            ],
+            if (past.isEmpty)
+              top
+            else
+              SliverToBoxAdapter(
+                key: _here,
+                child: ContentWidth(
+                  child: LevelSign(
+                    level: home.level.ref,
+                    place: LevelPlace.here,
+                  ),
+                ),
+              ),
             for (final (i, unit) in home.units.indexed)
               SliverToBoxAdapter(
                 key: ValueKey(unit.id),
@@ -834,27 +893,68 @@ class _PathPageState extends State<PathPage>
                       ? ListenableBuilder(
                           listenable: Listenable.merge([_clock, _guideTap]),
                           builder: (context, _) =>
-                              _unit(state, home, i, current: true),
+                              _unit(state, home, _behind + i, current: true),
                         )
-                      : RepaintBoundary(child: _unit(state, home, i)),
+                      : RepaintBoundary(child: _unit(state, home, _behind + i)),
                 ),
               ),
-            SliverPadding(
-              padding: const EdgeInsetsDirectional.only(
+            SliverToBoxAdapter(
+              child: LevelGate(
+                key: _gateKey,
+                home: home,
+                width: width,
+                onStart: () => unawaited(startLevel()),
+              ),
+            ),
+            for (final (i, level) in home.later.indexed)
+              SliverToBoxAdapter(
+                child: ContentWidth(
+                  child: LevelSign(
+                    level: level,
+                    place: LevelPlace.locked,
+                    after: i == 0
+                        ? home.level.next?.label
+                        : home.later[i - 1].label,
+                    last: i == home.later.length - 1,
+                  ),
+                ),
+              ),
+            const SliverPadding(
+              padding: EdgeInsetsDirectional.only(
                 bottom: _gateUnder + PathScaffold.overlap,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: LevelGate(
-                  home: home,
-                  width: width,
-                  onStart: () => unawaited(startLevel()),
-                ),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// The pieces of the levels behind the learner, from the nearest up.
+  List<Widget Function()> _past(HomeState state, HomeSnapshot home) {
+    final pieces = <Widget Function()>[];
+    var i = 0;
+    for (final (at, level) in home.past.indexed) {
+      pieces.add(
+        () => ContentWidth(
+          child: LevelSign(
+            level: level.level,
+            place: level.done ? LevelPlace.done : LevelPlace.open,
+            first: at == 0,
+          ),
+        ),
+      );
+      for (final unit in level.units) {
+        final place = i++;
+        pieces.add(
+          () => ContentWidth(
+            key: _keyOf(unit),
+            child: RepaintBoundary(child: _unit(state, home, place)),
+          ),
+        );
+      }
+    }
+    return pieces.reversed.toList();
   }
 
   /// Unit [i]'s piece of the path; the [current] one moves.
@@ -866,7 +966,7 @@ class _PathPageState extends State<PathPage>
   }) {
     final plan = _plans[i];
     final geometry = _geometries[i];
-    final unit = home.units[i];
+    final unit = plan.unit;
     final turning = _turning;
     return UnitPath(
       plan: plan,
@@ -877,13 +977,12 @@ class _PathPageState extends State<PathPage>
               context,
               plan,
               geometry.width,
-              wave: _plans
-                  .take(i)
-                  .fold(0, (sum, plan) => sum + plan.lessons.length),
+              wave: _waves[i],
               now: () => plan.stopOf(turning),
             ),
       frame: current ? _frame : PathFrame.still,
       unit: i,
+      first: i == 0 && _behind == 0,
       sign: UnitSign(unit: unit, onPressed: () => _onUnit(unit)),
       guide: current ? _guide(home) : null,
       left:

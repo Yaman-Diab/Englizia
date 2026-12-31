@@ -29,11 +29,7 @@ final class HomeModel {
     final name = learner?.readString('name');
     final enrollmentId = enrollment?.readString('id');
     final levelId = level?.readString('id');
-    final units = [
-      for (final (index, item)
-          in (json.readList('units') ?? const <Object?>[]).indexed)
-        ?_unit(item, index),
-    ];
+    final units = _units(json);
     if (learner == null ||
         enrollment == null ||
         level == null ||
@@ -90,6 +86,14 @@ final class HomeModel {
         next: _levelRef(level.readMap('next')),
       ),
       units: units,
+      past: [
+        for (final item in json.readList('past') ?? const <Object?>[])
+          ?_past(item),
+      ],
+      later: [
+        for (final item in json.readList('later') ?? const <Object?>[])
+          if (item is Map<String, Object?>) ?_levelRef(item),
+      ],
       week: ProfileModel.weekOf(json.readMap('week')),
       streak: ProfileModel.streakOf(streak),
       // ASSUMPTION(api): `streak.freezesPerWeek` — docs/api/home.md.
@@ -143,6 +147,21 @@ final class HomeModel {
       name: json.readString('name') ?? '',
       cefr: _cefr(json.readString('cefr')),
     );
+  }
+
+  static List<HomeUnit> _units(Map<String, Object?> json) => [
+    for (final (index, item)
+        in (json.readList('units') ?? const <Object?>[]).indexed)
+      ?_unit(item, index),
+  ];
+
+  /// A level with no unit that can be read has nothing to go back to.
+  static HomePastLevel? _past(Object? item) {
+    if (item is! Map<String, Object?>) return null;
+    final level = _levelRef(item);
+    final units = _units(item);
+    if (level == null || units.isEmpty) return null;
+    return HomePastLevel(level: level, units: units);
   }
 
   /// An unknown status is the least it allows: locked. A current unit whose

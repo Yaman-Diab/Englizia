@@ -6,17 +6,19 @@ import 'package:englizia/core/l10n/content_text.dart';
 import 'package:englizia/features/home/domain/entities/home.dart';
 import 'package:englizia/features/home/presentation/home/widgets/home_texts.dart';
 import 'package:englizia/features/home/presentation/home/widgets/map/island_banner.dart';
+import 'package:englizia/features/home/presentation/home/widgets/path/level_sign.dart';
 import 'package:englizia/features/home/presentation/home/widgets/sheets/home_sheet.dart';
 import 'package:englizia/features/lessons/domain/entities/unit_plan.dart';
 import 'package:flutter/material.dart';
 
-/// Every unit of the level, with where each stands; the index of the one
-/// pressed, or null when dismissed.
+/// Every unit of today's level, with where each stands, then of the levels
+/// before it, and the levels after it, locked; the unit pressed, or null when
+/// dismissed.
 // ASSUMPTION(design): in no design; after the owner's reference.
-Future<int?> showUnitsSheet(
+Future<HomeUnit?> showUnitsSheet(
   BuildContext context, {
   required HomeSnapshot home,
-}) => showHomeSheet<int>(context, builder: (_) => _UnitsSheet(home: home));
+}) => showHomeSheet<HomeUnit>(context, builder: (_) => _UnitsSheet(home: home));
 
 class _UnitsSheet extends StatelessWidget {
   const _UnitsSheet({required this.home});
@@ -26,6 +28,7 @@ class _UnitsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    final ahead = [?home.level.next, ...home.later];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -44,9 +47,83 @@ class _UnitsSheet extends StatelessWidget {
           style: texts.caption.copyWith(color: context.colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.md),
-        for (final (i, unit) in home.units.indexed)
-          _UnitRow(unit: unit, onTap: () => Navigator.of(context).pop(i)),
+        for (final unit in home.units)
+          _UnitRow(unit: unit, onTap: () => Navigator.of(context).pop(unit)),
+        // The nearest first.
+        for (final past in home.past.reversed) ...[
+          _LevelRow(
+            level: past.level,
+            place: past.done ? LevelPlace.done : LevelPlace.open,
+          ),
+          for (final unit in past.units)
+            _UnitRow(unit: unit, onTap: () => Navigator.of(context).pop(unit)),
+        ],
+        if (!home.kids)
+          for (final (i, level) in ahead.indexed)
+            _LevelRow(
+              level: level,
+              place: LevelPlace.locked,
+              after: i == 0 ? home.level.label : ahead[i - 1].label,
+            ),
       ],
+    );
+  }
+}
+
+/// Another level's name, over its units; one not reached has only its lock.
+class _LevelRow extends StatelessWidget {
+  const _LevelRow({required this.level, required this.place, this.after});
+
+  final HomeLevelRef level;
+  final LevelPlace place;
+  final String? after;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final texts = context.texts;
+    final locked = place == LevelPlace.locked;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        top: AppSpacing.lg,
+        bottom: AppSpacing.xs,
+      ),
+      child: MergeSemantics(
+        child: Semantics(
+          header: true,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      levelRefTitle(level),
+                      style: texts.title.copyWith(
+                        color: locked
+                            ? colors.textSecondary
+                            : colors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      levelPlaceText(place, after: after),
+                      style: texts.caption.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (locked)
+                AppIconView(
+                  AppIcon.lock,
+                  size: AppSizes.iconSm + AppSpacing.xxs,
+                  color: colors.textSecondary,
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

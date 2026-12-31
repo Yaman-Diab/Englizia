@@ -547,15 +547,15 @@ class _ArchipelagoPageState extends State<ArchipelagoPage>
     final home = cubit.state.home;
     if (home == null || home.units.isEmpty) return;
     _closeCard();
-    final index = await showUnitsSheet(context, home: home);
-    if (index == null || !mounted) return;
-    switch (home.units[index].status) {
+    final unit = await showUnitsSheet(context, home: home);
+    if (unit == null || !mounted) return;
+    switch (unit.status) {
       case UnitLessonStatus.current:
         await _goToCurrent();
       case UnitLessonStatus.locked:
-        await _preview(index);
+        await _preview(home.units.indexOf(unit));
       case UnitLessonStatus.done || UnitLessonStatus.open:
-        widget.actions.openUnit(home.units[index].id);
+        widget.actions.openUnit(unit.id);
     }
   }
 

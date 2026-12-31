@@ -386,6 +386,165 @@
         }
       }
     ],
+    "past": [
+      {
+        "id": "lvl_a1",
+        "label": "A1",
+        "name": "المبتدئ",
+        "cefr": "a1",
+        "units": [
+          {
+            "id": "unit_gen_a1_01",
+            "number": 1,
+            "title": {
+              "ar": "أهلًا بك",
+              "en": "Hello"
+            },
+            "cover": null,
+            "status": "done",
+            "lessons": [
+              {
+                "id": "les_a1_01_1",
+                "kind": "vocabulary",
+                "title": "كلمات التحية",
+                "minutes": 5,
+                "done": true
+              },
+              {
+                "id": "les_a1_01_2",
+                "kind": "interactiveVideo",
+                "title": "أول يوم",
+                "minutes": 6,
+                "done": true
+              },
+              {
+                "id": "les_a1_01_3",
+                "kind": "grammarVideo",
+                "title": "I am و You are",
+                "minutes": 8,
+                "done": true
+              },
+              {
+                "id": "les_a1_01_4",
+                "kind": "interactiveText",
+                "title": "بطاقة تعارف",
+                "minutes": 7,
+                "done": true
+              },
+              {
+                "id": "les_a1_01_5",
+                "kind": "unitReview",
+                "title": "مراجعة الوحدة",
+                "minutes": 10,
+                "done": true
+              }
+            ]
+          },
+          {
+            "id": "unit_gen_a1_02",
+            "number": 2,
+            "title": {
+              "ar": "أرقام وألوان",
+              "en": "Numbers and colours"
+            },
+            "cover": null,
+            "status": "done",
+            "lessons": [
+              {
+                "id": "les_a1_02_1",
+                "kind": "vocabulary",
+                "title": "الأعداد والألوان",
+                "minutes": 5,
+                "done": true
+              },
+              {
+                "id": "les_a1_02_2",
+                "kind": "interactiveVideo",
+                "title": "في المكتبة",
+                "minutes": 6,
+                "done": true
+              },
+              {
+                "id": "les_a1_02_3",
+                "kind": "grammarVideo",
+                "title": "a و an",
+                "minutes": 8,
+                "done": true
+              },
+              {
+                "id": "les_a1_02_4",
+                "kind": "interactiveText",
+                "title": "حقيبة ليلى",
+                "minutes": 7,
+                "done": true
+              },
+              {
+                "id": "les_a1_02_5",
+                "kind": "unitReview",
+                "title": "مراجعة الوحدة",
+                "minutes": 10,
+                "done": true
+              }
+            ]
+          },
+          {
+            "id": "unit_gen_a1_03",
+            "number": 3,
+            "title": {
+              "ar": "يومي",
+              "en": "My day"
+            },
+            "cover": null,
+            "status": "done",
+            "lessons": [
+              {
+                "id": "les_a1_03_1",
+                "kind": "vocabulary",
+                "title": "كلمات اليوم",
+                "minutes": 5,
+                "done": true
+              },
+              {
+                "id": "les_a1_03_2",
+                "kind": "interactiveVideo",
+                "title": "صباح مزدحم",
+                "minutes": 6,
+                "done": true
+              },
+              {
+                "id": "les_a1_03_3",
+                "kind": "grammarVideo",
+                "title": "المضارع البسيط مع I",
+                "minutes": 8,
+                "done": true
+              },
+              {
+                "id": "les_a1_03_4",
+                "kind": "interactiveText",
+                "title": "يوم سامي",
+                "minutes": 7,
+                "done": true
+              },
+              {
+                "id": "les_a1_03_5",
+                "kind": "unitReview",
+                "title": "مراجعة الوحدة",
+                "minutes": 10,
+                "done": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "later": [
+      {
+        "id": "lvl_b2",
+        "label": "B2",
+        "name": "فوق المتوسط",
+        "cefr": "b2"
+      }
+    ],
     "week": {
       "goalMinutes": 10,
       "today": 3,

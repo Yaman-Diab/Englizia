@@ -116,11 +116,16 @@ String levelTitle(HomeSnapshot home) {
       level.name.isNotEmpty) {
     return level.name;
   }
-  if (level.name.isEmpty) return level.label;
-  return 'home_level_title'.tr(
-    namedArgs: {'label': level.label, 'name': level.name},
-  );
+  return levelRefTitle(level.ref);
 }
+
+/// Another level's: «B1، المتوسط»; a grade's label is its name already.
+String levelRefTitle(HomeLevelRef level) =>
+    level.name.isEmpty || level.name == level.label
+    ? level.label
+    : 'home_level_title'.tr(
+        namedArgs: {'label': level.label, 'name': level.name},
+      );
 
 /// The greeting; [spoken] drops the comma, for the screen reader's group.
 String greetingText(
