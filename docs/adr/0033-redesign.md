@@ -13,6 +13,7 @@ The owner asked for a new look, not new colours on the old one, and approved the
 - **The land** (`LandPalette`) is one drawing in several places: home's path runs over it, and a question stands on it. Scenery only: no text sits on it but the learner's own.
 - **Drawings are ours** (`Drawing`, `assets/illustrations/`), written by `tool/illustrations/export.mjs` from the sources beside it: no licence to keep, small files, and one hand in all of them.
 - **Home**: the unit being learned is in the blue head, a piece of line for each lesson; the lesson to do now, what the day says, the review and the email to confirm are in a sheet at the bottom (`DaySheet`), no taller than a share of the screen. ADR 30's path, its moves and its rules stay.
+- **A review's card has two sides** (`FlipCard`; owner, 2026-12-31): the word in white on a blue block, its meaning on white under the word's green head, the next cards lying under it, on the questions' hills with the guide (`QuestionScene.card`).
 - **The day's ring is amber on the blue head**: the one amber that isn't points, as the owner approved it.
 
 ## Consequences

@@ -152,9 +152,17 @@ class QuestionScene extends StatelessWidget {
     required this.child,
     this.face = MascotExpression.focused,
     super.key,
-  });
+  }) : _bubble = true;
+
+  /// With a card of its own, which the guide doesn't say.
+  const QuestionScene.card({
+    required this.child,
+    this.face = MascotExpression.focused,
+    super.key,
+  }) : _bubble = false;
 
   final Widget child;
+  final bool _bubble;
 
   /// The guide's, while it says nothing.
   final MascotExpression face;
@@ -199,25 +207,27 @@ class QuestionScene extends StatelessWidget {
       window: MediaQuery.sizeOf(context).width,
       hills: land.hills,
       sheet: colors.background,
-      bubble: colors.surface,
+      bubble: _bubble ? colors.surface : null,
       direction: Directionality.of(context),
-      content: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          boxShadow: [
-            BoxShadow(
-              color: context.scheme.shadow.withValues(alpha: _shadow),
-              offset: const Offset(0, AppSpacing.sm),
-              blurRadius: AppSpacing.xl,
+      content: !_bubble
+          ? child
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.scheme.shadow.withValues(alpha: _shadow),
+                    offset: const Offset(0, AppSpacing.sm),
+                    blurRadius: AppSpacing.xl,
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: child,
+              ),
             ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: child,
-        ),
-      ),
       stand: _Stand(face: face, line: guide?.line, away: guide?.away ?? false),
     );
   }
@@ -376,7 +386,9 @@ class _SceneLayout
   final double window;
   final (Color, Color) hills;
   final Color sheet;
-  final Color bubble;
+
+  /// The bubble's own colour, for its tail; null with no bubble.
+  final Color? bubble;
   final TextDirection direction;
 
   @override
@@ -420,7 +432,7 @@ class _RenderScene extends RenderBox
     required double window,
     required (Color, Color) hills,
     required Color sheet,
-    required Color bubble,
+    required Color? bubble,
     required TextDirection direction,
   }) : _guide = guide,
        _window = window,
@@ -447,14 +459,14 @@ class _RenderScene extends RenderBox
   double _window;
   (Color, Color) _hills;
   Color _sheet;
-  Color _bubble;
+  Color? _bubble;
   TextDirection _direction;
 
   void setLook({
     required double window,
     required (Color, Color) hills,
     required Color sheet,
-    required Color bubble,
+    required Color? bubble,
     required TextDirection direction,
   }) {
     if (window == _window &&
@@ -559,11 +571,12 @@ class _RenderScene extends RenderBox
       _content,
       offset + (_content.parentData! as BoxParentData).offset,
     );
-    if (!_standing) return;
+    final bubble = _bubble;
+    if (!_standing || bubble == null) return;
     context.canvas
       ..save()
       ..translate(offset.dx, offset.dy);
-    _paintTail(context.canvas);
+    _paintTail(context.canvas, bubble);
     context.canvas.restore();
   }
 
@@ -613,7 +626,7 @@ class _RenderScene extends RenderBox
   );
 
   /// From the bubble down to the guide's head.
-  void _paintTail(Canvas canvas) {
+  void _paintTail(Canvas canvas, Color bubble) {
     final content = (_content.parentData! as BoxParentData).offset;
     final guide = _stand.size.height * _Stand._widen / 2;
     canvas
@@ -628,7 +641,7 @@ class _RenderScene extends RenderBox
           Rect.fromCircle(center: Offset.zero, radius: _tail),
           const Radius.circular(4),
         ),
-        Paint()..color = _bubble,
+        Paint()..color = bubble,
       )
       ..restore();
   }

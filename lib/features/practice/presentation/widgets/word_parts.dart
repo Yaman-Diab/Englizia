@@ -35,6 +35,42 @@ String wordSaid(BankWord word) => switch (word.kind) {
   ),
 };
 
+/// The word with its sound beside it; [onHero] on a coloured block.
+class SaidWordName extends StatelessWidget {
+  const SaidWordName(
+    this.word, {
+    required this.onSay,
+    this.onHero = false,
+    super.key,
+  });
+
+  final String word;
+  final VoidCallback onSay;
+  final bool onHero;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: WordName(
+            word,
+            color: onHero ? context.colors.onPrimaryStrong : null,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        SayButton(
+          label: 'practice_listen'.tr(),
+          look: onHero ? SayLook.hero : SayLook.soft,
+          onTap: onSay,
+        ),
+      ],
+    ),
+  );
+}
+
 /// The back of a card, and the word's details: its meaning, its kind, the
 /// content team's note when it has one (the backend, 2026-12-01), and the
 /// sentence it was saved from with the word marked in it.
@@ -43,9 +79,12 @@ class WordBack extends StatelessWidget {
     required this.word,
     required this.onSayWord,
     required this.onSaySentence,
+    this.named = true,
     super.key,
   });
 
+  /// Off where the word itself is over it already.
+  final bool named;
   final BankWord word;
   final VoidCallback onSayWord;
   final VoidCallback onSaySentence;
@@ -64,18 +103,10 @@ class WordBack extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(child: WordName(word.word)),
-              const SizedBox(width: AppSpacing.sm),
-              SayButton(label: 'practice_listen'.tr(), onTap: onSayWord),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
+        if (named) ...[
+          SaidWordName(word.word, onSay: onSayWord),
+          const SizedBox(height: AppSpacing.xs),
+        ],
         WordMeaning(
           word.arabic,
           kind: kind == null ? null : wordKindName(kind),

@@ -11,17 +11,16 @@ import 'package:englizia/core/design_system/widgets/app_button.dart';
 import 'package:englizia/core/design_system/widgets/app_state_view.dart';
 import 'package:englizia/core/design_system/widgets/content_width.dart';
 import 'package:englizia/core/design_system/widgets/lesson_progress_bar.dart';
+import 'package:englizia/core/design_system/widgets/question_scene.dart';
 import 'package:englizia/core/design_system/widgets/raised_card.dart';
-import 'package:englizia/core/design_system/widgets/say_button.dart';
+import 'package:englizia/core/design_system/widgets/sheet_page.dart';
 import 'package:englizia/core/design_system/widgets/sky_ground.dart';
-import 'package:englizia/core/design_system/widgets/word_card.dart';
-import 'package:englizia/core/design_system/widgets/word_image.dart';
 import 'package:englizia/core/l10n/failure_l10n.dart';
 import 'package:englizia/core/settings/app_haptics.dart';
 import 'package:englizia/core/state/load_status.dart';
 import 'package:englizia/features/practice/domain/entities/word_bank.dart';
 import 'package:englizia/features/practice/presentation/review/cubit/review_cubit.dart';
-import 'package:englizia/features/practice/presentation/widgets/word_parts.dart';
+import 'package:englizia/features/practice/presentation/review/widgets/flip_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -36,22 +35,30 @@ class ReviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SkyGround(
-      child: BlocBuilder<ReviewCubit, ReviewState>(
-        buildWhen: (before, now) =>
-            before.done != now.done || before.load != now.load,
-        builder: (context, state) => switch (state.load) {
-          LoadStatus.loading => const AppStateView.loading(),
-          LoadStatus.failure => AppStateView.error(
+    body: BlocBuilder<ReviewCubit, ReviewState>(
+      buildWhen: (before, now) =>
+          before.done != now.done || before.load != now.load,
+      builder: (context, state) => switch (state.load) {
+        LoadStatus.loading => const SkyGround(child: AppStateView.loading()),
+        LoadStatus.failure => SkyGround(
+          child: AppStateView.error(
             message: state.failure.messageOrUnknown,
             onRetry: () => context.read<ReviewCubit>().start(refresh: true),
           ),
-          LoadStatus.ready =>
-            state.done
-                ? _Done(state: state, onFinish: onExit)
-                : _Session(onExit: onExit),
-        },
-      ),
+        ),
+        LoadStatus.ready =>
+          state.done
+              ? SkyGround(
+                  child: _Done(state: state, onFinish: onExit),
+                )
+              : StatusBarInk(
+                  onDark: Theme.of(context).brightness == Brightness.dark,
+                  child: SceneBackdrop(
+                    on: true,
+                    child: SafeArea(child: _Session(onExit: onExit)),
+                  ),
+                ),
+      },
     ),
   );
 }
@@ -195,15 +202,7 @@ class _SessionState extends State<_Session> with TickerProviderStateMixin {
                       onSaySentence: _cubit.saySentence,
                     ),
             ),
-            Padding(
-              padding: context.contentPadding(
-                const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.xl - AppSpacing.xs,
-                  0,
-                  AppSpacing.xl - AppSpacing.xs,
-                  AppSpacing.md,
-                ),
-              ),
+            SceneFoot(
               child: !state.flipped
                   ? AppButton(
                       label: 'practice_flip'.tr(),
@@ -245,7 +244,8 @@ class _SessionState extends State<_Session> with TickerProviderStateMixin {
   }
 }
 
-/// The card, the edge of the next behind it, and the line an answer leaves.
+/// The card over the guide's hills, the next ones behind it, and the line an
+/// answer leaves.
 class _CardArea extends StatelessWidget {
   const _CardArea({
     required this.word,
@@ -269,7 +269,6 @@ class _CardArea extends StatelessWidget {
   final VoidCallback onSayWord;
   final VoidCallback onSaySentence;
 
-  static const _minHeight = 440.0;
   static const _behindScale = AppMotion.scaleLarge;
   static const _behindDrop = AppMotion.distanceBase;
   static const _rise = 140.0;
@@ -279,98 +278,40 @@ class _CardArea extends StatelessWidget {
   static const _perspective = .0011;
   static const _lineAt = .42;
 
+  /// How the next cards lie, the nearest first.
+  static const _pile = [1.6 * math.pi / 180, -1.8 * math.pi / 180];
+  static const _pileFade = [.55, .3];
+
+  MascotExpression get _face => switch (state.flash) {
+    ReviewFlash(known: true) => MascotExpression.happy,
+    ReviewFlash() => MascotExpression.encourage,
+    null when state.flipped => MascotExpression.welcome,
+    null => MascotExpression.focused,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final reduce = AppMotion.reduceMotion(context);
-    final side = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
     final flash = state.flash;
-    const card = CardGround(child: SizedBox.expand());
     return LayoutBuilder(
       builder: (context, box) => Stack(
         children: [
           SingleChildScrollView(
             padding: context.contentPadding(
-              const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.sm,
-                AppSpacing.xl - AppSpacing.xs,
-                AppSpacing.lg,
+              const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.xl - AppSpacing.xs,
               ),
             ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Transform.translate(
-                    offset: const Offset(0, _behindDrop),
-                    child: Transform.scale(
-                      scale: _behindScale,
-                      alignment: Alignment.bottomCenter,
-                      child: card,
-                    ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: QuestionScene.card(
+                face: _face,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    vertical: AppSpacing.md,
                   ),
+                  child: _deck(context, box.maxWidth),
                 ),
-                AnimatedBuilder(
-                  animation: Listenable.merge([turn, leave, arrive]),
-                  builder: (context, child) {
-                    final out = AppMotion.inOut.transform(leave.value);
-                    final into = AppMotion.smoothOut.transform(arrive.value);
-                    var pose = Matrix4.identity();
-                    var opacity = 1.0;
-                    if (reduce) {
-                      opacity = leave.value > 0 ? 1 - leave.value : into;
-                    } else if (leave.value > 0) {
-                      opacity = 1 - out;
-                      pose = leftKnown ?? false
-                          ? (Matrix4.translationValues(0, -_rise * out, 0)
-                              ..scaleByDouble(
-                                1 - _shrink * out,
-                                1 - _shrink * out,
-                                1,
-                                1,
-                              ))
-                          : (Matrix4.translationValues(
-                              side * box.maxWidth * _slide * out,
-                              0,
-                              0,
-                            )..rotateZ(side * _tilt * out));
-                    } else if (arrive.value < 1) {
-                      final scale = _behindScale + (1 - _behindScale) * into;
-                      opacity = .6 + .4 * into;
-                      pose = Matrix4.translationValues(
-                        0,
-                        (_behindDrop + 2) * (1 - into),
-                        0,
-                      )..scaleByDouble(scale, scale, 1, 1);
-                    }
-                    final angle = reduce ? 0.0 : turn.value * math.pi;
-                    final showBack = reduce
-                        ? state.flipped
-                        : angle > math.pi / 2;
-                    final turned = Matrix4.identity()
-                      ..setEntry(3, 2, _perspective)
-                      ..rotateY(showBack ? angle - math.pi : angle);
-                    return Opacity(
-                      opacity: opacity.clamp(0, 1),
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: pose,
-                        child: Transform(
-                          alignment: Alignment.center,
-                          transform: turned,
-                          child: _Card(
-                            word: word,
-                            back: showBack,
-                            minHeight: _minHeight,
-                            onFlip: onFlip,
-                            onSayWord: onSayWord,
-                            onSaySentence: onSaySentence,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
+              ),
             ),
           ),
           if (flash != null)
@@ -389,84 +330,85 @@ class _CardArea extends StatelessWidget {
       ),
     );
   }
-}
 
-class _Card extends StatelessWidget {
-  const _Card({
-    required this.word,
-    required this.back,
-    required this.minHeight,
-    required this.onFlip,
-    required this.onSayWord,
-    required this.onSaySentence,
-  });
-
-  final BankWord word;
-  final bool back;
-  final double minHeight;
-  final VoidCallback onFlip;
-  final VoidCallback onSayWord;
-  final VoidCallback onSaySentence;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final texts = context.texts;
-    return Semantics(
-      container: true,
-      label: back ? wordSaid(word) : word.word,
-      onTapHint: back ? null : 'practice_tap_meaning'.tr(),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onFlip,
-        child: back
-            ? CardGround(
-                minHeight: minHeight,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.all(
-                    AppSpacing.xl - AppSpacing.xs,
-                  ),
-                  child: WordBack(
+  Widget _deck(BuildContext context, double width) {
+    final reduce = AppMotion.reduceMotion(context);
+    final side = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
+    final after = math.min(_pile.length, state.words.length - state.index - 1);
+    return Stack(
+      children: [
+        for (var i = after - 1; i >= 0; i--)
+          Positioned.fill(
+            child: Transform.rotate(
+              angle: side * _pile[i],
+              child: Opacity(
+                opacity: _pileFade[i],
+                child: FlipSlab(
+                  tone: context.colors.primary,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        AnimatedBuilder(
+          animation: Listenable.merge([turn, leave, arrive]),
+          builder: (context, child) {
+            final out = AppMotion.inOut.transform(leave.value);
+            final into = AppMotion.smoothOut.transform(arrive.value);
+            var pose = Matrix4.identity();
+            var opacity = 1.0;
+            if (reduce) {
+              opacity = leave.value > 0 ? 1 - leave.value : into;
+            } else if (leave.value > 0) {
+              opacity = 1 - out;
+              pose = leftKnown ?? false
+                  ? (Matrix4.translationValues(0, -_rise * out, 0)
+                      ..scaleByDouble(
+                        1 - _shrink * out,
+                        1 - _shrink * out,
+                        1,
+                        1,
+                      ))
+                  : (Matrix4.translationValues(
+                      side * width * _slide * out,
+                      0,
+                      0,
+                    )..rotateZ(side * _tilt * out));
+            } else if (arrive.value < 1) {
+              final scale = _behindScale + (1 - _behindScale) * into;
+              opacity = .6 + .4 * into;
+              pose = Matrix4.translationValues(
+                0,
+                (_behindDrop + 2) * (1 - into),
+                0,
+              )..scaleByDouble(scale, scale, 1, 1);
+            }
+            final angle = reduce ? 0.0 : turn.value * math.pi;
+            final showBack = reduce ? state.flipped : angle > math.pi / 2;
+            final turned = Matrix4.identity()
+              ..setEntry(3, 2, _perspective)
+              ..rotateY(showBack ? angle - math.pi : angle);
+            return Opacity(
+              opacity: opacity.clamp(0, 1),
+              child: Transform(
+                alignment: Alignment.center,
+                transform: pose,
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: turned,
+                  child: FlipCard(
                     word: word,
+                    back: showBack,
+                    onFlip: onFlip,
                     onSayWord: onSayWord,
                     onSaySentence: onSaySentence,
                   ),
                 ),
-              )
-            : WordCardFace(
-                minHeight: minHeight,
-                picture: WordImage(word: word.word, url: word.imageUrl),
-                say: SayButton(
-                  label: 'practice_listen'.tr(),
-                  look: SayLook.key,
-                  size: WordCardFace.sayWidth,
-                  onTap: onSayWord,
-                ),
-                children: [
-                  WordName(word.word),
-                  const SizedBox(height: AppSpacing.lg),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.touch_app_outlined,
-                        size: AppSizes.iconMd - 4,
-                        color: colors.textSecondary,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Flexible(
-                        child: Text(
-                          'practice_tap_meaning'.tr(),
-                          style: texts.body.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ),
-      ),
+            );
+          },
+        ),
+      ],
     );
   }
 }
@@ -494,20 +436,31 @@ class _Line extends StatelessWidget {
             child: child,
           ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              flash.known ? Icons.north_rounded : Icons.replay_rounded,
-              size: AppSizes.iconMd - 4,
-              color: color,
+        child: Center(
+          child: RaisedCard(
+            raised: true,
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.xl,
+              vertical: AppSpacing.md,
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              'practice_see_in'.plural(flash.days),
-              style: context.texts.bodyStrong.copyWith(color: color),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  flash.known ? Icons.north_rounded : Icons.replay_rounded,
+                  size: AppSizes.iconMd - AppSpacing.xs,
+                  color: color,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(
+                  child: Text(
+                    'practice_see_in'.plural(flash.days),
+                    style: context.texts.bodyStrong.copyWith(color: color),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

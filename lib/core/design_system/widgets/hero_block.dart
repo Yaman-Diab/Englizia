@@ -124,16 +124,26 @@ class HeroGround extends StatelessWidget {
     onDark: true,
     child: DecoratedBox(
       decoration: BoxDecoration(gradient: heroGradient(tone)),
-      child: CustomPaint(
-        painter: _HillPainter(
-          context.colors.onPrimaryStrong.withValues(alpha: _hill),
-        ),
-        child: SafeArea(bottom: false, child: child),
-      ),
+      child: HeroHill(child: SafeArea(bottom: false, child: child)),
     ),
   );
+}
+
+/// A pale hill low on a coloured block, behind [child].
+class HeroHill extends StatelessWidget {
+  const HeroHill({required this.child, super.key});
+
+  final Widget child;
 
   static const _hill = .14;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _HillPainter(
+      context.colors.onPrimaryStrong.withValues(alpha: _hill),
+    ),
+    child: child,
+  );
 }
 
 class _HillPainter extends CustomPainter {

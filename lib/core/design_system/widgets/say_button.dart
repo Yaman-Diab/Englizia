@@ -15,6 +15,9 @@ enum SayLook {
 
   /// White on a thick blue key with a white rim: a card's first sound.
   key,
+
+  /// Blue on a white circle in both themes: on a coloured block.
+  hero,
 }
 
 /// The round button that says something aloud, everywhere in the app. While
@@ -53,6 +56,7 @@ class SayButton extends StatelessWidget {
       SayLook.soft => (tone.surface, tone.fill),
       SayLook.light => (colors.surface, tone.fill),
       SayLook.key => (tone.strong, colors.onPrimaryStrong),
+      SayLook.hero => (colors.onPrimaryStrong, tone.strong),
     };
     final key = look == SayLook.key;
     final face = AnimatedContainer(

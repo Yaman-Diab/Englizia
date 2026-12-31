@@ -3,9 +3,8 @@ import 'package:englizia/core/design_system/app_spacing.dart';
 import 'package:englizia/core/design_system/app_theme_context.dart';
 import 'package:flutter/material.dart';
 
-/// A word's card (ADR 33), in a lesson and in the review of the word bank: its
-/// picture, the sound's key across the picture's foot with something [beside]
-/// it, and the words under.
+/// A word's card in a lesson (ADR 33): its picture, the sound's key across the
+/// picture's foot with something [beside] it, and the words under.
 class WordCardFace extends StatelessWidget {
   const WordCardFace({
     required this.picture,
@@ -124,11 +123,13 @@ class CardGround extends StatelessWidget {
 
 /// The word itself, as big as fits on its line.
 class WordName extends StatelessWidget {
-  const WordName(this.word, {super.key});
+  const WordName(this.word, {this.color, this.size = 40, super.key});
 
   final String word;
 
-  static const _size = 40.0;
+  /// The page's ink when null.
+  final Color? color;
+  final double size;
 
   @override
   Widget build(BuildContext context) => FittedBox(
@@ -138,9 +139,9 @@ class WordName extends StatelessWidget {
       textDirection: TextDirection.ltr,
       locale: const Locale('en'),
       style: context.texts.display.copyWith(
-        fontSize: _size,
+        fontSize: size,
         height: 1.3,
-        color: context.colors.textPrimary,
+        color: color ?? context.colors.textPrimary,
       ),
     ),
   );
