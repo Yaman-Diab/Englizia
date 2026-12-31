@@ -1,6 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:englizia/core/design_system/mascot/mascot.dart';
 import 'package:englizia/core/design_system/motion/app_motion.dart';
 import 'package:englizia/core/design_system/motion/entrance_choreography.dart';
+import 'package:englizia/core/design_system/widgets/app_button.dart';
+import 'package:englizia/core/design_system/widgets/notice_card.dart';
 import 'package:englizia/features/launch/presentation/splash/cubit/splash_cubit.dart';
 import 'package:englizia/features/launch/presentation/splash/cubit/splash_state.dart';
 import 'package:englizia/features/launch/presentation/splash/pages/splash_page.dart';
@@ -89,6 +92,11 @@ void main() {
       find.text('نحتاج الاتصال بالإنترنت في المرة الأولى'),
       findsOneWidget,
     );
+    // Under the guide and the name, never over them.
+    expect(
+      tester.getTopLeft(find.byType(NoticeCard)).dy,
+      greaterThan(tester.getBottomLeft(find.text('Engleazia')).dy),
+    );
     await tester.tap(find.text('إعادة المحاولة'));
     verify(cubit.retry).called(1);
   });
@@ -100,10 +108,13 @@ void main() {
 
     expect(find.text('نسخة جديدة متاحة'), findsOneWidget);
     expect(find.text('حدّث Engleazia لتتابع التعلّم.'), findsOneWidget);
-    // The title takes the name's place.
-    expect(find.text('Engleazia'), findsNothing);
     expect(find.text('إعادة المحاولة'), findsNothing);
 
+    // The guide says it above; the button is at the foot.
+    expect(
+      tester.getTopLeft(find.byType(AppButton)).dy,
+      greaterThan(tester.getBottomLeft(find.byType(Mascot)).dy),
+    );
     await tester.tap(find.text('تحديث الآن'));
     verify(cubit.openStore).called(1);
   });

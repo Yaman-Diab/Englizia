@@ -434,6 +434,10 @@ abstract final class AppMotion {
   static const homeGoScroll = Duration(milliseconds: 500);
   static const homeGoDelay = Duration(milliseconds: 160);
   static const homeSearchDelay = Duration(milliseconds: 200);
+
+  /// Back on home, before a newer version is offered: what the return
+  /// celebrates comes first.
+  static const updateReminderAfterReturn = Duration(milliseconds: 1500);
   static const homeDoublePulse = Duration(milliseconds: 760);
   static const homeHitHold = Duration(milliseconds: 2400);
 

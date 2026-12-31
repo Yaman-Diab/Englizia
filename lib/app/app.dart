@@ -124,6 +124,7 @@ class _AppState extends State<App> {
     final tokens = sl<PushTokenSync>()..start();
     _lifecycle = AppLifecycleListener(
       onResume: () {
+        unawaited(_launch.recheck());
         unawaited(tokens.sync());
         unawaited(reminders.sync());
       },

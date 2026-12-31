@@ -40,6 +40,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - «ميدالياتك» in «أنا»: medals for the longest streak, lessons done, words saved and points, the last one won of each kind with how near the next is, and «عرض الكل» for all of them; in a child's «أنا» too, bigger and with stars for points.
 
 ### Changed
+- The update screen and the update reminder have the new look, and a new version is offered without closing the app first.
 - The review's card has the new look: the word in white on a thick blue card, its meaning on the other side under a green head, the next cards under it and the guide below.
 - On a slow connection a lesson the phone already has opens within a second and a half.
 - What the panel sets is kept on the phone, and a change reaches an app left open.
@@ -191,6 +192,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The guide character «بلبل», drawn in code with 16 expressions (including «واثق»), light and dark versions, a silhouette, and an idle wave, float and blink.
 
 ### Fixed
+- «تحديث الآن» and the first open's «إعادة المحاولة» no longer lie over the guide at the top of the screen.
+- Signing in from a lesson's preview link opens the preview, instead of onboarding.
 - Speaking without a connection, or on a weak one, no longer loses every other sentence, and the phone's engine no longer stops in the middle of one. A recording lost on the way says so instead of "we didn't hear you".
 - A screen reader can press every button it names, the tabs included.
 - Choosing between an audience's tracks in onboarding opens instead of going back to the welcome.

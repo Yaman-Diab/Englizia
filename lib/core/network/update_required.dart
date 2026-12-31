@@ -3,8 +3,8 @@ import 'package:englizia/core/network/api_status_codes.dart';
 import 'package:flutter/foundation.dart';
 
 /// The server refused this app's version (`426 app.update_required`): it
-/// checks `X-App-Version` on every `/app/` call against its minimum. Raised
-/// once; the splash's update screen follows it (ADR 19).
+/// checks `X-App-Version` on every `/app/` call against its minimum. The
+/// splash's update screen follows it (ADR 19).
 final class UpdateRequiredSignal extends ChangeNotifier {
   bool _raised = false;
 
@@ -15,6 +15,9 @@ final class UpdateRequiredSignal extends ChangeNotifier {
     _raised = true;
     notifyListeners();
   }
+
+  /// Before asking the server again: it raises it anew if it still refuses.
+  void lower() => _raised = false;
 }
 
 /// Raises [UpdateRequiredSignal] on a `426`, whatever the request; the error

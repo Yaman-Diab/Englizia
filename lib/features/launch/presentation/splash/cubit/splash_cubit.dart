@@ -58,6 +58,7 @@ class SplashCubit extends Cubit<SplashState> {
   StreamSubscription<bool>? _online;
   var _started = false;
   var _introPlaying = false;
+  var _rechecking = false;
   SplashMode? _decided;
   Uri? _updateUrl;
 
@@ -121,8 +122,7 @@ class SplashCubit extends Cubit<SplashState> {
     final online = await _connectivity.isOnline();
     final policy = await _versions(online: online);
     if (isClosed) return;
-    _updateUrl = policy.updateUrl;
-    final need = policy.needOf(AppVersion.tryParse(_app.version));
+    final need = _read(policy);
     final firstOpenOffline =
         !online && _session.status == SessionStatus.signedOut;
     final decided = _decided = switch (need) {
@@ -141,8 +141,47 @@ class SplashCubit extends Cubit<SplashState> {
       unawaited(_online?.cancel());
       _online = null;
     }
-    emit(state.copyWith(need: need));
+    emit(state.copyWith(need: need, newest: () => policy.recommended));
     _show();
+  }
+
+  UpdateNeed _read(VersionPolicy policy) {
+    _updateUrl = policy.updateUrl;
+    return policy.needOf(AppVersion.tryParse(_app.version));
+  }
+
+  /// The app is in front again after its opening: what the panel changed since
+  /// holds without a new open, either way. A version now recommended gets its
+  /// reminder, one now too old stops, and one allowed again goes on.
+  Future<void> recheck() async {
+    final decided = _decided;
+    if (_rechecking ||
+        _introPlaying ||
+        (decided != SplashMode.done && decided != SplashMode.update)) {
+      return;
+    }
+    _rechecking = true;
+    try {
+      if (!await _connectivity.isOnline()) return;
+      // Raised again by this very call while the server still refuses.
+      _serverRefused?.lower();
+      final policy = await _versions(online: true);
+      if (isClosed) return;
+      final need = _read(policy);
+      final stops =
+          need == UpdateNeed.required || (_serverRefused?.raised ?? false);
+      _decided = stops ? SplashMode.update : SplashMode.done;
+      emit(
+        state.copyWith(
+          need: stops ? UpdateNeed.required : need,
+          newest: () => policy.recommended,
+          storeFailed: stops && state.storeFailed,
+        ),
+      );
+      _show();
+    } finally {
+      _rechecking = false;
+    }
   }
 
   /// The server's versions, else the ones kept from an earlier open; none

@@ -95,18 +95,24 @@ class FakeSettingsRepository implements SettingsRepository {
 
   /// What the phone kept from an earlier open.
   VersionPolicy? kept;
+
+  /// Runs as the versions are asked for, as the server's answer would.
+  void Function()? whenAsked;
   var calls = 0;
 
   @override
   Future<Result<VersionPolicy>> getVersionPolicy({
     bool keptOnly = false,
-  }) async => switch (keptOnly ? null : versions) {
-    final Ok<VersionPolicy> fetched => fetched,
-    final failed => switch (kept) {
-      final kept? => Ok(kept),
-      null => failed ?? const Err(UnknownFailure()),
-    },
-  };
+  }) async {
+    if (!keptOnly) whenAsked?.call();
+    return switch (keptOnly ? null : versions) {
+      final Ok<VersionPolicy> fetched => fetched,
+      final failed => switch (kept) {
+        final kept? => Ok(kept),
+        null => failed ?? const Err(UnknownFailure()),
+      },
+    };
+  }
 
   @override
   Future<Result<EffectiveSettings>> getSettings() async =>

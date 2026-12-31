@@ -84,7 +84,7 @@ Live (docs/api/openapi.json `SystemConfigDto`), answered **without a session** a
 | Field | Meaning | Used by the app today |
 |---|---|---|
 | `minSupportedVersion` | An older installed version stops at the update screen, with no way past it (student doc §4.1) | yes (the splash) |
-| `latestVersion` | An older one gets a reminder on home, once a day: with the update screen, the only way the app asks for an update, hidden questions included (ADR 24) | yes |
+| `latestVersion` | An older one gets a reminder on home, once a day for each version (the panel's «أحدث نسخة في المتجر»; optional while `minSupportedVersion` isn't above the app's): with the update screen, the only way the app asks for an update, hidden questions included (ADR 24) | yes |
 | `storeUrl` | The app's store page. Android opens Google Play's app first and this page after it; iOS opens this page only. «شارك التطبيق» shares it too | yes |
 | `onboarding` | The tracks each audience of "who will learn" leads to, with their levels ([tracks.md](tracks.md)) | yes |
 | `dailyGoalOptions` | The goals: `{minutes, labelAr, isDefault}` («مريح» 5, «قياسي» 10 the default, «جاد» 15, «مكثّف» 20; `test/fixtures/api/app_system_config_goals.json`) | yes: the goal step and the settings' goal |

@@ -1,4 +1,5 @@
 import 'package:englizia/core/router/app_redirect.dart';
+import 'package:englizia/features/settings/domain/entities/app_version.dart';
 import 'package:englizia/features/settings/domain/entities/version_policy.dart';
 import 'package:equatable/equatable.dart';
 
@@ -25,6 +26,7 @@ final class SplashState extends Equatable {
     this.storeFailed = false,
     this.storePage,
     this.need = UpdateNeed.none,
+    this.newest,
   });
 
   final SplashMode mode;
@@ -45,6 +47,9 @@ final class SplashState extends Equatable {
   /// suggested.
   final UpdateNeed need;
 
+  /// The version recommended, which the reminder is about.
+  final AppVersion? newest;
+
   LaunchStatus get launch => switch (mode) {
     SplashMode.update => LaunchStatus.updateRequired,
     SplashMode.done => LaunchStatus.ready,
@@ -58,6 +63,7 @@ final class SplashState extends Equatable {
     bool? storeFailed,
     Uri? Function()? storePage,
     UpdateNeed? need,
+    AppVersion? Function()? newest,
   }) => SplashState(
     mode: mode ?? this.mode,
     slow: slow ?? this.slow,
@@ -65,6 +71,7 @@ final class SplashState extends Equatable {
     storeFailed: storeFailed ?? this.storeFailed,
     storePage: storePage != null ? storePage() : this.storePage,
     need: need ?? this.need,
+    newest: newest != null ? newest() : this.newest,
   );
 
   @override
@@ -75,5 +82,6 @@ final class SplashState extends Equatable {
     storeFailed,
     storePage,
     need,
+    newest,
   ];
 }

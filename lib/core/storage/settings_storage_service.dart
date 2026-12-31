@@ -407,7 +407,7 @@ final class SettingsStorageService {
     await _prefs.setInt(_notifPromptSkipsKey, count);
   }
 
-  /// The day ("yyyy-MM-dd") the update reminder last showed: once a day.
+  /// The day the update reminder last showed, and the version it was about.
   String? get updateReminderDay => _prefs.getString(_updateReminderDayKey);
 
   Future<void> setUpdateReminderDay(String day) async {

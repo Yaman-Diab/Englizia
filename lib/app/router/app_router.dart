@@ -2082,12 +2082,13 @@ Widget _homeTab(
           );
           // A newer version is offered once home has settled, never to a
           // child (design App Update 03).
-          return BlocListener<HomeCubit, HomeState>(
-            listenWhen: (previous, current) =>
-                !_homeSettled(previous) && _homeSettled(current),
-            listener: (context, _) =>
-                remindToUpdate(context, sl<UpdateReminder>()),
-            child: shell,
+          return BlocSelector<HomeCubit, HomeState, bool>(
+            selector: _homeSettled,
+            builder: (_, settled) => UpdateReminderHost(
+              reminder: sl(),
+              settled: settled,
+              child: shell,
+            ),
           );
         },
       ),

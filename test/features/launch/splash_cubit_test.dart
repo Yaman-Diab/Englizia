@@ -189,6 +189,81 @@ void main() {
       },
     );
 
+    group('back in front, the versions are asked for again', () {
+      Future<(SplashCubit, UpdateRequiredSignal)> opened(
+        VersionPolicy versions,
+      ) async {
+        final refused = UpdateRequiredSignal();
+        settings.versions = Ok(versions);
+        final splash = SplashCubit(
+          session: await session(tokens: member),
+          settings: settings,
+          connectivity: connectivity,
+          app: const AppInfo(version: _installed),
+          store: AppStore(links, packageName: 'x', platform: 'android'),
+          serverRefused: refused,
+        );
+        addTearDown(splash.close);
+        await splash.start();
+        return (splash, refused);
+      }
+
+      test('one now recommended gets its reminder', () async {
+        final (splash, _) = await opened(VersionPolicy.none);
+        expect(splash.state.need, UpdateNeed.none);
+
+        settings.versions = const Ok(_behind);
+        await splash.recheck();
+        expect(splash.state.mode, SplashMode.done);
+        expect(splash.state.need, UpdateNeed.suggested);
+        expect(splash.state.newest, const AppVersion(1, 3));
+      });
+
+      test('one now too old stops', () async {
+        final (splash, _) = await opened(VersionPolicy.none);
+        settings.versions = const Ok(_tooOld);
+        await splash.recheck();
+        expect(splash.state.launch, LaunchStatus.updateRequired);
+      });
+
+      test('one allowed again goes on, refused by the server or not', () async {
+        for (final byServer in [false, true]) {
+          final (splash, refused) = await opened(
+            byServer ? VersionPolicy.none : _tooOld,
+          );
+          if (byServer) refused.raise();
+          expect(splash.state.mode, SplashMode.update);
+
+          settings.versions = const Ok(_behind);
+          await splash.recheck();
+          expect(splash.state.launch, LaunchStatus.ready);
+          expect(splash.state.need, UpdateNeed.suggested);
+
+          // And the server can refuse it again.
+          refused.raise();
+          expect(splash.state.mode, SplashMode.update);
+        }
+      });
+
+      test('the server still refusing it, it stays', () async {
+        final (splash, refused) = await opened(VersionPolicy.none);
+        refused.raise();
+        settings.whenAsked = refused.raise;
+        await splash.recheck();
+        expect(splash.state.mode, SplashMode.update);
+        expect(splash.state.need, UpdateNeed.required);
+      });
+
+      test('without a connection nothing changes', () async {
+        final (splash, refused) = await opened(VersionPolicy.none);
+        refused.raise();
+        connectivity.online = false;
+        await splash.recheck();
+        expect(splash.state.mode, SplashMode.update);
+        expect(refused.raised, isTrue);
+      });
+    });
+
     testWidgets('a server too slow: the kept versions decide', (tester) async {
       final late = Completer<Result<VersionPolicy>>();
       final slow = _SlowSettings(late.future)..kept = _tooOld;
